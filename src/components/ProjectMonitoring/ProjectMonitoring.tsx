@@ -45,6 +45,7 @@ import {
   projectDemandTabList,
 } from "@/data/MockProjectMonitoring";
 import { useDarkMode } from "@/hook/useDarkMode";
+import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
 
 const { Text } = Typography;
 
@@ -545,6 +546,14 @@ export function ProjectMonitoring({
                 })}
               </div>
               <div className={cn("project-tab-detail-body")}>
+                <BorderBeam
+                  duration={6}
+                  delay={3}
+                  size={400}
+                  borderWidth={2}
+                  colorFrom="#51fffe"
+                  colorTo="#41c871"
+                />
                 <div className={cn("progress-tan-progress-value")}>70%</div>
                 <div className={cn("progress-tan-progress")}>
                   <Progress
@@ -554,77 +563,87 @@ export function ProjectMonitoring({
                     showInfo={false}
                   />
                 </div>
-                <div className={cn("project-tab-value")}>
-                  <div
-                    className={cn(
-                      "project-progress-shadow-container",
-                      isDarkMode ? "project-progress-shadow-body" : ""
+                <div className={cn("project-demand-container")}>
+                  <div className={cn("project-tab-value")}>
+                    <div
+                      className={cn(
+                        "project-progress-shadow-container",
+                        isDarkMode ? "project-progress-shadow-body" : ""
+                      )}
+                    />
+                    {isDarkMode && (
+                      <img src={demandBg} className={cn("project-demand-bg")} />
                     )}
-                  />
-                  {isDarkMode && (
-                    <img src={demandBg} className={cn("project-demand-bg")} />
-                  )}
 
-                  <div className={cn("project-tab-value-container")}>
-                    <div className={cn("project-tab-value-title")}>
-                      需求完善情况：
-                    </div>
-                    <div className={cn("project-tab-demand-list")}>
-                      {demandList.map((item, index) => {
-                        return (
-                          <div
-                            className={cn("project-tab-demand-item")}
-                            key={index}
-                          >
+                    <div className={cn("project-tab-value-container")}>
+                      <div className={cn("project-tab-value-title")}>
+                        需求完善情况：
+                      </div>
+                      <div className={cn("project-tab-demand-list")}>
+                        {demandList.map((item, index) => {
+                          return (
                             <div
-                              className={cn("project-tab-demand-item-header")}
+                              className={cn("project-tab-demand-item")}
+                              key={index}
                             >
                               <div
-                                className={cn("project-tab-demand-item-title")}
+                                className={cn("project-tab-demand-item-header")}
                               >
                                 <div
-                                  className={cn("project-tab-demand-item-dot")}
-                                />
-                                <span>{item.title}</span>
+                                  className={cn(
+                                    "project-tab-demand-item-title"
+                                  )}
+                                >
+                                  <div
+                                    className={cn(
+                                      "project-tab-demand-item-dot"
+                                    )}
+                                  />
+                                  <span>{item.title}</span>
+                                </div>
+                                <div
+                                  className={cn(
+                                    "project-tab-demand-item-status"
+                                  )}
+                                  onClick={() => showDemandDetail(item.id)}
+                                >
+                                  {item.showMore ? (
+                                    <UpOutlined />
+                                  ) : (
+                                    <DownOutlined />
+                                  )}
+                                </div>
                               </div>
-                              <div
-                                className={cn("project-tab-demand-item-status")}
-                                onClick={() => showDemandDetail(item.id)}
-                              >
-                                {item.showMore ? (
-                                  <UpOutlined />
-                                ) : (
-                                  <DownOutlined />
-                                )}
-                              </div>
-                            </div>
-                            {item.showMore && (
-                              <div
-                                className={cn("project-tab-demand-detail-list")}
-                              >
-                                {item.list.map((demand, k) => {
-                                  return (
-                                    <div
-                                      className={cn(
-                                        "project-tab-demand-detail-item"
-                                      )}
-                                      key={k}
-                                    >
-                                      <img
-                                        src={demandItemIcon}
+                              {item.showMore && (
+                                <div
+                                  className={cn(
+                                    "project-tab-demand-detail-list"
+                                  )}
+                                >
+                                  {item.list.map((demand, k) => {
+                                    return (
+                                      <div
                                         className={cn(
-                                          "project-tab-demand-detail-item-icon"
+                                          "project-tab-demand-detail-item"
                                         )}
-                                      />
-                                      <span>{demand}</span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                                        key={k}
+                                      >
+                                        <img
+                                          src={demandItemIcon}
+                                          className={cn(
+                                            "project-tab-demand-detail-item-icon"
+                                          )}
+                                        />
+                                        <span>{demand}</span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>
