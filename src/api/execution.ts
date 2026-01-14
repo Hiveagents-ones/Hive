@@ -469,6 +469,24 @@ function transformProgressData(data: Record<string, unknown>): ExecutionProgress
 }
 
 /**
+ * Transform backend agent event data to frontend format (snake_case -> camelCase)
+ */
+function transformAgentEventData(data: Record<string, unknown>): AgentEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    agentName: String(data.agent_name || ''),
+    task: String(data.task || ''),
+    output: data.output as string | undefined,
+    error: data.error as string | undefined,
+    durationMs: data.duration_ms as number | undefined,
+    tokensUsed: data.tokens_used as number | undefined,
+    eventType: data.event_type as AgentEvent['eventType'],
+    message: data.message as string | undefined,
+    timestamp: data.timestamp as string | undefined,
+  };
+}
+
+/**
  * Subscribe to execution progress via SSE
  *
  * @param roundId - Execution round UUID
@@ -513,6 +531,11 @@ export function subscribeToExecution(
   }
 
   const eventSource = new EventSource(url);
+  const closeEventSource = () => {
+    if (eventSource.readyState !== EventSource.CLOSED) {
+      eventSource.close();
+    }
+  };
 
   eventSource.addEventListener('connected', (event) => {
     try {
@@ -536,6 +559,17 @@ export function subscribeToExecution(
         };
         handlers.onProgress?.(progressData);
       }
+
+      if (data.status === 'completed') {
+        handlers.onCompleted?.(data);
+        closeEventSource();
+      } else if (data.status === 'failed') {
+        handlers.onFailed?.(data);
+        closeEventSource();
+      } else if (data.status === 'cancelled') {
+        handlers.onCancelled?.(data);
+        closeEventSource();
+      }
     } catch (e) {
       console.error('Failed to parse connected event:', e);
     }
@@ -554,7 +588,9 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('agent_started', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformAgentEventData(rawData);
+      console.log('SSE agent_started (transformed):', data);
       handlers.onAgentStart?.(data);
     } catch (e) {
       console.error('Failed to parse agent_started event:', e);
@@ -563,7 +599,9 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('agent_completed', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformAgentEventData(rawData);
+      console.log('SSE agent_completed (transformed):', data);
       handlers.onAgentComplete?.(data);
     } catch (e) {
       console.error('Failed to parse agent_completed event:', e);
@@ -572,7 +610,9 @@ export function subscribeToExecution(
 
   eventSource.addEventListener('agent_error', (event) => {
     try {
-      const data = JSON.parse(event.data);
+      const rawData = JSON.parse(event.data);
+      const data = transformAgentEventData(rawData);
+      console.log('SSE agent_error (transformed):', data);
       handlers.onAgentError?.(data);
     } catch (e) {
       console.error('Failed to parse agent_error event:', e);
@@ -604,6 +644,7 @@ export function subscribeToExecution(
       const data = transformConnectedData(rawData);
       console.log('SSE completed (transformed):', data);
       handlers.onCompleted?.(data);
+      closeEventSource();
     } catch (e) {
       console.error('Failed to parse completed event:', e);
     }
@@ -614,6 +655,7 @@ export function subscribeToExecution(
       const rawData = JSON.parse(event.data);
       const data = transformConnectedData(rawData);
       handlers.onFailed?.(data);
+      closeEventSource();
     } catch (e) {
       console.error('Failed to parse failed event:', e);
     }
@@ -624,6 +666,7 @@ export function subscribeToExecution(
       const rawData = JSON.parse(event.data);
       const data = transformConnectedData(rawData);
       handlers.onCancelled?.(data);
+      closeEventSource();
     } catch (e) {
       console.error('Failed to parse cancelled event:', e);
     }
