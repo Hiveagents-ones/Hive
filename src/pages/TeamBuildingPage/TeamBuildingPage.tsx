@@ -19,7 +19,11 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
   const location = useLocation();
 
   // Get data from navigation state (including conversationId from HomePage)
-  const { messages = [], requirements = [], conversationId } = (location.state || {}) as {
+  const {
+    messages = [],
+    requirements = [],
+    conversationId,
+  } = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
     conversationId?: number;
@@ -34,11 +38,14 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
   const [projectId, setProjectId] = useState<number | null>(null);
 
   // Go to team config step - receives data from StartProjectNot
-  const handleConfirmRecommendation = useCallback((suggestions: RoleSuggestion[], projId: number) => {
-    setRoleSuggestions(suggestions);
-    setProjectId(projId);
-    setShowTeamConfig(true);
-  }, []);
+  const handleConfirmRecommendation = useCallback(
+    (suggestions: RoleSuggestion[], projId: number) => {
+      setRoleSuggestions(suggestions);
+      setProjectId(projId);
+      setShowTeamConfig(true);
+    },
+    []
+  );
 
   // Start project - start execution and navigate to monitoring page
   const handleStartProject = useCallback(async () => {
@@ -98,8 +105,10 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
       console.log("执行已启动:", executionResult);
 
       // 兼容后端蛇形命名和前端驼峰命名
-      const roundId = executionResult.executionRoundId
-        || (executionResult as unknown as { execution_round_id: string }).execution_round_id;
+      const roundId =
+        executionResult.executionRoundId ||
+        (executionResult as unknown as { execution_round_id: string })
+          .execution_round_id;
 
       // 导航到监控页面
       // 使用 URL 参数传递 projectId（支持刷新恢复）
@@ -118,7 +127,15 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
     } finally {
       setIsCreatingProject(false);
     }
-  }, [navigate, messages, requirements, conversationId, projectId, isCreatingProject, roleSuggestions]);
+  }, [
+    navigate,
+    messages,
+    requirements,
+    conversationId,
+    projectId,
+    isCreatingProject,
+    roleSuggestions,
+  ]);
 
   // Back to recommendation step
   // const handleBackToRecommendation = useCallback(() => {

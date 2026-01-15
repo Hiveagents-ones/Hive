@@ -1,0 +1,194 @@
+/* 外层容器：还原设计稿的深色背景、圆角、内边距和排版 */
+.container {
+  /* padding: 10px; */
+  background-color: #004d40; /* 设计稿的深青绿色 */
+  border-radius: 40px; /* 圆角弧度匹配设计 */
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 2列布局 */
+  gap: 1px; /* 按钮之间的间距 */
+  justify-items: center; /* 按钮水平居中 */
+  /* padding-right: 30px; */
+}
+
+/* 自定义按钮样式：还原设计稿的边框、文字、圆角 */
+.custom-btn {
+  padding: 5px 30px;
+  background: transparent; /* 透明背景 */
+  border: 1px solid #4dd0e1; /* 浅青绿色边框 */
+  border-radius: 30px; /* 按钮圆角 */
+  color: #4dd0e1; /* 文字颜色 */
+  /* font-size: 18px; */
+  cursor: pointer;
+  font-size: 10px;
+  width: 50px;
+  height: 20px;
+  transition: all 0.3s ease; /* hover动画 */
+  margin: 5px;
+}
+.container-str {
+  width: 198px; /* 可根据需求调整宽度 */
+  /* padding: 10px; */
+  border-radius: 40px; /* 圆角弧度匹配设计 */
+  display: grid;
+  grid-template-columns: repeat(5, 1fr); /* 2列布局 */
+  justify-items: center; /* 按钮水平居中 */
+  margin-top: 15px;
+}
+
+/* 自定义按钮样式：还原设计稿的边框、文字、圆角 */
+.custom-btn-str {
+  padding: 5px 15px;
+  background: transparent; /* 透明背景 */
+  border: 1px solid #4dd0e1; /* 浅青绿色边框 */
+  border-radius: 30px; /* 按钮圆角 */
+  color: #4dd0e1; /* 文字颜色 */
+  font-size: 12px;
+  width: 60px;
+  height: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease; /* hover动画 */
+  margin: 10px 7px;
+}
+
+/* 按钮hover效果 */
+.custom-btn:hover {
+  background-color: #4dd0e1;
+  color: #004d40;
+}
+
+/* 全局CSS文件（如index.css） */
+/* 基础连线样式 */
+.react-flow__edge-path {
+  stroke: #27bdae; /* 连接线颜色（青绿色，匹配设计稿） */
+  stroke-width: 2px; /* 连接线粗细 */
+  stroke-opacity: 0.8; /* 透明度（可选） */
+}
+/* 连线选中时的样式（可选） */
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #27bdae;
+  stroke-width: 3px;
+}
+/* GradientLine.css */
+.gradient-line {
+  width: 1px; /* 竖线宽度 */
+  height: 28px;
+  margin-top: 22px;
+  margin-right: 10px;
+  /* margin-left: -60px; */
+  /* margin: 0 auto; */
+  /* 线性渐变：上下两端透明，中间青绿色实色 */
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #4dd0e1 20%,
+    /* 20%位置开始实色 */ #4dd0e1 80%,
+    /* 80%位置结束实色 */ transparent 100%
+  );
+  /* 可选：添加发光效果匹配设计稿 */
+  box-shadow: 0 0 15px 2px rgba(77, 208, 225, 0.6);
+}
+
+/* 核心：彩虹渐变边框+文字跑马灯按钮 */
+.marquee-btn {
+  position: relative;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  overflow: hidden;
+  /* 文字抗锯齿 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin-top: 15px;
+}
+
+/* 彩虹渐变边框层 */
+.marquee-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 50px;
+  padding: 1px; /* 边框宽度 */
+  background: linear-gradient(
+    90deg,
+    #00eaff,
+    rgba(255, 255, 255, 0.1),
+    #ffffff,
+    rgba(255, 255, 255, 0.3)
+  );
+  background-size: 200% 100%;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  animation: borderMarquee 3s linear infinite;
+}
+
+/* 文字渐变跑马灯 */
+.marquee-btn::after {
+  /* content: '了解更多'; */
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(90deg, #00eaff, #ffffff, #ffd000, #00f0ff);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: #fff;
+  animation: textMarquee 3s linear infinite;
+}
+
+/* 下方渐变文字链接 */
+.marquee-link {
+  font-size: 10px;
+  color: rgb(199, 255, 254);
+  text-decoration: none;
+  position: relative;
+  text-align: center;
+  text-decoration: underline;
+  text-decoration-color: rgb(199, 255, 254);
+  margin-top: 6px;
+}
+
+/* 链接下划线渐变跑马灯 */
+/* .marquee-link::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #00f0ff, #ff00f0, #ffd000, #00f0ff);
+  background-size: 200% 100%;
+  animation: borderMarquee 3s linear infinite;
+} */
+
+/* 跑马灯动画关键帧 */
+@keyframes borderMarquee {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes textMarquee {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}

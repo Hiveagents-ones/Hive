@@ -17,6 +17,7 @@ export { MagicCard, type MagicCardProps } from "./MagicCard";
 export { InteractiveHoverButton } from "./InteractiveHoverButton";
 export { RainbowButton } from "./RainbowButton";
 export { StartProject } from "./StartProject";
+export { TeamFormTree } from "./TeamFormTree";
 export { StartProjectNot } from "./StartProjectNot";
 export { ProjectMonitoring } from "./ProjectMonitoring";
 export { WordRotate } from "./WordRotate";
