@@ -14,6 +14,7 @@ import {
   CommunityPage,
   LoginPage,
 } from "./pages";
+import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import "./App.css";
@@ -66,6 +67,7 @@ function AppContent() {
   //全局搜索
   return (
     <div ref={appRef} className="app">
+      <ThemeInitializer />
       <InteractiveGridPattern
         width={40}
         height={40}

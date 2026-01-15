@@ -1,5 +1,4 @@
-// hooks/useDarkMode.ts
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 /**
  * 检查用户主题偏好
@@ -35,13 +34,57 @@ function calculateIsDarkMode(): boolean {
 }
 
 /**
- * 监听深色模式变化（系统和用户切换）
- * @returns {boolean} 是否为深色模式
+ * 应用主题到文档并触发storage事件
  */
-export function useDarkMode(): boolean {
+function applyTheme(isDark: boolean): void {
+  if (typeof window === "undefined") return;
+
+  // 更新文档类名
+  if (isDark) {
+    document.documentElement.classList.add("theme-dark");
+    document.documentElement.classList.remove("theme-light");
+  } else {
+    document.documentElement.classList.add("theme-light");
+    document.documentElement.classList.remove("theme-dark");
+  }
+
+  // 保存到localStorage
+  localStorage.setItem("theme", isDark ? "dark" : "light");
+
+  // 手动触发storage事件，让其他标签页和监听器能够响应
+  window.dispatchEvent(
+    new StorageEvent("storage", {
+      key: "theme",
+      newValue: isDark ? "dark" : "light",
+      oldValue: isDark ? "light" : "dark",
+      storageArea: localStorage,
+    })
+  );
+}
+
+/**
+ * 监听深色模式变化（系统和用户切换）
+ * 返回主题状态和控制函数
+ */
+export function useDarkMode() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     return calculateIsDarkMode();
   });
+
+  // 切换主题
+  const toggleTheme = useCallback(() => {
+    const newTheme = !isDarkMode;
+    applyTheme(newTheme);
+    // 注意：这里我们不直接调用 setIsDarkMode
+    // 状态会在下面的 useEffect 中通过监听器自动更新
+  }, [isDarkMode]);
+
+  // 设置主题
+  const setTheme = useCallback((isDark: boolean) => {
+    applyTheme(isDark);
+    // 注意：这里我们不直接调用 setIsDarkMode
+    // 状态会在下面的 useEffect 中通过监听器自动更新
+  }, []);
 
   useEffect(() => {
     // 更新主题函数
@@ -77,7 +120,13 @@ export function useDarkMode(): boolean {
     window.addEventListener("storage", handleStorageChange);
 
     // 监听DOM类名变化
-    const observer = new MutationObserver(updateTheme);
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === "class") {
+          updateTheme();
+        }
+      });
+    });
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
@@ -94,5 +143,15 @@ export function useDarkMode(): boolean {
     };
   }, []);
 
+  return {
+    isDarkMode,
+    toggleTheme,
+    setTheme,
+  };
+}
+
+// 简版：只返回状态值
+export function useDarkModeValue(): boolean {
+  const { isDarkMode } = useDarkMode();
   return isDarkMode;
 }
