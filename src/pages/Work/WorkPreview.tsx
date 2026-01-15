@@ -364,8 +364,9 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         const convertedData = convertToTabData(teamMembers);
         // console.log("convertedData:", convertedData);
         if (convertedData.length > 0) {
-          if (agentId && agentId < 7) {
+          if (agentId) {
             setActiveKey(agentId.toString());
+            // console.log("agentId:", agentId);
           } else {
             setActiveKey(convertedData[0].id.toString());
           }

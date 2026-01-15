@@ -224,6 +224,7 @@
   --v-work-header-card-title-color: #61b2b1;
   --v-work-header-card-value-color: #07828b;
   --v-work-header-card-progress-bg-color: #3dc9c9;
+  --v-work-header-card-unit-color: #bfbdbd;
   --v-work-demand-bg-color: #f5f5f4;
   --v-work-demand-border-color: #cdcdcd;
   --v-work-demand-tab-active-bg-color: #aae8da;
@@ -231,6 +232,8 @@
   --v-work-demand-content-color: #838382;
   --v-work-demand-progress-value-color: #3dc9c9;
   --v-work-demand-progress-border-color: #d1cfcf;
+  --v-work-demand-progress-trail-color: #fff;
+  --v-work-agent-status-color: #6a6760;
 }
 
 [data-theme="dark"],
@@ -335,6 +338,7 @@
   --v-work-header-card-title-color: #95a9ab;
   --v-work-header-card-value-color: #95a9ab;
   --v-work-header-card-progress-bg-color: #c7fffe;
+  --v-work-header-card-unit-color: #637b7c;
   --v-work-demand-bg-color: #2f3035;
   --v-work-demand-border-color: transparent;
   --v-work-demand-tab-active-bg-color: #638588;
@@ -342,4 +346,6 @@
   --v-work-demand-content-color: #9d9da0;
   --v-work-demand-progress-value-color: #acfff4;
   --v-work-demand-progress-border-color: #40cecb;
+  --v-work-demand-progress-trail-color: #131e1e;
+  --v-work-agent-status-color: #fff;
 }

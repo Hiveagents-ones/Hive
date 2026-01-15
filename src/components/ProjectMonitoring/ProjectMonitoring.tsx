@@ -8,6 +8,7 @@ import {
   Drawer,
   Button,
   Avatar,
+  Statistic,
 } from "antd";
 import {
   RightOutlined,
@@ -15,7 +16,7 @@ import {
   DownOutlined,
   UpOutlined,
 } from "@ant-design/icons";
-// import { Avatar } from "../Avatar";
+import CountUp from "react-countup";
 import { cn, normalizeAvatarUrl } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
@@ -26,7 +27,7 @@ import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
 import type { TeamMember, ProjectStats } from "@/api";
-import type { ProgressProps } from "antd";
+import type { ProgressProps, StatisticProps } from "antd";
 import type {
   ExecutionProgressEvent,
   AgentEvent,
@@ -48,6 +49,10 @@ import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
 
 const { Text } = Typography;
+
+const formatter: StatisticProps["formatter"] = (value) => (
+  <CountUp end={value as number} separator="," />
+);
 
 const twoColors: ProgressProps["strokeColor"] = {
   "0%": "#51ffff",
@@ -462,12 +467,19 @@ export function ProjectMonitoring({
             gutter={[20, 16]}
             align="middle"
           >
-            <div className={cn("card-property")}>
+            <div className={cn("project-linear-Text")}>
               <Text strong className={cn("card-property-Text")}>
                 数量
               </Text>
               <div className={cn("card-property-value")}>
-                {teamMembers.length || stats?.memberCount || 0}
+                <Statistic
+                  value={teamMembers.length || stats?.memberCount || 0}
+                  valueStyle={{
+                    fontSize: "5vh",
+                    color: "var(--v-work-header-card-value-color)",
+                  }}
+                  formatter={formatter}
+                />
               </div>
             </div>
             <div className={cn("project-linear-Text")}>
@@ -475,9 +487,24 @@ export function ProjectMonitoring({
                 运行时间
               </Text>
               <div className={cn("card-property-value")}>
-                {runTimeData.hours}
+                <Statistic
+                  value={runTimeData.hours}
+                  valueStyle={{
+                    fontSize: "5vh",
+                    color: "var(--v-work-header-card-value-color)",
+                  }}
+                  formatter={formatter}
+                />
+
                 <span style={{ fontSize: "30px" }}>h</span>
-                {runTimeData.minutes}
+                <Statistic
+                  value={runTimeData.minutes}
+                  valueStyle={{
+                    fontSize: "5vh",
+                    color: "var(--v-work-header-card-value-color)",
+                  }}
+                  formatter={formatter}
+                />
                 <span style={{ fontSize: "30px" }}>mins</span>
               </div>
             </div>
@@ -490,7 +517,14 @@ export function ProjectMonitoring({
                 token使用情况
               </Text>
               <div className={cn("card-property-value")}>
-                {formatNumber(stats?.creditsUsage ?? 0)}
+                <Statistic
+                  value={formatNumber(stats?.creditsUsage ?? 0)}
+                  valueStyle={{
+                    fontSize: "5vh",
+                    color: "var(--v-work-header-card-value-color)",
+                  }}
+                  formatter={formatter}
+                />
               </div>
             </div>
             <div className={cn("project-linear-Text")}>
@@ -498,8 +532,24 @@ export function ProjectMonitoring({
                 金额
               </Text>
               <div className={cn("card-property-value")}>
-                <span style={{ fontSize: "22px", color: "#bfbdbd" }}>$</span>
-                {Math.floor(Number(formatNumber(stats?.totalCost ?? 0)))}
+                <span
+                  style={{
+                    fontSize: "22px",
+                    color: "var(--v-work-header-card-unit-color)",
+                  }}
+                >
+                  $
+                </span>
+                <Statistic
+                  value={Math.floor(
+                    Number(formatNumber(stats?.totalCost ?? 0))
+                  )}
+                  valueStyle={{
+                    fontSize: "5vh",
+                    color: "var(--v-work-header-card-value-color)",
+                  }}
+                  formatter={formatter}
+                />
               </div>
             </div>
             <div className={cn("project-linear-Text")}>
@@ -525,7 +575,13 @@ export function ProjectMonitoring({
           </Row>
         </Card>
         <div className={cn("project-detail")}>
-          <div className={cn("project-detail-item", "project-tab-container")}>
+          <div
+            className={cn(
+              "project-detail-item",
+              "project-tab-container",
+              !isDarkMode && "shadow"
+            )}
+          >
             <div className={cn("project-tab-body")}>
               <div className={cn("project-tab-list")}>
                 {projectDemandTabList.map((tab, index) => {
@@ -552,13 +608,15 @@ export function ProjectMonitoring({
                   colorFrom="#51fffe"
                   colorTo="#41c871"
                 />
-                <div className={cn("progress-tan-progress-value")}>70%</div>
-                <div className={cn("progress-tan-progress")}>
+
+                <div className={cn("progress-tab-progress")}>
+                  <div className={cn("progress-tab-progress-value")}>70%</div>
                   <Progress
                     percent={70}
                     strokeColor={twoColors}
                     strokeWidth={15}
                     showInfo={false}
+                    trailColor="var(--v-work-demand-progress-trail-color)"
                   />
                 </div>
                 <div className={cn("project-demand-container")}>
@@ -677,7 +735,8 @@ export function ProjectMonitoring({
                       <span
                         style={{
                           fontFamily: "Iowan Old Style",
-                          color: "var(--color-text-heading)",
+                          color: "var(--v-work-agent-status-color)",
+                          fontSize: "16px",
                           fontWeight: "bold",
                         }}
                       >
@@ -690,7 +749,7 @@ export function ProjectMonitoring({
                           ? "工作中"
                           : "等待中"}
                       </span>
-                      <RightOutlined />
+                      <RightOutlined style={{ color: "#000001" }} />
                     </div>
                     <div className={cn("project-linear-Space")}>
                       <Space align="center">
