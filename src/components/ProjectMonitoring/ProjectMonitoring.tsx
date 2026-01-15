@@ -44,7 +44,7 @@ import {
   projectDemandList,
   projectDemandTabList,
 } from "@/data/MockProjectMonitoring";
-import { useDarkMode } from "@/hook/useDarkMode";
+import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
 
 const { Text } = Typography;
@@ -100,9 +100,7 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
 }: ProjectMonitoringProps) {
-  const isDarkMode = useDarkMode();
-  // console.log("isDarkMode:", isDarkMode);
-
+  const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);

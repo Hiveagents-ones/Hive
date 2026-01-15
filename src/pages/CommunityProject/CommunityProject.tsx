@@ -10,11 +10,11 @@ import { projectList } from "@/data/MockCommunity";
 import ProjectDetail from "./ProjectDetail";
 import AgentDetail from "./AgentDetail";
 import { MenuModule } from "@/components/MenuModule/MenuModule";
-import { useDarkMode } from "@/hook/useDarkMode";
+import { useDarkModeValue } from "@/hooks/useDarkMode";
 import ProjectItem from "@/components/ProjectItem/ProjectItem";
 
 const CommunityProject = () => {
-  const isDarkMode = useDarkMode();
+  const isDarkMode = useDarkModeValue();
 
   const [searchText, setSearchText] = useState("");
   const [projectListParams, setProjectList] =
