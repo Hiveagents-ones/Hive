@@ -1,5 +1,6 @@
 export { HomePage, type HomePageProps } from './HomePage';
 export { TeamBuildingPage, type TeamBuildingPageProps } from './TeamBuildingPage';
+export { TeamFormTree, type TeamFormTreeProps } from '../components/TeamFormTree';
 export { MonitoringPage, type MonitoringPageProps } from './MonitoringPage';
 export { OverviewHistory, type OverviewHistoryProps } from './OverviewHistory';
 export { StartUsingPage, type StartUsingPageProps } from './StartUsingPage';
