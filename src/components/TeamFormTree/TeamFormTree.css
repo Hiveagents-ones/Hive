@@ -26,7 +26,7 @@
   margin: 5px;
 }
 .container-str {
-  width: 198px; /* 可根据需求调整宽度 */
+  width: 300px; /* 可根据需求调整宽度 */
   /* padding: 10px; */
   border-radius: 40px; /* 圆角弧度匹配设计 */
   display: grid;
@@ -43,8 +43,8 @@
   border-radius: 30px; /* 按钮圆角 */
   color: #4dd0e1; /* 文字颜色 */
   font-size: 12px;
-  width: 60px;
-  height: 25px;
+  width: 64px;
+  height: 18px;
   cursor: pointer;
   transition: all 0.3s ease; /* hover动画 */
   margin: 10px 7px;
@@ -160,7 +160,9 @@
   text-decoration-color: rgb(199, 255, 254);
   margin-top: 6px;
 }
-
+.react-flow__handle{
+  /* display: none !important; */
+}
 /* 链接下划线渐变跑马灯 */
 /* .marquee-link::after {
   content: "";

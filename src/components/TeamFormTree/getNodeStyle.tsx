@@ -5,7 +5,7 @@ const getNodeStyle = (level: number) => {
     case 1:
       return {
         padding: "10px",
-        borderRadius: "30px",
+        borderRadius: "50px",
         backgroundColor: "#008787",
         color: "#fff",
         cursor: "grab",
@@ -15,7 +15,7 @@ const getNodeStyle = (level: number) => {
     case 2:
       return {
        padding: "10px",
-        borderRadius: "20px",
+        borderRadius: "50px",
         backgroundColor: "#006667",
         color: "#fff",
         cursor: "grab",
