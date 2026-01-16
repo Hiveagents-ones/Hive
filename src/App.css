@@ -234,6 +234,11 @@
   --v-work-demand-progress-border-color: #d1cfcf;
   --v-work-demand-progress-trail-color: #fff;
   --v-work-agent-status-color: #6a6760;
+  /* ========================================
+ *  画板底部操作栏
+ * ======================================== */
+  --v-toolbar-bg-color: rgba(185, 221, 222, 0.9);
+  --v-toolbar-slider-color: #2c9898;
 }
 
 [data-theme="dark"],
@@ -348,4 +353,9 @@
   --v-work-demand-progress-border-color: #40cecb;
   --v-work-demand-progress-trail-color: #131e1e;
   --v-work-agent-status-color: #fff;
+  /* ========================================
+ *  画板底部操作栏
+ * ======================================== */
+  --v-toolbar-bg-color: rgba(38, 48, 47, 0.9);
+  --v-toolbar-slider-color: #a3f0ee;
 }
