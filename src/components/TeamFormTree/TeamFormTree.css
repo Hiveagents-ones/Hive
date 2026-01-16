@@ -130,6 +130,86 @@
   animation: borderMarquee 3s linear infinite;
 }
 
+/* 覆盖目标节点的背景、边框、圆角 */
+
+.custom-card-node .ant-card {
+  background-color: transparent !important; /* 深色背景 */
+  border-radius: 30px !important; /* 圆角 */
+  width: 26.875rem !important;
+  padding: 5px 10px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  z-index: 2;
+}
+
+/* 覆盖Card标题样式 */
+.custom-card-node .ant-card-head-title {
+  color: #00f0ff !important; /* 标题文字颜色 */
+}
+
+/* 覆盖React Flow节点容器的默认样式 */
+.custom-card-node {
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.3) !important; /* 发光阴影 */
+    background-image: url('../../../src/assets/mitaIcon.png');
+}
+/* .custom-card-node::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50px;
+  width: 50%;
+  height: 2px; 
+  background: linear-gradient(90deg, transparent, #00f0ff, #009977, #00f0ff, transparent);
+  background-size: 200% 100%; 
+  animation: marqueeRight 3s linear infinite; 
+}
+
+.custom-card-node::after {
+  content: '';
+  position: absolute;
+  top: 50px;
+  left: 0;
+  width: 2px; 
+  height: 50%;
+  background: linear-gradient(180deg, transparent, #00ff99, #007766, #00ff99, transparent);
+  background-size: 100% 200%;
+  animation: marqueeUp 3s linear infinite;
+}
+
+@keyframes marqueeRight {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes marqueeUp {
+  0% {
+    background-position: 0 200%;
+  }
+  100% {
+    background-position: 0 0;
+  }
+} */
+
+
+/* 跑马灯动画关键帧 */
+@keyframes borderMarquees {
+  0% {
+    background-position: 300% 0;
+  }
+  100% {
+    background-position: 0 0 ;
+  }
+}
+MitaIcon
+.left-card {
+  width: 26.875rem;
+  background-color: rgb(0, 72, 73);
+  border-color: rgb(0, 72, 73);
+}
 /* 文字渐变跑马灯 */
 .marquee-btn::after {
   /* content: '了解更多'; */
@@ -160,9 +240,7 @@
   text-decoration-color: rgb(199, 255, 254);
   margin-top: 6px;
 }
-.react-flow__handle{
-  /* display: none !important; */
-}
+
 /* 链接下划线渐变跑马灯 */
 /* .marquee-link::after {
   content: "";

@@ -1,5 +1,5 @@
 // 自定义连接线
-import React, { useEffect, useRef } from 'react';
+import  { useEffect, useRef } from 'react';
 import { getSmoothStepPath, useReactFlow, type EdgeProps } from '@xyflow/react';
 
 const SineEdge = ({
