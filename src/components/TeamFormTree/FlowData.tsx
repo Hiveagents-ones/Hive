@@ -206,80 +206,80 @@ export const generateFlowNodes = (
         price: "¥35-45/分钟",
         buttonText: "了解更多",
         hasChild: true,
-        isExpanded: true,
-      },
-      level: 4,
-      flowId,
-    },
-
-    {
-      id: `${flowId}-card1-1`,
-      type: "card",
-      position: { x: baseX - 770, y: baseY + 640 },
-
-      data: {
-        avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-        title: "1号智能体",
-        price: "¥35-45/分钟",
-        buttonText: "了解更多",
-
-        content: (
-          <div>
-            负责想主题、定风格、出创意方案。
-            <br />
-            当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-          </div>
-        ),
-        hasChild: true,
         isExpanded: false,
       },
       level: 4,
       flowId,
     },
-    {
-      id: `${flowId}-card1-2`,
-      type: "card",
-      position: { x: baseX - 276.5, y: baseY + 640 },
-      data: {
-        avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-        title: "1号智能体",
-        price: "¥35-45/分钟",
-        buttonText: "了解更多",
-        content: (
-          <div>
-            负责想主题、定风格、出创意方案。
-            <br />
-            当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-          </div>
-        ),
-        hasChild: true,
-        isExpanded: false,
-      },
-      level: 4,
-      flowId,
-    },
-    {
-      id: `${flowId}-card1-3`,
-      type: "card",
-      position: { x: baseX + 220, y: baseY + 640 },
-      data: {
-        avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-        title: "1号智能体",
-        price: "¥35-45/分钟",
-        buttonText: "了解更多",
-        content: (
-          <div>
-            负责想主题、定风格、出创意方案。
-            <br />
-            当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-          </div>
-        ),
-        hasChild: true,
-        isExpanded: false,
-      },
-      level: 4,
-      flowId,
-    },
+
+    // {
+    //   id: `${flowId}-card1-1`,
+    //   type: "card",
+    //   position: { x: baseX - 770, y: baseY + 640 },
+
+    //   data: {
+    //     avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+    //     title: "1号智能体",
+    //     price: "¥35-45/分钟",
+    //     buttonText: "了解更多",
+
+    //     content: (
+    //       <div>
+    //         负责想主题、定风格、出创意方案。
+    //         <br />
+    //         当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
+    //       </div>
+    //     ),
+    //     hasChild: true,
+    //     isExpanded: false,
+    //   },
+    //   level: 4,
+    //   flowId,
+    // },
+    // {
+    //   id: `${flowId}-card1-2`,
+    //   type: "card",
+    //   position: { x: baseX - 276.5, y: baseY + 640 },
+    //   data: {
+    //     avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+    //     title: "1号智能体",
+    //     price: "¥35-45/分钟",
+    //     buttonText: "了解更多",
+    //     content: (
+    //       <div>
+    //         负责想主题、定风格、出创意方案。
+    //         <br />
+    //         当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
+    //       </div>
+    //     ),
+    //     hasChild: true,
+    //     isExpanded: false,
+    //   },
+    //   level: 4,
+    //   flowId,
+    // },
+    // {
+    //   id: `${flowId}-card1-3`,
+    //   type: "card",
+    //   position: { x: baseX + 220, y: baseY + 640 },
+    //   data: {
+    //     avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+    //     title: "1号智能体",
+    //     price: "¥35-45/分钟",
+    //     buttonText: "了解更多",
+    //     content: (
+    //       <div>
+    //         负责想主题、定风格、出创意方案。
+    //         <br />
+    //         当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
+    //       </div>
+    //     ),
+    //     hasChild: true,
+    //     isExpanded: false,
+    //   },
+    //   level: 4,
+    //   flowId,
+    // },
 
     {
       id: `${flowId}-card2`,
