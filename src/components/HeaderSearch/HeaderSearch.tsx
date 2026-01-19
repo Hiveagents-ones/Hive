@@ -63,6 +63,10 @@ export function HeaderSearch({}: HeaderSearchProps) {
       state: { messages, requirements },
     });
   };
+
+  const onToHome = () => {
+    navigate("/");
+  };
   return (
     <div
       // className={`header-wrapper ${
@@ -72,7 +76,7 @@ export function HeaderSearch({}: HeaderSearchProps) {
     >
       {contextHolder}
       <Header
-        onLogoClick={() => console.log("Logo clicked")}
+        onLogoClick={onToHome}
         hidden={isMonitoringPage}
         right={
           <>
