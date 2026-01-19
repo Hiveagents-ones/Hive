@@ -85,6 +85,7 @@ export const docItemList: DocItemProps[] = [
 export const tabData: TabItemProps[] = [
   {
     id: 1,
+    agentId: 1,
     label: "项目总策划",
     avatar:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
@@ -92,6 +93,7 @@ export const tabData: TabItemProps[] = [
   },
   {
     id: 2,
+    agentId: 2,
     label: "资源采购负责人",
     avatar:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
@@ -99,6 +101,7 @@ export const tabData: TabItemProps[] = [
   },
   {
     id: 3,
+    agentId: 3,
     label: "主持",
     avatar:
       "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",

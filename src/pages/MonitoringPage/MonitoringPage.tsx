@@ -127,6 +127,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     isConnected,
     agentEvents,
     artifacts,
+    toolEvents,
+    taskBoardEvents,
+    agentStatusMap,
   } = useExecutionStream(executionRoundId ?? null, {
     onCompleted: (data) => {
       console.log("执行完成:", data);
@@ -409,8 +412,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             sseStatus={sseStatus}
             isConnected={isConnected}
             sseAgentEvents={agentEvents}
+            sseToolEvents={toolEvents}
             sseArtifacts={artifacts}
             sseExecutionData={executionData}
+            sseTaskBoardEvents={taskBoardEvents}
+            sseAgentStatusMap={agentStatusMap}
           />
         </div>
       )}

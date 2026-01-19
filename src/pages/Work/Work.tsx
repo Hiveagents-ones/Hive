@@ -22,8 +22,8 @@ import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
 import type { WorkProps, DocItemProps } from "@/type/work";
-import { fileApi } from "@/api";
-import type { Folder, File as ApiFile } from "@/api";
+import { fileApi, executionApi, getArtifactContent } from "@/api";
+import type { Folder, File as ApiFile, ExecutionArtifact, ArtifactEvent } from "@/api";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 
@@ -133,11 +133,156 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
+// 将执行产物转换为树形数据
+function convertArtifactsToTreeData(
+  artifacts: ExecutionArtifact[]
+): TreeDataNode[] {
+  // 按目录路径分组文件
+  const folderMap = new Map<string, ExecutionArtifact[]>();
+  const rootFiles: ExecutionArtifact[] = [];
+
+  artifacts.forEach((artifact) => {
+    const pathParts = artifact.file_path.split("/").filter(Boolean);
+    if (pathParts.length > 1) {
+      // 有目录结构
+      const folderPath = pathParts.slice(0, -1).join("/");
+      if (!folderMap.has(folderPath)) {
+        folderMap.set(folderPath, []);
+      }
+      folderMap.get(folderPath)!.push(artifact);
+    } else {
+      // 根目录文件
+      rootFiles.push(artifact);
+    }
+  });
+
+  const result: TreeDataNode[] = [];
+
+  // 添加文件夹节点
+  folderMap.forEach((files, folderPath) => {
+    const folderNode: TreeDataNode = {
+      title: folderPath,
+      key: `folder-${folderPath}`,
+      children: files.map((file) => ({
+        title: file.file_name,
+        key: `artifact-${file.id}`,
+        isLeaf: true,
+      })),
+    };
+    result.push(folderNode);
+  });
+
+  // 添加根目录文件
+  rootFiles.forEach((artifact) => {
+    result.push({
+      title: artifact.file_name,
+      key: `artifact-${artifact.id}`,
+      isLeaf: true,
+    });
+  });
+
+  return result;
+}
+
+// 根据文件扩展名获取缩略图
+function getArtifactThumbnail(artifact: ExecutionArtifact): string {
+  const ext = artifact.file_name.split(".").pop()?.toLowerCase() || "";
+
+  // 图片文件：如果有 download_url，直接使用作为预览
+  const imageExtensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico"];
+  if (imageExtensions.includes(ext) && artifact.download_url) {
+    return artifact.download_url;
+  }
+
+  // 其他文件类型使用 SVG data URL 图标
+  const fileTypeIcons: Record<string, string> = {
+    // 代码文件 - 蓝色代码图标
+    py: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233776ab'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3EPY%3C/text%3E%3C/svg%3E",
+    js: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f7df1e'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='%23323330' text-anchor='middle'%3EJS%3C/text%3E%3C/svg%3E",
+    ts: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233178c6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3ETS%3C/text%3E%3C/svg%3E",
+    tsx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2361dafb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='%23282c34' text-anchor='middle'%3ETSX%3C/text%3E%3C/svg%3E",
+    jsx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2361dafb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='%23282c34' text-anchor='middle'%3EJSX%3C/text%3E%3C/svg%3E",
+    html: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23e34f26'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='white' text-anchor='middle'%3EHTML%3C/text%3E%3C/svg%3E",
+    css: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231572b6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ECSS%3C/text%3E%3C/svg%3E",
+    json: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23292929'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='%23f5f5f5' text-anchor='middle'%3EJSON%3C/text%3E%3C/svg%3E",
+    md: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23083fa1'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='white' text-anchor='middle'%3EMD%3C/text%3E%3C/svg%3E",
+    // 文档文件
+    pdf: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23ff0000'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E",
+    doc: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%232b579a'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EDOC%3C/text%3E%3C/svg%3E",
+    docx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%232b579a'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='white' text-anchor='middle'%3EDOCX%3C/text%3E%3C/svg%3E",
+    txt: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%236c757d'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ETXT%3C/text%3E%3C/svg%3E",
+  };
+
+  // 返回对应的图标，或默认文件图标
+  return (
+    fileTypeIcons[ext] ||
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2395a5a6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EFILE%3C/text%3E%3C/svg%3E"
+  );
+}
+
+// 将执行产物转换为文档列表格式
+function convertArtifactsToDocItems(
+  artifacts: ExecutionArtifact[]
+): DocItemProps[] {
+  return artifacts.map((artifact, index) => ({
+    id: index + 1,
+    name: artifact.file_name,
+    introduction: `类型: ${artifact.artifact_type}，大小: ${(artifact.size_bytes / 1024).toFixed(1)}KB，语言: ${artifact.language || "未知"}`,
+    imgSrc: getArtifactThumbnail(artifact),
+    checked: false,
+    size: artifact.size_bytes,
+    url: artifact.download_url || "",
+    preview: false,
+    artifactId: artifact.id,
+    storageType: artifact.storage_type,
+  }));
+}
+
+// 根据文件名获取缩略图（用于 SSE 实时推送的文件）
+function getSseArtifactThumbnail(fileName: string): string {
+  const ext = fileName.split(".").pop()?.toLowerCase() || "";
+
+  const fileTypeIcons: Record<string, string> = {
+    py: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233776ab'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3EPY%3C/text%3E%3C/svg%3E",
+    js: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f7df1e'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='%23323330' text-anchor='middle'%3EJS%3C/text%3E%3C/svg%3E",
+    ts: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233178c6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3ETS%3C/text%3E%3C/svg%3E",
+    tsx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2361dafb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='%23282c34' text-anchor='middle'%3ETSX%3C/text%3E%3C/svg%3E",
+    html: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23e34f26'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='white' text-anchor='middle'%3EHTML%3C/text%3E%3C/svg%3E",
+    css: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231572b6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ECSS%3C/text%3E%3C/svg%3E",
+    json: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23292929'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='%23f5f5f5' text-anchor='middle'%3EJSON%3C/text%3E%3C/svg%3E",
+    md: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23083fa1'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='white' text-anchor='middle'%3EMD%3C/text%3E%3C/svg%3E",
+    pdf: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23ff0000'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E",
+    txt: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%236c757d'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ETXT%3C/text%3E%3C/svg%3E",
+  };
+
+  return (
+    fileTypeIcons[ext] ||
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2395a5a6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EFILE%3C/text%3E%3C/svg%3E"
+  );
+}
+
+// 将 SSE ArtifactEvent 转换为文档列表格式（运行中的文件，无法下载）
+function convertSseArtifactsToDocItems(
+  artifacts: ArtifactEvent[]
+): DocItemProps[] {
+  return artifacts.map((artifact, index) => ({
+    id: -(index + 1), // 使用负数 ID 区分 SSE 文件
+    name: artifact.fileName,
+    introduction: `🔄 生成中 | 类型: ${artifact.artifactType}，大小: ${(artifact.sizeBytes / 1024).toFixed(1)}KB，by ${artifact.generatedBy}`,
+    imgSrc: getSseArtifactThumbnail(artifact.fileName),
+    checked: false,
+    size: artifact.sizeBytes,
+    url: "", // SSE 文件还在 ECS 中，无法下载
+    preview: false,
+    // 不设置 artifactId，表示还未同步到数据库
+  }));
+}
+
 const Work: React.FC<WorkProps> = ({
   onClosePage,
   projectId,
   sseArtifacts = [],
-  executionRoundId: _executionRoundId,
+  executionRoundId,
 }) => {
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
@@ -181,7 +326,11 @@ const Work: React.FC<WorkProps> = ({
           const filtered = prev.filter((node) => node.key !== "sse-folder");
           return [sseFolder, ...filtered];
         });
-        setFileCount((prev) => prev + newFiles.length);
+        setFileCount(newFiles.length);
+
+        // 同时更新 docItems（可预览文件列表）
+        const sseDocItems = convertSseArtifactsToDocItems(sseArtifacts);
+        setDocItems(sseDocItems);
       }
     }
   }, [sseArtifacts]);
@@ -194,27 +343,39 @@ const Work: React.FC<WorkProps> = ({
       }
       try {
         setLoading(true);
-        const [fileTreeData, filesData] = await Promise.all([
-          fileApi.getFileTree(projectId),
-          fileApi.getPreviewFiles({ project: projectId, page: 1 }),
-        ]);
-        // console.log("filesData:", filesData);
 
-        // 转换文件树
-        const convertedTree = convertToTreeData(
-          fileTreeData.folders,
-          fileTreeData.rootFiles
-        );
-        setTreeData(convertedTree);
-        setFileCount(fileTreeData.totalFiles);
+        // 如果有 executionRoundId，优先从执行产物获取文件
+        if (executionRoundId) {
+          const artifacts = await executionApi.getExecutionArtifacts(
+            executionRoundId
+          );
+          console.log("Loaded execution artifacts:", artifacts);
 
-        // 转换文档列表（过滤出文档类型）
-        // const docFiles = filesData.filter(
-        //   (f) =>
-        //     ["document", "spreadsheet", "presentation"].includes(f.fileType) ||
-        //     f.name.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|md)$/i)
-        // );
-        setDocItems(convertToDocItems(filesData));
+          // 转换为树形数据
+          const artifactTree = convertArtifactsToTreeData(artifacts);
+          setTreeData(artifactTree);
+          setFileCount(artifacts.length);
+
+          // 转换为文档列表
+          setDocItems(convertArtifactsToDocItems(artifacts));
+        } else {
+          // 没有 executionRoundId，使用项目文件 API
+          const [fileTreeData, filesData] = await Promise.all([
+            fileApi.getFileTree(projectId),
+            fileApi.getPreviewFiles({ project: projectId, page: 1 }),
+          ]);
+
+          // 转换文件树
+          const convertedTree = convertToTreeData(
+            fileTreeData.folders,
+            fileTreeData.rootFiles
+          );
+          setTreeData(convertedTree);
+          setFileCount(fileTreeData.totalFiles);
+
+          // 转换文档列表
+          setDocItems(convertToDocItems(filesData));
+        }
       } catch (err) {
         console.error("Failed to fetch file data:", err);
       } finally {
@@ -222,7 +383,7 @@ const Work: React.FC<WorkProps> = ({
       }
     }
     fetchData();
-  }, [projectId]);
+  }, [projectId, executionRoundId]);
 
   // 处理treeData，添加自定义渲染
   const customTreeData = renderTreeNodes(treeData);
@@ -305,6 +466,51 @@ const Work: React.FC<WorkProps> = ({
         preview: item.id === id ? !item.preview : item.preview,
       }))
     );
+  };
+
+  // 处理文件下载
+  const handleDownload = async (item: DocItemProps) => {
+    // SSE 文件（负数 ID）还在 ECS 中，无法下载
+    if (item.id < 0) {
+      messageApi.warning("文件正在生成中，请等待任务完成后再下载");
+      return;
+    }
+
+    try {
+      let blob: Blob;
+      let fileName = item.name;
+
+      if (item.url) {
+        // 有 download_url，直接从 S3/CloudFront 下载
+        const response = await fetch(item.url);
+        if (!response.ok) {
+          throw new Error(`下载失败: ${response.statusText}`);
+        }
+        blob = await response.blob();
+      } else if (item.artifactId) {
+        // 从数据库获取内容
+        const content = await getArtifactContent(item.artifactId);
+        blob = new Blob([content.content], { type: "text/plain" });
+      } else {
+        messageApi.error("无法下载该文件，请刷新页面重试");
+        return;
+      }
+
+      // 创建下载链接
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+
+      messageApi.success(`${fileName} 下载成功`);
+    } catch (err) {
+      console.error("Download failed:", err);
+      messageApi.error("下载失败，请重试");
+    }
   };
 
   return (
@@ -433,13 +639,18 @@ const Work: React.FC<WorkProps> = ({
                                   {item.introduction}
                                 </div>
                               </div>
-                              <div className={styles.docOptions}>
+                              <div
+                                className={styles.docOptions}
+                                onClick={() => handleDownload(item)}
+                                style={{ cursor: "pointer" }}
+                              >
                                 <DownloadOutlined />
                                 Download
                               </div>
                               <div
                                 className={styles.docOptions}
                                 onClick={() => getDocPreview(item.id)}
+                                style={{ cursor: "pointer" }}
                               >
                                 <EyeOutlined />
                                 preview

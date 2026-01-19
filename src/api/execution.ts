@@ -9,23 +9,23 @@ import apiClient from './client';
 export interface ExecutionRound {
   id: string;
   project: number;
-  projectName: string;
-  roundNumber: number;
+  project_name: string;
+  round_number: number;
   status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
-  startedAt: string | null;
-  completedAt: string | null;
-  durationSeconds: number | null;
-  celeryTaskId: string;
-  requirementText: string;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_seconds: number | null;
+  celery_task_id: string;
+  requirement_text: string;
   options: ExecutionOptions;
   summary: string;
-  errorMessage: string;
-  totalTokens: number;
-  totalCostUsd: number;
-  totalLlmCalls: number;
+  error_message: string;
+  total_tokens: number;
+  total_cost_usd: number;
+  total_llm_calls: number;
   progress: ExecutionProgress | null;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ExecutionProgress {
@@ -99,49 +99,49 @@ export interface AgentSelectionDecision {
 
 export interface ExecutionArtifact {
   id: string;
-  executionRound: string;
-  artifactType: 'code' | 'config' | 'document' | 'test' | 'style' | 'asset' | 'other';
-  filePath: string;
-  fileName: string;
+  execution_round: string;
+  artifact_type: 'code' | 'config' | 'document' | 'test' | 'style' | 'asset' | 'other';
+  file_path: string;
+  file_name: string;
   language: string;
   content?: string;
-  contentHash: string;
-  sizeBytes: number;
-  s3Key: string;
-  storageType: 's3' | 'database';
-  downloadUrl: string | null;
-  generatedByAgent: number | null;
-  generatedByAgentName: string | null;
-  createdAt: string;
-  updatedAt: string;
+  content_hash: string;
+  size_bytes: number;
+  s3_key: string;
+  storage_type: 's3' | 'database';
+  download_url: string | null;
+  generated_by_agent: number | null;
+  generated_by_agent_name: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ExecutionArtifactListItem {
   id: string;
-  artifactType: 'code' | 'config' | 'document' | 'test' | 'style' | 'asset' | 'other';
-  filePath: string;
-  fileName: string;
+  artifact_type: 'code' | 'config' | 'document' | 'test' | 'style' | 'asset' | 'other';
+  file_path: string;
+  file_name: string;
   language: string;
-  sizeBytes: number;
-  storageType: 's3' | 'database';
-  downloadUrl: string | null;
-  createdAt: string;
+  size_bytes: number;
+  storage_type: 's3' | 'database';
+  download_url: string | null;
+  created_at: string;
 }
 
 export interface ArtifactContentResponse {
   id: string;
-  filePath: string;
+  file_path: string;
   content: string;
-  contentHash: string;
-  sizeBytes: number;
+  content_hash: string;
+  size_bytes: number;
 }
 
 export interface ArtifactDownloadUrlResponse {
   id: string;
-  filePath: string;
-  downloadUrl: string | null;
-  expiresIn?: number;
-  storageType: 's3' | 'database';
+  file_path: string;
+  download_url: string | null;
+  expires_in?: number;
+  storage_type: 's3' | 'database';
   message?: string;
 }
 
@@ -188,6 +188,12 @@ export interface ExecutionProgressEvent {
   completedTasks: number;
   totalTasks: number;
   message: string;
+  /** Total tokens used (from SSE extra_data) */
+  totalTokens?: number;
+  /** Total cost in USD (from SSE extra_data) */
+  totalCostUsd?: number;
+  /** Total LLM calls (from SSE extra_data) */
+  totalLlmCalls?: number;
 }
 
 export interface AgentEvent {
@@ -214,6 +220,67 @@ export interface ArtifactEvent {
   language: string;
   sizeBytes: number;
   generatedBy: string;
+}
+
+/**
+ * Tool call event from ClaudeCode
+ * Represents a tool call (Read, Write, Edit, Bash, etc.)
+ */
+export interface ToolEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** Tool name (Read, Write, Edit, Bash, Glob, Grep, etc.) */
+  toolName: string;
+  /** Agent ID that called the tool */
+  agentId: string;
+  /** Human-readable agent name */
+  agentName: string;
+  /** Tool input parameters (sanitized) */
+  toolInput: Record<string, unknown>;
+  /** Tool output (truncated) */
+  toolOutput: string;
+  /** Whether tool call succeeded */
+  success: boolean;
+  /** Execution duration in milliseconds */
+  durationMs: number;
+  /** Human-readable description (e.g., "📖 读取文件: src/app.ts") */
+  description: string;
+  /** Event subtype: tool_call (start) or tool_result (end) */
+  subtype: 'tool_call' | 'tool_result';
+  /** Timestamp */
+  timestamp?: string;
+}
+
+/**
+ * Task board event from HiveCore
+ * Represents task assignments and progress
+ */
+export interface TaskBoardEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** Project ID */
+  projectId: string;
+  /** Agent ID */
+  agentId: string;
+  /** Human-readable agent name */
+  agentName: string;
+  /** Agent status */
+  agentStatus: 'idle' | 'working' | 'blocked' | 'completed';
+  /** Current task ID */
+  currentTaskId?: string;
+  /** List of tasks */
+  tasks: Array<{
+    taskId: string;
+    description: string;
+    status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'blocked';
+    assignedTo?: string;
+  }>;
+  /** Total task count */
+  taskCount: number;
+  /** Completed task count */
+  completedCount: number;
+  /** In-progress task count */
+  inProgressCount: number;
 }
 
 // ============ API Functions ============
@@ -309,12 +376,16 @@ export async function getExecutionArtifacts(
   roundId: string,
   artifactType?: string
 ): Promise<ExecutionArtifact[]> {
-  const params = artifactType ? { type: artifactType } : undefined;
-  const response = await apiClient.get<ExecutionArtifact[]>(
-    `/execution/rounds/${roundId}/artifacts/`,
+  const params: Record<string, string> = { round: roundId };
+  if (artifactType) {
+    params.type = artifactType;
+  }
+  const response = await apiClient.get<{ count: number; results: ExecutionArtifact[] }>(
+    `/execution/artifacts/`,
     { params }
   );
-  return response.data;
+  // API returns paginated response, extract results array
+  return response.data.results || [];
 }
 
 /**
@@ -398,9 +469,9 @@ export async function listArtifacts(params?: {
  * Handles both DB-stored and S3-stored artifacts.
  */
 export async function downloadArtifact(artifact: ExecutionArtifact | ExecutionArtifactListItem): Promise<Blob> {
-  if (artifact.downloadUrl) {
+  if (artifact.download_url) {
     // S3-stored artifact - fetch from CloudFront/S3
-    const response = await fetch(artifact.downloadUrl);
+    const response = await fetch(artifact.download_url);
     if (!response.ok) {
       throw new Error(`Failed to download artifact: ${response.statusText}`);
     }
@@ -465,6 +536,10 @@ function transformProgressData(data: Record<string, unknown>): ExecutionProgress
     completedTasks: Number(data.completed_tasks || 0),
     totalTasks: Number(data.total_tasks || 0),
     message: String(data.message || ''),
+    // Stats from extra_data
+    totalTokens: data.total_tokens !== undefined ? Number(data.total_tokens) : undefined,
+    totalCostUsd: data.total_cost_usd !== undefined ? Number(data.total_cost_usd) : undefined,
+    totalLlmCalls: data.total_llm_calls !== undefined ? Number(data.total_llm_calls) : undefined,
   };
 }
 
@@ -483,6 +558,43 @@ function transformAgentEventData(data: Record<string, unknown>): AgentEvent {
     eventType: data.event_type as AgentEvent['eventType'],
     message: data.message as string | undefined,
     timestamp: data.timestamp as string | undefined,
+  };
+}
+
+function transformToolEventData(data: Record<string, unknown>): ToolEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    toolName: String(data.tool_name || ''),
+    agentId: String(data.agent_id || ''),
+    agentName: String(data.agent_name || ''),
+    toolInput: (data.tool_input as Record<string, unknown>) || {},
+    toolOutput: String(data.tool_output || ''),
+    success: Boolean(data.success ?? true),
+    durationMs: Number(data.duration_ms || 0),
+    description: String(data.description || ''),
+    subtype: (data.subtype as 'tool_call' | 'tool_result') || 'tool_call',
+    timestamp: new Date().toISOString(),
+  };
+}
+
+function transformTaskBoardEventData(data: Record<string, unknown>): TaskBoardEvent {
+  const tasks = (data.tasks as Array<Record<string, unknown>>) || [];
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    projectId: String(data.project_id || ''),
+    agentId: String(data.agent_id || ''),
+    agentName: String(data.agent_name || ''),
+    agentStatus: (data.agent_status as TaskBoardEvent['agentStatus']) || 'idle',
+    currentTaskId: data.current_task_id as string | undefined,
+    tasks: tasks.map(t => ({
+      taskId: String(t.task_id || ''),
+      description: String(t.description || ''),
+      status: (t.status as 'pending' | 'in_progress' | 'completed' | 'failed' | 'blocked') || 'pending',
+      assignedTo: t.assigned_to as string | undefined,
+    })),
+    taskCount: Number(data.task_count || 0),
+    completedCount: Number(data.completed_count || 0),
+    inProgressCount: Number(data.in_progress_count || 0),
   };
 }
 
@@ -514,6 +626,8 @@ export function subscribeToExecution(
     onAgentStart?: (data: AgentEvent) => void;
     onAgentComplete?: (data: AgentEvent) => void;
     onAgentError?: (data: AgentEvent) => void;
+    onToolCalled?: (data: ToolEvent) => void;
+    onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
     onArtifactCreated?: (data: ArtifactEvent) => void;
     onStatusChange?: (data: ExecutionStatus) => void;
     onCompleted?: (data: ExecutionStatus) => void;
@@ -625,6 +739,28 @@ export function subscribeToExecution(
       handlers.onArtifactCreated?.(data);
     } catch (e) {
       console.error('Failed to parse artifact_created event:', e);
+    }
+  });
+
+  eventSource.addEventListener('tool_called', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data = transformToolEventData(rawData);
+      console.log('SSE tool_called (transformed):', data);
+      handlers.onToolCalled?.(data);
+    } catch (e) {
+      console.error('Failed to parse tool_called event:', e);
+    }
+  });
+
+  eventSource.addEventListener('task_board_updated', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data = transformTaskBoardEventData(rawData);
+      console.log('SSE task_board_updated (transformed):', data);
+      handlers.onTaskBoardUpdate?.(data);
+    } catch (e) {
+      console.error('Failed to parse task_board_updated event:', e);
     }
   });
 

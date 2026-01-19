@@ -238,20 +238,14 @@ export function HomePage({ className }: HomePageProps) {
     // 可扩展其他文件类型
   };
   // 监听路由传参，同步到组件状态
+  // 注意：只在有路由传参数据时更新状态，避免覆盖用户在首页直接发送消息后的状态
   useEffect(() => {
-    // 仅在路由传参有数据时更新，避免覆盖原有状态
-    if (routeMessages.length === 0 || !routeMessages) {
-      setShowRequirements(false);
-    } else {
+    if (routeMessages.length > 0) {
       setShowRequirements(true);
-      if (routeMessages.length > 0) {
-        setMessages(routeMessages);
-        // setMessages((prev) => [...prev, ...routeMessages]); // 合并数据，也可直接替换为 setMessages(routeMessages)
-      }
-      if (routeRequirements.length > 0) {
-        setRequirements(routeRequirements);
-        // setRequirements((prev) => [...prev, ...routeRequirements]); // 合并数据，也可直接替换为 setRequirements(routeRequirements)
-      }
+      setMessages(routeMessages);
+    }
+    if (routeRequirements.length > 0) {
+      setRequirements(routeRequirements);
     }
   }, [routeMessages, routeRequirements]); // 依赖路由传参，确保参数变化时重新执行
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容

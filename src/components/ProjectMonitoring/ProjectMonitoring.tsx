@@ -33,7 +33,10 @@ import type {
   AgentEvent,
   ArtifactEvent,
   ExecutionStatus,
+  ToolEvent,
+  TaskBoardEvent,
 } from "@/api/execution";
+import type { AgentStatusType } from "@/hooks/useExecutionStream";
 import type { ProjectDemandItemProps } from "@/type/projectMonitoring";
 import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
@@ -90,10 +93,16 @@ export interface ProjectMonitoringProps {
   executionRoundId?: string;
   /** SSE Agent 事件列表 */
   sseAgentEvents?: AgentEvent[];
+  /** SSE Tool 事件列表 (ClaudeCode 工具调用) */
+  sseToolEvents?: ToolEvent[];
   /** SSE Artifact 事件列表 */
   sseArtifacts?: ArtifactEvent[];
   /** SSE 执行数据 */
   sseExecutionData?: ExecutionStatus | null;
+  /** SSE Task Board 事件列表 */
+  sseTaskBoardEvents?: TaskBoardEvent[];
+  /** SSE Agent 状态映射 (直接从 hook 获取) */
+  sseAgentStatusMap?: Record<string, AgentStatusType>;
 }
 
 // 项目监控页面组件
@@ -103,8 +112,11 @@ export function ProjectMonitoring({
   isConnected,
   executionRoundId,
   sseAgentEvents = [],
+  sseToolEvents = [],
   sseArtifacts = [],
   sseExecutionData,
+  sseTaskBoardEvents = [],
+  sseAgentStatusMap = {},
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
@@ -329,31 +341,68 @@ export function ProjectMonitoring({
   //     return "Error";
   //   }
 
-  //   // 如果有 SSE agent 事件，查找匹配的最新事件
-  //   if (sseAgentEvents && sseAgentEvents.length > 0) {
-  //     // 从后往前查找该 agent 的最新事件
-  //     for (let i = sseAgentEvents.length - 1; i >= 0; i--) {
-  //       const event = sseAgentEvents[i];
-  //       // 匹配 agent: agentNo、name 或 role
-  //       if (
-  //         event.agentName === member.agent?.agentNo ||
-  //         event.agentName === member.agent?.name ||
-  //         event.agentName === member.role ||
-  //         (member.agent?.agentNo &&
-  //           event.agentName?.includes(member.agent.agentNo))
-  //       ) {
-  //         // 根据事件类型返回状态
-  //         switch (event.eventType) {
-  //           case "agent_started":
-  //             return "Working";
-  //           case "agent_completed":
-  //             return "Complete";
-  //           case "agent_error":
-  //             return "Error";
-  //         }
-  //       }
-  //     }
-  //   }
+    // 优先使用 agentStatusMap (来自 useExecutionStream hook)
+    if (sseAgentStatusMap && Object.keys(sseAgentStatusMap).length > 0) {
+      const memberName = member.agent?.name?.toLowerCase() || "";
+      const memberNo = member.agent?.agentNo?.toLowerCase() || "";
+      const memberRole = member.role?.toLowerCase() || "";
+
+      // 在 agentStatusMap 中查找匹配的 agent
+      for (const [agentName, status] of Object.entries(sseAgentStatusMap)) {
+        const lowerAgentName = agentName.toLowerCase();
+        if (
+          lowerAgentName === memberNo ||
+          lowerAgentName === memberName ||
+          lowerAgentName === memberRole ||
+          (memberNo && lowerAgentName.includes(memberNo)) ||
+          (memberName && lowerAgentName.includes(memberName)) ||
+          (memberRole && lowerAgentName.includes(memberRole))
+        ) {
+          // 将 agentStatusMap 的状态映射到 UI 状态
+          switch (status) {
+            case "working":
+              return "Working";
+            case "completed":
+              return "Complete";
+            case "error":
+              return "Error";
+            case "awaiting":
+              return "Await";
+          }
+        }
+      }
+    }
+
+    // 如果有 SSE agent 事件，查找匹配的最新事件 (备用方案)
+    if (sseAgentEvents && sseAgentEvents.length > 0) {
+      // 从后往前查找该 agent 的最新事件
+      for (let i = sseAgentEvents.length - 1; i >= 0; i--) {
+        const event = sseAgentEvents[i];
+        // 匹配 agent: agentNo、name 或 role
+        const agentName = event.agentName?.toLowerCase() || "";
+        const memberName = member.agent?.name?.toLowerCase() || "";
+        const memberNo = member.agent?.agentNo?.toLowerCase() || "";
+        const memberRole = member.role?.toLowerCase() || "";
+
+        if (
+          agentName === memberNo ||
+          agentName === memberName ||
+          agentName === memberRole ||
+          (memberNo && agentName.includes(memberNo)) ||
+          (memberName && agentName.includes(memberName))
+        ) {
+          // 根据事件类型返回状态
+          switch (event.eventType) {
+            case "agent_started":
+              return "Working";
+            case "agent_completed":
+              return "Complete";
+            case "agent_error":
+              return "Error";
+          }
+        }
+      }
+    }
 
   //   // 如果 SSE 连接且正在执行，检查当前 agent 是否匹配 sseProgress
   //   if (isConnected && sseStatus === "running" && sseProgress) {
@@ -871,9 +920,11 @@ export function ProjectMonitoring({
             projectId={project?.id}
             agentId={agentId}
             sseAgentEvents={sseAgentEvents}
+            sseToolEvents={sseToolEvents}
             sseProgress={sseProgress}
             sseExecutionData={sseExecutionData}
             executionRoundId={executionRoundId}
+            sseTaskBoardEvents={sseTaskBoardEvents}
           />
         </Drawer>
       </div>

@@ -30,7 +30,12 @@ import type {
   ExecutionProgressEvent,
   AgentEvent,
   ArtifactEvent,
+  ToolEvent,
+  TaskBoardEvent,
 } from '@/api/execution';
+
+/** Agent status type for UI display */
+export type AgentStatusType = 'awaiting' | 'working' | 'completed' | 'error';
 
 export interface ExecutionStreamState {
   /** Current execution status */
@@ -47,6 +52,12 @@ export interface ExecutionStreamState {
   agentEvents: AgentEvent[];
   /** List of created artifacts */
   artifacts: ArtifactEvent[];
+  /** List of tool call events from ClaudeCode */
+  toolEvents: ToolEvent[];
+  /** List of task board events from HiveCore */
+  taskBoardEvents: TaskBoardEvent[];
+  /** Map of agent name to current status (for UI display) */
+  agentStatusMap: Record<string, AgentStatusType>;
 }
 
 export interface UseExecutionStreamOptions {
@@ -64,10 +75,18 @@ export interface UseExecutionStreamOptions {
   onAgentComplete?: (data: AgentEvent) => void;
   /** Callback when artifact is created */
   onArtifactCreated?: (data: ArtifactEvent) => void;
+  /** Callback when ClaudeCode tool is called */
+  onToolCalled?: (data: ToolEvent) => void;
+  /** Callback when task board is updated */
+  onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
   /** Maximum number of agent events to keep in history */
   maxAgentEvents?: number;
   /** Maximum number of artifacts to track */
   maxArtifacts?: number;
+  /** Maximum number of tool events to keep in history */
+  maxToolEvents?: number;
+  /** Maximum number of task board events to keep */
+  maxTaskBoardEvents?: number;
 }
 
 /**
@@ -89,8 +108,12 @@ export function useExecutionStream(
     onAgentStart,
     onAgentComplete,
     onArtifactCreated,
+    onToolCalled,
+    onTaskBoardUpdate,
     maxAgentEvents = 50,
     maxArtifacts = 100,
+    maxToolEvents = 200,
+    maxTaskBoardEvents = 20,
   } = options;
 
   const [state, setState] = useState<ExecutionStreamState>({
@@ -101,6 +124,9 @@ export function useExecutionStream(
     error: null,
     agentEvents: [],
     artifacts: [],
+    toolEvents: [],
+    taskBoardEvents: [],
+    agentStatusMap: {},
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -112,6 +138,8 @@ export function useExecutionStream(
     onAgentStart,
     onAgentComplete,
     onArtifactCreated,
+    onToolCalled,
+    onTaskBoardUpdate,
   });
 
   // Update callback refs
@@ -124,8 +152,10 @@ export function useExecutionStream(
       onAgentStart,
       onAgentComplete,
       onArtifactCreated,
+      onToolCalled,
+      onTaskBoardUpdate,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated]);
+  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate]);
 
   useEffect(() => {
     if (!executionRoundId) {
@@ -142,6 +172,9 @@ export function useExecutionStream(
       error: null,
       agentEvents: [],
       artifacts: [],
+      toolEvents: [],
+      taskBoardEvents: [],
+      agentStatusMap: {},
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -156,11 +189,26 @@ export function useExecutionStream(
       },
 
       onProgress: (data) => {
-        setState((prev) => ({
-          ...prev,
-          progress: data,
-          status: data.status as ExecutionStreamState['status'],
-        }));
+        setState((prev) => {
+          // Update executionData.usage if stats are available in progress event
+          let updatedExecutionData = prev.executionData;
+          if (data.totalTokens !== undefined || data.totalCostUsd !== undefined || data.totalLlmCalls !== undefined) {
+            updatedExecutionData = prev.executionData ? {
+              ...prev.executionData,
+              usage: {
+                totalTokens: data.totalTokens ?? prev.executionData.usage.totalTokens,
+                totalCostUsd: data.totalCostUsd ?? prev.executionData.usage.totalCostUsd,
+                totalLlmCalls: data.totalLlmCalls ?? prev.executionData.usage.totalLlmCalls,
+              },
+            } : prev.executionData;
+          }
+          return {
+            ...prev,
+            progress: data,
+            status: data.status as ExecutionStreamState['status'],
+            executionData: updatedExecutionData,
+          };
+        });
         callbacksRef.current.onProgress?.(data);
       },
 
@@ -174,6 +222,11 @@ export function useExecutionStream(
         setState((prev) => ({
           ...prev,
           agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          // Update agent status map to 'working'
+          agentStatusMap: {
+            ...prev.agentStatusMap,
+            [data.agentName]: 'working',
+          },
         }));
         callbacksRef.current.onAgentStart?.(enrichedData);
       },
@@ -188,6 +241,11 @@ export function useExecutionStream(
         setState((prev) => ({
           ...prev,
           agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          // Update agent status map to 'completed'
+          agentStatusMap: {
+            ...prev.agentStatusMap,
+            [data.agentName]: 'completed',
+          },
         }));
         callbacksRef.current.onAgentComplete?.(enrichedData);
       },
@@ -202,6 +260,11 @@ export function useExecutionStream(
         setState((prev) => ({
           ...prev,
           agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          // Update agent status map to 'error'
+          agentStatusMap: {
+            ...prev.agentStatusMap,
+            [data.agentName]: 'error',
+          },
         }));
       },
 
@@ -211,6 +274,22 @@ export function useExecutionStream(
           artifacts: [...prev.artifacts.slice(-(maxArtifacts - 1)), data],
         }));
         callbacksRef.current.onArtifactCreated?.(data);
+      },
+
+      onToolCalled: (data) => {
+        setState((prev) => ({
+          ...prev,
+          toolEvents: [...prev.toolEvents.slice(-(maxToolEvents - 1)), data],
+        }));
+        callbacksRef.current.onToolCalled?.(data);
+      },
+
+      onTaskBoardUpdate: (data) => {
+        setState((prev) => ({
+          ...prev,
+          taskBoardEvents: [...prev.taskBoardEvents.slice(-(maxTaskBoardEvents - 1)), data],
+        }));
+        callbacksRef.current.onTaskBoardUpdate?.(data);
       },
 
       onStatusChange: (data) => {
@@ -266,7 +345,7 @@ export function useExecutionStream(
 
     // Cleanup on unmount or when execution round changes
     return cleanup;
-  }, [executionRoundId, maxAgentEvents, maxArtifacts]);
+  }, [executionRoundId, maxAgentEvents, maxArtifacts, maxToolEvents, maxTaskBoardEvents]);
 
   return state;
 }

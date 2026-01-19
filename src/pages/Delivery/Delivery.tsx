@@ -6,12 +6,16 @@ import {
   UpOutlined,
   FilePdfFilled,
   FileExcelFilled,
+  FileOutlined,
+  FolderOutlined,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
-import type { ProjectStats, Folder, File as ApiFile } from "@/api";
+import { getExecutionRound, getExecutionArtifacts } from "@/api/execution";
+import type { ExecutionArtifact } from "@/api/execution";
+import type { ProjectStats, Folder, File as ApiFile, ArtifactFolder, ArtifactFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
@@ -22,6 +26,11 @@ const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
 
+// Cost formatter with 2 decimal places
+const costFormatter: StatisticProps["formatter"] = (value) => (
+  <CountUp end={value as number} decimals={2} separator="," />
+);
+
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
@@ -29,11 +38,13 @@ const { DirectoryTree } = Tree;
 // 将 API 文件树转换为 antd TreeDataNode 格式
 function convertToTreeData(
   folders: Folder[],
-  rootFiles: ApiFile[]
+  rootFiles: ApiFile[],
+  artifactFolders?: ArtifactFolder[],
+  artifactFiles?: ArtifactFile[]
 ): TreeDataNode[] {
   const result: TreeDataNode[] = [];
 
-  // 处理文件夹
+  // 处理文件夹 (来自 File/Folder 模型)
   folders.forEach((folder) => {
     const folderNode: TreeDataNode = {
       title: folder.name,
@@ -61,7 +72,7 @@ function convertToTreeData(
     result.push(folderNode);
   });
 
-  // 添加根目录文件
+  // 添加根目录文件 (来自 File 模型)
   rootFiles.forEach((file) => {
     result.push({
       title: file.name,
@@ -69,6 +80,33 @@ function convertToTreeData(
       isLeaf: true,
     });
   });
+
+  // 处理 artifact 文件夹 (来自 ExecutionArtifact)
+  if (artifactFolders && artifactFolders.length > 0) {
+    artifactFolders.forEach((folder) => {
+      const folderNode: TreeDataNode = {
+        title: folder.name,
+        key: `artifact-folder-${folder.name}`,
+        children: folder.files.map((file) => ({
+          title: file.name,
+          key: `artifact-${file.id}`,
+          isLeaf: true,
+        })),
+      };
+      result.push(folderNode);
+    });
+  }
+
+  // 添加 artifact 根目录文件 (来自 ExecutionArtifact)
+  if (artifactFiles && artifactFiles.length > 0) {
+    artifactFiles.forEach((file) => {
+      result.push({
+        title: file.name,
+        key: `artifact-${file.id}`,
+        isLeaf: true,
+      });
+    });
+  }
 
   return result;
 }
@@ -105,15 +143,126 @@ function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
   return Object.values(groups).filter((g) => g.files.length > 0);
 }
 
+// 将执行工件转换为树形数据
+function convertArtifactsToTreeData(artifacts: ExecutionArtifact[]): TreeDataNode[] {
+  const root: Record<string, TreeDataNode> = {};
+
+  artifacts.forEach((artifact) => {
+    // 跳过没有 file_path 的工件
+    if (!artifact.file_path) {
+      console.warn("工件缺少 file_path:", artifact);
+      return;
+    }
+    const pathParts = artifact.file_path.split("/").filter(Boolean);
+    let currentLevel = root;
+
+    pathParts.forEach((part, index) => {
+      const isFile = index === pathParts.length - 1;
+      const key = pathParts.slice(0, index + 1).join("/");
+
+      if (!currentLevel[part]) {
+        if (isFile) {
+          currentLevel[part] = {
+            title: part,
+            key: `artifact-${artifact.id}`,
+            isLeaf: true,
+            icon: <FileOutlined />,
+          };
+        } else {
+          currentLevel[part] = {
+            title: part,
+            key: `folder-${key}`,
+            icon: <FolderOutlined />,
+            children: [],
+          };
+        }
+      }
+
+      if (!isFile && currentLevel[part].children) {
+        const children = currentLevel[part].children as TreeDataNode[];
+        const childMap: Record<string, TreeDataNode> = {};
+        children.forEach((child) => {
+          const childTitle = child.title as string;
+          childMap[childTitle] = child;
+        });
+        currentLevel = childMap as Record<string, TreeDataNode>;
+      }
+    });
+  });
+
+  // 将 map 转换为数组
+  const convertMapToArray = (map: Record<string, TreeDataNode>): TreeDataNode[] => {
+    return Object.values(map).map((node) => {
+      if (node.children && Array.isArray(node.children)) {
+        const childMap: Record<string, TreeDataNode> = {};
+        (node.children as TreeDataNode[]).forEach((child) => {
+          const childTitle = child.title as string;
+          childMap[childTitle] = child;
+        });
+        return {
+          ...node,
+          children: convertMapToArray(childMap),
+        };
+      }
+      return node;
+    });
+  };
+
+  return convertMapToArray(root);
+}
+
+// 将执行工件按类型分组
+function groupArtifactsByType(artifacts: ExecutionArtifact[]): fileGroupProps[] {
+  const groups: Record<string, fileGroupProps> = {
+    pdf: { id: 1, type: "pdf", name: "Pdf Type", expanded: true, files: [] },
+    excel: {
+      id: 2,
+      type: "excel",
+      name: "Excel Type",
+      expanded: true,
+      files: [],
+    },
+    other: {
+      id: 3,
+      type: "other",
+      name: "Code Files",
+      expanded: true,
+      files: [],
+    },
+  };
+
+  artifacts.forEach((artifact) => {
+    // 跳过没有 file_name 的工件
+    if (!artifact.file_name) {
+      return;
+    }
+    const ext = artifact.file_name.split(".").pop()?.toLowerCase();
+
+    if (ext === "pdf") {
+      groups.pdf.files.push({ id: artifact.id as unknown as number, name: artifact.file_name });
+    } else if (["xlsx", "xls", "csv"].includes(ext || "")) {
+      groups.excel.files.push({ id: artifact.id as unknown as number, name: artifact.file_name });
+    } else if (["py", "js", "ts", "tsx", "jsx", "html", "css", "json"].includes(ext || "")) {
+      groups.other.files.push({ id: artifact.id as unknown as number, name: artifact.file_name });
+    }
+  });
+
+  // 只返回有文件的分组
+  return Object.values(groups).filter((g) => g.files.length > 0);
+}
+
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { project } = useAppContext();
 
-  // 从路由 state 获取 projectId（兼容旧方式）
-  const { projectId: stateProjectId } = (location.state || {}) as {
+  // 从路由 state 获取 executionRoundId 和 projectId
+  const { executionRoundId, projectId: stateProjectId } = (location.state || {}) as {
+    executionRoundId?: string;
     projectId?: number;
   };
+
+  console.log("Delivery 页面 state:", { executionRoundId, projectId: stateProjectId });
 
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
@@ -161,13 +310,62 @@ const Delivery = () => {
     }
   }, [project]);
 
-  // 加载数据
+  // 加载数据 - 优先使用 executionRoundId
   useEffect(() => {
     async function fetchData() {
       try {
         setLoading(true);
 
-        // 如果没有 projectId，尝试从项目列表获取第一个
+        // 如果有 executionRoundId，优先使用执行数据
+        if (executionRoundId) {
+          console.log("使用 executionRoundId 获取数据:", executionRoundId);
+
+          const [executionRoundData, artifactsData] = await Promise.all([
+            getExecutionRound(executionRoundId).catch((err) => {
+              console.warn("获取执行轮次失败:", err);
+              return null;
+            }),
+            getExecutionArtifacts(executionRoundId).catch((err) => {
+              console.warn("获取执行工件失败:", err);
+              return [];
+            }),
+          ]);
+
+          console.log("执行轮次数据:", executionRoundData);
+          console.log("执行工件:", artifactsData);
+
+          // 转换执行数据为统计格式
+          if (executionRoundData) {
+            const durationSecs = executionRoundData.duration_seconds || 0;
+            const hours = Math.floor(durationSecs / 3600);
+            const mins = Math.floor((durationSecs % 3600) / 60);
+            setStats({
+              memberCount: 1, // Agent 数量
+              runTime: `${hours}h${mins}mins`,
+              creditsUsage: executionRoundData.total_tokens || 0,
+              totalCost: executionRoundData.total_cost_usd || 0,
+              progress: executionRoundData.status === 'completed' ? 100 : 0,
+              progressTotal: 100,
+            });
+          }
+
+          // 转换工件为树形数据
+          if (artifactsData && artifactsData.length > 0) {
+            const convertedTree = convertArtifactsToTreeData(artifactsData);
+            setTreeData(convertedTree);
+
+            const groupedFiles = groupArtifactsByType(artifactsData);
+            setFileItems(groupedFiles);
+          } else {
+            setTreeData([]);
+            setFileItems([]);
+          }
+
+          setLoading(false);
+          return;
+        }
+
+        // Fallback: 使用 projectId
         let projectIdToUse = currentProjectId;
         if (!projectIdToUse) {
           const projects = await projectApi.getProjects();
@@ -181,7 +379,7 @@ const Delivery = () => {
           }
         }
 
-        // console.log("获取项目数据，项目ID:", projectIdToUse);
+        console.log("使用 projectId 获取数据:", projectIdToUse);
 
         const [statsData, fileTreeData, filesData] = await Promise.all([
           projectApi.getProjectStats(projectIdToUse).catch((err) => {
@@ -190,7 +388,7 @@ const Delivery = () => {
           }),
           fileApi.getFileTree(projectIdToUse).catch((err) => {
             console.warn("获取文件树失败:", err);
-            return { folders: [], rootFiles: [] };
+            return { totalFiles: 0, folders: [], rootFiles: [], artifactFolders: [], artifactFiles: [], artifactCount: 0 };
           }),
           fileApi.getFiles({ project: projectIdToUse }).catch((err) => {
             console.warn("获取文件列表失败:", err);
@@ -202,23 +400,24 @@ const Delivery = () => {
 
         const convertedTree = convertToTreeData(
           fileTreeData?.folders || [],
-          fileTreeData?.rootFiles || []
+          fileTreeData?.rootFiles || [],
+          fileTreeData?.artifactFolders || [],
+          fileTreeData?.artifactFiles || []
         );
         setTreeData(convertedTree);
 
         const groupedFiles = groupFilesByType(filesData || []);
         setFileItems(groupedFiles);
 
-        // console.log("项目数据获取完成");
       } catch (err) {
-        console.error("获取项目数据失败:", err);
+        console.error("获取数据失败:", err);
       } finally {
         setLoading(false);
       }
     }
 
     fetchData();
-  }, [currentProjectId]);
+  }, [executionRoundId, currentProjectId]);
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);
@@ -334,7 +533,32 @@ const Delivery = () => {
                     />
                   </div>
 
-                  <div className={styles.headerItemText}>Cost</div>
+                <div className={styles.headerItemText}>Run Time</div>
+              </div>
+              <div className={styles.headerItem}>
+                <Statistic
+                  value={stats?.creditsUsage ?? 0}
+                  valueStyle={{
+                    fontSize: "50px",
+                    fontWeight: "600",
+                    color: "var(--v-text-primary-color)",
+                  }}
+                  formatter={formatter}
+                />
+                <div className={styles.headerItemText}>Credits Usage</div>
+              </div>
+              <div className={styles.headerItem}>
+                <div className={styles.headerItemBody}>
+                  <div className={styles.headerItemUnit}>$</div>
+                  <Statistic
+                    value={stats?.totalCost ?? 0}
+                    valueStyle={{
+                      fontSize: "50px",
+                      fontWeight: "600",
+                      color: "var(--v-text-primary-color)",
+                    }}
+                    formatter={costFormatter}
+                  />
                 </div>
               </div>
               <div className={styles.deliveryBody}>

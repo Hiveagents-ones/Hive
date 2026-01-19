@@ -337,10 +337,30 @@ export interface FolderListItem {
   createdAt: string;
 }
 
+export interface ArtifactFile {
+  id: string;
+  name: string;
+  filePath: string;
+  sizeBytes: number;
+  artifactType: string;
+  language: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface ArtifactFolder {
+  name: string;
+  files: ArtifactFile[];
+}
+
 export interface FileTree {
   totalFiles: number;
   folders: Folder[];
   rootFiles: File[];
+  // ExecutionArtifact data (from code generation)
+  artifactFolders?: ArtifactFolder[];
+  artifactFiles?: ArtifactFile[];
+  artifactCount?: number;
 }
 
 export interface FileCreate {

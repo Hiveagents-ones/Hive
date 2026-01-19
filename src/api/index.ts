@@ -66,6 +66,8 @@ export type {
   FolderCreate,
   FolderListItem,
   FileTree,
+  ArtifactFile,
+  ArtifactFolder,
 
   // Suggest Agents types
   RequirementItem,
