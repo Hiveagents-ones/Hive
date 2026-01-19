@@ -60,53 +60,7 @@ export function TeamFormTree({}: TeamFormTreeProps) {
   );
 
   // 自定义节点组件：卡片节点（智能体）
-  const CardNode = ({ data, id }: any) => {
-    console.log("id", id);
-
-    const { setNodes, getNodes } = useReactFlow();
-    // 切换展开/收起状态
-    const toggleExpand = useCallback(() => {
-      setNodes((prevNodes) =>
-        prevNodes.map((node) =>
-          node.id === id
-            ? {
-                ...node,
-                data: { ...node.data, isExpanded: !node.data.isExpanded },
-              }
-            : node
-        )
-      );
-    }, [id, setNodes]);
-
-    // 添加子节点
-    const addChild = useCallback(() => {
-      const childId = generateNodeId();
-      const parentNode = getNodes().find((n: any) => n.id === id);
-      if (!parentNode) return;
-
-      // 新增子节点
-      const newChild = {
-        id: childId,
-        type: "treeNode",
-        data: { label: "expand ▼", isExpanded: false, parentId: id },
-        position: {
-          x: parentNode.position.x + (Math.random() > 0.5 ? -180 : 180),
-          y: parentNode.position.y + 160,
-        },
-      };
-
-      // 新增父子边
-      const newEdge: Edge = {
-        id: `edge_${id}_${childId}`,
-        source: id,
-        target: childId,
-        type: "bezier",
-      };
-
-      setNodes((prev) => [...prev, newChild]);
-      setEdges((prev: any) => [...prev, newEdge]);
-    }, [id, setNodes]);
-
+  const CardNode: React.FC<NodeProps<AgentNodeData>> = ({ id, data }: any) => {
     return (
       <div className="left-card">
         {data.title === "专属智能体" && (
@@ -194,21 +148,289 @@ export function TeamFormTree({}: TeamFormTreeProps) {
           </div>
           {/* <Divider style={{ margin: "12px 0", backgroundColor: "#334155" }} /> */}
           <div style={{ display: "flex", justifyContent: "center" }}>
-            <Button className="marquee-btn" onClick={toggleExpand}>
-              {data.buttonText}
-            </Button>
+            <Button className="marquee-btn">{data.buttonText}</Button>
           </div>
-          <div className="marquee-link">想换一个Agent？点这里</div>
+          <div className="marquee-link" >
+            想换一个Agent？点这里
+          </div>
         </Card>
       </div>
     );
   };
+  // 自定义父节点（智能体卡片）
+  const ParentAgentNode: React.FC<NodeProps<AgentNodeData>> = ({
+    id,
+    data,
+  }: any) => {
+    const { setNodes, setEdges, getNodes } = useReactFlow();
 
+    // 点击“了解更多”生成子节点
+    const handleMore = useCallback(() => {
+      if (data.isExpanded) return;
+
+      // 1. 更新父节点为已展开状态
+      setNodes((prev) =>
+        prev.map((node) =>
+          node.id === id
+            ? { ...node, data: { ...node.data, isExpanded: true } }
+            : node
+        )
+      );
+
+      // 2. 生成3个子节点
+      const parentNode = getNodes().find((n) => n.id === id);
+      if (!parentNode) return;
+      const { x: parentX, y: parentY } = parentNode.position;
+
+      const childNodes: Node<AgentNodeData>[] = [
+        {
+          id: `${id}-card1`,
+          type: "card",
+          data: {
+            avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+            title: "1号智能体",
+            price: "¥35-45/分钟",
+            buttonText: "了解更多",
+            content: (
+              <div>
+                负责想主题、定风格、出创意方案。
+                <br />
+                当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
+              </div>
+            ),
+            hasChild: true,
+            isExpanded: false,
+            desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
+            parentId: id,
+          },
+          position: { x: parentX - 500, y: parentY + 280 },
+        },
+        {
+          id: `${id}-child-2`,
+          type: "card",
+               data: {
+            avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+            title: "1号智能体",
+            price: "¥35-45/分钟",
+            buttonText: "了解更多",
+            content: (
+              <div>
+                负责想主题、定风格、出创意方案。
+                <br />
+                当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
+              </div>
+            ),
+            hasChild: true,
+            isExpanded: false,
+            desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
+            parentId: id,
+          },
+          position: { x: parentX, y: parentY + 280 },
+        },
+        {
+          id: `${id}-child-3`,
+          type: "card",
+         data: {
+            avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+            title: "1号智能体",
+            price: "¥35-45/分钟",
+            buttonText: "了解更多",
+            content: (
+              <div>
+                负责想主题、定风格、出创意方案。
+                <br />
+                当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
+              </div>
+            ),
+            hasChild: true,
+            isExpanded: false,
+            desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
+            parentId: id,
+          },
+          position: { x: parentX + 500, y: parentY + 280 },
+        },
+      ];
+
+      // 3. 生成父节点到子节点的虚线边
+      const childEdges: Edge[] = childNodes.map((child) => ({
+        id: `edge-${id}-${child.id}`,
+        source: id,
+        target: child.id,
+        type: "custom",
+        style: { stroke: "#4dd0e1", strokeWidth: 2, strokeDasharray: "5 5" },
+      }));
+
+      // 4. 添加子节点和边
+      setNodes((prev) => [...prev, ...childNodes]);
+      setEdges((prev) => [...prev, ...childEdges]);
+    }, [id, data.isExpanded, setNodes, setEdges]);
+
+    return (
+      <div className="left-card">
+         {data.title === "专属智能体" && (
+          <ShineBorder
+            borderWidth={3}
+            shineColor={["#04FFFE", "#2AC870"]}
+            style={{ borderRadius: "30px" }}
+          />
+        )}
+         <Card
+          style={{
+            width: "26.875rem",
+            backgroundColor: "rgb(0, 72, 73)",
+            borderColor: "rgb(0, 72, 73)",
+            // color: "#fff",
+          }}
+        >
+          <Handle
+            type="source"
+            position={Position.Bottom}
+            style={{ visibility: "hidden" }}
+          />
+          <Handle
+            type="target"
+            position={Position.Top}
+            style={{ visibility: "hidden" }}
+          />
+          {/* 卡片内容 */}
+          <div style={{ display: "flex", justifyContent: "flex-start" }}>
+            <div
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: "50%",
+                // backgroundColor: "#f59e0b",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {/* <Text style={{ color: "#000", fontWeight: "bold" }}>{data.avatar}</Text> */}
+
+              {data.avatar ? (
+                <img src={data.avatar}></img>
+              ) : (
+                <Avatar
+                  style={{ backgroundColor: "#87d068" }}
+                  icon={<UserOutlined />}
+                />
+              )}
+            </div>
+            <div>
+              <Title
+                level={5}
+                style={{
+                  marginLeft: "15px",
+                  color: "#C7FFFE",
+                  fontSize: "16px",
+                }}
+              >
+                {data.title}
+              </Title>
+            </div>
+            <div>
+              <Text style={{ color: "#94a3b8", marginLeft: "30px" }}>
+                {data.price}
+              </Text>
+            </div>
+          </div>
+          <div style={{ display: "flex" }}>
+            <span className="gradient-line"></span>
+            {data.content ? (
+              <Text style={{ color: "#94a3b8", marginTop: "10px" }}>
+                {data.content}
+              </Text>
+            ) : (
+              <div className="container-str">
+                <Button className="custom-btn-str">任务分配</Button>
+                <Button className="custom-btn-str">协调调度</Button>
+                <Button className="custom-btn-str">任务分配</Button>
+                <Button className="custom-btn-str">协调调度</Button>
+                <Button className="custom-btn-str">协调调度</Button>
+              </div>
+            )}
+          </div>
+          {/* <Divider style={{ margin: "12px 0", backgroundColor: "#334155" }} /> */}
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <Button className="marquee-btn">{data.buttonText}</Button>
+          </div>
+           <div className="marquee-link" onClick={handleMore}>
+            想换一个Agent？点这里
+          </div>
+        </Card>
+       
+          
+      </div>
+    );
+  };
+
+  // 自定义子节点
+  const ChildAgentNode: React.FC<NodeProps<AgentNodeData>> = ({ data }) => {
+    return (
+      <div
+        style={{
+          width: 360,
+          height: 160,
+          background: "#0a2a2a",
+          border: "1px solid #00ffd5",
+          borderRadius: 8,
+          padding: 12,
+          color: "#fff",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: "50%",
+              background: "#00ffd5",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#000",
+              fontSize: 12,
+              fontWeight: "bold",
+            }}
+          >
+            🤖
+          </div>
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 600 }}>{data.label}</div>
+            <div style={{ color: "#00ffd5", fontSize: 12 }}>{data.price}</div>
+          </div>
+        </div>
+        <div style={{ fontSize: 12, lineHeight: 1.4, color: "#ccc" }}>
+          {data.desc}
+        </div>
+        <button
+          style={{
+            alignSelf: "center",
+            padding: "6px 16px",
+            background: "rgba(0, 255, 213, 0.1)",
+            color: "#00ffd5",
+            border: "1px solid #00ffd5",
+            borderRadius: 6,
+            cursor: "pointer",
+            fontSize: 12,
+          }}
+        >
+          了解更多
+        </button>
+      </div>
+    );
+  };
   // 注册自定义节点
   const nodeTypes: NodeTypes = {
     text: TextNode,
-    card: CardNode,
+    card: ParentAgentNode,
+    // card: CardNode,
     business: BusinessNode,
+    //   parentAgent: ParentAgentNode,
+    // childAgent: ChildAgentNode,
   };
   const edgeTypes = {
     "custom-edge": SineEdge,
