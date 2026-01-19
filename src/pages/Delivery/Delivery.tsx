@@ -16,6 +16,7 @@ import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
+import PageTransition from "@/components/PageTransition/PageTransition";
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -139,14 +140,23 @@ const Delivery = () => {
         executionRoundId: project.executionSnapshot.executionRoundId,
         status: project.executionSnapshot.status,
         totalTokens: project.executionSnapshot.totalTokens,
-        timelineEventsCount: project.executionSnapshot.timelineEvents?.length || 0,
-        executionRecordsCount: project.executionSnapshot.executionRecords?.length || 0,
+        timelineEventsCount:
+          project.executionSnapshot.timelineEvents?.length || 0,
+        executionRecordsCount:
+          project.executionSnapshot.executionRecords?.length || 0,
         artifactsCount: project.executionSnapshot.artifacts?.length || 0,
         // 示例：显示最近的 agent 事件
         recentAgentEvents: (project.executionSnapshot.timelineEvents || [])
-          .filter((e: any) => e.eventType === 'agent_start' || e.eventType === 'agent_end')
+          .filter(
+            (e: any) =>
+              e.eventType === "agent_start" || e.eventType === "agent_end"
+          )
           .slice(0, 5)
-          .map((e: any) => ({ type: e.eventType, message: e.message, timestamp: e.timestamp })),
+          .map((e: any) => ({
+            type: e.eventType,
+            message: e.message,
+            timestamp: e.timestamp,
+          })),
       });
     }
   }, [project]);
@@ -249,29 +259,15 @@ const Delivery = () => {
       {loading ? (
         <Loading />
       ) : (
-        <div className={styles.deliveryContainer} ref={appRef}>
-          <div className={styles.deliveryBox}>
-            {/* header */}
-            <div className={styles.deliveryHeader}>
-              <div className={styles.headerItem}>
-                <div className={styles.headerItemNumber}>
-                  <Statistic
-                    value={stats?.memberCount ?? 0}
-                    valueStyle={{
-                      fontSize: "50px",
-                      fontWeight: "600",
-                      color: "var(--v-text-primary-color)",
-                    }}
-                    formatter={formatter}
-                  />
-                </div>
-                <div className={styles.headerItemText}>Member</div>
-              </div>
-              <div className={styles.headerItem}>
-                <div className={styles.headerItemBody}>
+        <PageTransition>
+          <div className={styles.deliveryContainer} ref={appRef}>
+            <div className={styles.deliveryBox}>
+              {/* header */}
+              <div className={styles.deliveryHeader}>
+                <div className={styles.headerItem}>
                   <div className={styles.headerItemNumber}>
                     <Statistic
-                      value={runTimeData.hours}
+                      value={stats?.memberCount ?? 0}
                       valueStyle={{
                         fontSize: "50px",
                         fontWeight: "600",
@@ -280,10 +276,55 @@ const Delivery = () => {
                       formatter={formatter}
                     />
                   </div>
-                  <div className={styles.headerItemTime}>h</div>
-                  <div className={styles.headerItemNumber}>
+                  <div className={styles.headerItemText}>Member</div>
+                </div>
+                <div className={styles.headerItem}>
+                  <div className={styles.headerItemBody}>
+                    <div className={styles.headerItemNumber}>
+                      <Statistic
+                        value={runTimeData.hours}
+                        valueStyle={{
+                          fontSize: "50px",
+                          fontWeight: "600",
+                          color: "var(--v-text-primary-color)",
+                        }}
+                        formatter={formatter}
+                      />
+                    </div>
+                    <div className={styles.headerItemTime}>h</div>
+                    <div className={styles.headerItemNumber}>
+                      <Statistic
+                        value={runTimeData.minutes}
+                        valueStyle={{
+                          fontSize: "50px",
+                          fontWeight: "600",
+                          color: "var(--v-text-primary-color)",
+                        }}
+                        formatter={formatter}
+                      />
+                    </div>
+                    <div className={styles.headerItemTime}>mins</div>
+                  </div>
+
+                  <div className={styles.headerItemText}>Run Time</div>
+                </div>
+                <div className={styles.headerItem}>
+                  <Statistic
+                    value={stats?.creditsUsage ?? 0}
+                    valueStyle={{
+                      fontSize: "50px",
+                      fontWeight: "600",
+                      color: "var(--v-text-primary-color)",
+                    }}
+                    formatter={formatter}
+                  />
+                  <div className={styles.headerItemText}>Credits Usage</div>
+                </div>
+                <div className={styles.headerItem}>
+                  <div className={styles.headerItemBody}>
+                    <div className={styles.headerItemUnit}>$</div>
                     <Statistic
-                      value={runTimeData.minutes}
+                      value={stats?.totalCost ?? 0}
                       valueStyle={{
                         fontSize: "50px",
                         fontWeight: "600",
@@ -292,151 +333,124 @@ const Delivery = () => {
                       formatter={formatter}
                     />
                   </div>
-                  <div className={styles.headerItemTime}>mins</div>
-                </div>
 
-                <div className={styles.headerItemText}>Run Time</div>
-              </div>
-              <div className={styles.headerItem}>
-                <Statistic
-                  value={stats?.creditsUsage ?? 0}
-                  valueStyle={{
-                    fontSize: "50px",
-                    fontWeight: "600",
-                    color: "var(--v-text-primary-color)",
-                  }}
-                  formatter={formatter}
-                />
-                <div className={styles.headerItemText}>Credits Usage</div>
-              </div>
-              <div className={styles.headerItem}>
-                <div className={styles.headerItemBody}>
-                  <div className={styles.headerItemUnit}>$</div>
-                  <Statistic
-                    value={stats?.totalCost ?? 0}
-                    valueStyle={{
-                      fontSize: "50px",
-                      fontWeight: "600",
-                      color: "var(--v-text-primary-color)",
-                    }}
-                    formatter={formatter}
-                  />
+                  <div className={styles.headerItemText}>Cost</div>
                 </div>
-
-                <div className={styles.headerItemText}>Cost</div>
               </div>
-            </div>
-            <div className={styles.deliveryBody}>
-              <div className={styles.treeBody}>
-                <div className={styles.deliveryBodyHeader}>
-                  <div className={styles.bodyHeaderItem}>
-                    <div className={styles.headerItemTitle}>文件目录</div>
-                    <DownLoadButton />
+              <div className={styles.deliveryBody}>
+                <div className={styles.treeBody}>
+                  <div className={styles.deliveryBodyHeader}>
+                    <div className={styles.bodyHeaderItem}>
+                      <div className={styles.headerItemTitle}>文件目录</div>
+                      <DownLoadButton />
+                    </div>
+                  </div>
+                  <div
+                    className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
+                  >
+                    {treeData.length === 0 ? (
+                      <div className={styles.emptyState}>
+                        <Empty description="暂无数据" />
+                      </div>
+                    ) : (
+                      <DirectoryTree
+                        multiple
+                        defaultExpandAll
+                        onSelect={onSelect}
+                        onExpand={onExpand}
+                        treeData={treeData}
+                        className={styles.customTree}
+                      />
+                    )}
                   </div>
                 </div>
-                <div
-                  className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
-                >
-                  {treeData.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      <Empty description="暂无数据" />
+                <div className={styles.fileBody}>
+                  <div className={styles.deliveryBodyHeader}>
+                    <div className={styles.bodyHeaderItem}>
+                      <div className={styles.headerItemTitle}>交付文件</div>
+                      <DownLoadButton />
                     </div>
-                  ) : (
-                    <DirectoryTree
-                      multiple
-                      defaultExpandAll
-                      onSelect={onSelect}
-                      onExpand={onExpand}
-                      treeData={treeData}
-                      className={styles.customTree}
-                    />
-                  )}
-                </div>
-              </div>
-              <div className={styles.fileBody}>
-                <div className={styles.deliveryBodyHeader}>
-                  <div className={styles.bodyHeaderItem}>
-                    <div className={styles.headerItemTitle}>交付文件</div>
-                    <DownLoadButton />
                   </div>
-                </div>
-                <div className={styles.deliveryDetail}>
-                  {fileItems.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      <Empty description="暂无数据" />
-                    </div>
-                  ) : (
-                    <>
-                      {fileItems.map((item) => {
-                        return (
-                          <div className={styles.fileItem} key={item.id}>
-                            <div className={styles.fileItemHeader}>
-                              <div className={styles.fileTypeName}>
-                                {item.name}
-                              </div>
-                              <div
-                                className={styles.fileTypeIcon}
-                                onClick={() => toggleExpand(item.id)}
-                              >
-                                {item.expanded ? (
-                                  <UpOutlined />
-                                ) : (
-                                  <DownOutlined />
-                                )}
-                              </div>
-                            </div>
-                            {item.expanded && (
-                              <div
-                                className={`${styles.deliveryFileList} ${
-                                  item.expanded ? styles.expanded : ""
-                                }`}
-                              >
-                                <div className={styles.deliveryFileListInner}>
-                                  {item.files.map((file, index) => (
-                                    <div
-                                      key={file.id}
-                                      className={styles.deliveryFileItem}
-                                      style={
-                                        {
-                                          "--item-index": index,
-                                        } as React.CSSProperties
-                                      }
-                                    >
-                                      {item.type === "pdf" && (
-                                        <FilePdfFilled
-                                          className={`${styles.fileIcon} ${styles.pdfIcon}`}
-                                        />
-                                      )}
-                                      {item.type === "excel" && (
-                                        <FileExcelFilled
-                                          className={`${styles.fileIcon} ${styles.csvIcon}`}
-                                        />
-                                      )}
-                                      <div className={styles.deliveryFileName}>
-                                        {file.name}
-                                      </div>
-                                    </div>
-                                  ))}
+                  <div className={styles.deliveryDetail}>
+                    {fileItems.length === 0 ? (
+                      <div className={styles.emptyState}>
+                        <Empty description="暂无数据" />
+                      </div>
+                    ) : (
+                      <>
+                        {fileItems.map((item) => {
+                          return (
+                            <div className={styles.fileItem} key={item.id}>
+                              <div className={styles.fileItemHeader}>
+                                <div className={styles.fileTypeName}>
+                                  {item.name}
+                                </div>
+                                <div
+                                  className={styles.fileTypeIcon}
+                                  onClick={() => toggleExpand(item.id)}
+                                >
+                                  {item.expanded ? (
+                                    <UpOutlined />
+                                  ) : (
+                                    <DownOutlined />
+                                  )}
                                 </div>
                               </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </>
-                  )}
+                              {item.expanded && (
+                                <div
+                                  className={`${styles.deliveryFileList} ${
+                                    item.expanded ? styles.expanded : ""
+                                  }`}
+                                >
+                                  <div className={styles.deliveryFileListInner}>
+                                    {item.files.map((file, index) => (
+                                      <div
+                                        key={file.id}
+                                        className={styles.deliveryFileItem}
+                                        style={
+                                          {
+                                            "--item-index": index,
+                                          } as React.CSSProperties
+                                        }
+                                      >
+                                        {item.type === "pdf" && (
+                                          <FilePdfFilled
+                                            className={`${styles.fileIcon} ${styles.pdfIcon}`}
+                                          />
+                                        )}
+                                        {item.type === "excel" && (
+                                          <FileExcelFilled
+                                            className={`${styles.fileIcon} ${styles.csvIcon}`}
+                                          />
+                                        )}
+                                        <div
+                                          className={styles.deliveryFileName}
+                                        >
+                                          {file.name}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className={styles.previewBody}>
-                <div className={styles.deliveryBodyHeader}>
-                  <div className={styles.bodyHeaderItem}>
-                    <div className={styles.headerItemTitle}>Preview</div>
+                <div className={styles.previewBody}>
+                  <div className={styles.deliveryBodyHeader}>
+                    <div className={styles.bodyHeaderItem}>
+                      <div className={styles.headerItemTitle}>Preview</div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </PageTransition>
       )}
     </>
   );

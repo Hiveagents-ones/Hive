@@ -47,6 +47,7 @@ import {
 } from "@/data/MockProjectMonitoring";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
+import PageTransition from "@/components/PageTransition/PageTransition";
 
 const { Text } = Typography;
 
@@ -403,473 +404,480 @@ export function ProjectMonitoring({
   // };
 
   return (
-    <div
-      className={cn(
-        "project-linear",
-        isWorkOpen || isWorkPreviewOpen ? "blur-active" : ""
-      )}
-    >
-      {/* 笔记本部分 */}
+    <PageTransition>
       <div
         className={cn(
-          "project-notebook-body",
-          isRightHovered ? "notebook-hover" : ""
+          "project-linear",
+          isWorkOpen || isWorkPreviewOpen ? "blur-active" : ""
         )}
-        onMouseEnter={handleRightMouseEnter}
-        onMouseLeave={handleRightMouseLeave}
-        onClick={() => handleRightNote(null)}
       >
-        <div className={cn("project-notebook-detail")}>
-          <img
-            src={notebook}
-            className={cn("project-notebook-img")}
-            alt="notebook"
-          />
-          <div className={cn("project-notebook-text1")}></div>
-          <div className={cn("project-notebook-text2")}></div>
-          <img
-            src={pen}
-            className={cn(
-              "project-notebook-pen",
-              isRightHovered ? "pen-writing" : ""
-            )}
-            alt="pen"
-          />
-        </div>
-      </div>
-      {/* 文件夹部分 */}
-      {!isWorkOpen && !isWorkPreviewOpen && (
+        {/* 笔记本部分 */}
         <div
           className={cn(
-            "project-folder-body",
-            isFolderHovered ? "folder-hovered" : "",
-            isFolderClicked ? "folder-clicked" : ""
+            "project-notebook-body",
+            isRightHovered ? "notebook-hover" : ""
           )}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onClick={handleFolderClick}
+          onMouseEnter={handleRightMouseEnter}
+          onMouseLeave={handleRightMouseLeave}
+          onClick={() => handleRightNote(null)}
         >
-          <div className={cn("project-folder-detail")}>
-            <img src={folderPart2} className={cn("folder-bottom-img")} />
-            <img src={file} className={cn("folder-file-img")} />
-            <img src={file} className={cn("folder-file-img")} />
-            <img src={file} className={cn("folder-file-img")} />
-            <img src={folderPart1} className={cn("folder-top-img")} />
+          <div className={cn("project-notebook-detail")}>
+            <img
+              src={notebook}
+              className={cn("project-notebook-img")}
+              alt="notebook"
+            />
+            <div className={cn("project-notebook-text1")}></div>
+            <div className={cn("project-notebook-text2")}></div>
+            <img
+              src={pen}
+              className={cn(
+                "project-notebook-pen",
+                isRightHovered ? "pen-writing" : ""
+              )}
+              alt="pen"
+            />
           </div>
         </div>
-      )}
-
-      <div className={cn("project-body")}>
-        {/* 顶部统计卡片 */}
-        <Card className={cn("project-linear-Card")}>
-          <Row
-            className={cn("project-linear-Row")}
-            gutter={[20, 16]}
-            align="middle"
-          >
-            <div className={cn("project-linear-Text")}>
-              <Text strong className={cn("card-property-Text")}>
-                数量
-              </Text>
-              <div className={cn("card-property-value")}>
-                <Statistic
-                  value={teamMembers.length || stats?.memberCount || 0}
-                  valueStyle={{
-                    fontSize: "5vh",
-                    color: "var(--v-work-header-card-value-color)",
-                  }}
-                  formatter={formatter}
-                />
-              </div>
-            </div>
-            <div className={cn("project-linear-Text")}>
-              <Text strong className={cn("card-property-Text")}>
-                运行时间
-              </Text>
-              <div className={cn("card-property-value")}>
-                <Statistic
-                  value={runTimeData.hours}
-                  valueStyle={{
-                    fontSize: "5vh",
-                    color: "var(--v-work-header-card-value-color)",
-                  }}
-                  formatter={formatter}
-                />
-
-                <span style={{ fontSize: "30px" }}>h</span>
-                <Statistic
-                  value={runTimeData.minutes}
-                  valueStyle={{
-                    fontSize: "5vh",
-                    color: "var(--v-work-header-card-value-color)",
-                  }}
-                  formatter={formatter}
-                />
-                <span style={{ fontSize: "30px" }}>mins</span>
-              </div>
-            </div>
-            <div className={cn("project-linear-Text")}>
-              <Text
-                strong
-                className={cn("card-property-Text")}
-                style={{ whiteSpace: "nowrap", overflow: "hidden" }}
-              >
-                token使用情况
-              </Text>
-              <div className={cn("card-property-value")}>
-                <Statistic
-                  value={formatNumber(stats?.creditsUsage ?? 0)}
-                  valueStyle={{
-                    fontSize: "5vh",
-                    color: "var(--v-work-header-card-value-color)",
-                  }}
-                  formatter={formatter}
-                />
-              </div>
-            </div>
-            <div className={cn("project-linear-Text")}>
-              <Text strong className={cn("card-property-Text")}>
-                金额
-              </Text>
-              <div className={cn("card-property-value")}>
-                <span
-                  style={{
-                    fontSize: "22px",
-                    color: "var(--v-work-header-card-unit-color)",
-                  }}
-                >
-                  $
-                </span>
-                <Statistic
-                  value={Math.floor(
-                    Number(formatNumber(stats?.totalCost ?? 0))
-                  )}
-                  valueStyle={{
-                    fontSize: "5vh",
-                    color: "var(--v-work-header-card-value-color)",
-                  }}
-                  formatter={formatter}
-                />
-              </div>
-            </div>
-            <div className={cn("project-linear-Text")}>
-              <Text strong className={cn("card-property-Text")}>
-                进度
-              </Text>
-              <div
-                className={cn("card-propetry-progress")}
-                style={{ whiteSpace: "nowrap", overflow: "hidden" }}
-              >
-                <Progress
-                  percent={progressPercent}
-                  strokeWidth={5}
-                  showInfo={false}
-                  strokeColor="var(--v-work-header-card-progress-bg-color)"
-                  className={cn("card-propetry-progress-complete")}
-                />
-                <div className={cn("card-propetry-progress-value")}>
-                  ({displayProgress} / {displayProgressTotal})
-                </div>
-              </div>
-            </div>
-          </Row>
-        </Card>
-        <div className={cn("project-detail")}>
+        {/* 文件夹部分 */}
+        {!isWorkOpen && !isWorkPreviewOpen && (
           <div
             className={cn(
-              "project-detail-item",
-              "project-tab-container",
-              !isDarkMode && "shadow"
+              "project-folder-body",
+              isFolderHovered ? "folder-hovered" : "",
+              isFolderClicked ? "folder-clicked" : ""
             )}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            onClick={handleFolderClick}
           >
-            <div className={cn("project-tab-body")}>
-              <div className={cn("project-tab-list")}>
-                {projectDemandTabList.map((tab, index) => {
-                  return (
-                    <div
-                      className={cn(
-                        "project-tab-item",
-                        activeTabIndex === index && "project-active-tab-item"
-                      )}
-                      key={index}
-                      onClick={() => changeActiveTab(index)}
-                    >
-                      {tab.label}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className={cn("project-tab-detail-body")}>
-                <BorderBeam
-                  duration={6}
-                  delay={3}
-                  size={400}
-                  borderWidth={2}
-                  colorFrom="#51fffe"
-                  colorTo="#41c871"
-                />
+            <div className={cn("project-folder-detail")}>
+              <img src={folderPart2} className={cn("folder-bottom-img")} />
+              <img src={file} className={cn("folder-file-img")} />
+              <img src={file} className={cn("folder-file-img")} />
+              <img src={file} className={cn("folder-file-img")} />
+              <img src={folderPart1} className={cn("folder-top-img")} />
+            </div>
+          </div>
+        )}
 
-                <div className={cn("progress-tab-progress")}>
-                  <div className={cn("progress-tab-progress-value")}>70%</div>
-                  <Progress
-                    percent={70}
-                    strokeColor={twoColors}
-                    strokeWidth={15}
-                    showInfo={false}
-                    trailColor="var(--v-work-demand-progress-trail-color)"
+        <div className={cn("project-body")}>
+          {/* 顶部统计卡片 */}
+          <Card className={cn("project-linear-Card")}>
+            <Row
+              className={cn("project-linear-Row")}
+              gutter={[20, 16]}
+              align="middle"
+            >
+              <div className={cn("project-linear-Text")}>
+                <Text strong className={cn("card-property-Text")}>
+                  数量
+                </Text>
+                <div className={cn("card-property-value")}>
+                  <Statistic
+                    value={teamMembers.length || stats?.memberCount || 0}
+                    valueStyle={{
+                      fontSize: "5vh",
+                      color: "var(--v-work-header-card-value-color)",
+                    }}
+                    formatter={formatter}
                   />
                 </div>
-                <div className={cn("project-demand-container")}>
-                  <div className={cn("project-tab-value")}>
-                    <div
-                      className={cn(
-                        "project-progress-shadow-container",
-                        isDarkMode ? "project-progress-shadow-body" : ""
-                      )}
-                    />
-                    {isDarkMode && (
-                      <img src={demandBg} className={cn("project-demand-bg")} />
-                    )}
+              </div>
+              <div className={cn("project-linear-Text")}>
+                <Text strong className={cn("card-property-Text")}>
+                  运行时间
+                </Text>
+                <div className={cn("card-property-value")}>
+                  <Statistic
+                    value={runTimeData.hours}
+                    valueStyle={{
+                      fontSize: "5vh",
+                      color: "var(--v-work-header-card-value-color)",
+                    }}
+                    formatter={formatter}
+                  />
 
-                    <div className={cn("project-tab-value-container")}>
-                      <div className={cn("project-tab-value-title")}>
-                        需求完善情况：
+                  <span style={{ fontSize: "30px" }}>h</span>
+                  <Statistic
+                    value={runTimeData.minutes}
+                    valueStyle={{
+                      fontSize: "5vh",
+                      color: "var(--v-work-header-card-value-color)",
+                    }}
+                    formatter={formatter}
+                  />
+                  <span style={{ fontSize: "30px" }}>mins</span>
+                </div>
+              </div>
+              <div className={cn("project-linear-Text")}>
+                <Text
+                  strong
+                  className={cn("card-property-Text")}
+                  style={{ whiteSpace: "nowrap", overflow: "hidden" }}
+                >
+                  token使用情况
+                </Text>
+                <div className={cn("card-property-value")}>
+                  <Statistic
+                    value={formatNumber(stats?.creditsUsage ?? 0)}
+                    valueStyle={{
+                      fontSize: "5vh",
+                      color: "var(--v-work-header-card-value-color)",
+                    }}
+                    formatter={formatter}
+                  />
+                </div>
+              </div>
+              <div className={cn("project-linear-Text")}>
+                <Text strong className={cn("card-property-Text")}>
+                  金额
+                </Text>
+                <div className={cn("card-property-value")}>
+                  <span
+                    style={{
+                      fontSize: "22px",
+                      color: "var(--v-work-header-card-unit-color)",
+                    }}
+                  >
+                    $
+                  </span>
+                  <Statistic
+                    value={Math.floor(
+                      Number(formatNumber(stats?.totalCost ?? 0))
+                    )}
+                    valueStyle={{
+                      fontSize: "5vh",
+                      color: "var(--v-work-header-card-value-color)",
+                    }}
+                    formatter={formatter}
+                  />
+                </div>
+              </div>
+              <div className={cn("project-linear-Text")}>
+                <Text strong className={cn("card-property-Text")}>
+                  进度
+                </Text>
+                <div
+                  className={cn("card-propetry-progress")}
+                  style={{ whiteSpace: "nowrap", overflow: "hidden" }}
+                >
+                  <Progress
+                    percent={progressPercent}
+                    strokeWidth={5}
+                    showInfo={false}
+                    strokeColor="var(--v-work-header-card-progress-bg-color)"
+                    className={cn("card-propetry-progress-complete")}
+                  />
+                  <div className={cn("card-propetry-progress-value")}>
+                    ({displayProgress} / {displayProgressTotal})
+                  </div>
+                </div>
+              </div>
+            </Row>
+          </Card>
+          <div className={cn("project-detail")}>
+            <div
+              className={cn(
+                "project-detail-item",
+                "project-tab-container",
+                !isDarkMode && "shadow"
+              )}
+            >
+              <div className={cn("project-tab-body")}>
+                <div className={cn("project-tab-list")}>
+                  {projectDemandTabList.map((tab, index) => {
+                    return (
+                      <div
+                        className={cn(
+                          "project-tab-item",
+                          activeTabIndex === index && "project-active-tab-item"
+                        )}
+                        key={index}
+                        onClick={() => changeActiveTab(index)}
+                      >
+                        {tab.label}
                       </div>
-                      <div className={cn("project-tab-demand-list")}>
-                        {demandList.map((item, index) => {
-                          return (
-                            <div
-                              className={cn("project-tab-demand-item")}
-                              key={index}
-                            >
+                    );
+                  })}
+                </div>
+                <div className={cn("project-tab-detail-body")}>
+                  <BorderBeam
+                    duration={6}
+                    delay={3}
+                    size={400}
+                    borderWidth={2}
+                    colorFrom="#51fffe"
+                    colorTo="#41c871"
+                  />
+
+                  <div className={cn("progress-tab-progress")}>
+                    <div className={cn("progress-tab-progress-value")}>70%</div>
+                    <Progress
+                      percent={70}
+                      strokeColor={twoColors}
+                      strokeWidth={15}
+                      showInfo={false}
+                      trailColor="var(--v-work-demand-progress-trail-color)"
+                    />
+                  </div>
+                  <div className={cn("project-demand-container")}>
+                    <div className={cn("project-tab-value")}>
+                      <div
+                        className={cn(
+                          "project-progress-shadow-container",
+                          isDarkMode ? "project-progress-shadow-body" : ""
+                        )}
+                      />
+                      {isDarkMode && (
+                        <img
+                          src={demandBg}
+                          className={cn("project-demand-bg")}
+                        />
+                      )}
+
+                      <div className={cn("project-tab-value-container")}>
+                        <div className={cn("project-tab-value-title")}>
+                          需求完善情况：
+                        </div>
+                        <div className={cn("project-tab-demand-list")}>
+                          {demandList.map((item, index) => {
+                            return (
                               <div
-                                className={cn("project-tab-demand-item-header")}
+                                className={cn("project-tab-demand-item")}
+                                key={index}
                               >
                                 <div
                                   className={cn(
-                                    "project-tab-demand-item-title"
+                                    "project-tab-demand-item-header"
                                   )}
                                 >
                                   <div
                                     className={cn(
-                                      "project-tab-demand-item-dot"
+                                      "project-tab-demand-item-title"
                                     )}
-                                  />
-                                  <span>{item.title}</span>
+                                  >
+                                    <div
+                                      className={cn(
+                                        "project-tab-demand-item-dot"
+                                      )}
+                                    />
+                                    <span>{item.title}</span>
+                                  </div>
+                                  <div
+                                    className={cn(
+                                      "project-tab-demand-item-status"
+                                    )}
+                                    onClick={() => showDemandDetail(item.id)}
+                                  >
+                                    {item.showMore ? (
+                                      <UpOutlined />
+                                    ) : (
+                                      <DownOutlined />
+                                    )}
+                                  </div>
                                 </div>
-                                <div
-                                  className={cn(
-                                    "project-tab-demand-item-status"
-                                  )}
-                                  onClick={() => showDemandDetail(item.id)}
-                                >
-                                  {item.showMore ? (
-                                    <UpOutlined />
-                                  ) : (
-                                    <DownOutlined />
-                                  )}
-                                </div>
-                              </div>
-                              {item.showMore && (
-                                <div
-                                  className={cn(
-                                    "project-tab-demand-detail-list"
-                                  )}
-                                >
-                                  {item.list.map((demand, k) => {
-                                    return (
-                                      <div
-                                        className={cn(
-                                          "project-tab-demand-detail-item"
-                                        )}
-                                        key={k}
-                                      >
-                                        <img
-                                          src={demandItemIcon}
+                                {item.showMore && (
+                                  <div
+                                    className={cn(
+                                      "project-tab-demand-detail-list"
+                                    )}
+                                  >
+                                    {item.list.map((demand, k) => {
+                                      return (
+                                        <div
                                           className={cn(
-                                            "project-tab-demand-detail-item-icon"
+                                            "project-tab-demand-detail-item"
                                           )}
-                                        />
-                                        <span>{demand}</span>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                                          key={k}
+                                        >
+                                          <img
+                                            src={demandItemIcon}
+                                            className={cn(
+                                              "project-tab-demand-detail-item-icon"
+                                            )}
+                                          />
+                                          <span>{demand}</span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className={cn("project-detail-item", "project-angent-list")}>
-            <Row
-              style={{
-                display: "flex",
-                gap: "10px",
-                width: "96%",
-                margin: "0 auto",
-              }}
-            >
-              {teamMembers.map((member) => (
-                <div className={cn("project-linear-Col")} key={member.id}>
-                  <div>
-                    <div
-                      className={cn(
-                        "project-linear-progress",
-                        member.status === "Complete"
-                          ? "project-linear-progress-complete"
-                          : member.status === "Error"
-                          ? "project-linear-progress-error"
-                          : member.status === "Working"
-                          ? "project-linear-progress-working"
-                          : "project-linear-progress-await"
-                      )}
-                      onClick={() => handleRightNote(member.id)}
-                    >
-                      <span
-                        style={{
-                          fontFamily: "Iowan Old Style",
-                          color: "var(--v-work-agent-status-color)",
-                          fontSize: "16px",
-                          fontWeight: "bold",
-                        }}
+            <div className={cn("project-detail-item", "project-angent-list")}>
+              <Row
+                style={{
+                  display: "flex",
+                  gap: "10px",
+                  width: "96%",
+                  margin: "0 auto",
+                }}
+              >
+                {teamMembers.map((member) => (
+                  <div className={cn("project-linear-Col")} key={member.id}>
+                    <div>
+                      <div
+                        className={cn(
+                          "project-linear-progress",
+                          member.status === "Complete"
+                            ? "project-linear-progress-complete"
+                            : member.status === "Error"
+                            ? "project-linear-progress-error"
+                            : member.status === "Working"
+                            ? "project-linear-progress-working"
+                            : "project-linear-progress-await"
+                        )}
+                        onClick={() => handleRightNote(member.id)}
                       >
-                        {" "}
-                        {member.status === "Complete"
-                          ? "已完成"
-                          : member.status === "Error"
-                          ? "报错"
-                          : member.status === "Working"
-                          ? "工作中"
-                          : "等待中"}
-                      </span>
-                      <RightOutlined style={{ color: "#000001" }} />
-                    </div>
-                    <div className={cn("project-linear-Space")}>
-                      <Space align="center">
                         <span
-                        // style={{
-                        //   height: "2.5rem",
-                        //   width: "2.5rem",
-                        //   whiteSpace: "nowrap",
-                        //   overflow: "hidden",
-                        // }}
-                        >
-                          {member.agent?.avatar ? (
-                            <Avatar
-                              src={normalizeAvatarUrl(member.agent?.avatar)}
-                              alt={member.agent?.name}
-                            />
-                          ) : (
-                            <Avatar
-                              style={{ backgroundColor: "#87d068" }}
-                              icon={<UserOutlined />}
-                            />
-                          )}
-                        </span>
-                        <Text className={cn("project-linear-task")}>
-                          {member.role}
-                        </Text>
-                        |
-                        <Text className={cn("project-linear-task")}>
-                          {member.agent?.agentNo ?? "N/A"}
-                        </Text>
-                      </Space>
-                      <div
-                        style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
-                      >
-                        <Text className={cn("project-linear-task")}>
-                          时间: {member.timeSpent}
-                        </Text>
-                      </div>
-                      <div
-                        style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
-                      >
-                        <Text className={cn("project-linear-task")}>
-                          花费: $ {Math.floor(member.cost)}
-                        </Text>
-                      </div>
-                      <div className={cn("project-linear-div")}>
-                        <Text
-                          className={cn("project-linear-task")}
                           style={{
-                            fontSize: "0.875rem",
-                            marginTop: "0.25rem",
-                            display: "block",
+                            fontFamily: "Iowan Old Style",
+                            color: "var(--v-work-agent-status-color)",
+                            fontSize: "16px",
+                            fontWeight: "bold",
                           }}
                         >
-                          进度:
-                        </Text>
-                        <Progress
-                          percent={
-                            (member.progress / member.progressTotal) * 100
-                          }
-                          style={{ width: "200px" }}
-                          size="small"
-                          format={() =>
-                            `(${member.progress}/${member.progressTotal})`
-                          }
-                          strokeColor="var(--color-brand-primary-light)"
-                          strokeWidth={5}
-                        />
+                          {" "}
+                          {member.status === "Complete"
+                            ? "已完成"
+                            : member.status === "Error"
+                            ? "报错"
+                            : member.status === "Working"
+                            ? "工作中"
+                            : "等待中"}
+                        </span>
+                        <RightOutlined style={{ color: "#000001" }} />
+                      </div>
+                      <div className={cn("project-linear-Space")}>
+                        <Space align="center">
+                          <span
+                          // style={{
+                          //   height: "2.5rem",
+                          //   width: "2.5rem",
+                          //   whiteSpace: "nowrap",
+                          //   overflow: "hidden",
+                          // }}
+                          >
+                            {member.agent?.avatar ? (
+                              <Avatar
+                                src={normalizeAvatarUrl(member.agent?.avatar)}
+                                alt={member.agent?.name}
+                              />
+                            ) : (
+                              <Avatar
+                                style={{ backgroundColor: "#87d068" }}
+                                icon={<UserOutlined />}
+                              />
+                            )}
+                          </span>
+                          <Text className={cn("project-linear-task")}>
+                            {member.role}
+                          </Text>
+                          |
+                          <Text className={cn("project-linear-task")}>
+                            {member.agent?.agentNo ?? "N/A"}
+                          </Text>
+                        </Space>
+                        <div
+                          style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
+                        >
+                          <Text className={cn("project-linear-task")}>
+                            时间: {member.timeSpent}
+                          </Text>
+                        </div>
+                        <div
+                          style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
+                        >
+                          <Text className={cn("project-linear-task")}>
+                            花费: $ {Math.floor(member.cost)}
+                          </Text>
+                        </div>
+                        <div className={cn("project-linear-div")}>
+                          <Text
+                            className={cn("project-linear-task")}
+                            style={{
+                              fontSize: "0.875rem",
+                              marginTop: "0.25rem",
+                              display: "block",
+                            }}
+                          >
+                            进度:
+                          </Text>
+                          <Progress
+                            percent={
+                              (member.progress / member.progressTotal) * 100
+                            }
+                            style={{ width: "200px" }}
+                            size="small"
+                            format={() =>
+                              `(${member.progress}/${member.progressTotal})`
+                            }
+                            strokeColor="var(--color-brand-primary-light)"
+                            strokeWidth={5}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </Row>
+                ))}
+              </Row>
+            </div>
           </div>
+
+          {/* Agent 列表卡片 */}
+
+          <Button
+            style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
+            onClick={onToDelivery}
+          >
+            前往交付页面
+          </Button>
         </div>
-
-        {/* Agent 列表卡片 */}
-
-        <Button
-          style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
-          onClick={onToDelivery}
+        {/* 文件页面 左侧滑出 */}
+        <Drawer
+          rootClassName={cn("project-drawer-custom")}
+          open={isWorkOpen}
+          closable={false}
+          onClose={handleCloseWork}
+          placement="left"
         >
-          前往交付页面
-        </Button>
-      </div>
-      {/* 文件页面 左侧滑出 */}
-      <Drawer
-        rootClassName={cn("project-drawer-custom")}
-        open={isWorkOpen}
-        closable={false}
-        onClose={handleCloseWork}
-        placement="left"
-      >
-        <Work
-          onClosePage={handleCloseWork}
-          projectId={project?.id}
-          sseArtifacts={sseArtifacts}
-          executionRoundId={executionRoundId}
-        />
-      </Drawer>
+          <Work
+            onClosePage={handleCloseWork}
+            projectId={project?.id}
+            sseArtifacts={sseArtifacts}
+            executionRoundId={executionRoundId}
+          />
+        </Drawer>
 
-      {/* 任务预览页面 右侧滑出 */}
-      <Drawer
-        open={isWorkPreviewOpen}
-        onClose={handleCloseWorkPreview}
-        closable={false}
-        rootClassName={cn("project-drawer-custom")}
-      >
-        <WorkPreview
-          onClosePage={handleCloseWorkPreview}
-          projectId={project?.id}
-          agentId={agentId}
-          sseAgentEvents={sseAgentEvents}
-          sseProgress={sseProgress}
-          sseExecutionData={sseExecutionData}
-          executionRoundId={executionRoundId}
-        />
-      </Drawer>
-    </div>
+        {/* 任务预览页面 右侧滑出 */}
+        <Drawer
+          open={isWorkPreviewOpen}
+          onClose={handleCloseWorkPreview}
+          closable={false}
+          rootClassName={cn("project-drawer-custom")}
+        >
+          <WorkPreview
+            onClosePage={handleCloseWorkPreview}
+            projectId={project?.id}
+            agentId={agentId}
+            sseAgentEvents={sseAgentEvents}
+            sseProgress={sseProgress}
+            sseExecutionData={sseExecutionData}
+            executionRoundId={executionRoundId}
+          />
+        </Drawer>
+      </div>
+    </PageTransition>
   );
 }
 

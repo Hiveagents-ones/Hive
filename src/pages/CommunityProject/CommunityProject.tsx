@@ -12,6 +12,7 @@ import AgentDetail from "./AgentDetail";
 import { MenuModule } from "@/components/MenuModule/MenuModule";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import ProjectItem from "@/components/ProjectItem/ProjectItem";
+import PageTransition from "@/components/PageTransition/PageTransition";
 
 const CommunityProject = () => {
   const isDarkMode = useDarkModeValue();
@@ -465,84 +466,86 @@ const CommunityProject = () => {
   };
 
   return (
-    <div
-      className={styles.communityProjectContainer}
-      style={{
-        backgroundImage: isDarkMode
-          ? `url(${communityBgDarkImg})`
-          : `url(${communityBgImg})`,
-      }}
-      ref={containerRef}
-    >
-      {/* 左侧侧边栏 */}
-      <MenuModule handMenu={handMenu} />
-      {/* 遮罩层 */}
+    <PageTransition>
       <div
-        ref={maskOverlayRef}
-        className={`${styles.hoverOverlay} ${
-          clickedProjectId || showAgentDetail ? styles.active : ""
-        }`}
-        onClick={handleMaskClick}
-      />
-
-      {/* 全局选中卡片 */}
-      {renderGlobalClickedCard()}
-
-      {/* 项目详情层 */}
-      <div
-        className={`${styles.projectDetailWrapper} ${
-          clickedProjectId || showAgentDetail ? styles.active : ""
-        } ${showAgentDetail ? styles.showInfoOnly : ""}`}
+        className={styles.communityProjectContainer}
+        style={{
+          backgroundImage: isDarkMode
+            ? `url(${communityBgDarkImg})`
+            : `url(${communityBgImg})`,
+        }}
+        ref={containerRef}
       >
-        <ProjectDetail
-          showAgentDetail={showAgentDetail}
-          onToggleAgentDetail={toggleAgentDetail}
-        />
-      </div>
-
-      {/* Agent详情层 */}
-      <div
-        ref={agentDetailRef}
-        className={`${styles.agentDetailWrapper} ${
-          showAgentDetail ? styles.active : ""
-        }`}
-      >
-        <AgentDetail />
-      </div>
-
-      {/* 主体内容 */}
-      <div className={styles.communityProjectBody}>
-        <Row className={styles.search}>
-          <Col lg={{ span: 8 }} xs={{ span: 20 }}>
-            <Input
-              placeholder="输入搜索的内容"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onPressEnter={() => onSearch(searchText)}
-              suffix={
-                <SearchOutlined
-                  style={{
-                    color: "#333",
-                    fontSize: "25px",
-                  }}
-                />
-              }
-              className={styles.customInput}
-            />
-          </Col>
-        </Row>
-
-        {/* 项目列表 */}
+        {/* 左侧侧边栏 */}
+        <MenuModule handMenu={handMenu} />
+        {/* 遮罩层 */}
         <div
-          ref={projectListRef}
-          className={`${styles.projectList} ${
-            clickedProjectId || showAgentDetail ? styles.maskActive : ""
+          ref={maskOverlayRef}
+          className={`${styles.hoverOverlay} ${
+            clickedProjectId || showAgentDetail ? styles.active : ""
+          }`}
+          onClick={handleMaskClick}
+        />
+
+        {/* 全局选中卡片 */}
+        {renderGlobalClickedCard()}
+
+        {/* 项目详情层 */}
+        <div
+          className={`${styles.projectDetailWrapper} ${
+            clickedProjectId || showAgentDetail ? styles.active : ""
+          } ${showAgentDetail ? styles.showInfoOnly : ""}`}
+        >
+          <ProjectDetail
+            showAgentDetail={showAgentDetail}
+            onToggleAgentDetail={toggleAgentDetail}
+          />
+        </div>
+
+        {/* Agent详情层 */}
+        <div
+          ref={agentDetailRef}
+          className={`${styles.agentDetailWrapper} ${
+            showAgentDetail ? styles.active : ""
           }`}
         >
-          {renderProjectItems()}
+          <AgentDetail />
+        </div>
+
+        {/* 主体内容 */}
+        <div className={styles.communityProjectBody}>
+          <Row className={styles.search}>
+            <Col lg={{ span: 8 }} xs={{ span: 20 }}>
+              <Input
+                placeholder="输入搜索的内容"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onPressEnter={() => onSearch(searchText)}
+                suffix={
+                  <SearchOutlined
+                    style={{
+                      color: "#333",
+                      fontSize: "25px",
+                    }}
+                  />
+                }
+                className={styles.customInput}
+              />
+            </Col>
+          </Row>
+
+          {/* 项目列表 */}
+          <div
+            ref={projectListRef}
+            className={`${styles.projectList} ${
+              clickedProjectId || showAgentDetail ? styles.maskActive : ""
+            }`}
+          >
+            {renderProjectItems()}
+          </div>
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 
