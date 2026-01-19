@@ -37,9 +37,9 @@
   box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
     0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
   height: 23vh;
-  opacity: 0;
+  /* opacity: 0; */
   text-align: center;
-  animation: customIn 2s ease-out 0.2s forwards;
+  /* animation: customIn 2s ease-out 0.2s forwards; */
 }
 @keyframes customIn {
   from {
@@ -63,7 +63,7 @@
   flex: 1;
   height: 50vh;
   overflow-x: hidden;
-  animation: customIn 2s ease-out 0.2s forwards;
+  /* animation: customIn 2s ease-out 0.2s forwards; */
   /* background-color: pink; */
 }
 
@@ -372,7 +372,7 @@
   opacity: 0.9;
   color: var(--color-text-secondary);
   border-radius: 10px;
-  animation: customIn 2s ease-out 0.2s forwards;
+  /* animation: customIn 2s ease-out 0.2s forwards; */
   white-space: nowrap;
   overflow: hidden;
   margin-bottom: 10px; /* 确保底部有间距 */

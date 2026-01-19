@@ -1,14 +1,25 @@
 import { useState } from "react";
 import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
-import { SearchOutlined, BellOutlined } from "@ant-design/icons";
+import {
+  SearchOutlined,
+  BellOutlined,
+  ClockCircleOutlined,
+} from "@ant-design/icons";
 import { Header, AnimatedThemeToggler, Avatar } from "../../components";
+import { useNavigate } from "react-router-dom";
+import type { Message, Requirement } from "@/components";
 import "./HeaderSearch.css"; // 自定义样式文件
 
 export interface HeaderSearchProps {}
 export function HeaderSearch({}: HeaderSearchProps) {
   // const { headerHidden } = useAppContext();
+  const navigate = useNavigate();
   const [api, contextHolder] = notification.useNotification();
   const [searchText, setSearchText] = useState("");
+  const { messages = [], requirements = [] } = {} as {
+    messages?: Message[];
+    requirements?: Requirement[];
+  };
 
   const isMonitoringPage = location.pathname === "/monitoring";
   //消息提示弹框
@@ -46,6 +57,16 @@ export function HeaderSearch({}: HeaderSearchProps) {
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);
   };
+
+  const onToHistory = () => {
+    navigate("/overviewHistory", {
+      state: { messages, requirements },
+    });
+  };
+
+  const onToHome = () => {
+    navigate("/");
+  };
   return (
     <div
       // className={`header-wrapper ${
@@ -55,7 +76,7 @@ export function HeaderSearch({}: HeaderSearchProps) {
     >
       {contextHolder}
       <Header
-        onLogoClick={() => console.log("Logo clicked")}
+        onLogoClick={onToHome}
         hidden={isMonitoringPage}
         right={
           <>
@@ -71,6 +92,10 @@ export function HeaderSearch({}: HeaderSearchProps) {
                   style={{ fontSize: "25px", color: "#d9d9d9" }}
                 />
               }
+            />
+            <ClockCircleOutlined
+              style={{ fontSize: "25px", color: "var(--color-icon-primary)" }}
+              onClick={onToHistory}
             />
             <AnimatedThemeToggler />
 
