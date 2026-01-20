@@ -37,7 +37,16 @@ import type {
   TaskBoardEvent,
 } from "@/api/execution";
 import type { AgentStatusType } from "@/hooks/useExecutionStream";
-import type { ProjectDemandItemProps } from "@/type/projectMonitoring";
+import type {
+  ProjectDemandItemProps,
+  RequirementStatusItem,
+  RequirementStatus,
+  DeliveryStandardStatusItem,
+  AcceptanceMap,
+  RequirementAcceptanceResult,
+} from "@/type/projectMonitoring";
+import { getExecutionRound } from "@/api/execution";
+import type { ExecutionRound } from "@/api/execution";
 import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
@@ -62,6 +71,112 @@ const twoColors: ProgressProps["strokeColor"] = {
   "0%": "#51ffff",
   "100%": "#44d187",
 };
+
+/**
+ * 检测 acceptance_map 是否为整体验收结果格式
+ */
+function isOverallAcceptanceFormat(acceptanceMap: AcceptanceMap | null): boolean {
+  if (!acceptanceMap) return false;
+  return 'status' in acceptanceMap || 'score' in acceptanceMap || 'passed' in acceptanceMap;
+}
+
+/**
+ * 将后端 ExecutionRound 数据转换为 RequirementStatusItem 列表
+ */
+function transformToRequirementStatusList(
+  roundData: ExecutionRound,
+  currentRequirementId?: string
+): RequirementStatusItem[] {
+  const parsedSpec = roundData.parsed_spec;
+  const acceptanceMap = roundData.acceptance_map;
+
+  if (!parsedSpec?.requirements || !Array.isArray(parsedSpec.requirements)) {
+    return [];
+  }
+
+  const isOverallFormat = isOverallAcceptanceFormat(acceptanceMap);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const overallResult = isOverallFormat ? (acceptanceMap as any) : null;
+  const overallPassed = overallResult?.passed ?? false;
+  const overallScore = overallResult?.score ?? 0;
+
+  return parsedSpec.requirements.map((req) => {
+    const reqId = req.id;
+    const isCurrentExecuting = reqId === currentRequirementId;
+
+    let status: RequirementStatus = 'pending';
+    let acceptance: RequirementAcceptanceResult | null = null;
+
+    if (isCurrentExecuting) {
+      status = 'in_progress';
+    } else if (isOverallFormat && overallResult) {
+      status = overallPassed ? 'passed' : 'failed';
+    } else if (acceptanceMap && reqId in acceptanceMap) {
+      acceptance = acceptanceMap[reqId];
+      status = acceptance?.is_passed ? 'passed' : 'failed';
+    }
+
+    const deliveryStandards: DeliveryStandardStatusItem[] = [];
+    if (req.acceptance_criteria) {
+      req.acceptance_criteria.forEach((criterion, index) => {
+        let criteriaStatus: RequirementStatus = 'pending';
+        let reason: string | undefined;
+
+        if (isOverallFormat && overallResult) {
+          criteriaStatus = overallPassed ? 'passed' : (overallScore > 0.5 ? 'pending' : 'failed');
+          const checks = overallResult.checks || [];
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const failedCheck = checks.find((c: any) => !c.passed && c.error);
+          if (!overallPassed && failedCheck) {
+            reason = failedCheck.error;
+          }
+        } else if (acceptance?.criteria_results?.[index]) {
+          const criteriaResult = acceptance.criteria_results[index];
+          criteriaStatus = criteriaResult.passed ? 'passed' : 'failed';
+          reason = criteriaResult.reason;
+        }
+
+        deliveryStandards.push({ content: criterion, status: criteriaStatus, reason });
+      });
+    }
+
+    return {
+      id: reqId,
+      title: req.content,
+      status,
+      isCurrentExecuting,
+      showMore: false,
+      list: deliveryStandards,
+    };
+  });
+}
+
+/**
+ * 获取需求状态的显示文本
+ */
+function getStatusLabel(status: RequirementStatus): string {
+  switch (status) {
+    case 'pending': return '待执行';
+    case 'in_progress': return '进行中';
+    case 'passed': return '已完成';
+    case 'failed': return '未通过';
+    default: return '待执行';
+  }
+}
+
+/**
+ * 获取需求状态的图标
+ */
+function getStatusIcon(status: RequirementStatus): string {
+  switch (status) {
+    case 'pending': return '○';
+    case 'in_progress': return '●';
+    case 'passed': return '✓';
+    case 'failed': return '✗';
+    default: return '○';
+  }
+}
+
 export interface Message {
   id: string;
   type: "user" | "assistant";
@@ -139,6 +254,10 @@ ProjectMonitoringProps) {
   const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
   const prevProjectIdRef = useRef<number | null>(null);
 
+  // 真实需求数据状态
+  const [requirementStatusList, setRequirementStatusList] = useState<RequirementStatusItem[]>([]);
+  const [executionRoundData, setExecutionRoundData] = useState<ExecutionRound | null>(null);
+
   // 当 project 变化时更新 projectId
   useEffect(() => {
     if (project?.id && project.id !== prevProjectIdRef.current) {
@@ -188,6 +307,45 @@ ProjectMonitoringProps) {
 
     fetchData();
   }, [currentProjectId]);
+
+  // 获取需求状态数据
+  useEffect(() => {
+    async function fetchRequirementStatus() {
+      if (!executionRoundId) return;
+      try {
+        const roundData = await getExecutionRound(executionRoundId);
+        setExecutionRoundData(roundData);
+        const statusList = transformToRequirementStatusList(
+          roundData,
+          sseProgress?.currentRequirementId
+        );
+        if (statusList.length > 0) {
+          setRequirementStatusList(statusList);
+        }
+        console.log('[ProjectMonitoring] 获取需求状态:', {
+          roundId: executionRoundId,
+          parsedSpec: roundData.parsed_spec,
+          acceptanceMap: roundData.acceptance_map,
+          statusListLength: statusList.length,
+        });
+      } catch (err) {
+        console.warn('[ProjectMonitoring] 获取需求状态失败:', err);
+      }
+    }
+    fetchRequirementStatus();
+  }, [executionRoundId]);
+
+  // 当 SSE 进度更新时，更新当前执行的需求高亮
+  useEffect(() => {
+    if (!executionRoundData || !sseProgress?.currentRequirementId) return;
+    const statusList = transformToRequirementStatusList(
+      executionRoundData,
+      sseProgress.currentRequirementId
+    );
+    if (statusList.length > 0) {
+      setRequirementStatusList(statusList);
+    }
+  }, [sseProgress?.currentRequirementId, executionRoundData]);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
@@ -691,71 +849,133 @@ ProjectMonitoringProps) {
                           需求完善情况：
                         </div>
                         <div className={cn("project-tab-demand-list")}>
-                          {demandList.map((item, index) => {
-                            return (
+                          {/* 优先使用真实需求数据，否则回退到 mock 数据 */}
+                          {requirementStatusList.length > 0 ? (
+                            requirementStatusList.map((item, index) => (
                               <div
-                                className={cn("project-tab-demand-item")}
-                                key={index}
+                                className={cn(
+                                  "project-tab-demand-item",
+                                  `requirement-status--${item.status}`,
+                                  item.isCurrentExecuting && "requirement-item--current"
+                                )}
+                                key={item.id}
                               >
+                                <div className={cn("project-tab-demand-item-header")}>
+                                  <div className={cn("project-tab-demand-item-title")}>
+                                    <span className={cn("requirement-status-icon")}>
+                                      {getStatusIcon(item.status)}
+                                    </span>
+                                    <span className={cn("requirement-status-label")}>
+                                      [{getStatusLabel(item.status)}]
+                                    </span>
+                                    <span>{item.title}</span>
+                                  </div>
+                                  <div
+                                    className={cn("project-tab-demand-item-status")}
+                                    onClick={() => {
+                                      setRequirementStatusList(prev =>
+                                        prev.map((r, i) =>
+                                          i === index ? { ...r, showMore: !r.showMore } : r
+                                        )
+                                      );
+                                    }}
+                                  >
+                                    {item.showMore ? <UpOutlined /> : <DownOutlined />}
+                                  </div>
+                                </div>
+                                {item.showMore && (
+                                  <div className={cn("project-tab-demand-detail-list")}>
+                                    {item.list.map((standard, k) => (
+                                      <div
+                                        className={cn(
+                                          "project-tab-demand-detail-item",
+                                          `delivery-status--${standard.status}`
+                                        )}
+                                        key={k}
+                                      >
+                                        <span className={cn(`delivery-status-icon--${standard.status}`)}>
+                                          {standard.status === 'passed' ? '✓' : standard.status === 'failed' ? '✗' : '○'}
+                                        </span>
+                                        <span>{standard.content}</span>
+                                        {standard.reason && (
+                                          <span className={cn("delivery-reason")}>
+                                            ({standard.reason})
+                                          </span>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))
+                          ) : (
+                            /* 回退到 mock 数据 */
+                            demandList.map((item, index) => {
+                              return (
                                 <div
-                                  className={cn(
-                                    "project-tab-demand-item-header"
-                                  )}
+                                  className={cn("project-tab-demand-item")}
+                                  key={index}
                                 >
                                   <div
                                     className={cn(
-                                      "project-tab-demand-item-title"
+                                      "project-tab-demand-item-header"
                                     )}
                                   >
                                     <div
                                       className={cn(
-                                        "project-tab-demand-item-dot"
+                                        "project-tab-demand-item-title"
                                       )}
-                                    />
-                                    <span>{item.title}</span>
+                                    >
+                                      <div
+                                        className={cn(
+                                          "project-tab-demand-item-dot"
+                                        )}
+                                      />
+                                      <span>{item.title}</span>
+                                    </div>
+                                    <div
+                                      className={cn(
+                                        "project-tab-demand-item-status"
+                                      )}
+                                      onClick={() => showDemandDetail(item.id)}
+                                    >
+                                      {item.showMore ? (
+                                        <UpOutlined />
+                                      ) : (
+                                        <DownOutlined />
+                                      )}
+                                    </div>
                                   </div>
-                                  <div
-                                    className={cn(
-                                      "project-tab-demand-item-status"
-                                    )}
-                                    onClick={() => showDemandDetail(item.id)}
-                                  >
-                                    {item.showMore ? (
-                                      <UpOutlined />
-                                    ) : (
-                                      <DownOutlined />
-                                    )}
-                                  </div>
-                                </div>
-                                {item.showMore && (
-                                  <div
-                                    className={cn(
-                                      "project-tab-demand-detail-list"
-                                    )}
-                                  >
-                                    {item.list.map((demand, k) => {
-                                      return (
-                                        <div
-                                          className={cn(
-                                            "project-tab-demand-detail-item"
-                                          )}
-                                          key={k}
-                                        >
-                                          <img
-                                            src={demandItemIcon}
+                                  {item.showMore && (
+                                    <div
+                                      className={cn(
+                                        "project-tab-demand-detail-list"
+                                      )}
+                                    >
+                                      {item.list.map((demand, k) => {
+                                        return (
+                                          <div
                                             className={cn(
-                                              "project-tab-demand-detail-item-icon"
+                                              "project-tab-demand-detail-item"
                                             )}
-                                          />
-                                          <span>{demand}</span>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
+                                            key={k}
+                                          >
+                                            <img
+                                              src={demandItemIcon}
+                                              className={cn(
+                                                "project-tab-demand-detail-item-icon"
+                                              )}
+                                            />
+                                            <span>{demand}</span>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })
+                          )}
                         </div>
                       </div>
                     </div>

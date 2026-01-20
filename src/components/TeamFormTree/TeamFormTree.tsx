@@ -26,6 +26,7 @@ import {
   TextNode,
   BusinessNode,
 } from "./FlowData";
+import type { CustomFlowNode } from "./FlowData";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 const { Title, Text } = Typography;
@@ -40,10 +41,10 @@ export function TeamForm({}: TeamFormTreeProps) {
   const flow1Edges = generateFlowEdges("flow1");
   const flow2Edges = generateFlowEdges("flow2");
   const initialEdges = [...flow1Edges, ...flow2Edges];
-  const [draggingNode, setDraggingNode] = useState(null);
-  
-  const dragTargetRef = useRef(null);
-  const [targetNode, setTargetNode] = useState(null);
+  const [draggingNode, setDraggingNode] = useState<CustomFlowNode | null>(null);
+
+  const dragTargetRef = useRef<string | null>(null);
+  const [targetNode, setTargetNode] = useState<CustomFlowNode | null>(null);
   // React Flow状态管理
   const [nodes, setNodeList, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -286,7 +287,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 节点拖拽开始
   const onNodeDragStart = useCallback(
-    (event: any, node: any) => {
+    (_event: React.MouseEvent, node: CustomFlowNode) => {
       setDraggingNode(node);
       // 标记当前节点为拖拽状态
       setNodeList((nds) =>
@@ -303,7 +304,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   );
   // 节点拖拽过程中
   const onNodeDrag = useCallback(
-    (event: any, node: any) => {
+    (event: React.MouseEvent, _node: CustomFlowNode) => {
       if (!draggingNode) return;
 
       // 获取鼠标位置

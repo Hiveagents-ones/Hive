@@ -6,7 +6,7 @@ import "@xyflow/react/dist/style.css";
 import "antd/dist/reset.css";
 import "./TeamFormTree.css";
 
-interface CustomFlowNode extends Node {
+export interface CustomFlowNode extends Node {
   flowId: string; // flow1/flow2 区分两个流程图
   level?: number;
   id: string;

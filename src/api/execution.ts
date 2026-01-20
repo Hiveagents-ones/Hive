@@ -6,6 +6,8 @@ import apiClient from './client';
 
 // ============ Types ============
 
+import type { ParsedRequirement, AcceptanceMap } from '@/type/projectMonitoring';
+
 export interface ExecutionRound {
   id: string;
   project: number;
@@ -26,6 +28,12 @@ export interface ExecutionRound {
   progress: ExecutionProgress | null;
   created_at: string;
   updated_at: string;
+  // 需求状态相关字段
+  parsed_spec: { requirements?: ParsedRequirement[]; [key: string]: unknown; } | null;
+  acceptance_map: AcceptanceMap | null;
+  total_requirements: number;
+  passed_requirements: number;
+  failed_requirements: number;
 }
 
 export interface ExecutionProgress {
@@ -194,6 +202,12 @@ export interface ExecutionProgressEvent {
   totalCostUsd?: number;
   /** Total LLM calls (from SSE extra_data) */
   totalLlmCalls?: number;
+  /** 当前执行的需求 ID */
+  currentRequirementId?: string;
+  /** 已完成的需求数量 */
+  completedRequirements?: number;
+  /** 总需求数量 */
+  totalRequirements?: number;
 }
 
 export interface AgentEvent {
