@@ -46,8 +46,10 @@ export interface LoginPageProps {
   open?: boolean;
   /** 关闭弹窗回调（可选） */
   onClose?: () => void;
+  /** 登录成功后的回调函数，可以在这里执行页面刷新等操作 */
+  onLoginSuccess?: () => void;
 }
-export function LoginPage({ open, onClose }: LoginPageProps) {
+export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [messageApi, contextHolder] = messageAnt.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,6 +81,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
   const handleOAuthLogin = async (provider: OAuthProvider) => {
     try {
       await initiateOAuthLogin(provider);
+      handleLoginSuccess();
     } catch (error) {
       messageApi.error(`${provider} 登录失败，请重试`);
     }
@@ -140,10 +143,10 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
       },
     },
   ];
-  const { messages = [], requirements = [] } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
+  // const { messages = [], requirements = [] } = (location.state || {}) as {
+  //   messages?: Message[];
+  //   requirements?: Requirement[];
+  // };
 
   useEffect(() => {
     const updateTheme = () => {
@@ -193,6 +196,22 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
     };
   };
 
+  // 登录成功处理函数
+  const handleLoginSuccess = () => {
+    messageApi.success("登录成功！");
+    setLoading(false);
+    setIsModalOpen(false);
+    onClose?.();
+
+    // 调用登录成功回调
+    if (onLoginSuccess) {
+      onLoginSuccess();
+    } else {
+      // 默认行为：刷新当前页面
+      window.location.reload();
+    }
+  };
+
   const onFinish = async (values: any) => {
     let phone = values.phone;
     let verificationCode = values.verificationCode;
@@ -201,22 +220,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
     try {
       setLoading(true);
       await phoneLogin(phone, verificationCode, invitationCode);
-      messageApi.success("登录成功！");
-      setLoading(false);
-      navigate("/", {
-        state: { messages, requirements },
-      });
-
-      messageApi.success("登录成功！");
-      setIsModalOpen(false);
-      onClose?.();
-      // 如果是弹窗模式（有 onClose 回调），不跳转，让用户继续当前操作
-      // 如果是独立页面模式，才跳转到首页
-      if (!onClose) {
-        navigate("/", {
-          state: { messages, requirements },
-        });
-      }
+      handleLoginSuccess();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { error?: string } } };
       messageApi.error(err.response?.data?.error || "登录失败");
@@ -277,7 +281,7 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
         footer={null}
         onCancel={handleCancel}
         styles={modalStyles}
-        style={{ marginTop:'50px'}}
+        style={{ marginTop: "50px" }}
       >
         {/* 表单区域 */}
         <div className="form-card">
