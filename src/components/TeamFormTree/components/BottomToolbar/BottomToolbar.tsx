@@ -91,12 +91,12 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   };
 
   // 从外部取消选中的方法（父组件可调用）
-  const deselectTool = () => {
-    setSelectedTool("");
-    if (onToolClick) {
-      onToolClick("");
-    }
-  };
+  // const deselectTool = () => {
+  //   setSelectedTool("");
+  //   if (onToolClick) {
+  //     onToolClick("");
+  //   }
+  // };
 
   // 自定义Slider样式
   const sliderStyle = {

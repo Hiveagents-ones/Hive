@@ -56,7 +56,7 @@ export function RequirementsLayout({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // 存储已经完成的需求ID
-  const completedRequirementsRef = useRef<Set<string>>(new Set());
+  // const completedRequirementsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (requirements.length === 0) {
@@ -83,7 +83,7 @@ export function RequirementsLayout({
       const streamingReq = requirements[streamingIndex];
 
       // 只展开当前流式需求
-      setExpandedRequirements((prev) => {
+      setExpandedRequirements((_prev) => {
         const newSet = new Set<string>();
 
         // 如果有交付标准，就展开
@@ -210,15 +210,15 @@ export function RequirementsLayout({
     expandableIds.every((id) => expandedRequirements.has(id));
 
   // 判断需求是否正在流式传输中
-  const isRequirementStreaming = (index: number) => {
-    const req = requirements[index];
-    return req?.isStreaming === true;
-  };
+  // const isRequirementStreaming = (index: number) => {
+  //   const req = requirements[index];
+  //   return req?.isStreaming === true;
+  // };
 
   // 判断需求是否已完成
-  const isRequirementCompleted = (id: string) => {
-    return completedRequirementsRef.current.has(id);
-  };
+  // const isRequirementCompleted = (id: string) => {
+  //   return completedRequirementsRef.current.has(id);
+  // };
 
   return (
     <div

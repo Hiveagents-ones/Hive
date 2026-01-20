@@ -116,8 +116,8 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
   sseTaskBoardEvents = [],
-  sseAgentStatusMap = {},
-}: ProjectMonitoringProps) {
+}: // sseAgentStatusMap = {},
+ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
   const { project } = useAppContext();

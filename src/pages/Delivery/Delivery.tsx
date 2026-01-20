@@ -710,11 +710,10 @@ const Delivery = () => {
               </div>
             </div>
           </div>
-          </div>
         </PageTransition>
       )}
     </>
   );
-}
+};
 
 export default Delivery;
