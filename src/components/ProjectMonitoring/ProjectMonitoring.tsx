@@ -235,7 +235,7 @@ export function ProjectMonitoring({
   };
 
   const onToDelivery = () => {
-    navigate("/delivery", {
+    navigate(`/delivery?projectId=${project?.id}`, {
       state: { executionRoundId, projectId: project?.id },
     });
   };

@@ -113,7 +113,7 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
       // 导航到监控页面
       // 使用 URL 参数传递 projectId（支持刷新恢复）
       // 使用 state 传递 executionRoundId（新执行需要立即订阅）
-      navigate(`/monitoring/${projectId}`, {
+      navigate(`/monitoring?projectId=${projectId}`, {
         state: {
           messages,
           requirements,
