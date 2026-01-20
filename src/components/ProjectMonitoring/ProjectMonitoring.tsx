@@ -47,6 +47,8 @@ import type {
 } from "@/type/projectMonitoring";
 import { getExecutionRound } from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";
+import { getRequirements } from "@/api/requirement";
+import type { Requirement as ApiRequirement } from "@/api/types";
 import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
@@ -81,16 +83,15 @@ function isOverallAcceptanceFormat(acceptanceMap: AcceptanceMap | null): boolean
 }
 
 /**
- * 将后端 ExecutionRound 数据转换为 RequirementStatusItem 列表
+ * 从项目的 Requirement[] 构建 RequirementStatusItem 列表
+ * 结合 acceptance_map 显示验收状态
  */
-function transformToRequirementStatusList(
-  roundData: ExecutionRound,
+function buildRequirementStatusList(
+  requirements: ApiRequirement[],
+  acceptanceMap: AcceptanceMap | null,
   currentRequirementId?: string
 ): RequirementStatusItem[] {
-  const parsedSpec = roundData.parsed_spec;
-  const acceptanceMap = roundData.acceptance_map;
-
-  if (!parsedSpec?.requirements || !Array.isArray(parsedSpec.requirements)) {
+  if (!requirements || requirements.length === 0) {
     return [];
   }
 
@@ -100,8 +101,9 @@ function transformToRequirementStatusList(
   const overallPassed = overallResult?.passed ?? false;
   const overallScore = overallResult?.score ?? 0;
 
-  return parsedSpec.requirements.map((req) => {
-    const reqId = req.id;
+  return requirements.map((req, index) => {
+    // 需求 ID 格式与后端一致: req-001, req-002, ...
+    const reqId = `req-${String(index + 1).padStart(3, '0')}`;
     const isCurrentExecuting = reqId === currentRequirementId;
 
     let status: RequirementStatus = 'pending';
@@ -110,15 +112,17 @@ function transformToRequirementStatusList(
     if (isCurrentExecuting) {
       status = 'in_progress';
     } else if (isOverallFormat && overallResult) {
+      // 整体验收格式：所有需求使用相同状态
       status = overallPassed ? 'passed' : 'failed';
     } else if (acceptanceMap && reqId in acceptanceMap) {
+      // 按需求分组格式
       acceptance = acceptanceMap[reqId];
       status = acceptance?.is_passed ? 'passed' : 'failed';
     }
 
-    const deliveryStandards: DeliveryStandardStatusItem[] = [];
-    if (req.acceptance_criteria) {
-      req.acceptance_criteria.forEach((criterion, index) => {
+    // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
+    const deliveryStandards: DeliveryStandardStatusItem[] = req.deliveryStandards.map(
+      (ds, dsIndex) => {
         let criteriaStatus: RequirementStatus = 'pending';
         let reason: string | undefined;
 
@@ -130,15 +134,15 @@ function transformToRequirementStatusList(
           if (!overallPassed && failedCheck) {
             reason = failedCheck.error;
           }
-        } else if (acceptance?.criteria_results?.[index]) {
-          const criteriaResult = acceptance.criteria_results[index];
+        } else if (acceptance?.criteria_results?.[dsIndex]) {
+          const criteriaResult = acceptance.criteria_results[dsIndex];
           criteriaStatus = criteriaResult.passed ? 'passed' : 'failed';
           reason = criteriaResult.reason;
         }
 
-        deliveryStandards.push({ content: criterion, status: criteriaStatus, reason });
-      });
-    }
+        return { content: ds.content, status: criteriaStatus, reason };
+      }
+    );
 
     return {
       id: reqId,
@@ -255,6 +259,7 @@ ProjectMonitoringProps) {
   const prevProjectIdRef = useRef<number | null>(null);
 
   // 真实需求数据状态
+  const [projectRequirements, setProjectRequirements] = useState<ApiRequirement[]>([]);
   const [requirementStatusList, setRequirementStatusList] = useState<RequirementStatusItem[]>([]);
   const [executionRoundData, setExecutionRoundData] = useState<ExecutionRound | null>(null);
 
@@ -278,7 +283,7 @@ ProjectMonitoringProps) {
         setLoading(true);
         setError(null);
 
-        // 并行获取团队成员和项目统计
+        // 并行获取团队成员、项目统计和需求列表
         const promises: Promise<unknown>[] = [];
         promises.push(
           projectApi.getProjectTeam(currentProjectId).catch((err) => {
@@ -292,11 +297,35 @@ ProjectMonitoringProps) {
             return null; // 返回null作为fallback
           })
         );
+        // 获取项目需求列表（从 main_conversation）
+        if (project?.mainConversation) {
+          promises.push(
+            getRequirements({ conversation: project.mainConversation }).catch((err) => {
+              console.warn("获取需求列表失败:", err);
+              return [];
+            })
+          );
+        } else {
+          promises.push(Promise.resolve([]));
+        }
 
-        const [teamData, statsData] = await Promise.all(promises);
+        const [teamData, statsData, requirementsData] = await Promise.all(promises);
 
         setTeamMembers(teamData as TeamMember[]);
         setStats(statsData as ProjectStats | null);
+
+        // 设置需求数据并构建状态列表
+        const reqs = requirementsData as ApiRequirement[];
+        setProjectRequirements(reqs);
+        if (reqs.length > 0) {
+          const statusList = buildRequirementStatusList(reqs, null);
+          setRequirementStatusList(statusList);
+          console.log('[ProjectMonitoring] 从项目获取需求列表:', {
+            conversationId: project?.mainConversation,
+            requirementsCount: reqs.length,
+            requirements: reqs.map(r => ({ id: r.id, content: r.content, dsCount: r.deliveryStandards.length })),
+          });
+        }
       } catch (err) {
         console.error("Failed to fetch project data:", err);
         setError("加载数据失败");
@@ -308,44 +337,45 @@ ProjectMonitoringProps) {
     fetchData();
   }, [currentProjectId]);
 
-  // 获取需求状态数据
+  // 获取执行轮次数据（用于获取 acceptance_map）
   useEffect(() => {
-    async function fetchRequirementStatus() {
+    async function fetchExecutionRound() {
       if (!executionRoundId) return;
       try {
         const roundData = await getExecutionRound(executionRoundId);
         setExecutionRoundData(roundData);
-        const statusList = transformToRequirementStatusList(
-          roundData,
-          sseProgress?.currentRequirementId
-        );
-        if (statusList.length > 0) {
+        console.log('[ProjectMonitoring] 获取执行轮次:', {
+          roundId: executionRoundId,
+          acceptanceMap: roundData.acceptance_map,
+          status: roundData.status,
+        });
+
+        // 如果有项目需求数据，结合 acceptance_map 更新状态
+        if (projectRequirements.length > 0) {
+          const statusList = buildRequirementStatusList(
+            projectRequirements,
+            roundData.acceptance_map,
+            sseProgress?.currentRequirementId
+          );
           setRequirementStatusList(statusList);
         }
-        console.log('[ProjectMonitoring] 获取需求状态:', {
-          roundId: executionRoundId,
-          parsedSpec: roundData.parsed_spec,
-          acceptanceMap: roundData.acceptance_map,
-          statusListLength: statusList.length,
-        });
       } catch (err) {
-        console.warn('[ProjectMonitoring] 获取需求状态失败:', err);
+        console.warn('[ProjectMonitoring] 获取执行轮次失败:', err);
       }
     }
-    fetchRequirementStatus();
-  }, [executionRoundId]);
+    fetchExecutionRound();
+  }, [executionRoundId, projectRequirements]);
 
   // 当 SSE 进度更新时，更新当前执行的需求高亮
   useEffect(() => {
-    if (!executionRoundData || !sseProgress?.currentRequirementId) return;
-    const statusList = transformToRequirementStatusList(
-      executionRoundData,
-      sseProgress.currentRequirementId
+    if (projectRequirements.length === 0) return;
+    const statusList = buildRequirementStatusList(
+      projectRequirements,
+      executionRoundData?.acceptance_map || null,
+      sseProgress?.currentRequirementId
     );
-    if (statusList.length > 0) {
-      setRequirementStatusList(statusList);
-    }
-  }, [sseProgress?.currentRequirementId, executionRoundData]);
+    setRequirementStatusList(statusList);
+  }, [sseProgress?.currentRequirementId, projectRequirements, executionRoundData]);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
