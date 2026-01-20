@@ -4,7 +4,7 @@ import {
   UserOutlined,
   DoubleRightOutlined,
 } from "@ant-design/icons";
-import { Avatar as AvataAnt, Progress } from "antd";
+import { Avatar as AvataAnt } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import type {
   WorkPreviewProps,
@@ -19,15 +19,89 @@ import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
 import { useProjectObservability } from "@/hooks/useProjectObservability";
 
+/**
+ * 格式化 Agent 事件消息，将原始的 Python Requirement 对象字符串转换为用户友好的文本
+ * 例如：Requirement(..., notes='定制蛋糕') -> "定制蛋糕"
+ */
+function formatAgentMessage(message: string | undefined, eventType?: string): string {
+  if (!message) return "";
+
+  // 检测是否是 Python Requirement 对象格式
+  if (message.startsWith("Requirement(")) {
+    // 尝试提取 notes 字段内容
+    const notesMatch = message.match(/notes='([^']*(?:\\'[^']*)*)'/);
+    if (notesMatch) {
+      // 还原转义的换行符和引号
+      let notes = notesMatch[1]
+        .replace(/\\n/g, "\n")
+        .replace(/\\'/g, "'");
+
+      // 如果内容太长，截取需求标题部分（第一行）
+      const firstLine = notes.split("\n")[0].trim();
+      if (firstLine) {
+        return firstLine;
+      }
+    }
+    // 如果无法提取 notes，返回简短的事件描述
+    return eventType === "agent_started" ? "开始处理任务" : "任务处理中";
+  }
+
+  // 非 Requirement 格式，直接返回原消息
+  return message;
+}
+
+/**
+ * 获取事件类型的中文描述
+ */
+function getEventTypeLabel(eventType?: string): string {
+  switch (eventType) {
+    case "agent_started":
+      return "开始执行";
+    case "agent_completed":
+      return "执行完成";
+    case "agent_error":
+      return "执行出错";
+    case "thinking":
+      return "思考中";
+    case "tool_call_start":
+      return "调用工具";
+    case "tool_call_end":
+      return "工具返回";
+    default:
+      return eventType || "处理中";
+  }
+}
+
 // interface PreviewContainerProps {
 //   sseProgress?: { phase?: string; currentAgent?: string; currentTask?: string; progressPercent?: number } | null;
 //   sseAgentEvents?: { agentName: string; eventType?: string; message?: string; timestamp?: string }[];
 //   agentName?: string;
 // }
 
+/**
+ * 获取任务状态对应的颜色
+ */
+function getTaskStatusColor(status: string): string {
+  switch (status) {
+    case "completed":
+      return "#52c41a";
+    case "in_progress":
+      return "#1890ff";
+    case "failed":
+      return "#ff4d4f";
+    case "blocked":
+      return "#faad14";
+    case "pending":
+    default:
+      return "#d9d9d9";
+  }
+}
+
 const PreviewContainer: React.FC<PreviewContainerProps> = ({
-  sseProgress,
+  sseProgress: _sseProgress,
   sseAgentEvents,
+  sseToolEvents,
+  sseTaskBoardEvents,
   agentName,
 }) => {
   // 确保 sseAgentEvents 是数组
@@ -37,17 +111,27 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
     ? events.filter((e) => e.agentName === agentName)
     : events;
 
-  // 获取当前进度
-  const progressPercent = sseProgress?.progressPercent ?? 0;
-  const currentTask = sseProgress?.currentTask || "等待任务分配...";
-  const currentPhase = sseProgress?.phase || "初始化";
+  // 过滤当前 Agent 的工具调用事件
+  const toolEvents = Array.isArray(sseToolEvents) ? sseToolEvents : [];
+  const currentToolEvents = agentName
+    ? toolEvents.filter((e) => e.agentName === agentName)
+    : toolEvents;
+
+  // 从 TaskBoardEvent 中提取当前 Agent 的任务
+  const taskBoardEvents = Array.isArray(sseTaskBoardEvents)
+    ? sseTaskBoardEvents
+    : [];
+  const currentTaskBoard = taskBoardEvents.find(
+    (e) => e.agentName === agentName
+  );
+  const currentTasks = currentTaskBoard?.tasks || [];
 
   return (
     <div className={styles.previewContainer}>
       <div className={styles.previewDetailBody}>
         <div className={styles.previewChat}>
           <div className={styles.chatItemBody}>
-            <div className={styles.chatItemTitle}>思考历史:</div>
+            <div className={styles.chatItemTitle}>思考过程:</div>
             <div className={styles.thinkBody}>
               <div className={styles.thinkItem}>
                 <div className={styles.thinkIcon}>
@@ -58,8 +142,8 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
                     {currentAgentEvents.length > 0 ? (
                       currentAgentEvents.map((event, idx) => (
                         <div key={idx} style={{ marginBottom: "8px" }}>
-                          <strong>[{event.eventType}]</strong>{" "}
-                          {event.message || event.agentName}
+                          <strong>[{getEventTypeLabel(event.eventType)}]</strong>{" "}
+                          {formatAgentMessage(event.message, event.eventType) || event.agentName}
                           {event.timestamp && (
                             <span
                               style={{
@@ -75,8 +159,7 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
                       ))
                     ) : (
                       <>
-                        首先接收输入，包括用户的需求描述、文本指令、页面设计稿或接口文档等。
-                        对输入信息进行理解，制定建站任务的拆解规划。
+                        等待任务开始...
                       </>
                     )}
                   </div>
@@ -85,81 +168,73 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
             </div>
           </div>
           <div className={styles.chatItemBody}>
-            <div className={styles.chatItemTitle}>任务板:</div>
-            <div className={styles.taskList}>
-              <div className={styles.taskItem}>
-                <div className={styles.taskUserInfo}>
-                  <div className={styles.userAvatar}>
-                    <AvataAnt
-                      style={{ backgroundColor: "#87d068" }}
-                      icon={<UserOutlined />}
-                    />
+            <div className={styles.chatItemTitle}>操作历史:</div>
+            <div className={styles.thinkBody}>
+              {currentToolEvents.length > 0 ? (
+                currentToolEvents.map((event, idx) => (
+                  <div key={idx} style={{ marginBottom: "8px" }}>
+                    <strong>[{event.toolName}]</strong>{" "}
+                    {event.description || event.toolName}
+                    {event.timestamp && (
+                      <span
+                        style={{
+                          color: "#999",
+                          fontSize: "12px",
+                          marginLeft: "8px",
+                        }}
+                      >
+                        {new Date(event.timestamp).toLocaleTimeString()}
+                      </span>
+                    )}
+                    {!event.success && (
+                      <span style={{ color: "#ff4d4f", marginLeft: "4px" }}>
+                        失败
+                      </span>
+                    )}
                   </div>
-
-                  <div className={styles.userName}>{agentName || "Agent"}</div>
-                  <div className={styles.userNo}>{currentPhase}</div>
-                </div>
-                <div className={styles.taskDetail}>
-                  <div className={styles.taskDeyalItem}>{currentTask}</div>
-                  <Progress
-                    type="circle"
-                    percent={progressPercent}
-                    size={20}
-                    strokeColor="#32a8a8"
-                    trailColor="#d0f2f1"
-                  />
-                </div>
-              </div>
+                ))
+              ) : (
+                <>暂无操作记录</>
+              )}
             </div>
           </div>
           <div className={styles.chatItemBody}>
-            <div className={styles.chatItemTitle}>协作历史:</div>
-            <div className={styles.collaborationBody}>
-              {currentAgentEvents.length > 0 ? (
-                currentAgentEvents.slice(-5).map((event, idx) => (
-                  <div className={styles.collaborationItem} key={idx}>
-                    <div className={styles.collabAvatar}>
+            <div className={styles.chatItemTitle}>任务板:</div>
+            <div className={styles.taskList}>
+              {currentTasks.length > 0 ? (
+                currentTasks.map((task, idx) => (
+                  <div className={styles.taskItem} key={idx}>
+                    <div className={styles.taskUserInfo}>
                       <AvataAnt
                         style={{
-                          backgroundColor:
-                            event.eventType === "agent_error"
-                              ? "#ff4d4f"
-                              : "#87d068",
+                          backgroundColor: getTaskStatusColor(task.status),
                         }}
                         icon={<UserOutlined />}
-                        size={45}
+                        size="small"
                       />
-                    </div>
-                    <div className={styles.collaborationDetail}>
-                      <div className={styles.collabInfo}>
-                        <div className={styles.collabJob}>
-                          {event.agentName}
-                        </div>
-                        <div className={styles.collabName}>
-                          {event.eventType}
-                        </div>
+                      <div className={styles.userName}>
+                        {task.status === "completed"
+                          ? "已完成"
+                          : task.status === "in_progress"
+                          ? "进行中"
+                          : task.status === "failed"
+                          ? "失败"
+                          : task.status === "blocked"
+                          ? "阻塞"
+                          : "待处理"}
                       </div>
-                      <div className={styles.chatMessage}>
-                        {event.message || "处理中..."}
+                    </div>
+                    <div className={styles.taskDetail}>
+                      <div className={styles.taskDeyalItem}>
+                        {task.description}
                       </div>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className={styles.collaborationItem}>
-                  <div className={styles.collabAvatar}>
-                    <AvataAnt
-                      style={{ backgroundColor: "#87d068" }}
-                      icon={<UserOutlined />}
-                      size={45}
-                    />
-                  </div>
-                  <div className={styles.collaborationDetail}>
-                    <div className={styles.collabInfo}>
-                      <div className={styles.collabJob}>System</div>
-                      <div className={styles.collabName}>Waiting</div>
-                    </div>
-                    <div className={styles.chatMessage}>等待任务开始...</div>
+                <div className={styles.taskItem}>
+                  <div className={styles.taskDetail}>
+                    <div className={styles.taskDeyalItem}>暂无任务</div>
                   </div>
                 </div>
               )}
@@ -274,6 +349,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   projectId,
   agentId,
   sseAgentEvents = [],
+  sseToolEvents = [],
+  sseTaskBoardEvents = [],
   sseProgress,
   sseExecutionData: _sseExecutionData,
   executionRoundId: _executionRoundId,
@@ -418,6 +495,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         <PreviewContainer
           sseProgress={sseProgress}
           sseAgentEvents={allAgentEvents}
+          sseToolEvents={sseToolEvents}
+          sseTaskBoardEvents={sseTaskBoardEvents}
           agentName={item.label}
         />
       ),
@@ -529,6 +608,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                       <PreviewContainer
                         sseProgress={sseProgress}
                         sseAgentEvents={allAgentEvents}
+                        sseToolEvents={sseToolEvents}
+                        sseTaskBoardEvents={sseTaskBoardEvents}
                         agentName={item.label}
                       />
                     </div>
