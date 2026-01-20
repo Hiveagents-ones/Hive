@@ -64,6 +64,7 @@ const SineEdge = ({
       strokeLinejoin="round"
       markerEnd={`url(#${markerId})`}
       style={style}
+      className='path-edges'
     />
   );
 };

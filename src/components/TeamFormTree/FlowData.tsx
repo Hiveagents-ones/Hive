@@ -11,6 +11,7 @@ interface CustomFlowNode extends Node {
   level?: number;
   id: string;
   type: string;
+  isVisible: boolean; // 节点可见状态，控制淡入动画触发
   // position: { x: number; y: number };
   // data: { label: string | JSX.Element };
 }
@@ -32,11 +33,11 @@ export interface TeamFormTreeProps {
   // requirements: Requirement[];
   // projectId: number;
 }
-// 6. 生成流程图节点数据（匹配截图中的两个流程图结构）
+
 export const generateFlowNodesLeft = (
   flowId: string,
   baseX: number,
-  baseY: number
+  baseY: number,
 ): CustomFlowNode[] => {
   return [
     // 根节点：团建策划需求展示
@@ -47,6 +48,8 @@ export const generateFlowNodesLeft = (
       data: { label: "团建策划需求展示" },
       level: 1,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     // 二级节点
     {
@@ -56,6 +59,8 @@ export const generateFlowNodesLeft = (
       data: { label: "需要活动方案" },
       level: 2,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-budget`,
@@ -64,6 +69,8 @@ export const generateFlowNodesLeft = (
       data: { label: "预算与报价" },
       level: 2,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
 
     {
@@ -73,6 +80,8 @@ export const generateFlowNodesLeft = (
       data: { label: "餐饮与蛋糕" },
       level: 2,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     // 三级节点
     {
@@ -82,6 +91,8 @@ export const generateFlowNodesLeft = (
       data: { label: "活动项目说明与玩法介绍" },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-activity-detail1`,
@@ -90,6 +101,8 @@ export const generateFlowNodesLeft = (
       data: { label: "年会仪式与领导发言节点安排" },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-budget-control`,
@@ -98,6 +111,8 @@ export const generateFlowNodesLeft = (
       data: { label: "总预算控制在1.5-2万区间" },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-budget-control2`,
@@ -106,6 +121,8 @@ export const generateFlowNodesLeft = (
       data: { label: "报价需基于真实市场区间，不虚高、不编造" },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-task-node`,
@@ -114,6 +131,8 @@ export const generateFlowNodesLeft = (
       data: { label: "BBQ 食材数量充足，满足 50 人需求" },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-task-node2`,
@@ -122,13 +141,15 @@ export const generateFlowNodesLeft = (
       data: { label: "蛋糕外观与公司年会场景匹配，具仪式感" },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
   ];
 };
 export const generateFlowNodes = (
   flowId: string,
   baseX: number,
-  baseY: number
+  baseY: number,
 ): CustomFlowNode[] => {
   return [
     // 根节点：团建策划需求展示
@@ -139,6 +160,8 @@ export const generateFlowNodes = (
       data: { label: "A²" },
       level: 1,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     // 二级节点
 
@@ -149,6 +172,8 @@ export const generateFlowNodes = (
       data: { label: "项目总策划" },
       flowId,
       level: 2,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-project-plan`,
@@ -157,6 +182,8 @@ export const generateFlowNodes = (
       data: { label: "物料设计" },
       level: 2,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     // 三级节点
 
@@ -176,6 +203,8 @@ export const generateFlowNodes = (
       },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-task-node`,
@@ -193,6 +222,8 @@ export const generateFlowNodes = (
       },
       level: 3,
       flowId,
+      isVisible: false,
+      className: "custom-card-one",
     },
     // 智能体节点
     // 底部卡片节点
@@ -210,77 +241,10 @@ export const generateFlowNodes = (
       },
       level: 4,
       flowId,
+      isVisible: false,
+      className: "custom-card-border",
+      // className: `${border === "cardBorder" ? "custom-card-border" : "custom-card-one"}`,
     },
-
-    // {
-    //   id: `${flowId}-card1-1`,
-    //   type: "card",
-    //   position: { x: baseX - 770, y: baseY + 640 },
-
-    //   data: {
-    //     avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-    //     title: "1号智能体",
-    //     price: "¥35-45/分钟",
-    //     buttonText: "了解更多",
-
-    //     content: (
-    //       <div>
-    //         负责想主题、定风格、出创意方案。
-    //         <br />
-    //         当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-    //       </div>
-    //     ),
-    //     hasChild: true,
-    //     isExpanded: false,
-    //   },
-    //   level: 4,
-    //   flowId,
-    // },
-    // {
-    //   id: `${flowId}-card1-2`,
-    //   type: "card",
-    //   position: { x: baseX - 276.5, y: baseY + 640 },
-    //   data: {
-    //     avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-    //     title: "1号智能体",
-    //     price: "¥35-45/分钟",
-    //     buttonText: "了解更多",
-    //     content: (
-    //       <div>
-    //         负责想主题、定风格、出创意方案。
-    //         <br />
-    //         当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-    //       </div>
-    //     ),
-    //     hasChild: true,
-    //     isExpanded: false,
-    //   },
-    //   level: 4,
-    //   flowId,
-    // },
-    // {
-    //   id: `${flowId}-card1-3`,
-    //   type: "card",
-    //   position: { x: baseX + 220, y: baseY + 640 },
-    //   data: {
-    //     avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-    //     title: "1号智能体",
-    //     price: "¥35-45/分钟",
-    //     buttonText: "了解更多",
-    //     content: (
-    //       <div>
-    //         负责想主题、定风格、出创意方案。
-    //         <br />
-    //         当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-    //       </div>
-    //     ),
-    //     hasChild: true,
-    //     isExpanded: false,
-    //   },
-    //   level: 4,
-    //   flowId,
-    // },
-
     {
       id: `${flowId}-card2`,
       type: "card",
@@ -290,11 +254,12 @@ export const generateFlowNodes = (
         title: "专属智能体",
         price: "¥35-45/分钟",
         buttonText: "了解更多",
-        hasChild: true,
-        isExpanded: false,
+        hasChild: false,
+        isExpanded: true, //是否有子节点
       },
       level: 4,
       flowId,
+      isVisible: false,
       className: "custom-card-node",
     },
   ];
@@ -302,6 +267,7 @@ export const generateFlowNodes = (
 
 // 7. 生成流程图连线数据
 export const generateFlowEdges = (flowId: string) => {
+
   return [
     // 根节点到二级节点
     {
@@ -445,43 +411,20 @@ export const generateFlowEdges = (flowId: string) => {
 
 // 自定义节点组件：文本节点
 export const TextNode = ({ data }: any) => (
-  <div
-    style={{
-      width: "192px",
-      borderRadius: "50px",
-      fontSize: "20px",
-      textAlign: "center",
-    }}
-  >
+  <div className="text-node">
     {/* 输出锚点（右侧，用于发起连线） */}
-    <Handle
-      type="source"
-      position={Position.Bottom}
-      style={{ visibility: "hidden" }}
-    />
+    <Handle type="source" position={Position.Bottom} className="handle" />
     {/* 输入锚点（左侧，用于接收连线） */}
-    <Handle
-      type="target"
-      position={Position.Top}
-      style={{ visibility: "hidden" }}
-    />
+    <Handle type="target" position={Position.Top} className="handle" />
     {data.label}
   </div>
 );
 export const BusinessNode = ({ data }: any) => (
   <div style={{ width: "128px", fontSize: "16px", padding: "5px" }}>
     {/* 输出锚点（右侧，用于发起连线） */}
-    <Handle
-      type="source"
-      position={Position.Bottom}
-      style={{ visibility: "hidden" }}
-    />
+    <Handle type="source" position={Position.Bottom} className="handle" />
     {/* 输入锚点（左侧，用于接收连线） */}
-    <Handle
-      type="target"
-      position={Position.Top}
-      style={{ visibility: "hidden" }}
-    />
+    <Handle type="target" position={Position.Top} className="handle" />
     {data.label}
   </div>
 );
