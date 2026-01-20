@@ -554,7 +554,7 @@ const Delivery = () => {
                   />
                   <div className={styles.headerItemText}>Credits Usage</div>
                 </div>
-                <div className={styles.headerItem}>
+                {/* <div className={styles.headerItem}>
                   <div className={styles.headerItemBody}>
                     <div className={styles.headerItemUnit}>$</div>
                     <Statistic
@@ -581,7 +581,7 @@ const Delivery = () => {
                     formatter={formatter}
                   />
                   <div className={styles.headerItemText}>Credits Usage</div>
-                </div>
+                </div> */}
                 <div className={styles.headerItem}>
                   <div className={styles.headerItemBody}>
                     <div className={styles.headerItemUnit}>$</div>
