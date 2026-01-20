@@ -61,12 +61,14 @@
 .react-flow__edge-path {
   stroke: #27bdae; /* 连接线颜色（青绿色，匹配设计稿） */
   stroke-width: 2px; /* 连接线粗细 */
-  stroke-opacity: 0.8; /* 透明度（可选） */
+  stroke-opacity: 0.8;
 }
 /* 连线选中时的样式（可选） */
 .react-flow__edge.selected .react-flow__edge-path {
   stroke: #27bdae;
   stroke-width: 3px;
+  /* stroke-opacity: 0;
+  stroke-animation: customIn 4s ease-out 0.2s forwards; */
 }
 /* GradientLine.css */
 .gradient-line {
@@ -149,8 +151,45 @@
 
 /* 覆盖React Flow节点容器的默认样式 */
 .custom-card-node {
-    box-shadow: 0 0 15px rgba(0, 240, 255, 0.3) !important; /* 发光阴影 */
-    background-image: url('../../../src/assets/mitaIcon.png');
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.3) !important; /* 发光阴影 */
+  background-image: url("../../../src/assets/mitaIcon.png");
+  /* transition: opacity 0.8s ease, transform 0.8s ease; */
+  opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
+}
+.custom-card-one {
+  opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
+}
+.custom-card-border{
+   opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
+  background-color: var(--color-table-border) !important; 
+  border: 4px dashed #9CA3AF;
+}
+
+.handle {
+  visibility: hidden;
+  opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
+}
+.text-node {
+  width: 192px;
+  border-radius: 50px;
+  font-size: 20px;
+  text-align: center;
+}
+.path-edges{
+   opacity: 0;
+  animation: customIn 2s ease-out 0.2s forwards;
+}
+@keyframes customIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 /* .custom-card-node::before {
   content: '';
@@ -194,18 +233,16 @@
   }
 } */
 
-
 /* 跑马灯动画关键帧 */
 @keyframes borderMarquees {
   0% {
     background-position: 300% 0;
   }
   100% {
-    background-position: 0 0 ;
+    background-position: 0 0;
   }
 }
-MitaIcon
-.left-card {
+MitaIcon .left-card {
   width: 26.875rem;
   background-color: rgb(0, 72, 73);
   border-color: rgb(0, 72, 73);
