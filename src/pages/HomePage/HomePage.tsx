@@ -655,7 +655,7 @@ export function HomePage({ className }: HomePageProps) {
           if (newRequirements.length > 0) {
             // 用最终需求替换所有现有需求
             const formattedRequirements: Requirement[] = newRequirements.map(
-              (req, idx) => ({
+              (req, _idx) => ({
                 id: req.id.toString(),
                 content: req.content,
                 type: req.type === "requirement" ? "需求" : "交付标准",

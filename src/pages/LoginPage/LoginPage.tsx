@@ -9,8 +9,8 @@ import {
 } from "antd";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
+// import { useNavigate, useLocation } from "react-router-dom";
+// import type { Message, Requirement } from "../../components";
 import {
   UserOutlined,
   LockOutlined,
@@ -51,8 +51,8 @@ export interface LoginPageProps {
 }
 export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [messageApi, contextHolder] = messageAnt.useMessage();
-  const navigate = useNavigate();
-  const location = useLocation();
+  // const navigate = useNavigate();
+  // const location = useLocation();
   const [, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
   const [loginIcon, setLoginIcon] = useState(false);

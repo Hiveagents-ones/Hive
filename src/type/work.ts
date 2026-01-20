@@ -29,7 +29,7 @@ export interface DocItemProps {
   /** Artifact ID for download (used when displaying execution artifacts) */
   artifactId?: string;
   /** Storage type: 's3' or 'database' */
-  storageType?: 's3' | 'database';
+  storageType?: "s3" | "database";
 }
 
 /*
@@ -80,7 +80,7 @@ export interface PreviewContainerProps {
 
 export interface TabItemProps {
   id: number;
-  agentId: number;  // Agent ID for fetching historical data
+  agentId?: number; // Agent ID for fetching historical data
   label: string;
   avatar?: string; // 改为可选属性
   status: string;
@@ -115,20 +115,20 @@ export interface TaskBoardItem {
   /** 任务内容描述 */
   content: string;
   /** 任务状态 */
-  status: 'pending' | 'in_progress' | 'completed';
+  status: "pending" | "in_progress" | "completed";
   /** 执行中的动态描述（如 "正在运行测试..."） */
   activeForm: string;
 }
 
 /** 协作消息类型 */
 export type CollaborationMessageType =
-  | 'artifact_share'    // 产物共享
-  | 'task_update'       // 任务更新
-  | 'assist_request'    // 请求协助
-  | 'assist_response'   // 响应协助
-  | 'question'          // 提问
-  | 'answer'            // 回答
-  | 'message';          // 普通消息
+  | "artifact_share" // 产物共享
+  | "task_update" // 任务更新
+  | "assist_request" // 请求协助
+  | "assist_response" // 响应协助
+  | "question" // 提问
+  | "answer" // 回答
+  | "message"; // 普通消息
 
 /** 协作历史项目 */
 export interface CollaborationItem {
@@ -137,7 +137,7 @@ export interface CollaborationItem {
   /** Agent 头像 */
   agentAvatar?: string;
   /** 消息方向 */
-  direction: 'sent' | 'received';
+  direction: "sent" | "received";
   /** 消息内容 */
   content: string;
   /** 时间戳 */
