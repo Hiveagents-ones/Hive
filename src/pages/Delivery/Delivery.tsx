@@ -15,7 +15,13 @@ import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
 import { getExecutionRound, getExecutionArtifacts } from "@/api/execution";
 import type { ExecutionArtifact } from "@/api/execution";
-import type { ProjectStats, Folder, File as ApiFile, ArtifactFolder, ArtifactFile } from "@/api";
+import type {
+  ProjectStats,
+  Folder,
+  File as ApiFile,
+  ArtifactFolder,
+  ArtifactFile,
+} from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
@@ -144,7 +150,9 @@ function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
 }
 
 // 将执行工件转换为树形数据
-function convertArtifactsToTreeData(artifacts: ExecutionArtifact[]): TreeDataNode[] {
+function convertArtifactsToTreeData(
+  artifacts: ExecutionArtifact[]
+): TreeDataNode[] {
   const root: Record<string, TreeDataNode> = {};
 
   artifacts.forEach((artifact) => {
@@ -191,7 +199,9 @@ function convertArtifactsToTreeData(artifacts: ExecutionArtifact[]): TreeDataNod
   });
 
   // 将 map 转换为数组
-  const convertMapToArray = (map: Record<string, TreeDataNode>): TreeDataNode[] => {
+  const convertMapToArray = (
+    map: Record<string, TreeDataNode>
+  ): TreeDataNode[] => {
     return Object.values(map).map((node) => {
       if (node.children && Array.isArray(node.children)) {
         const childMap: Record<string, TreeDataNode> = {};
@@ -212,7 +222,9 @@ function convertArtifactsToTreeData(artifacts: ExecutionArtifact[]): TreeDataNod
 }
 
 // 将执行工件按类型分组
-function groupArtifactsByType(artifacts: ExecutionArtifact[]): fileGroupProps[] {
+function groupArtifactsByType(
+  artifacts: ExecutionArtifact[]
+): fileGroupProps[] {
   const groups: Record<string, fileGroupProps> = {
     pdf: { id: 1, type: "pdf", name: "Pdf Type", expanded: true, files: [] },
     excel: {
@@ -239,11 +251,24 @@ function groupArtifactsByType(artifacts: ExecutionArtifact[]): fileGroupProps[] 
     const ext = artifact.file_name.split(".").pop()?.toLowerCase();
 
     if (ext === "pdf") {
-      groups.pdf.files.push({ id: artifact.id as unknown as number, name: artifact.file_name });
+      groups.pdf.files.push({
+        id: artifact.id as unknown as number,
+        name: artifact.file_name,
+      });
     } else if (["xlsx", "xls", "csv"].includes(ext || "")) {
-      groups.excel.files.push({ id: artifact.id as unknown as number, name: artifact.file_name });
-    } else if (["py", "js", "ts", "tsx", "jsx", "html", "css", "json"].includes(ext || "")) {
-      groups.other.files.push({ id: artifact.id as unknown as number, name: artifact.file_name });
+      groups.excel.files.push({
+        id: artifact.id as unknown as number,
+        name: artifact.file_name,
+      });
+    } else if (
+      ["py", "js", "ts", "tsx", "jsx", "html", "css", "json"].includes(
+        ext || ""
+      )
+    ) {
+      groups.other.files.push({
+        id: artifact.id as unknown as number,
+        name: artifact.file_name,
+      });
     }
   });
 
@@ -257,12 +282,16 @@ const Delivery = () => {
   const { project } = useAppContext();
 
   // 从路由 state 获取 executionRoundId 和 projectId
-  const { executionRoundId, projectId: stateProjectId } = (location.state || {}) as {
+  const { executionRoundId, projectId: stateProjectId } = (location.state ||
+    {}) as {
     executionRoundId?: string;
     projectId?: number;
   };
 
-  console.log("Delivery 页面 state:", { executionRoundId, projectId: stateProjectId });
+  console.log("Delivery 页面 state:", {
+    executionRoundId,
+    projectId: stateProjectId,
+  });
 
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
@@ -344,7 +373,7 @@ const Delivery = () => {
               runTime: `${hours}h${mins}mins`,
               creditsUsage: executionRoundData.total_tokens || 0,
               totalCost: executionRoundData.total_cost_usd || 0,
-              progress: executionRoundData.status === 'completed' ? 100 : 0,
+              progress: executionRoundData.status === "completed" ? 100 : 0,
               progressTotal: 100,
             });
           }
@@ -388,7 +417,14 @@ const Delivery = () => {
           }),
           fileApi.getFileTree(projectIdToUse).catch((err) => {
             console.warn("获取文件树失败:", err);
-            return { totalFiles: 0, folders: [], rootFiles: [], artifactFolders: [], artifactFiles: [], artifactCount: 0 };
+            return {
+              totalFiles: 0,
+              folders: [],
+              rootFiles: [],
+              artifactFolders: [],
+              artifactFiles: [],
+              artifactCount: 0,
+            };
           }),
           fileApi.getFiles({ project: projectIdToUse }).catch((err) => {
             console.warn("获取文件列表失败:", err);
@@ -408,7 +444,6 @@ const Delivery = () => {
 
         const groupedFiles = groupFilesByType(filesData || []);
         setFileItems(groupedFiles);
-
       } catch (err) {
         console.error("获取数据失败:", err);
       } finally {
@@ -533,32 +568,33 @@ const Delivery = () => {
                     />
                   </div>
 
-                <div className={styles.headerItemText}>Run Time</div>
-              </div>
-              <div className={styles.headerItem}>
-                <Statistic
-                  value={stats?.creditsUsage ?? 0}
-                  valueStyle={{
-                    fontSize: "50px",
-                    fontWeight: "600",
-                    color: "var(--v-text-primary-color)",
-                  }}
-                  formatter={formatter}
-                />
-                <div className={styles.headerItemText}>Credits Usage</div>
-              </div>
-              <div className={styles.headerItem}>
-                <div className={styles.headerItemBody}>
-                  <div className={styles.headerItemUnit}>$</div>
+                  <div className={styles.headerItemText}>Run Time</div>
+                </div>
+                <div className={styles.headerItem}>
                   <Statistic
-                    value={stats?.totalCost ?? 0}
+                    value={stats?.creditsUsage ?? 0}
                     valueStyle={{
                       fontSize: "50px",
                       fontWeight: "600",
                       color: "var(--v-text-primary-color)",
                     }}
-                    formatter={costFormatter}
+                    formatter={formatter}
                   />
+                  <div className={styles.headerItemText}>Credits Usage</div>
+                </div>
+                <div className={styles.headerItem}>
+                  <div className={styles.headerItemBody}>
+                    <div className={styles.headerItemUnit}>$</div>
+                    <Statistic
+                      value={stats?.totalCost ?? 0}
+                      valueStyle={{
+                        fontSize: "50px",
+                        fontWeight: "600",
+                        color: "var(--v-text-primary-color)",
+                      }}
+                      formatter={costFormatter}
+                    />
+                  </div>
                 </div>
               </div>
               <div className={styles.deliveryBody}>
