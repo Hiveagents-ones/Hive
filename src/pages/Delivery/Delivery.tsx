@@ -596,116 +596,114 @@ const Delivery = () => {
                     />
                   </div>
                 </div>
-                <div className={styles.deliveryBody}>
-                  <div className={styles.treeBody}>
-                    <div className={styles.deliveryBodyHeader}>
-                      <div className={styles.bodyHeaderItem}>
-                        <div className={styles.headerItemTitle}>文件目录</div>
-                        <DownLoadButton />
-                      </div>
-                    </div>
-                    <div
-                      className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
-                    >
-                      {treeData.length === 0 ? (
-                        <div className={styles.emptyState}>
-                          <Empty description="暂无数据" />
-                        </div>
-                      ) : (
-                        <DirectoryTree
-                          multiple
-                          defaultExpandAll
-                          onSelect={onSelect}
-                          onExpand={onExpand}
-                          treeData={treeData}
-                          className={styles.customTree}
-                        />
-                      )}
+              </div>
+              <div className={styles.deliveryBody}>
+                <div className={styles.treeBody}>
+                  <div className={styles.deliveryBodyHeader}>
+                    <div className={styles.bodyHeaderItem}>
+                      <div className={styles.headerItemTitle}>文件目录</div>
+                      <DownLoadButton />
                     </div>
                   </div>
-                  <div className={styles.fileBody}>
-                    <div className={styles.deliveryBodyHeader}>
-                      <div className={styles.bodyHeaderItem}>
-                        <div className={styles.headerItemTitle}>交付文件</div>
-                        <DownLoadButton />
+                  <div
+                    className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
+                  >
+                    {treeData.length === 0 ? (
+                      <div className={styles.emptyState}>
+                        <Empty description="暂无数据" />
                       </div>
+                    ) : (
+                      <DirectoryTree
+                        multiple
+                        defaultExpandAll
+                        onSelect={onSelect}
+                        onExpand={onExpand}
+                        treeData={treeData}
+                        className={styles.customTree}
+                      />
+                    )}
+                  </div>
+                </div>
+                <div className={styles.fileBody}>
+                  <div className={styles.deliveryBodyHeader}>
+                    <div className={styles.bodyHeaderItem}>
+                      <div className={styles.headerItemTitle}>交付文件</div>
+                      <DownLoadButton />
                     </div>
-                    <div className={styles.deliveryDetail}>
-                      {fileItems.length === 0 ? (
-                        <div className={styles.emptyState}>
-                          <Empty description="暂无数据" />
-                        </div>
-                      ) : (
-                        <>
-                          {fileItems.map((item) => {
-                            return (
-                              <div className={styles.fileItem} key={item.id}>
-                                <div className={styles.fileItemHeader}>
-                                  <div className={styles.fileTypeName}>
-                                    {item.name}
-                                  </div>
-                                  <div
-                                    className={styles.fileTypeIcon}
-                                    onClick={() => toggleExpand(item.id)}
-                                  >
-                                    {item.expanded ? (
-                                      <UpOutlined />
-                                    ) : (
-                                      <DownOutlined />
-                                    )}
+                  </div>
+                  <div className={styles.deliveryDetail}>
+                    {fileItems.length === 0 ? (
+                      <div className={styles.emptyState}>
+                        <Empty description="暂无数据" />
+                      </div>
+                    ) : (
+                      <>
+                        {fileItems.map((item) => {
+                          return (
+                            <div className={styles.fileItem} key={item.id}>
+                              <div className={styles.fileItemHeader}>
+                                <div className={styles.fileTypeName}>
+                                  {item.name}
+                                </div>
+                                <div
+                                  className={styles.fileTypeIcon}
+                                  onClick={() => toggleExpand(item.id)}
+                                >
+                                  {item.expanded ? (
+                                    <UpOutlined />
+                                  ) : (
+                                    <DownOutlined />
+                                  )}
+                                </div>
+                              </div>
+                              {item.expanded && (
+                                <div
+                                  className={`${styles.deliveryFileList} ${
+                                    item.expanded ? styles.expanded : ""
+                                  }`}
+                                >
+                                  <div className={styles.deliveryFileListInner}>
+                                    {item.files.map((file, index) => (
+                                      <div
+                                        key={file.id}
+                                        className={styles.deliveryFileItem}
+                                        style={
+                                          {
+                                            "--item-index": index,
+                                          } as React.CSSProperties
+                                        }
+                                      >
+                                        {item.type === "pdf" && (
+                                          <FilePdfFilled
+                                            className={`${styles.fileIcon} ${styles.pdfIcon}`}
+                                          />
+                                        )}
+                                        {item.type === "excel" && (
+                                          <FileExcelFilled
+                                            className={`${styles.fileIcon} ${styles.csvIcon}`}
+                                          />
+                                        )}
+                                        <div
+                                          className={styles.deliveryFileName}
+                                        >
+                                          {file.name}
+                                        </div>
+                                      </div>
+                                    ))}
                                   </div>
                                 </div>
-                                {item.expanded && (
-                                  <div
-                                    className={`${styles.deliveryFileList} ${
-                                      item.expanded ? styles.expanded : ""
-                                    }`}
-                                  >
-                                    <div
-                                      className={styles.deliveryFileListInner}
-                                    >
-                                      {item.files.map((file, index) => (
-                                        <div
-                                          key={file.id}
-                                          className={styles.deliveryFileItem}
-                                          style={
-                                            {
-                                              "--item-index": index,
-                                            } as React.CSSProperties
-                                          }
-                                        >
-                                          {item.type === "pdf" && (
-                                            <FilePdfFilled
-                                              className={`${styles.fileIcon} ${styles.pdfIcon}`}
-                                            />
-                                          )}
-                                          {item.type === "excel" && (
-                                            <FileExcelFilled
-                                              className={`${styles.fileIcon} ${styles.csvIcon}`}
-                                            />
-                                          )}
-                                          <div
-                                            className={styles.deliveryFileName}
-                                          >
-                                            {file.name}
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </>
-                      )}
-                    </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </>
+                    )}
                   </div>
-                  <div className={styles.previewBody}>
-                    <div className={styles.deliveryBodyHeader}>
-                      <div className={styles.bodyHeaderItem}>
-                        <div className={styles.headerItemTitle}>Preview</div>
-                      </div>
+                </div>
+                <div className={styles.previewBody}>
+                  <div className={styles.deliveryBodyHeader}>
+                    <div className={styles.bodyHeaderItem}>
+                      <div className={styles.headerItemTitle}>Preview</div>
                     </div>
                   </div>
                 </div>
