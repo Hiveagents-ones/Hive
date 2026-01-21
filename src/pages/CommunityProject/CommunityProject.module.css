@@ -11,7 +11,7 @@
 }
 
 /* 噪点效果 */
-.communityProjectContainer::before {
+/* .communityProjectContainer::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -24,7 +24,7 @@
   opacity: 0.15;
   pointer-events: none;
   z-index: 1;
-}
+} */
 
 .communityProjectBody {
   flex: 1;
