@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import {
   SettingOutlined,
   HomeOutlined,
@@ -16,11 +16,17 @@ import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import "./HeaderDock.css"; // 自定义样式文件
 
-export interface HeaderDockProps {}
-export function HeaderDock({}: HeaderDockProps) {
-  const appRef = useRef<HTMLDivElement>(null);
+export interface HeaderDockProps {
+  /** 拖拽约束容器 */
+  dragContainer?: React.RefObject<HTMLElement | null>;
+}
+export function HeaderDock({ dragContainer }: HeaderDockProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const getDragConstraints = () => {
+    return dragContainer; // 直接返回 ref 对象
+  };
+
   const { messages = [], requirements = [] } = {} as {
     messages?: Message[];
     requirements?: Requirement[];
@@ -43,7 +49,7 @@ export function HeaderDock({}: HeaderDockProps) {
     <Dock
       className="app-dock"
       draggable
-      dragConstraints={appRef}
+      dragConstraints={getDragConstraints()} // 传入 ref 对象
       collapsible
       defaultCollapsed
       collapsedIcon={<Avatar fallback="M" />}

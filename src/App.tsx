@@ -85,7 +85,7 @@ function AppContent() {
       {/* {!showDock && !isLogin && <HeaderSearch />} */}
 
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
-      {showDock && !isLogin && <HeaderDock />}
+      {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
 
       <Routes>
         <Route path="/" element={<HomePage />} />
