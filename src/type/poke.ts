@@ -16,6 +16,7 @@ export interface PokeChatProps {
   pokePosition?: { x: number; y: number };
   draggable?: boolean;
   resizable?: boolean;
+  onRecordDialogPositionChange?: (position: { x: number; y: number }) => void;
 }
 
 export interface messageProps {
