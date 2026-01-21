@@ -213,10 +213,17 @@ export function useExecutionStream(
       },
 
       onAgentStart: (data) => {
+        // 确保 task 是字符串，避免显示 [object Object]
+        const taskStr = typeof data.task === 'object' && data.task !== null
+          ? ((data.task as Record<string, unknown>)?.notes as string)
+            || ((data.task as Record<string, unknown>)?.content as string)
+            || JSON.stringify(data.task)
+          : String(data.task || '');
+
         const enrichedData = {
           ...data,
           eventType: 'agent_started' as const,
-          message: data.task || `${data.agentName} 开始执行任务`,
+          message: taskStr || `${data.agentName} 开始执行任务`,
           timestamp: new Date().toISOString(),
         };
         setState((prev) => ({
