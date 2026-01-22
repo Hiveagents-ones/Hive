@@ -124,9 +124,13 @@
     rgba(255, 255, 255, 0.3)
   );
   background-size: 200% 100%;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   animation: borderMarquee 3s linear infinite;
 }
@@ -166,18 +170,19 @@
 }
 .tree-span{
   color: #C7FFFE;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .custom-card-one {
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
 }
-.custom-card-border{
-   opacity: 0;
+.custom-card-border {
+  opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
-  background-color: var(--color-table-border) !important; 
-  border: 4px dashed #9CA3AF;
+  background-color: var(--color-table-border) !important;
+  border: 4px dashed #9ca3af;
 }
+
 
 .handle {
   visibility: hidden;
@@ -190,8 +195,8 @@
   font-size: 20px;
   text-align: center;
 }
-.path-edges{
-   opacity: 0;
+.path-edges {
+  opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
 }
 @keyframes customIn {
@@ -202,47 +207,7 @@
     opacity: 1;
   }
 }
-/* .custom-card-node::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50px;
-  width: 50%;
-  height: 2px; 
-  background: linear-gradient(90deg, transparent, #00f0ff, #009977, #00f0ff, transparent);
-  background-size: 200% 100%; 
-  animation: marqueeRight 3s linear infinite; 
-}
 
-.custom-card-node::after {
-  content: '';
-  position: absolute;
-  top: 50px;
-  left: 0;
-  width: 2px; 
-  height: 50%;
-  background: linear-gradient(180deg, transparent, #00ff99, #007766, #00ff99, transparent);
-  background-size: 100% 200%;
-  animation: marqueeUp 3s linear infinite;
-}
-
-@keyframes marqueeRight {
-  0% {
-    background-position: 0% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes marqueeUp {
-  0% {
-    background-position: 0 200%;
-  }
-  100% {
-    background-position: 0 0;
-  }
-} */
 
 /* 跑马灯动画关键帧 */
 @keyframes borderMarquees {

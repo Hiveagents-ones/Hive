@@ -402,9 +402,13 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 节点拖拽结束 - 执行交换
 
+  
   const onNodeDragStop = useCallback(
     (_event: React.MouseEvent) => {
-      if (draggingNode?.level === 5 && targetNode?.level === 5) {
+      console.log("draggingNode",draggingNode);
+      console.log("targetNode",targetNode);
+      
+      if (draggingNode?.level === 5 && targetNode?.level === 5 ) {
         setNodeList((nds) =>
           nds.map((n) => {
             if (n.id === draggingNode?.id) {

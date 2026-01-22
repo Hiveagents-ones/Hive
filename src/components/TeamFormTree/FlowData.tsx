@@ -243,8 +243,7 @@ export const generateFlowNodes = (
       level: 4,
       flowId,
       isVisible: false,
-      className: "custom-card-border",
-      // className: `${border === "cardBorder" ? "custom-card-border" : "custom-card-one"}`,
+      className: "custom-card-one",
     },
     {
       id: `${flowId}-card2`,
@@ -255,10 +254,10 @@ export const generateFlowNodes = (
         title: "专属智能体",
         price: "¥35-45/分钟",
         buttonText: "了解更多",
-        hasChild: false,
+        hasChild: true,
         isExpanded: true, //是否有子节点
       },
-      level: 4,
+      level: 4.1,
       flowId,
       isVisible: false,
       className: "custom-card-node",
