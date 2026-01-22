@@ -1,9 +1,5 @@
 import { useState, useCallback } from "react";
-import {
-  Layout,
-  Input,
-  Typography,
-} from "antd";
+import { Layout, Input, Typography } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { MenuModule } from "../../components/MenuModule";
 import ProjectItem from "@/components/ProjectItem/ProjectItem";
@@ -137,24 +133,27 @@ export function CommunityPage({}: CommunityPageProps) {
           </div>
           <div className="comm-line-text">Ones团队精选案例</div>
           {/* 卡片列表 */}
-          <div className="card-list">
-            {projectListParams.map((item, index) => (
-              <div className="card-item" key={index}>
-                <ProjectItem
-                  id={item.id}
-                  imgSrc={item.imgSrc}
-                  name={item.name}
-                  description={item.description}
-                  tagList={item.tagList}
-                  avatarList={item.avatarList}
-                  liked={item.liked}
-                  isHovered={true}
-                  onClick={handleProjectClick}
-                  onLikeClick={changeProjectLiked}
-                />
-              </div>
-            ))}
+          <div className="card-list-container">
+            <div className="card-list">
+              {projectListParams.map((item, index) => (
+                <div className="card-item" key={index}>
+                  <ProjectItem
+                    id={item.id}
+                    imgSrc={item.imgSrc}
+                    name={item.name}
+                    description={item.description}
+                    tagList={item.tagList}
+                    avatarList={item.avatarList}
+                    liked={item.liked}
+                    isHovered={true}
+                    onClick={handleProjectClick}
+                    onLikeClick={changeProjectLiked}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
+
           {/* <Row gutter={[24, 24]} className="card-list">
             {cardList.map((item, index) => (
               <Col key={index} xs={24} sm={12} md={6}>

@@ -57,47 +57,67 @@
 
 /* Shadow when there's more content below */
 .requirements-layout__chat::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.requirements-layout__chat:has(.requirements-layout__messages--has-more-below)::after {
+.requirements-layout__chat:has(
+    .requirements-layout__messages--has-more-below
+  )::after {
   opacity: 1;
 }
 
 .theme-dark .requirements-layout__chat::after {
-  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 /* Shadow when there's more content above */
 .requirements-layout__chat::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 60px; /* Below the title */
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 1;
 }
 
-.requirements-layout__chat:has(.requirements-layout__messages--has-more-above)::before {
+.requirements-layout__chat:has(
+    .requirements-layout__messages--has-more-above
+  )::before {
   opacity: 1;
 }
 
 .theme-dark .requirements-layout__chat::before {
-  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 .requirements-layout__message-wrapper {
@@ -169,9 +189,15 @@
   color: var(--color-text-heading);
 }
 
-.requirements-layout__message h1 { font-size: 1.4em; }
-.requirements-layout__message h2 { font-size: 1.25em; }
-.requirements-layout__message h3 { font-size: 1.1em; }
+.requirements-layout__message h1 {
+  font-size: 1.4em;
+}
+.requirements-layout__message h2 {
+  font-size: 1.25em;
+}
+.requirements-layout__message h3 {
+  font-size: 1.1em;
+}
 
 .requirements-layout__message ul,
 .requirements-layout__message ol {
@@ -188,7 +214,7 @@
   padding: 0.15em 0.4em;
   border-radius: 4px;
   font-size: 0.9em;
-  font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+  font-family: "SF Mono", "Monaco", "Menlo", monospace;
 }
 
 .theme-dark .requirements-layout__message code {
@@ -265,7 +291,6 @@
   background: rgba(0, 0, 0, 0.2);
 }
 
-
 /* ========================================
  * Divider
  * ======================================== */
@@ -290,9 +315,19 @@
   transition: flex 0.3s ease;
 }
 
+/* 当有需求时，面板保持展开状态 */
+.requirements-layout--has-requirements .requirements-layout__panel {
+  flex: 2; /* 有需求时保持展开宽度 */
+}
+
 /* When any requirement is expanded, panel gets equal flex */
 .requirements-layout--expanded .requirements-layout__panel {
   flex: 2;
+}
+
+/* 当没有需求时，隐藏右侧面板 */
+.requirements-layout--no-requirements .requirements-layout__panel {
+  display: none;
 }
 
 .requirements-layout__panel-header {
@@ -356,47 +391,67 @@
 
 /* Shadow when there's more content below */
 .requirements-layout__panel::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
-.requirements-layout__panel:has(.requirements-layout__requirements--has-more-below)::after {
+.requirements-layout__panel:has(
+    .requirements-layout__requirements--has-more-below
+  )::after {
   opacity: 1;
 }
 
 .theme-dark .requirements-layout__panel::after {
-  background: linear-gradient(to top, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 /* Shadow when there's more content above */
 .requirements-layout__panel::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 60px; /* Below the title */
   left: 0;
   right: 0;
   height: 60px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(248, 248, 248, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 248, 248, 0.95) 0%,
+    transparent 100%
+  );
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 1;
 }
 
-.requirements-layout__panel:has(.requirements-layout__requirements--has-more-above)::before {
+.requirements-layout__panel:has(
+    .requirements-layout__requirements--has-more-above
+  )::before {
   opacity: 1;
 }
 
 .theme-dark .requirements-layout__panel::before {
-  background: linear-gradient(to bottom, rgba(13, 26, 28, 0.95) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
 }
 
 .requirements-layout__requirement {

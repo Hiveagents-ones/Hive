@@ -56,7 +56,7 @@
 
   .headerItem {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: center;
     width: 25%;
   }
@@ -82,6 +82,7 @@
     width: 100%;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     padding: 10px 30px;
     border-right: none !important;
     border-bottom: 1px solid rgba(0, 0, 0, 0.1);
