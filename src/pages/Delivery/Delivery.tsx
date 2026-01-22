@@ -595,6 +595,7 @@ const Delivery = () => {
                       formatter={costFormatter}
                     />
                   </div>
+                  <div className={styles.headerItemText}>Cost</div>
                 </div>
               </div>
               <div className={styles.deliveryBody}>
