@@ -180,9 +180,11 @@
 }
 
 .project-tab-value-container {
+  position: relative;
   width: 90%;
   height: 100%;
   margin: 0 auto;
+  z-index: 10;
 }
 
 .project-demand-bg {
@@ -191,7 +193,7 @@
   right: 10px;
   width: 45%;
   height: 120px;
-  z-index: 3;
+  /* z-index: 3; */
 }
 
 .project-progress-shadow-container {
