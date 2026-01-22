@@ -1,15 +1,16 @@
 pipeline {
     agent any
 
-    environment {
-        // 从 Git 提取仓库信息（适用于 Multibranch Pipeline）
-        GITHUB_REPO = 'https://github.com/Hiveagents-ones/Hive.git' 
-    }
-
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
+                script {
+                    env.COMMIT_MESSAGE = sh(
+                        script: 'git log -1 --pretty=%s',
+                        returnStdout: true
+                    ).trim()
+                }
             }
         }
 
@@ -21,34 +22,40 @@ pipeline {
         }
     }
 
+
     post {
         always {
             script {
-                // 获取 commit SHA（Multibranch Pipeline 中可用 GIT_COMMIT）
-                def commitSha = env.GIT_COMMIT ?: sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-                def githubToken = credentials('a361e74a-84ef-45b3-9371-c370635149fa')
-
                 def status = currentBuild.result ?: 'SUCCESS'
-                def state = (status == 'SUCCESS') ? 'success' : 'failure'
-                def description = (status == 'SUCCESS') ? '✅ Jenkins 编译成功' : '❌ Jenkins 编译失败'
+                def isSuccessful = (status == 'SUCCESS')
+                def emoji = isSuccessful ? '✅' : '❌'
+                def title = isSuccessful ? '构建成功' : '构建失败'
 
-                echo "向 GitHub 提交状态: ${state} for commit ${commitSha}"
+                def message = "${emoji} ${title}\n" +
+                          "项目：${env.JOB_NAME}\n" +
+                          "编号：#${env.BUILD_NUMBER}\n" +
+                          "分支：${env.GIT_BRANCH}\n" +
+                          "提交：${env.COMMIT_MESSAGE ?: '无'}\n" +
+                          "Verified：${env.GIT_COMMIT}\n" +
+                          "详情：${env.BUILD_URL}"
 
-                // 调用 GitHub Status API
-                sh """
-                    curl -s -X POST \\
-                      -H "Authorization: token ${githubToken}" \\
-                      -H "Accept: application/vnd.github.v3+json" \\
-                      https://api.github.com/repos/${env.GITHUB_REPO}/statuses/${commitSha} \\
-                      -d '{
-                        "state": "${state}",
-                        "target_url": "${env.BUILD_URL}",
-                        "description": "${description}",
-                        "context": "jenkins-ci"
-                      }'
-                """
+                // 转义 JSON 特殊字符
+                def escapedMessage = message
+                    .replace('\\', '\\\\')
+                  .replace('"', '\\"')
+                  .replace('\n', '\\n')
+
+                 // 从 Jenkins 凭据中读取飞书 webhook token
+                 withCredentials([string(credentialsId: '2cc89f66-b648-484f-b095-0b412f40442d', variable: 'FEISHU_WEBHOOK_TOKEN')]) {
+                   sh """
+                       curl -X POST \\
+                      -H 'Content-Type: application/json' \\
+                      -d '{"msg_type":"text","content":{"text":"${escapedMessage}"}}' \\
+                      "https://open.feishu.cn/open-apis/bot/v2/hook/\$FEISHU_WEBHOOK_TOKEN"
+                  """
+                }
             }
         }
     }
+    
 }
-
