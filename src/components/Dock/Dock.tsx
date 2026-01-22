@@ -359,7 +359,7 @@ export function Dock({
       position: "fixed" as const,
       left: `${safePosition.x}px`,
       top: `${safePosition.y}px`,
-      zIndex: 1000,
+      // zIndex: 1000,
       transform: "none",
     };
   };
