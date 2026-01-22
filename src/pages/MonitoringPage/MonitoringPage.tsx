@@ -45,6 +45,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       projectId?: number;
     };
 
+  // 记录对话框位置引用，用于自动关闭时计算精灵球位置
+  const recordDialogPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const recordDialogSizeRef = useRef<{ width: number; height: number }>({
+    width: 606,
+    height: 167,
+  });
+
   // Resolve projectId from URL or state
   const projectId = urlProjectId ? parseInt(urlProjectId, 10) : stateProjectId;
 
@@ -60,8 +67,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         // Check if the execution from state is already completed
         try {
           const round = await getExecutionRound(stateExecutionRoundId);
-          console.log("Execution from state:", stateExecutionRoundId, "status:", round.status);
-          if (round.status === 'completed') {
+          console.log(
+            "Execution from state:",
+            stateExecutionRoundId,
+            "status:",
+            round.status
+          );
+          if (round.status === "completed") {
             console.log("Execution already completed (auto-jump disabled)");
             // 暂时禁用自动跳转
             // navigate("/delivery", { state: { executionRoundId: stateExecutionRoundId, projectId } });
@@ -79,9 +91,14 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           console.log("Fetching latest execution for project:", projectId);
           const latestRound = await getLatestExecutionRound(projectId);
           if (latestRound) {
-            console.log("Found latest execution:", latestRound.id, "status:", latestRound.status);
+            console.log(
+              "Found latest execution:",
+              latestRound.id,
+              "status:",
+              latestRound.status
+            );
             // 如果已执行完成，直接跳转到交付页面（暂时禁用）
-            if (latestRound.status === 'completed') {
+            if (latestRound.status === "completed") {
               console.log("Execution already completed (auto-jump disabled)");
               // navigate("/delivery", { state: { executionRoundId: latestRound.id, projectId } });
               // return;
@@ -226,9 +243,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     [pokeChatVisible]
   );
 
+  // 手动关闭对话框时的处理（点击关闭按钮）
   const handlePokeChatClose = useCallback(
     (clickPosition?: { x: number; y: number }) => {
-      console.log("PokeChat关闭，点击位置:", clickPosition);
+      // console.log("PokeChat关闭，点击位置:", clickPosition);
 
       if (clickPosition) {
         // 确保精灵球位置在屏幕内
@@ -246,7 +264,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         const safeX = Math.max(0, Math.min(screenWidth - ballWidth, targetX));
         const safeY = Math.max(0, Math.min(screenHeight - ballHeight, targetY));
 
-        console.log("设置精灵球位置:", safeX, safeY);
+        // console.log("设置精灵球位置（手动关闭）:", safeX, safeY);
         setPokePosition({ x: safeX, y: safeY });
       }
 
@@ -259,10 +277,52 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     []
   );
 
+  // 记录对话框自动关闭时的处理
   const handlePokeChatCompleteClose = useCallback(() => {
+    // console.log("记录对话框自动关闭");
+
+    // 获取记录对话框的当前位置和大小
+    if (recordDialogPositionRef.current) {
+      const dialogX = recordDialogPositionRef.current.x;
+      const dialogY = recordDialogPositionRef.current.y;
+      const dialogHeight = recordDialogSizeRef.current.height;
+
+      const ballWidth = 80; // 精灵球宽度
+      const ballHeight = 80; // 精灵球高度
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+
+      // 计算精灵球应该在对话框下方的位置
+      // 对话框下方位置 = 对话框的Y坐标 + 对话框高度 + 10px的间距
+      const targetY = dialogY + dialogHeight + 10;
+      const targetX =
+        dialogX + recordDialogSizeRef.current.width / 2 - ballWidth / 2;
+
+      // 检查是否超出屏幕底部
+      let finalY = targetY;
+      if (targetY + ballHeight > screenHeight) {
+        // 如果超出屏幕，显示在距离底部一点距离的位置
+        finalY = screenHeight - ballHeight - 20;
+      }
+
+      // 水平边界检查
+      const finalX = Math.max(0, Math.min(screenWidth - ballWidth, targetX));
+
+      // console.log("设置精灵球位置（自动关闭）:", finalX, finalY);
+      setPokePosition({ x: finalX, y: finalY });
+    }
+
     setPokeChatVisible(false);
     setPokeVisible(true);
   }, []);
+
+  // 更新记录对话框位置的回调
+  const updateRecordDialogPosition = useCallback(
+    (position: { x: number; y: number }) => {
+      recordDialogPositionRef.current = position;
+    },
+    []
+  );
 
   const handleMessageSend = useCallback((content: string) => {
     console.log("发送消息:", content);
@@ -440,6 +500,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         onConfirmClick={handleConfirmClick}
         pokePosition={pokePosition}
         draggable={true}
+        onRecordDialogPositionChange={updateRecordDialogPosition}
       />
     </main>
   );

@@ -52,6 +52,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
   pokePosition = { x: 20, y: 100 },
   draggable = true,
   resizable = true,
+  onRecordDialogPositionChange,
 }) => {
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState(initialMessages);
@@ -99,6 +100,20 @@ const PokeChat: React.FC<PokeChatProps> = ({
 
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 组件挂载时初始化记录对话框位置
+  useEffect(() => {
+    if (showRecordDialog && onRecordDialogPositionChange) {
+      onRecordDialogPositionChange(recordPosition);
+    }
+  }, []); // 空依赖数组，只在组件挂载时执行一次
+
+  // 当记录对话框位置变化时通知父组件
+  useEffect(() => {
+    if (showRecordDialog && onRecordDialogPositionChange) {
+      onRecordDialogPositionChange(recordPosition);
+    }
+  }, [recordPosition, showRecordDialog, onRecordDialogPositionChange]);
 
   // 获取所有用户发送的消息（用于显示在记录对话框中）
   const getUserMessages = () => {
@@ -390,7 +405,13 @@ const PokeChat: React.FC<PokeChatProps> = ({
 
   // 处理记录对话框拖拽/缩放
   const handleRecordDragStop = (_e: any, d: any) => {
-    setRecordPosition({ x: d.x, y: d.y });
+    const newPosition = { x: d.x, y: d.y };
+    setRecordPosition(newPosition);
+
+    // 通知父组件记录对话框位置变化
+    if (onRecordDialogPositionChange) {
+      onRecordDialogPositionChange(newPosition);
+    }
   };
 
   // 清理定时器
