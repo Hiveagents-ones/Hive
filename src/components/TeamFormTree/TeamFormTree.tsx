@@ -27,12 +27,12 @@ import {
   BusinessNode,
 } from "./FlowData";
 import type { CustomFlowNode } from "./FlowData";
+import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 const { Title, Text } = Typography;
 
 export interface TeamFormTreeProps {}
-
 export function TeamForm({}: TeamFormTreeProps) {
   // 生成两个流程图的节点和连线
   const flow1Nodes = generateFlowNodesLeft("flow1", 400, 100);
@@ -42,8 +42,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const flow2Edges = generateFlowEdges("flow2");
   const initialEdges = [...flow1Edges, ...flow2Edges];
   const [draggingNode, setDraggingNode] = useState<CustomFlowNode | null>(null);
-
-  const dragTargetRef = useRef<string | null>(null);
+  const dragTargetRef = useRef<string>(null);
   const [targetNode, setTargetNode] = useState<CustomFlowNode | null>(null);
   // React Flow状态管理
   const [nodes, setNodeList, onNodesChange] = useNodesState(initialNodes);
@@ -58,12 +57,16 @@ export function TeamForm({}: TeamFormTreeProps) {
     // 点击“换一个Agent”生成子节点
     const handleMore = useCallback(() => {
       if (data.isExpanded) return;
-      
+
       //  更新父节点为已展开状态
       setNodes((prev) =>
         prev.map((node) =>
           node.id === id
-            ? { ...node, data: { ...node.data, isExpanded: true } }
+            ? {
+                ...node,
+                data: { ...node.data, isExpanded: true },
+                className: "custom-card-border",
+              }
             : node,
         ),
       );
@@ -72,14 +75,13 @@ export function TeamForm({}: TeamFormTreeProps) {
       const parentNode = getNodes().find((n) => n.id === id);
       if (!parentNode) return;
       const { x: parentX, y: parentY } = parentNode.position;
-
       const childNodes = [
         {
           id: `${id}-card1-1`,
           type: "card",
           data: {
             avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-            title: "1号智能体",
+            title: "2-0号智能体",
             price: "¥35-45/分钟",
             buttonText: "了解更多",
             parentNode: "1",
@@ -90,12 +92,18 @@ export function TeamForm({}: TeamFormTreeProps) {
                 当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
               </div>
             ),
-            hasChild: true,
+            hasChild: false,
             isExpanded: false,
+
             desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
             parentId: id,
           },
+          level: 5,
           position: {
+            x: parentX - 500,
+            y: parentY + 280,
+          },
+          originalPosition: {
             x: parentX - 500,
             y: parentY + 280,
           },
@@ -107,7 +115,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           type: "card",
           data: {
             avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-            title: "1号智能体",
+            title: "2-1号智能体",
             price: "¥35-45/分钟",
             buttonText: "了解更多",
             parentNode: "1",
@@ -118,12 +126,14 @@ export function TeamForm({}: TeamFormTreeProps) {
                 当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
               </div>
             ),
-            hasChild: true,
+            hasChild: false,
             isExpanded: false,
             desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
             parentId: id,
           },
+          level: 5,
           position: { x: parentX, y: parentY + 280 },
+          originalPosition: { x: parentX, y: parentY + 280 },
           isVisible: false,
           className: "custom-card-one",
         },
@@ -132,7 +142,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           type: "card",
           data: {
             avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-            title: "1号智能体",
+            title: "2-2号智能体",
             price: "¥35-45/分钟",
             buttonText: "了解更多",
             parentNode: "1",
@@ -143,12 +153,17 @@ export function TeamForm({}: TeamFormTreeProps) {
                 当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
               </div>
             ),
-            hasChild: true,
+            hasChild: false,
             isExpanded: false,
             desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
             parentId: id,
           },
+          level: 5,
           position: {
+            x: parentX + 500,
+            y: parentY + 280,
+          },
+          originalPosition: {
             x: parentX + 500,
             y: parentY + 280,
           },
@@ -159,7 +174,8 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       //  生成父节点到子节点的虚线边
       const childEdges: Edge[] = childNodes.map((child: any) => ({
-        id: `edge-${id}-${child.id}`,
+        // id: `edge-${id}-${child.id}`,
+        id: child.id,
         source: id,
         target: child.id,
         type: "custom",
@@ -176,7 +192,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         {data.title === "专属智能体" && (
           <ShineBorder
             borderWidth={3}
-            shineColor={["#04FFFE", "#2AC870"]}
+            shineColor={["#bee21f", "#76c99b"]}
             style={{ borderRadius: "30px" }}
           />
         )}
@@ -184,8 +200,9 @@ export function TeamForm({}: TeamFormTreeProps) {
           style={{
             width: "26.875rem",
             backgroundColor: "rgb(0, 72, 73)",
-            borderColor: "rgb(0, 72, 73)",
-            borderRadius:'20px'
+            // borderColor: "rgb(0, 72, 73)",
+            border: "none",
+            borderRadius: "20px",
             // color: "#fff",
           }}
         >
@@ -200,7 +217,13 @@ export function TeamForm({}: TeamFormTreeProps) {
             style={{ visibility: "hidden" }}
           />
           {/* 卡片内容 */}
-          <div style={{ display: "flex", justifyContent: "flex-start" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent:
+                data.title === "专属智能体" ? "center" : "flex-start",
+            }}
+          >
             <div
               style={{
                 width: 42,
@@ -236,15 +259,24 @@ export function TeamForm({}: TeamFormTreeProps) {
               </Title>
             </div>
             <div>
-              <Text style={{ color: "#94a3b8", marginLeft: "30px" }}>
-                {data.price}
-              </Text>
+              {data.title === "专属智能体" ? (
+                <div style={{ marginLeft: "-90px", color: "#C7FFFE" }}>
+                  <br />{" "}
+                  <img src={treeIcon} alt="Logo" className="tree-icon-image" />
+                  <span className="tree-span">Powered By META SOTA</span>{" "}
+                  <img src={treeIcon} alt="Logo" className="tree-icon-image" />
+                </div>
+              ) : (
+                <Text style={{ color: "#94a3b8", marginLeft: "30px" }}>
+                  {data.price}
+                </Text>
+              )}
             </div>
           </div>
           <div style={{ display: "flex" }}>
             <span className="gradient-line"></span>
             {data.content ? (
-              <Text style={{ color: "#94a3b8", marginTop: "10px" }}>
+              <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
                 {data.content}
               </Text>
             ) : (
@@ -258,11 +290,18 @@ export function TeamForm({}: TeamFormTreeProps) {
             )}
           </div>
           {/* <Divider style={{ margin: "12px 0", backgroundColor: "#334155" }} /> */}
-          <div style={{ display: "flex", justifyContent: "center" }}>
-            <Button className="marquee-btn">{data.buttonText}</Button>
-          </div>
-          <div className="marquee-link" onClick={handleMore}>
-            想换一个Agent？点这里
+          <div>
+            {" "}
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <Button className="marquee-btn">{data.buttonText}</Button>
+            </div>
+            {data.hasChild ? (
+              <div className="marquee-link" onClick={handleMore}>
+                想换一个Agent？点这里
+              </div>
+            ) : (
+              ""
+            )}
           </div>
         </Card>
       </div>
@@ -280,6 +319,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     custom: SineEdge,
   };
   // 动态为节点添加样式
+
   const styledNodes = nodes.map((node) => ({
     ...node,
     style: getNodeStyle((node as any).level), // 读取自定义level属性
@@ -289,6 +329,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const onNodeDragStart = useCallback(
     (_event: React.MouseEvent, node: CustomFlowNode) => {
       setDraggingNode(node);
+      // setDraggingNode(null);
       // 标记当前节点为拖拽状态
       setNodeList((nds) =>
         nds.map((n) => ({
@@ -315,7 +356,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         mousePosition.x,
         mousePosition.y,
       );
-      const hoveredNodeElement = elementsAtMouse.find(
+      const hoveredNodeElement = Array.from(elementsAtMouse).find(
         (el) =>
           el.classList.contains("react-flow__node") &&
           el.getAttribute("data-id") !== draggingNode.id,
@@ -323,6 +364,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       if (hoveredNodeElement) {
         const hoveredNodeId = hoveredNodeElement.getAttribute("data-id");
+
         const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
 
         if (hoveredNode && hoveredNode.id !== dragTargetRef.current) {
@@ -357,70 +399,98 @@ export function TeamForm({}: TeamFormTreeProps) {
     },
     [draggingNode, nodes, setNodeList],
   );
+
   // 节点拖拽结束 - 执行交换
-  const onNodeDragStop = useCallback(() => {
-    if (!draggingNode || !targetNode) return;
-    if (draggingNode && targetNode) {
-      // 交换节点位置
-      setNodeList((nds) =>
-        nds.map((n) => {
-          if (n.id === draggingNode.id) {
+
+  const onNodeDragStop = useCallback(
+    (_event: React.MouseEvent) => {
+      if (draggingNode?.level === 5 && targetNode?.level === 5) {
+        setNodeList((nds) =>
+          nds.map((n) => {
+            if (n.id === draggingNode?.id) {
+              const safeOriginalPosition = n.originalPosition ?? n.position;
+              return {
+                ...n, // 保留所有原有字段
+                position: safeOriginalPosition,
+                data: {
+                  ...n.data, // 保留原有 data 字段
+                  isDragging: false,
+                  isExpanded: false,
+                },
+              };
+            }
             return {
               ...n,
-              position: targetNode.position,
-              data: { ...n.data, isExpanded: false },
+              data: {
+                ...n.data,
+                isDragging: false,
+                isExpanded: false,
+              },
             };
-          }
-          if (n.id === targetNode.id) {
-            return {
-              ...n,
-              position: draggingNode.position,
-              data: { ...n.data, isExpanded: false },
-            };
-          }
-          return { ...n, data: { ...n.data, isExpanded: false } };
-        }),
-      );
+          }),
+        );
+        return; // 直接返回，不执行后续交换
+      }
 
-      // 交换连接关系
-      setEdges((eds) =>
-        eds.map((edge) => {
-          // console.log("edge", edge);
-          // console.log("draggingNode", draggingNode);
+      if (draggingNode && targetNode) {
+        setNodeList((nds) =>
+          nds.map((n) => {
+            if (n.id === draggingNode?.id) {
+              // 子节点变为父节点
+              return {
+                ...n,
+                position: targetNode.position,
+                data: { ...n.data, isExpanded: true, hasChild: true },
+                className: "custom-card-border",
+                level: 4,
+              };
+            }
+            if (n.id === targetNode.id) {
+              // 原来的父节点变为子节点
+              return {
+                ...n,
+                position: draggingNode.position,
+                data: { ...n.data, isExpanded: false, hasChild: false },
+                className: "custom-card-one ",
+                level: 5,
+              };
+            }
 
-          // 如果源节点是被交换的节点，更新源节点
-          if (edge.source === draggingNode.id) {
-            return { ...edge, source: targetNode.id };
-          }
-          if (edge.source === targetNode.id) {
-            return { ...edge, source: draggingNode.id };
-          }
-          // 如果目标节点是被交换的节点，更新目标节点
-          if (edge.target === draggingNode.id) {
-            return { ...edge, target: targetNode.id };
-          }
-          if (edge.target === targetNode.id) {
-            return { ...edge, target: draggingNode.id };
-            //  return { ...edge, target: targetNode.id };
-          }
-          return edge;
-        }),
-      );
-    } else {
-      // 没有交换目标，重置状态
-      setNodeList((nds) =>
-        nds.map((n) => ({
-          ...n,
-          data: { ...n.data, isExpanded: false },
-        })),
-      );
-    }
+            return n;
+            // return { ...n, data: { ...n.data, isExpanded: false } };
+          }),
+        );
 
-    // 重置状态
-    setDraggingNode(null);
-    setTargetNode(null);
-    dragTargetRef.current = null;
-  }, [draggingNode, targetNode, setNodeList, setEdges]);
+        // 交换连接关系
+        setEdges((eds) =>
+          eds.map((edge) => {
+            //更新以目标节点为源的连接
+            if (edge.source === draggingNode.id) {
+              return { ...edge, source: targetNode.id };
+            }
+            if (edge.source === targetNode.id) {
+              return { ...edge, source: draggingNode.id };
+            }
+            // 如果目标节点是被交换的节点，更新目标节点
+            if (edge.target === draggingNode.id) {
+              return { ...edge, target: targetNode.id };
+            }
+            if (edge.target === targetNode.id) {
+              return { ...edge, target: draggingNode.id };
+            }
+            return edge;
+          }),
+        );
+      }
+
+      // 重置状态
+      setDraggingNode(null);
+      setTargetNode(null);
+      dragTargetRef.current = null;
+    },
+    [draggingNode, targetNode, setNodeList, setEdges],
+  );
+
   return (
     <ReactFlowProvider>
       <Layout
@@ -446,7 +516,6 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
             onNodeDragStop={onNodeDragStop}
-            // onNodeDragStop={onDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
@@ -459,6 +528,28 @@ export function TeamForm({}: TeamFormTreeProps) {
             // style={{ background: "#1e293b", border: "1px solid #06b6d4" }}
             />
           </ReactFlow>
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            top: 20,
+            right: 20,
+            background: "rgba(15, 23, 42, 0.8)",
+            color: "#e2e8f0",
+            padding: "16px",
+            borderRadius: "8px",
+            border: "1px solid #334155",
+            fontSize: "14px",
+            zIndex: 10,
+          }}
+        >
+          <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
+            操作说明：
+          </div>
+          <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
+          <div>2. 子节点拖拽到父节点位置可交换</div>
+          <div>3. 拖拽空白区域移动画布</div>
+          <div>4. 使用滚轮缩放</div>
         </div>
       </Layout>
     </ReactFlowProvider>

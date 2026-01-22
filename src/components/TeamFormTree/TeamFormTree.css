@@ -67,8 +67,7 @@
 .react-flow__edge.selected .react-flow__edge-path {
   stroke: #27bdae;
   stroke-width: 3px;
-  /* stroke-opacity: 0;
-  stroke-animation: customIn 4s ease-out 0.2s forwards; */
+
 }
 /* GradientLine.css */
 .gradient-line {
@@ -153,9 +152,21 @@
 .custom-card-node {
   box-shadow: 0 0 15px rgba(0, 240, 255, 0.3) !important; /* 发光阴影 */
   background-image: url("../../../src/assets/mitaIcon.png");
+  background-size: cover;
+  background-repeat: no-repeat;
   /* transition: opacity 0.8s ease, transform 0.8s ease; */
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
+}
+.tree-icon-image{
+  height: 15px;
+  width: 15px;
+  margin: 0 6px;
+  display: unset;
+}
+.tree-span{
+  color: #C7FFFE;
+  opacity: 0.6;
 }
 .custom-card-one {
   opacity: 0;

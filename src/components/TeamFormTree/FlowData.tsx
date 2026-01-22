@@ -12,7 +12,8 @@ export interface CustomFlowNode extends Node {
   id: string;
   type: string;
   isVisible: boolean; // 节点可见状态，控制淡入动画触发
-  // position: { x: number; y: number };
+  position: { x: number; y: number };
+  originalPosition?: { x: number; y: number };
   // data: { label: string | JSX.Element };
 }
 export interface Message {

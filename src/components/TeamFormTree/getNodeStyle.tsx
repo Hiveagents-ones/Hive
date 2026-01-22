@@ -33,6 +33,39 @@ const getNodeStyle = (level: number) => {
         boxShadow:
           "0 4px 6px -1px rgba(0, 0, 0, 0.3),0 2px 4px -1px rgba(0, 0, 0, 0.06)",
       };
+    case 4:
+      return {
+        padding: "10px",
+        borderRadius: "20px",
+        backgroundColor: "#004849",
+        color: "#fff",
+        // width:"120px",
+        cursor: "grab",
+        boxShadow:
+          "0 4px 6px -1px rgba(0, 0, 0, 0.3),0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+      };
+    case 4.1:
+      return {
+        padding: "10px",
+        borderRadius: "30px",
+        backgroundColor: "#22c0c3",
+        color: "#fff",
+        // width:"120px",
+        cursor: "grab",
+        boxShadow:
+          "0 4px 6px -1px rgba(0, 0, 0, 0.3),0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+      };
+    case 5:
+      return {
+        padding: "10px",
+        borderRadius: "20px",
+        backgroundColor: "#004849",
+        color: "#fff",
+        // width:"120px",
+        cursor: "grab",
+        boxShadow:
+          "0 4px 6px -1px rgba(0, 0, 0, 0.3),0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+      };
     default:
       return {
        padding: "10px",
