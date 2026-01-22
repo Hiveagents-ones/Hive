@@ -224,6 +224,10 @@ export interface AgentEvent {
   message?: string;
   /** Event timestamp */
   timestamp?: string;
+  /** Round number for grouping events by execution round */
+  roundNumber?: number;
+  /** Current requirement ID being executed (node_id from task graph) */
+  currentRequirementId?: string;
 }
 
 export interface ArtifactEvent {
@@ -263,6 +267,12 @@ export interface ToolEvent {
   subtype: 'tool_call' | 'tool_result';
   /** Timestamp */
   timestamp?: string;
+  /** Prompt content from tool_input.prompt (e.g., Claude Code execution task) */
+  prompt?: string;
+  /** Result content from tool_output.result (e.g., execution result details) */
+  result?: string;
+  /** Round number for grouping events by execution round */
+  roundNumber?: number;
 }
 
 /**
@@ -554,6 +564,8 @@ function transformProgressData(data: Record<string, unknown>): ExecutionProgress
     totalTokens: data.total_tokens !== undefined ? Number(data.total_tokens) : undefined,
     totalCostUsd: data.total_cost_usd !== undefined ? Number(data.total_cost_usd) : undefined,
     totalLlmCalls: data.total_llm_calls !== undefined ? Number(data.total_llm_calls) : undefined,
+    // Current requirement tracking
+    currentRequirementId: data.current_requirement_id as string | undefined,
   };
 }
 
@@ -572,6 +584,8 @@ function transformAgentEventData(data: Record<string, unknown>): AgentEvent {
     eventType: data.event_type as AgentEvent['eventType'],
     message: data.message as string | undefined,
     timestamp: data.timestamp as string | undefined,
+    roundNumber: data.round_number as number | undefined,
+    currentRequirementId: data.current_requirement_id as string | undefined,
   };
 }
 
@@ -588,6 +602,7 @@ function transformToolEventData(data: Record<string, unknown>): ToolEvent {
     description: String(data.description || ''),
     subtype: (data.subtype as 'tool_call' | 'tool_result') || 'tool_call',
     timestamp: new Date().toISOString(),
+    roundNumber: data.round_number as number | undefined,
   };
 }
 
@@ -672,8 +687,8 @@ export function subscribeToExecution(
       console.log('SSE connected (transformed):', data);
       handlers.onConnected?.(data);
 
-      // Also emit initial progress from connected data
-      if (rawData.progress) {
+      // Also emit initial progress from connected data (including usage stats)
+      if (rawData.progress || rawData.total_tokens !== undefined) {
         const progressData: ExecutionProgressEvent = {
           executionRoundId: data.id,
           status: data.status,
@@ -684,6 +699,10 @@ export function subscribeToExecution(
           completedTasks: data.progress?.completedTasks || 0,
           totalTasks: data.progress?.totalTasks || 0,
           message: '',
+          // Include usage stats from connected event (来源: sse.py:277-279)
+          totalTokens: rawData.total_tokens !== undefined ? Number(rawData.total_tokens) : undefined,
+          totalCostUsd: rawData.total_cost_usd !== undefined ? Number(rawData.total_cost_usd) : undefined,
+          totalLlmCalls: rawData.total_llm_calls !== undefined ? Number(rawData.total_llm_calls) : undefined,
         };
         handlers.onProgress?.(progressData);
       }
