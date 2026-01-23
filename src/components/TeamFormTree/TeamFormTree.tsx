@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useRef } from "react";
+import React, { useCallback, useState, useRef, useEffect } from "react";
 import { Layout, Typography, Card, Avatar, Button } from "antd";
 import {
   ReactFlow,
@@ -10,6 +10,8 @@ import {
   Handle,
   Position,
   useReactFlow,
+  MarkerType,
+  ConnectionLineType
 } from "@xyflow/react";
 import type { Edge, NodeTypes, NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -19,6 +21,7 @@ import SineEdge from "./SineEdge";
 import getNodeStyle from "./getNodeStyle";
 import { UserOutlined } from "@ant-design/icons";
 import { ShineBorder } from "@/components/ShineBorder/ShineBorder";
+import { SunLoading } from "@/components/SunLoading";
 import {
   generateFlowNodesLeft,
   generateFlowNodes,
@@ -32,6 +35,7 @@ import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 const { Title, Text } = Typography;
 
+const butTextData = "任务分配";
 export interface TeamFormTreeProps {}
 export function TeamForm({}: TeamFormTreeProps) {
   // 生成两个流程图的节点和连线
@@ -51,6 +55,12 @@ export function TeamForm({}: TeamFormTreeProps) {
     (params: any) => setEdges((eds) => addEdge(params, eds)),
     [setEdges],
   );
+  const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
+  useEffect(() => {
+    setTimeout(() => {
+      setIsSunLoding(false);
+    }, 4000);
+  }, [isSunLoding]);
   // 自定义父节点（智能体卡片）
   const ParentAgentNode: React.FC<NodeProps> = ({ id, data }: any) => {
     const { setNodes, setEdges, getNodes } = useReactFlow();
@@ -109,6 +119,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           },
           isVisible: false,
           className: "custom-card-one",
+          
         },
         {
           id: `${id}-card1-2`,
@@ -174,12 +185,18 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       //  生成父节点到子节点的虚线边
       const childEdges: Edge[] = childNodes.map((child: any) => ({
-        // id: `edge-${id}-${child.id}`,
-        id: child.id,
+        id: `edge-${id}-${child.id}`,
+        // id: child.id,
         source: id,
         target: child.id,
         type: "custom",
-        style: { stroke: "#4dd0e1", strokeWidth: 2, strokeDasharray: "5 5" },
+        style: {
+          stroke: "var(--color-bg-flow-conn)",
+          strokeWidth: 2,
+          strokeDasharray: "5 5",
+          // animation:'dash 1s linear infinite'
+        },
+        //  animated: true,
       }));
 
       // 添加子节点和边
@@ -198,12 +215,9 @@ export function TeamForm({}: TeamFormTreeProps) {
         )}
         <Card
           style={{
-            width: "26.875rem",
-            backgroundColor: "rgb(0, 72, 73)",
-            // borderColor: "rgb(0, 72, 73)",
+            backgroundColor: "var( --color-bg-flow-three)",
             border: "none",
             borderRadius: "20px",
-            // color: "#fff",
           }}
         >
           <Handle
@@ -229,7 +243,6 @@ export function TeamForm({}: TeamFormTreeProps) {
                 width: 42,
                 height: 42,
                 borderRadius: "50%",
-                // backgroundColor: "#f59e0b",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -274,35 +287,64 @@ export function TeamForm({}: TeamFormTreeProps) {
             </div>
           </div>
           <div style={{ display: "flex" }}>
-            <span className="gradient-line"></span>
-            {data.content ? (
-              <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
-                {data.content}
-              </Text>
-            ) : (
-              <div className="container-str">
-                <Button className="custom-btn-str">任务分配</Button>
-                <Button className="custom-btn-str">协调调度</Button>
-                <Button className="custom-btn-str">任务分配</Button>
-                <Button className="custom-btn-str">协调调度</Button>
-                <Button className="custom-btn-str">协调调度</Button>
+            <span className="gradient-line"> </span>
+
+            {data.title === "专属智能体" && isSunLoding ? (
+              <div>
+                <div style={{color:'#C7FFFE'}}>
+                  为了确保高质量的交付水平，我们将xxx part交由专属 agent.x完成。
+                  <br />
+                  制作密塔Agent需要时间，请耐心等候。
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    height: "2.5rem",
+                    width: "2.5rem",
+                    margin: "20px auto 0px ",
+                  }}
+                >
+                  <SunLoading />
+                </div>
               </div>
+            ) : (
+              <div>
+                {data.content ? (
+                  <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
+                    <div style={{marginTop:"10px"}}>{data.content}</div>
+                  </Text>
+                ) : (
+                  <div className="container-str">
+                    
+                    {Array(5)
+                      .fill(null)
+                      .map(() => (
+                        <Button
+                          className={`btn-str ${
+                            data.title === "专属智能体"
+                              ? "exclussive-btn-str"
+                              : "custom-btn-str"
+                          }`}
+                        >
+                          {butTextData}
+                        </Button>
+                      ))}
+                  </div>
+                )}
+                 <div style={{ display: "flex", justifyContent: "center", }}>
+                    <Button className="marquee-btn">{data.buttonText}</Button>
+                  </div>
+                  {data.hasChild && (
+                    <div className="marquee-link" onClick={handleMore}>
+                      想换一个Agent？点这里
+                    </div>
+                  )}
+                </div>
             )}
           </div>
           {/* <Divider style={{ margin: "12px 0", backgroundColor: "#334155" }} /> */}
-          <div>
-            {" "}
-            <div style={{ display: "flex", justifyContent: "center" }}>
-              <Button className="marquee-btn">{data.buttonText}</Button>
-            </div>
-            {data.hasChild ? (
-              <div className="marquee-link" onClick={handleMore}>
-                想换一个Agent？点这里
-              </div>
-            ) : (
-              ""
-            )}
-          </div>
         </Card>
       </div>
     );
@@ -314,8 +356,8 @@ export function TeamForm({}: TeamFormTreeProps) {
     card: ParentAgentNode,
     business: BusinessNode,
   };
+
   const edgeTypes = {
-    "custom-edge": SineEdge,
     custom: SineEdge,
   };
   // 动态为节点添加样式
@@ -329,7 +371,6 @@ export function TeamForm({}: TeamFormTreeProps) {
   const onNodeDragStart = useCallback(
     (_event: React.MouseEvent, node: CustomFlowNode) => {
       setDraggingNode(node);
-      // setDraggingNode(null);
       // 标记当前节点为拖拽状态
       setNodeList((nds) =>
         nds.map((n) => ({
@@ -402,13 +443,9 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 节点拖拽结束 - 执行交换
 
-  
   const onNodeDragStop = useCallback(
     (_event: React.MouseEvent) => {
-      console.log("draggingNode",draggingNode);
-      console.log("targetNode",targetNode);
-      
-      if (draggingNode?.level === 5 && targetNode?.level === 5 ) {
+      if (draggingNode?.level === 5 && targetNode?.level === 5) {
         setNodeList((nds) =>
           nds.map((n) => {
             if (n.id === draggingNode?.id) {
@@ -495,6 +532,12 @@ export function TeamForm({}: TeamFormTreeProps) {
     [draggingNode, targetNode, setNodeList, setEdges],
   );
 
+  // 自定义连接线
+  const connectionLineStyle = {
+    stroke: '#34D399',
+    strokeWidth: 20,
+    
+  };
   return (
     <ReactFlowProvider>
       <Layout
@@ -519,12 +562,28 @@ export function TeamForm({}: TeamFormTreeProps) {
             onConnect={onConnect}
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
+             connectionLineStyle={connectionLineStyle}
+             connectionLineType={ConnectionLineType.SmoothStep}
             onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
             // panZoom={{ enabled: true, zoom: 0.8 }}
             style={{ background: "transparent" }}
+             defaultEdgeOptions={{
+                      type: 'custom',
+                      style: {
+                        stroke: '#3f3510',
+                        strokeWidth: 2,
+                      },
+                      markerEnd: {
+                        type: MarkerType.Arrow,
+                        color: '#34D399',
+                        width: 20,
+                        height: 20,
+
+                      },
+                    }}
           >
             {/* 背景网格（浅绿色） */}
 

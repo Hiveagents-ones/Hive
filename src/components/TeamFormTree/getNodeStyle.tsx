@@ -6,7 +6,7 @@ const getNodeStyle = (level: number) => {
       return {
         padding: "10px",
         borderRadius: "50px",
-        backgroundColor: "#008787",
+        backgroundColor: "var(--color-bg-flow)", 
         color: "#fff",
         cursor: "grab",
         boxShadow:
@@ -16,7 +16,7 @@ const getNodeStyle = (level: number) => {
       return {
        padding: "10px",
         borderRadius: "50px",
-        backgroundColor: "#006667",
+        backgroundColor: "var(--color-bg-flow-second)",
         color: "#fff",
         cursor: "grab",
         boxShadow:
@@ -26,7 +26,7 @@ const getNodeStyle = (level: number) => {
       return {
        padding: "10px",
         borderRadius: "20px",
-        backgroundColor: "#004849",
+        backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         // width:"120px",
         cursor: "grab",
@@ -37,7 +37,7 @@ const getNodeStyle = (level: number) => {
       return {
         padding: "10px",
         borderRadius: "20px",
-        backgroundColor: "#004849",
+         backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         // width:"120px",
         cursor: "grab",
@@ -48,7 +48,7 @@ const getNodeStyle = (level: number) => {
       return {
         padding: "10px",
         borderRadius: "30px",
-        backgroundColor: "#22c0c3",
+        backgroundColor: "var(--color-bg-flow-three-card)",
         color: "#fff",
         // width:"120px",
         cursor: "grab",
@@ -59,7 +59,7 @@ const getNodeStyle = (level: number) => {
       return {
         padding: "10px",
         borderRadius: "20px",
-        backgroundColor: "#004849",
+        backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         // width:"120px",
         cursor: "grab",
@@ -70,7 +70,7 @@ const getNodeStyle = (level: number) => {
       return {
        padding: "10px",
         borderRadius: "30px",
-        backgroundColor: "#004849",
+        backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         cursor: "grab",
         boxShadow:
