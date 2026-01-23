@@ -134,7 +134,7 @@
 .progress-tab-progress-value {
   position: absolute;
   top: -25px;
-  left: 67%;
+  /* left: 67%; */
   font-size: 20px;
   font-weight: 500;
   color: var(--v-work-demand-progress-value-color);
@@ -197,7 +197,7 @@
 }
 
 .project-progress-shadow-container {
-  width: 70%;
+  /* width: 70%; */
   height: 40px;
 }
 
