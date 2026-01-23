@@ -1,7 +1,8 @@
 /* 外层容器：还原设计稿的深色背景、圆角、内边距和排版 */
 .container {
   /* padding: 10px; */
-  background-color: #004d40; /* 设计稿的深青绿色 */
+  
+  background-color: var( --color-bg-flow-three); /* 设计稿的深青绿色 */
   border-radius: 40px; /* 圆角弧度匹配设计 */
   display: grid;
   grid-template-columns: repeat(2, 1fr); /* 2列布局 */
@@ -26,7 +27,7 @@
   margin: 5px;
 }
 .container-str {
-  width: 300px; /* 可根据需求调整宽度 */
+  /* width: 300px;  */
   /* padding: 10px; */
   border-radius: 40px; /* 圆角弧度匹配设计 */
   display: grid;
@@ -37,11 +38,15 @@
 
 /* 自定义按钮样式：还原设计稿的边框、文字、圆角 */
 .custom-btn-str {
+  border: 1px solid #4dd0e1; /* 浅青绿色边框 */
+  color: #4dd0e1; /* 文字颜色 */
+}
+.btn-str {
   padding: 5px 15px;
   background: transparent; /* 透明背景 */
-  border: 1px solid #4dd0e1; /* 浅青绿色边框 */
+  /* border: 1px solid #4dd0e1; */
   border-radius: 30px; /* 按钮圆角 */
-  color: #4dd0e1; /* 文字颜色 */
+  /* color: #4dd0e1;  */
   font-size: 12px;
   width: 64px;
   height: 18px;
@@ -49,7 +54,10 @@
   transition: all 0.3s ease; /* hover动画 */
   margin: 10px 7px;
 }
-
+.exclussive-btn-str {
+  border: 1px solid #327E77; /* 浅青绿色边框 */
+  color: #09524E; /* 文字颜色 */
+}
 /* 按钮hover效果 */
 .custom-btn:hover {
   background-color: #4dd0e1;
@@ -58,17 +66,10 @@
 
 /* 全局CSS文件（如index.css） */
 /* 基础连线样式 */
+/* 在 TeamFormTree.css 中 */
 .react-flow__edge-path {
-  stroke: #27bdae; /* 连接线颜色（青绿色，匹配设计稿） */
-  stroke-width: 2px; /* 连接线粗细 */
-  stroke-opacity: 0.8;
-}
-/* 连线选中时的样式（可选） */
-.react-flow__edge.selected .react-flow__edge-path {
-  stroke: #27bdae;
-  stroke-width: 3px;
-  /* stroke-opacity: 0;
-  stroke-animation: customIn 4s ease-out 0.2s forwards; */
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
 }
 /* GradientLine.css */
 .gradient-line {
@@ -83,8 +84,8 @@
     to bottom,
     transparent 0%,
     #4dd0e1 20%,
-    /* 20%位置开始实色 */ #4dd0e1 80%,
-    /* 80%位置结束实色 */ transparent 100%
+    #4dd0e1 80%,
+   transparent 100%
   );
   /* 可选：添加发光效果匹配设计稿 */
   box-shadow: 0 0 15px 2px rgba(77, 208, 225, 0.6);
@@ -106,7 +107,23 @@
   -moz-osx-font-smoothing: grayscale;
   margin-top: 15px;
 }
+/* 自定义连接线样式 */
+.react-flow__edge-path {
+  stroke: #34D399;
+  stroke-width: 2;
+  fill: none;
+}
 
+.react-flow__edge-path:hover {
+  stroke: #10B981;
+  stroke-width: 3;
+}
+
+/* 箭头样式 */
+.react-flow__edge-path marker path {
+  fill: #34D399 !important;
+  stroke: #34D399 !important;
+}
 /* 彩虹渐变边框层 */
 .marquee-btn::before {
   content: "";
@@ -125,9 +142,13 @@
     rgba(255, 255, 255, 0.3)
   );
   background-size: 200% 100%;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   animation: borderMarquee 3s linear infinite;
 }
@@ -153,19 +174,31 @@
 .custom-card-node {
   box-shadow: 0 0 15px rgba(0, 240, 255, 0.3) !important; /* 发光阴影 */
   background-image: url("../../../src/assets/mitaIcon.png");
+  background-size: cover;
+  background-repeat: no-repeat;
   /* transition: opacity 0.8s ease, transform 0.8s ease; */
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
+}
+.tree-icon-image {
+  height: 15px;
+  width: 15px;
+  margin: 0 6px;
+  display: unset;
+}
+.tree-span {
+  color: #c7fffe;
+  opacity: 0.8;
 }
 .custom-card-one {
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
 }
-.custom-card-border{
-   opacity: 0;
+.custom-card-border {
+  opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
-  background-color: var(--color-table-border) !important; 
-  border: 4px dashed #9CA3AF;
+  background-color: var(--color-table-border) !important;
+  border: 4px dashed #9ca3af;
 }
 
 .handle {
@@ -179,8 +212,8 @@
   font-size: 20px;
   text-align: center;
 }
-.path-edges{
-   opacity: 0;
+.path-edges {
+  opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
 }
 @keyframes customIn {
@@ -191,47 +224,6 @@
     opacity: 1;
   }
 }
-/* .custom-card-node::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50px;
-  width: 50%;
-  height: 2px; 
-  background: linear-gradient(90deg, transparent, #00f0ff, #009977, #00f0ff, transparent);
-  background-size: 200% 100%; 
-  animation: marqueeRight 3s linear infinite; 
-}
-
-.custom-card-node::after {
-  content: '';
-  position: absolute;
-  top: 50px;
-  left: 0;
-  width: 2px; 
-  height: 50%;
-  background: linear-gradient(180deg, transparent, #00ff99, #007766, #00ff99, transparent);
-  background-size: 100% 200%;
-  animation: marqueeUp 3s linear infinite;
-}
-
-@keyframes marqueeRight {
-  0% {
-    background-position: 0% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes marqueeUp {
-  0% {
-    background-position: 0 200%;
-  }
-  100% {
-    background-position: 0 0;
-  }
-} */
 
 /* 跑马灯动画关键帧 */
 @keyframes borderMarquees {
