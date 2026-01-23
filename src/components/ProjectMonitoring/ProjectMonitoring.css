@@ -270,16 +270,32 @@
 
 .project-tab-demand-item-title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 28px;
   font-size: 18px;
   font-weight: 500;
   color: var(--v-work-demand-title-color);
+}
+
+/* 状态图标和标签保持不换行 */
+.requirement-status-icon,
+.requirement-status-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
 .project-tab-demand-item-status {
   cursor: pointer;
   font-size: 24px;
   color: var(--v-work-demand-title-color);
+}
+
+.project-tab-demand-item-title-text {
+  flex: 1;
 }
 
 .project-tab-demand-detail-list {

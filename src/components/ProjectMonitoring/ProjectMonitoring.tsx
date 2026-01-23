@@ -896,7 +896,7 @@ ProjectMonitoringProps) {
                   <div className={cn("progress-tab-progress")}>
                     <div
                       className={cn("progress-tab-progress-value")}
-                      style={{ left: `${progressBarPercent}%` }}
+                      style={{ left: `${progressBarPercent - 3}%` }}
                     >
                       {Math.round(progressBarPercent)}%
                     </div>
@@ -951,21 +951,27 @@ ProjectMonitoringProps) {
                                         "project-tab-demand-item-title"
                                       )}
                                     >
-                                      <span
+                                      <div
                                         className={cn(
                                           "requirement-status-icon"
                                         )}
                                       >
                                         {getStatusIcon(item.status)}
-                                      </span>
-                                      <span
+                                      </div>
+                                      <div
                                         className={cn(
                                           "requirement-status-label"
                                         )}
                                       >
                                         [{getStatusLabel(item.status)}]
-                                      </span>
-                                      <span>{item.title}</span>
+                                      </div>
+                                      <div
+                                        className={cn(
+                                          "project-tab-demand-item-title-text"
+                                        )}
+                                      >
+                                        {item.title}
+                                      </div>
                                     </div>
                                     <div
                                       className={cn(
