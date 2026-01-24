@@ -736,7 +736,7 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    navigate("/team", {
+    navigate("/teamFormTree", {
       state: { messages, requirements, conversationId },
     });
   }, [navigate, messages, requirements, conversationId]);

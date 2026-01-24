@@ -604,3 +604,318 @@ export const BusinessNode = ({ data }: any) => (
     {data.label}
   </div>
 );
+
+// ============ 动态生成函数 ============
+
+import type { RoleSuggestion } from "@/api";
+
+/**
+ * 根据 requirements 动态生成左侧需求树节点
+ */
+export const generateDynamicLeftNodes = (
+  flowId: string,
+  baseX: number,
+  baseY: number,
+  requirements: Requirement[],
+): CustomFlowNode[] => {
+  const nodes: CustomFlowNode[] = [];
+
+  // level 1: 根节点
+  nodes.push({
+    id: `${flowId}-root`,
+    type: "text",
+    position: { x: baseX, y: baseY },
+    data: { label: "需求概览" },
+    level: 1,
+    flowId,
+    isVisible: false,
+    className: "custom-card-one",
+  });
+
+  // 按 type 分组
+  const grouped: Record<string, Requirement[]> = {};
+  requirements.forEach((req) => {
+    const key = req.type || "需求";
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(req);
+  });
+
+  const groupKeys = Object.keys(grouped);
+  const groupSpacing = 320;
+  const groupStartX = baseX - ((groupKeys.length - 1) * groupSpacing) / 2;
+
+  // level 2: 分组节点
+  groupKeys.forEach((groupName, gIdx) => {
+    const groupId = `${flowId}-group-${gIdx}`;
+    nodes.push({
+      id: groupId,
+      type: "text",
+      position: { x: groupStartX + gIdx * groupSpacing, y: baseY + 140 },
+      data: { label: groupName },
+      level: 2,
+      flowId,
+      isVisible: false,
+      className: "custom-card-one",
+    });
+
+    // level 3: 具体需求条目
+    const items = grouped[groupName];
+    const itemSpacing = 165;
+    const itemStartX =
+      groupStartX + gIdx * groupSpacing - ((items.length - 1) * itemSpacing) / 2;
+
+    items.forEach((req, iIdx) => {
+      nodes.push({
+        id: `${flowId}-req-${gIdx}-${iIdx}`,
+        type: "business",
+        position: { x: itemStartX + iIdx * itemSpacing, y: baseY + 260 },
+        data: { label: req.content },
+        level: 3,
+        flowId,
+        isVisible: false,
+        className: "custom-card-one",
+      });
+    });
+  });
+
+  return nodes;
+};
+
+/**
+ * 根据 RoleSuggestion[] 动态生成右侧 Agent 树节点
+ */
+export const generateDynamicRightNodes = (
+  flowId: string,
+  baseX: number,
+  baseY: number,
+  suggestions: RoleSuggestion[],
+): CustomFlowNode[] => {
+  const nodes: CustomFlowNode[] = [];
+
+  // level 1: A² 根节点
+  nodes.push({
+    id: `${flowId}-root`,
+    type: "text",
+    position: { x: baseX + 200, y: baseY },
+    data: { label: "A²" },
+    level: 1,
+    flowId,
+    isVisible: false,
+    className: "custom-card-one",
+  });
+
+  const roleSpacing = 500;
+  const roleStartX = baseX - ((suggestions.length - 1) * roleSpacing) / 2 + 200;
+
+  suggestions.forEach((suggestion, sIdx) => {
+    const roleId = `${flowId}-role-${sIdx}`;
+
+    // level 2: 角色名称
+    nodes.push({
+      id: roleId,
+      type: "text",
+      position: { x: roleStartX + sIdx * roleSpacing, y: baseY + 140 },
+      data: { label: suggestion.role },
+      level: 2,
+      flowId,
+      isVisible: false,
+      className: "custom-card-one",
+    });
+
+    // level 3: 技能按钮
+    const skills = suggestion.metasoAgent.skills || [];
+    const skillNodeId = `${flowId}-skills-${sIdx}`;
+    nodes.push({
+      id: skillNodeId,
+      type: "text",
+      position: { x: roleStartX + sIdx * roleSpacing, y: baseY + 260 },
+      data: {
+        label: (
+          <div className="container">
+            {skills.slice(0, 4).map((skill, kIdx) => (
+              <Button key={kIdx} className="custom-btn">
+                {skill}
+              </Button>
+            ))}
+          </div>
+        ),
+      },
+      level: 3,
+      flowId,
+      isVisible: false,
+      className: "custom-card-one",
+    });
+
+    // level 4 / 4.1: Agent 卡片
+    const isMetasoDefault = suggestion.defaultIsMetaso;
+    const metaso = suggestion.metasoAgent;
+    const library = suggestion.libraryAgent;
+
+    if (isMetasoDefault) {
+      // 秘塔 Agent 作为专属智能体（level 4.1）
+      nodes.push({
+        id: `${flowId}-card-${sIdx}`,
+        type: "card",
+        position: { x: roleStartX + sIdx * roleSpacing - 50, y: baseY + 400 },
+        data: {
+          avatar: library?.avatar || "",
+          title: "专属智能体",
+          price: library ? `¥${library.costPerMin || 0}/分钟` : "",
+          buttonText: "了解更多",
+          hasChild: true,
+          isExpanded: false,
+          _role: suggestion.role,
+          _roleSuggestion: suggestion,
+        },
+        level: 4.1,
+        flowId,
+        isVisible: false,
+        className: "custom-card-node",
+      });
+    } else {
+      // 库中 Agent 卡片（level 4）
+      nodes.push({
+        id: `${flowId}-card-${sIdx}`,
+        type: "card",
+        position: { x: roleStartX + sIdx * roleSpacing - 50, y: baseY + 400 },
+        data: {
+          avatar: library?.avatar || "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+          title: library?.name || metaso.name,
+          price: library ? `¥${library.costPerMin || 0}/分钟` : "",
+          buttonText: "了解更多",
+          hasChild: true,
+          isExpanded: false,
+          _role: suggestion.role,
+          _roleSuggestion: suggestion,
+        },
+        level: 4,
+        flowId,
+        isVisible: false,
+        className: "custom-card-one",
+      });
+    }
+  });
+
+  return nodes;
+};
+
+/**
+ * 动态生成左侧连线
+ */
+export const generateDynamicLeftEdges = (
+  flowId: string,
+  requirements: Requirement[],
+) => {
+  const edges: any[] = [];
+  const edgeStyle = {
+    stroke: "var(--color-bg-flow-conn)",
+    strokeWidth: 2,
+  };
+  const markerEnd = {
+    type: MarkerType.Arrow,
+    color: "var(--color-bg-flow-conn)",
+    width: 20,
+    height: 20,
+  };
+
+  // 按 type 分组
+  const grouped: Record<string, Requirement[]> = {};
+  requirements.forEach((req) => {
+    const key = req.type || "需求";
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(req);
+  });
+
+  const groupKeys = Object.keys(grouped);
+
+  // root → group edges
+  groupKeys.forEach((_groupName, gIdx) => {
+    const groupId = `${flowId}-group-${gIdx}`;
+    edges.push({
+      id: `${flowId}-root-to-${groupId}`,
+      source: `${flowId}-root`,
+      target: groupId,
+      type: "custom",
+      flowId,
+      style: edgeStyle,
+      markerEnd,
+    });
+
+    // group → requirement item edges
+    const items = grouped[groupKeys[gIdx]];
+    items.forEach((_req, iIdx) => {
+      edges.push({
+        id: `${flowId}-${groupId}-to-req-${iIdx}`,
+        source: groupId,
+        target: `${flowId}-req-${gIdx}-${iIdx}`,
+        type: "custom",
+        flowId,
+        style: edgeStyle,
+        markerEnd,
+      });
+    });
+  });
+
+  return edges;
+};
+
+/**
+ * 动态生成右侧连线
+ */
+export const generateDynamicRightEdges = (
+  flowId: string,
+  suggestions: RoleSuggestion[],
+) => {
+  const edges: any[] = [];
+  const edgeStyle = {
+    stroke: "var(--color-bg-flow-conn)",
+    strokeWidth: 2,
+  };
+  const markerEnd = {
+    type: MarkerType.Arrow,
+    color: "var(--color-bg-flow-conn)",
+    width: 20,
+    height: 20,
+  };
+
+  suggestions.forEach((_suggestion, sIdx) => {
+    const roleId = `${flowId}-role-${sIdx}`;
+    const skillNodeId = `${flowId}-skills-${sIdx}`;
+    const cardId = `${flowId}-card-${sIdx}`;
+
+    // root → role
+    edges.push({
+      id: `${flowId}-root-to-${roleId}`,
+      source: `${flowId}-root`,
+      target: roleId,
+      type: "custom",
+      flowId,
+      style: edgeStyle,
+      markerEnd,
+    });
+
+    // role → skills
+    edges.push({
+      id: `${flowId}-${roleId}-to-skills`,
+      source: roleId,
+      target: skillNodeId,
+      type: "custom",
+      flowId,
+      style: edgeStyle,
+      markerEnd,
+    });
+
+    // skills → card
+    edges.push({
+      id: `${flowId}-skills-${sIdx}-to-card`,
+      source: skillNodeId,
+      target: cardId,
+      type: "custom",
+      flowId,
+      style: edgeStyle,
+      markerEnd,
+    });
+  });
+
+  return edges;
+};
