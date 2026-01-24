@@ -42,7 +42,7 @@ const { Title, Text } = Typography;
 export interface TeamFormTreeProps {}
 export function TeamForm({}: TeamFormTreeProps) {
   const location = useLocation();
-  const { messages, requirements, conversationId } = (location.state || {}) as {
+  const { requirements } = (location.state || {}) as {
     messages?: any[];
     requirements?: Requirement[];
     conversationId?: number | null;
@@ -52,7 +52,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
-  const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
+  const [, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
 
   // 拖拽状态
   const [draggingNode, setDraggingNode] = useState<CustomFlowNode | null>(null);
@@ -61,7 +61,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // React Flow 状态管理（初始化为空，API 成功后填充）
   const [nodes, setNodeList, onNodesChange] = useNodesState<CustomFlowNode>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
     (params: any) => setEdges((eds) => addEdge(params, eds)),
     [setEdges],

@@ -175,12 +175,12 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     setCountdown(60);
 
     // 1分钟后标记超时
-    timerRef.current = setTimeout(() => {
+    timerRef.current = window.setTimeout(() => {
       setIsExpired(true);
     }, 60 * 1000);
 
     // 启动倒计时
-    intervalRef.current = setInterval(() => {
+    intervalRef.current = window.setInterval(() => {
       setCountdown((prev) => (prev <= 0 ? 0 : prev - 1));
     }, 1000);
   };
