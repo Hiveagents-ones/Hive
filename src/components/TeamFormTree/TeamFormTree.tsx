@@ -26,8 +26,6 @@ import { SunLoading } from "@/components/SunLoading";
 import {
   TextNode,
   BusinessNode,
-  generateUnifiedNodes,
-  generateUnifiedEdges,
   generateInitialNodes,
   generateInitialEdges,
   generateRoleNodeGroup,
@@ -37,7 +35,7 @@ import type { CustomFlowNode, Requirement } from "./FlowData";
 import { projectApi } from "@/api";
 import type {
   RoleSuggestion,
-  SSEEvent,
+  TeamBuildingSSEEvent,
   MetasoAgentSpec,
   LibraryAgent,
 } from "@/api";
@@ -70,7 +68,8 @@ export function TeamForm({}: TeamFormTreeProps) {
   const totalRolesRef = useRef<number>(0); // 用 ref 保存最新值，避免闭包问题
 
   // ReactFlow 实例（用于自动 fitView）
-  const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const reactFlowInstance = useRef<ReactFlowInstance<any, any> | null>(null);
   const fitViewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 拖拽状态
@@ -90,7 +89,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 处理 SSE 事件
   const handleSSEEvent = useCallback(
-    (event: SSEEvent) => {
+    (event: TeamBuildingSSEEvent) => {
       const config = layoutConfigRef.current;
       if (!config || !requirements) return;
 
@@ -307,7 +306,8 @@ export function TeamForm({}: TeamFormTreeProps) {
   }, []);
 
   // ReactFlow 初始化回调
-  const onInit = useCallback((instance: ReactFlowInstance) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const onInit = useCallback((instance: ReactFlowInstance<any, any>) => {
     reactFlowInstance.current = instance;
   }, []);
 
