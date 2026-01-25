@@ -226,3 +226,236 @@ export async function rankAgents(
   );
   return keysToCamelCase<RankAgentsResponse>(response.data);
 }
+
+// ============ Streaming Agent Suggestions (SSE) ============
+
+/**
+ * SSE Event types for streaming agent suggestions
+ */
+export type SSEEventType =
+  | "planning_start"
+  | "role_start"
+  | "role_token"
+  | "role_end"
+  | "matching_start"
+  | "agent_matched"
+  | "done"
+  | "error";
+
+export interface SSEPlanningStartEvent {
+  type: "planning_start";
+  data: {
+    totalRequirements: number;
+    message: string;
+  };
+}
+
+export interface SSERoleStartEvent {
+  type: "role_start";
+  data: {
+    index: number;
+  };
+}
+
+export interface SSERoleTokenEvent {
+  type: "role_token";
+  data: {
+    index: number;
+    content: string;
+  };
+}
+
+export interface SSERoleEndEvent {
+  type: "role_end";
+  data: {
+    index: number;
+    role: {
+      role: string;
+      name: string;
+      description: string;
+      skills: string[];
+      domains: string[];
+      assigned_requirements?: string[];
+      priority?: string;
+      search_query?: string;
+    } | null;
+  };
+}
+
+export interface SSEMatchingStartEvent {
+  type: "matching_start";
+  data: {
+    totalRoles: number;
+    message: string;
+  };
+}
+
+export interface SSEAgentMatchedEvent {
+  type: "agent_matched";
+  data: {
+    index: number;
+    role: string;
+    metasoAgent: {
+      agent_id: string;
+      name: string;
+      description: string;
+      skills: string[];
+      domains: string[];
+      tags: string[];
+      parent_domain: string | null;
+      system_prompt: string | null;
+      estimated_score: number;
+      assigned_requirements: string[];
+      priority: string;
+      search_query: string;
+    };
+    libraryAgent: {
+      agent_id: number;
+      name: string;
+      avatar: string;
+      duty?: string;
+      detail?: string;
+      cost_per_min?: number;
+      score: number;
+    } | null;
+    defaultIsMetaso: boolean;
+    defaultAgentId: string | number;
+  };
+}
+
+export interface SSEDoneEvent {
+  type: "done";
+  data: {
+    suggestions: Array<{
+      role: string;
+      metaso_agent: SSEAgentMatchedEvent["data"]["metasoAgent"];
+      library_agent: SSEAgentMatchedEvent["data"]["libraryAgent"];
+      default_is_metaso: boolean;
+      default_agent_id: string | number;
+    }>;
+    reasoning: string;
+    complexity: string;
+  };
+}
+
+export interface SSEErrorEvent {
+  type: "error";
+  data: {
+    error: string;
+    phase?: string;
+  };
+}
+
+export type SSEEvent =
+  | SSEPlanningStartEvent
+  | SSERoleStartEvent
+  | SSERoleTokenEvent
+  | SSERoleEndEvent
+  | SSEMatchingStartEvent
+  | SSEAgentMatchedEvent
+  | SSEDoneEvent
+  | SSEErrorEvent;
+
+/**
+ * Stream agent suggestions via SSE (Server-Sent Events)
+ * Uses fetch + ReadableStream for POST-based SSE
+ *
+ * @param projectId - The project ID
+ * @param data - Requirements data
+ * @param onEvent - Callback for each SSE event
+ * @param onError - Callback for errors
+ * @returns AbortController to cancel the stream
+ */
+export function suggestAgentsStream(
+  projectId: number,
+  data: SuggestAgentsRequest,
+  onEvent: (event: SSEEvent) => void,
+  onError?: (error: Error) => void,
+): AbortController {
+  const controller = new AbortController();
+
+  const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+  const token = localStorage.getItem("auth_token");
+
+  const url = `${API_BASE_URL}/projects/${projectId}/suggest-agents-stream/`;
+
+  fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(keysToSnakeCase(data)),
+    signal: controller.signal,
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("No response body");
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Parse SSE format: "event: xxx\ndata: {...}\n\n"
+        const lines = buffer.split("\n");
+        let i = 0;
+
+        while (i < lines.length) {
+          const eventLine = lines[i];
+          const dataLine = lines[i + 1];
+
+          // Check for complete event (event + data + empty line)
+          if (
+            eventLine?.startsWith("event:") &&
+            dataLine?.startsWith("data:") &&
+            lines[i + 2] === ""
+          ) {
+            const eventType = eventLine.slice(7).trim() as SSEEventType;
+            const dataStr = dataLine.slice(5).trim();
+
+            try {
+              const eventData = JSON.parse(dataStr);
+              onEvent({ type: eventType, data: eventData } as SSEEvent);
+            } catch (e) {
+              console.warn("Failed to parse SSE data:", dataStr, e);
+            }
+
+            i += 3; // Move past event, data, and empty line
+          } else if (i === lines.length - 1 || i === lines.length - 2) {
+            // Incomplete event at end of buffer, keep it
+            buffer = lines.slice(i).join("\n");
+            break;
+          } else {
+            i++;
+          }
+        }
+
+        // If we processed all lines, clear buffer
+        if (i >= lines.length) {
+          buffer = "";
+        }
+      }
+    })
+    .catch((error) => {
+      if (error.name === "AbortError") {
+        console.log("SSE stream aborted");
+        return;
+      }
+      console.error("SSE stream error:", error);
+      onError?.(error);
+    });
+
+  return controller;
+}

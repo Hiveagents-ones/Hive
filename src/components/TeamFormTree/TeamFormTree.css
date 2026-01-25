@@ -157,7 +157,7 @@
 
 .custom-card-node .ant-card {
   background-color: transparent !important; /* 深色背景 */
-  border-radius: 30px !important; /* 圆角 */
+  border-radius: 8px !important; /* 圆角 */
   width: 26.875rem !important;
   padding: 5px 10px !important;
   position: relative !important;
@@ -234,6 +234,12 @@
     background-position: 0 0;
   }
 }
+.left-card {
+  width: 26.875rem;
+  max-width: 26.875rem;
+  /* 不设置背景色，让 .custom-card-node 的背景图生效 */
+}
+
 MitaIcon .left-card {
   width: 26.875rem;
   background-color: rgb(0, 72, 73);
@@ -300,4 +306,45 @@ MitaIcon .left-card {
   100% {
     background-position: 200% 0;
   }
+}
+
+/* 需求卡片容器 - 固定宽高 */
+.business-node-container {
+  width: 128px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+/* 需求卡片内容 - 居中 + 滚动 */
+.business-node-content {
+  width: 100%;
+  max-height: 100%;
+  font-size: 14px;
+  text-align: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  word-break: break-word;
+}
+
+/* 需求卡片滚动条样式 */
+.business-node-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.business-node-content::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+}
+
+.business-node-content::-webkit-scrollbar-thumb {
+  background: rgba(77, 208, 225, 0.5);
+  border-radius: 2px;
+}
+
+.business-node-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(77, 208, 225, 0.8);
 }

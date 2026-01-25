@@ -14,7 +14,7 @@ import {
   MarkerType,
   ConnectionLineType
 } from "@xyflow/react";
-import type { Edge, NodeTypes, NodeProps } from "@xyflow/react";
+import type { Edge, NodeTypes, NodeProps, ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "antd/dist/reset.css";
 import "./TeamFormTree.css";
@@ -26,14 +26,21 @@ import { SunLoading } from "@/components/SunLoading";
 import {
   TextNode,
   BusinessNode,
-  generateDynamicLeftNodes,
-  generateDynamicRightNodes,
-  generateDynamicLeftEdges,
-  generateDynamicRightEdges,
+  generateUnifiedNodes,
+  generateUnifiedEdges,
+  generateInitialNodes,
+  generateInitialEdges,
+  generateRoleNodeGroup,
+  type StreamingLayoutConfig,
 } from "./FlowData";
 import type { CustomFlowNode, Requirement } from "./FlowData";
 import { projectApi } from "@/api";
-import type { RoleSuggestion } from "@/api";
+import type {
+  RoleSuggestion,
+  SSEEvent,
+  MetasoAgentSpec,
+  LibraryAgent,
+} from "@/api";
 import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
@@ -50,9 +57,21 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // API 状态
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingPhase, setLoadingPhase] = useState<string>("初始化...");
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
   const [, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
+
+  // 流式加载状态
+  const [totalRoles, setTotalRoles] = useState<number>(0);
+  const [matchedRoles, setMatchedRoles] = useState<number>(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const layoutConfigRef = useRef<StreamingLayoutConfig | null>(null);
+  const totalRolesRef = useRef<number>(0); // 用 ref 保存最新值，避免闭包问题
+
+  // ReactFlow 实例（用于自动 fitView）
+  const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
+  const fitViewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 拖拽状态
   const [draggingNode, setDraggingNode] = useState<CustomFlowNode | null>(null);
@@ -69,7 +88,152 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
 
-  // 加载 API 数据
+  // 处理 SSE 事件
+  const handleSSEEvent = useCallback(
+    (event: SSEEvent) => {
+      const config = layoutConfigRef.current;
+      if (!config || !requirements) return;
+
+      switch (event.type) {
+        case "planning_start":
+          setLoadingPhase("AI 正在分析需求并规划团队结构...");
+          break;
+
+        case "role_start":
+          setLoadingPhase(`正在生成第 ${event.data.index + 1} 个岗位...`);
+          break;
+
+        case "role_end":
+          if (event.data.role) {
+            setLoadingPhase(`岗位 "${event.data.role.role}" 规划完成`);
+          }
+          break;
+
+        case "matching_start":
+          totalRolesRef.current = event.data.totalRoles; // 同步更新 ref
+          setTotalRoles(event.data.totalRoles);
+          setLoadingPhase(`开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`);
+          break;
+
+        case "agent_matched": {
+          const { index, role, metasoAgent, libraryAgent, defaultIsMetaso } =
+            event.data;
+
+          // 转换 snake_case 到 camelCase
+          const metasoSpec: MetasoAgentSpec = {
+            agentId: metasoAgent.agent_id,
+            name: metasoAgent.name,
+            description: metasoAgent.description,
+            skills: metasoAgent.skills,
+            domains: metasoAgent.domains,
+            tags: metasoAgent.tags,
+            parentDomain: metasoAgent.parent_domain,
+            systemPrompt: metasoAgent.system_prompt,
+            estimatedScore: metasoAgent.estimated_score,
+            assignedRequirements: metasoAgent.assigned_requirements,
+            priority: metasoAgent.priority,
+            searchQuery: metasoAgent.search_query,
+          };
+
+          const libAgent: LibraryAgent | null = libraryAgent
+            ? {
+                agentId: libraryAgent.agent_id,
+                name: libraryAgent.name,
+                avatar: libraryAgent.avatar,
+                duty: libraryAgent.duty,
+                detail: libraryAgent.detail,
+                costPerMin: libraryAgent.cost_per_min,
+                score: libraryAgent.score,
+              }
+            : null;
+
+          // 生成角色节点组（使用 ref 获取最新的 totalRoles）
+          const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
+            config,
+            index,
+            totalRolesRef.current,
+            role,
+            metasoSpec,
+            libAgent,
+            defaultIsMetaso,
+            requirements,
+          );
+
+          // 增量添加节点和边
+          setNodeList((prev) => {
+            // 过滤掉可能已存在的同 ID 节点（替换占位节点）
+            const existingIds = new Set(roleNodes.map((n) => n.id));
+            const filtered = prev.filter((n) => !existingIds.has(n.id));
+            return [...filtered, ...roleNodes];
+          });
+
+          setEdges((prev) => {
+            const existingIds = new Set(roleEdges.map((e) => e.id));
+            const filtered = prev.filter((e) => !existingIds.has(e.id));
+            return [...filtered, ...roleEdges];
+          });
+
+          setMatchedRoles((prev) => prev + 1);
+          setLoadingPhase(`已匹配 ${index + 1}/${totalRoles}：${role}`);
+          break;
+        }
+
+        case "done": {
+          // 流式加载完成
+          const suggestions: RoleSuggestion[] = event.data.suggestions.map(
+            (s) => ({
+              role: s.role,
+              metasoAgent: {
+                agentId: s.metaso_agent.agent_id,
+                name: s.metaso_agent.name,
+                description: s.metaso_agent.description,
+                skills: s.metaso_agent.skills,
+                domains: s.metaso_agent.domains,
+                tags: s.metaso_agent.tags,
+                parentDomain: s.metaso_agent.parent_domain,
+                systemPrompt: s.metaso_agent.system_prompt,
+                estimatedScore: s.metaso_agent.estimated_score,
+                assignedRequirements: s.metaso_agent.assigned_requirements,
+                priority: s.metaso_agent.priority,
+                searchQuery: s.metaso_agent.search_query,
+              },
+              libraryAgent: s.library_agent
+                ? {
+                    agentId: s.library_agent.agent_id,
+                    name: s.library_agent.name,
+                    avatar: s.library_agent.avatar,
+                    duty: s.library_agent.duty,
+                    detail: s.library_agent.detail,
+                    costPerMin: s.library_agent.cost_per_min,
+                    score: s.library_agent.score,
+                  }
+                : null,
+              defaultIsMetaso: s.default_is_metaso,
+              defaultAgentId: s.default_agent_id,
+            }),
+          );
+
+          setRoleSuggestions(suggestions);
+          setLoading(false);
+          setLoadingPhase("团队组建完成！");
+
+          // 专属智能体 loading 效果
+          setTimeout(() => {
+            setIsSunLoding(false);
+          }, 2000);
+          break;
+        }
+
+        case "error":
+          setError(event.data.error);
+          setLoading(false);
+          break;
+      }
+    },
+    [requirements, totalRoles, setNodeList, setEdges],
+  );
+
+  // 加载 API 数据（流式版本）
   const fetchData = useCallback(async () => {
     if (!requirements || requirements.length === 0) {
       setError("未获取到需求数据，请返回首页重新输入需求");
@@ -80,8 +244,9 @@ export function TeamForm({}: TeamFormTreeProps) {
     try {
       setLoading(true);
       setError(null);
+      setLoadingPhase("正在创建项目...");
 
-      // 1. 创建项目（不绑定 mainConversation，留到启动执行时再关联）
+      // 1. 创建项目
       const project = await projectApi.createProject({
         name: `项目 ${Date.now()}`,
         description: requirements.map((r) => r.content).join("\n"),
@@ -89,39 +254,87 @@ export function TeamForm({}: TeamFormTreeProps) {
       });
       setProjectId(project.id);
 
-      // 2. 获取 Agent 推荐
-      const response = await projectApi.suggestAgentsEnhanced(project.id, {
-        requirements: requirements.map((req) => ({
-          id: String(req.id),
-          content: req.content,
-        })),
-      });
+      // 2. 初始化布局配置
+      const config: StreamingLayoutConfig = {
+        flowId: "flow1",
+        baseX: 600,
+        baseY: 100,
+        roleSpacing: 450,
+        reqSpacing: 200,
+      };
+      layoutConfigRef.current = config;
 
-      setRoleSuggestions(response.suggestions);
+      // 3. 生成初始节点（根节点 + 需求节点）
+      const initialNodes = generateInitialNodes(config, requirements);
+      const initialEdges = generateInitialEdges(config, requirements);
+      setNodeList(initialNodes);
+      setEdges(initialEdges);
 
-      // 3. 生成节点和边
-      const leftNodes = generateDynamicLeftNodes("flow1", 400, 100, requirements);
-      const rightNodes = generateDynamicRightNodes("flow2", 1200, 100, response.suggestions);
-      const leftEdges = generateDynamicLeftEdges("flow1", requirements);
-      const rightEdges = generateDynamicRightEdges("flow2", response.suggestions);
+      setLoadingPhase("正在连接 AI 服务...");
 
-      setNodeList([...leftNodes, ...rightNodes]);
-      setEdges([...leftEdges, ...rightEdges]);
-      setLoading(false);
+      // 4. 启动 SSE 流式加载
+      const controller = projectApi.suggestAgentsStream(
+        project.id,
+        {
+          requirements: requirements.map((req) => ({
+            id: String(req.id),
+            content: req.content,
+          })),
+        },
+        handleSSEEvent,
+        (error) => {
+          setError(error.message || "流式加载失败，请重试");
+          setLoading(false);
+        },
+      );
 
-      // 专属智能体 loading 效果
-      setTimeout(() => {
-        setIsSunLoding(false);
-      }, 4000);
+      abortControllerRef.current = controller;
     } catch (err: any) {
       setError(err?.message || "加载失败，请重试");
       setLoading(false);
     }
-  }, [requirements, setNodeList, setEdges]);
+  }, [requirements, setNodeList, setEdges, handleSSEEvent]);
+
+  // 组件卸载时取消 SSE 连接
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  // ReactFlow 初始化回调
+  const onInit = useCallback((instance: ReactFlowInstance) => {
+    reactFlowInstance.current = instance;
+  }, []);
+
+  // 节点数量变化时自动 fitView（防抖 300ms）
+  useEffect(() => {
+    // 清除之前的定时器
+    if (fitViewTimeoutRef.current) {
+      clearTimeout(fitViewTimeoutRef.current);
+    }
+
+    // 仅当有节点且 ReactFlow 实例存在时才触发
+    if (nodes.length > 0 && reactFlowInstance.current) {
+      fitViewTimeoutRef.current = setTimeout(() => {
+        reactFlowInstance.current?.fitView({
+          padding: 0.1,
+          duration: 300,
+        });
+      }, 300);
+    }
+
+    // 清理函数
+    return () => {
+      if (fitViewTimeoutRef.current) {
+        clearTimeout(fitViewTimeoutRef.current);
+      }
+    };
+  }, [nodes.length]);
 
   // 自定义父节点（智能体卡片）
   const ParentAgentNode: React.FC<NodeProps> = ({ id, data }: any) => {
@@ -167,7 +380,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             isExpanded: false,
             parentId: id,
           },
-          level: 5,
+          level: 6,
           position: { x: parentX + (i - 1) * 500, y: parentY + 280 },
           originalPosition: { x: parentX + (i - 1) * 500, y: parentY + 280 },
           isVisible: false,
@@ -225,7 +438,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             desc: candidate.detail || candidate.duty,
             parentId: id,
           },
-          level: 5,
+          level: 6,
           position: {
             x: parentX + (i - 1) * 500,
             y: parentY + 280,
@@ -267,7 +480,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             isExpanded: false,
             parentId: id,
           },
-          level: 5,
+          level: 6,
           position: { x: parentX + (i - 1) * 500, y: parentY + 280 },
           originalPosition: { x: parentX + (i - 1) * 500, y: parentY + 280 },
           isVisible: false,
@@ -293,18 +506,18 @@ export function TeamForm({}: TeamFormTreeProps) {
 
     return (
       <div className="left-card">
-        {data.title === "专属智能体" && (
+        {data.isMetaso && (
           <ShineBorder
             borderWidth={3}
             shineColor={["#bee21f", "#76c99b"]}
-            style={{ borderRadius: "30px" }}
+            style={{ borderRadius: "8px" }}
           />
         )}
         <Card
           style={{
-            backgroundColor: "var( --color-bg-flow-three)",
+            backgroundColor: data.isMetaso ? "transparent" : "var( --color-bg-flow-three)",
             border: "none",
-            borderRadius: "20px",
+            borderRadius: "8px",
           }}
         >
           <Handle
@@ -321,8 +534,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           <div
             style={{
               display: "flex",
-              justifyContent:
-                data.title === "专属智能体" ? "center" : "flex-start",
+              justifyContent: data.isMetaso ? "center" : "flex-start",
             }}
           >
             <div
@@ -357,11 +569,11 @@ export function TeamForm({}: TeamFormTreeProps) {
               </Title>
             </div>
             <div>
-              {data.title === "专属智能体" ? (
+              {data.isMetaso ? (
                 <div style={{ marginLeft: "-90px", color: "#C7FFFE" }}>
                   <br />{" "}
                   <img src={treeIcon} alt="Logo" className="tree-icon-image" />
-                  <span className="tree-span">Powered By META SOTA</span>{" "}
+                  <span className="tree-span">{data.subtitle || "Powered By META SOTA"}</span>{" "}
                   <img src={treeIcon} alt="Logo" className="tree-icon-image" />
                 </div>
               ) : (
@@ -374,10 +586,10 @@ export function TeamForm({}: TeamFormTreeProps) {
           <div style={{ display: "flex" }}>
             <span className="gradient-line"> </span>
 
-            {data.title === "专属智能体" && isSunLoding ? (
+            {data.isMetaso && isSunLoding ? (
               <div>
                 <div style={{color:'#C7FFFE'}}>
-                  为了确保高质量的交付水平，我们将xxx part交由专属 agent.x完成。
+                  为了确保高质量的交付水平，我们将此部分交由专属 Agent「{data.title}」完成。
                   <br />
                   制作密塔Agent需要时间，请耐心等候。
                 </div>
@@ -396,7 +608,11 @@ export function TeamForm({}: TeamFormTreeProps) {
               </div>
             ) : (
               <div>
-                {data.content ? (
+                {data.description ? (
+                  <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
+                    <div style={{marginTop:"10px"}}>{data.description}</div>
+                  </Text>
+                ) : data.content ? (
                   <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
                     <div style={{marginTop:"10px"}}>{data.content}</div>
                   </Text>
@@ -406,7 +622,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                       <Button
                         key={idx}
                         className={`btn-str ${
-                          data.title === "专属智能体"
+                          data.isMetaso
                             ? "exclussive-btn-str"
                             : "custom-btn-str"
                         }`}
@@ -520,7 +736,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   // 节点拖拽结束 - 执行交换
   const onNodeDragStop = useCallback(
     (_event: React.MouseEvent) => {
-      if (draggingNode?.level === 5 && targetNode?.level === 5) {
+      if (draggingNode?.level === 6 && targetNode?.level === 6) {
         setNodeList((nds) =>
           nds.map((n) => {
             if (n.id === draggingNode?.id) {
@@ -557,7 +773,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 position: targetNode.position,
                 data: { ...n.data, isExpanded: true, hasChild: true },
                 className: "custom-card-border",
-                level: 4,
+                level: 5,
               };
             }
             if (n.id === targetNode.id) {
@@ -566,7 +782,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 position: draggingNode.position,
                 data: { ...n.data, isExpanded: false, hasChild: false },
                 className: "custom-card-one ",
-                level: 5,
+                level: 6,
               };
             }
             return n;
@@ -604,8 +820,9 @@ export function TeamForm({}: TeamFormTreeProps) {
     strokeWidth: 20,
   };
 
-  // Loading 状态
-  if (loading) {
+  // Loading 状态 - 流式加载时显示进度，同时显示已有节点
+  if (loading && nodes.length === 0) {
+    // 初始加载，还没有节点
     return (
       <Layout
         style={{
@@ -631,8 +848,34 @@ export function TeamForm({}: TeamFormTreeProps) {
             <SunLoading />
           </div>
           <Text style={{ color: "#C7FFFE", fontSize: "16px" }}>
-            正在为您组建最佳团队...
+            {loadingPhase}
           </Text>
+          {totalRoles > 0 && (
+            <div style={{ marginTop: "12px" }}>
+              <Text style={{ color: "#94a3b8", fontSize: "14px" }}>
+                进度: {matchedRoles}/{totalRoles}
+              </Text>
+              <div
+                style={{
+                  width: "200px",
+                  height: "4px",
+                  backgroundColor: "#334155",
+                  borderRadius: "2px",
+                  margin: "8px auto 0",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${(matchedRoles / totalRoles) * 100}%`,
+                    height: "100%",
+                    backgroundColor: "#34D399",
+                    transition: "width 0.3s ease",
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </Layout>
     );
@@ -672,6 +915,55 @@ export function TeamForm({}: TeamFormTreeProps) {
           backgroundColor: "#c9cfdeff",
         }}
       >
+        {/* 流式加载进度条（节点已显示但仍在加载） */}
+        {loading && nodes.length > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              zIndex: 20,
+              background: "linear-gradient(to bottom, rgba(15, 23, 42, 0.9), transparent)",
+              padding: "16px 24px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div style={{ width: "24px", height: "24px" }}>
+                <SunLoading />
+              </div>
+              <Text style={{ color: "#C7FFFE", fontSize: "14px" }}>
+                {loadingPhase}
+              </Text>
+              {totalRoles > 0 && (
+                <Text style={{ color: "#94a3b8", fontSize: "12px", marginLeft: "auto" }}>
+                  {matchedRoles}/{totalRoles}
+                </Text>
+              )}
+            </div>
+            {totalRoles > 0 && (
+              <div
+                style={{
+                  width: "100%",
+                  height: "2px",
+                  backgroundColor: "#334155",
+                  borderRadius: "1px",
+                  marginTop: "8px",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${(matchedRoles / totalRoles) * 100}%`,
+                    height: "100%",
+                    backgroundColor: "#34D399",
+                    transition: "width 0.3s ease",
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
         <div
           style={{
             width: "100vw",
@@ -685,6 +977,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onInit={onInit}
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
             connectionLineStyle={connectionLineStyle}

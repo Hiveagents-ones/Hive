@@ -98,6 +98,20 @@ export { agentApi };
 import * as projectApi from './project';
 export { projectApi };
 
+// Project streaming types (for team building SSE)
+export type {
+  SSEEventType as TeamBuildingSSEEventType,
+  SSEEvent as TeamBuildingSSEEvent,
+  SSEPlanningStartEvent,
+  SSERoleStartEvent,
+  SSERoleTokenEvent,
+  SSERoleEndEvent,
+  SSEMatchingStartEvent,
+  SSEAgentMatchedEvent,
+  SSEDoneEvent,
+  SSEErrorEvent,
+} from './project';
+
 // Conversation API
 import * as conversationApi from './conversation';
 export { conversationApi };

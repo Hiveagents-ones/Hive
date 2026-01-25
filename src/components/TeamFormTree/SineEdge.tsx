@@ -1,5 +1,5 @@
 // 自定义连接线
-import { getSmoothStepPath, type EdgeProps } from "@xyflow/react";
+import { getBezierPath, type EdgeProps } from "@xyflow/react";
 import "./TeamFormTree.css";
 
 const SineEdge = ({
@@ -12,14 +12,13 @@ const SineEdge = ({
   style = {},
   markerEnd,
 }: EdgeProps) => {
-  const [edgePath] = getSmoothStepPath({
+  const [edgePath] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
     targetX,
     targetY,
     targetPosition,
-    borderRadius: 25,
   });
 
   return (
