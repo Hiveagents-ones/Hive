@@ -15,6 +15,13 @@
   /* 确保组件不会超出边界 */
   max-width: calc(100vw - 40px);
   max-height: calc(100vh - 40px);
+  /* 确保整个容器都可以拖拽 */
+  cursor: grab;
+}
+
+/* 确保按钮等子元素不会阻止拖拽 */
+.dock > * {
+  pointer-events: auto;
 }
 
 /* 深色模式下的样式 */

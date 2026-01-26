@@ -312,6 +312,8 @@ export function Dock({
 
   const handleDragStart = () => {
     setIsDragging(true);
+    // 拖拽时禁用鼠标移动事件监听，防止干扰
+    mouseX.set(Infinity);
   };
 
   const handleDragEnd = (
@@ -359,7 +361,6 @@ export function Dock({
       position: "fixed" as const,
       left: `${safePosition.x}px`,
       top: `${safePosition.y}px`,
-      // zIndex: 1000,
       transform: "none",
     };
   };
@@ -377,6 +378,13 @@ export function Dock({
         dragTransition: { power: 0, timeConstant: 0 },
       }
     : {};
+
+  // 处理鼠标移动事件，但拖拽时禁用
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) {
+      mouseX.set(e.pageX);
+    }
+  };
 
   // 折叠状态的渲染
   if (collapsible && isCollapsed) {
@@ -424,8 +432,8 @@ export function Dock({
         initial={false}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2 }}
-        onMouseMove={(e) => !isDragging && mouseX.set(e.pageX)}
-        onMouseLeave={() => mouseX.set(Infinity)}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => !isDragging && mouseX.set(Infinity)}
         className={cn(
           "dock",
           direction === "top" && "dock--top",
