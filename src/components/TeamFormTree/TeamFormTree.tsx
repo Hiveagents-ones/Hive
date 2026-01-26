@@ -115,6 +115,11 @@ export function TeamForm({}: TeamFormTreeProps) {
   //操作说明显示状态
   const [showInstruction, setShowInstruction] = useState<boolean>(false);
 
+  // 高亮相关节点的悬浮状态
+  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(null);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // 处理 SSE 事件
   const handleSSEEvent = useCallback(
     (event: TeamBuildingSSEEvent) => {
@@ -816,11 +821,203 @@ export function TeamForm({}: TeamFormTreeProps) {
     custom: SineEdge,
   };
 
-  // 动态为节点添加样式
-  const styledNodes = nodes.map((node) => ({
-    ...node,
-    style: getNodeStyle((node as any).level),
-  }));
+  // 计算与悬浮节点相关的节点和边的 ID
+  const computeRelatedIds = useCallback(
+    (hoveredNodeId: string): { nodeIds: Set<string>; edgeIds: Set<string> } => {
+      const relatedNodeIds = new Set<string>();
+      const relatedEdgeIds = new Set<string>();
+
+      // 找到悬浮的节点
+      const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
+      if (!hoveredNode) return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
+
+      const level = hoveredNode.level;
+
+      // root 节点始终相关
+      const rootId = `${hoveredNode.flowId}-root`;
+      relatedNodeIds.add(rootId);
+
+      // level 2: 需求节点
+      if (level === 2) {
+        relatedNodeIds.add(hoveredNodeId);
+
+        // 找到从该需求节点出发的边（连接到角色节点）
+        edges.forEach((edge) => {
+          if (edge.source === hoveredNodeId) {
+            relatedEdgeIds.add(edge.id);
+            relatedNodeIds.add(edge.target); // 角色节点
+
+            // 找到该角色的下游节点（技能、卡片）
+            const roleIndex = edge.target.match(/-role-(\d+)$/)?.[1];
+            if (roleIndex !== undefined) {
+              const skillsId = `${hoveredNode.flowId}-skills-${roleIndex}`;
+              const cardId = `${hoveredNode.flowId}-card-${roleIndex}`;
+              relatedNodeIds.add(skillsId);
+              relatedNodeIds.add(cardId);
+
+              // 角色到技能、技能到卡片的边
+              edges.forEach((e) => {
+                if (
+                  (e.source === edge.target && e.target === skillsId) ||
+                  (e.source === skillsId && e.target === cardId)
+                ) {
+                  relatedEdgeIds.add(e.id);
+                }
+              });
+            }
+          }
+          // root 到该需求的边
+          if (edge.source === rootId && edge.target === hoveredNodeId) {
+            relatedEdgeIds.add(edge.id);
+          }
+        });
+      }
+
+      // level 3: 角色节点
+      if (level === 3) {
+        relatedNodeIds.add(hoveredNodeId);
+
+        // 找到角色的索引
+        const roleIndex = hoveredNodeId.match(/-role-(\d+)$/)?.[1];
+        if (roleIndex !== undefined) {
+          const skillsId = `${hoveredNode.flowId}-skills-${roleIndex}`;
+          const cardId = `${hoveredNode.flowId}-card-${roleIndex}`;
+          relatedNodeIds.add(skillsId);
+          relatedNodeIds.add(cardId);
+
+          // 找到连接到该角色的需求节点
+          edges.forEach((edge) => {
+            // 需求 -> 角色
+            if (edge.target === hoveredNodeId && edge.source.includes("-req-")) {
+              relatedEdgeIds.add(edge.id);
+              relatedNodeIds.add(edge.source); // 需求节点
+
+              // root 到该需求的边
+              edges.forEach((e) => {
+                if (e.source === rootId && e.target === edge.source) {
+                  relatedEdgeIds.add(e.id);
+                }
+              });
+            }
+            // 角色 -> 技能
+            if (edge.source === hoveredNodeId && edge.target === skillsId) {
+              relatedEdgeIds.add(edge.id);
+            }
+            // 技能 -> 卡片
+            if (edge.source === skillsId && edge.target === cardId) {
+              relatedEdgeIds.add(edge.id);
+            }
+          });
+        }
+      }
+
+      return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
+    },
+    [nodes, edges]
+  );
+
+  // 鼠标悬浮进入节点
+  const onNodeMouseEnter = useCallback(
+    (_event: React.MouseEvent, node: CustomFlowNode) => {
+      // 只处理 level 2（需求）和 level 3（角色）
+      if (node.level !== 2 && node.level !== 3) return;
+
+      // 清除失去悬浮的定时器
+      if (unhoverTimerRef.current) {
+        clearTimeout(unhoverTimerRef.current);
+        unhoverTimerRef.current = null;
+      }
+
+      // 如果已经高亮的是同一个节点，不需要重新设置定时器
+      if (highlightedNodeId === node.id) return;
+
+      // 设置 0.5 秒延迟
+      if (hoverTimerRef.current) {
+        clearTimeout(hoverTimerRef.current);
+      }
+      hoverTimerRef.current = setTimeout(() => {
+        setHighlightedNodeId(node.id);
+      }, 500);
+    },
+    [highlightedNodeId]
+  );
+
+  // 鼠标离开节点
+  const onNodeMouseLeave = useCallback(() => {
+    // 清除悬浮定时器
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+
+    // 设置 0.5 秒延迟恢复
+    if (unhoverTimerRef.current) {
+      clearTimeout(unhoverTimerRef.current);
+    }
+    unhoverTimerRef.current = setTimeout(() => {
+      setHighlightedNodeId(null);
+    }, 500);
+  }, []);
+
+  // 清理悬浮定时器
+  useEffect(() => {
+    return () => {
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+      if (unhoverTimerRef.current) clearTimeout(unhoverTimerRef.current);
+    };
+  }, []);
+
+  // 计算高亮相关的节点和边
+  const { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds } = highlightedNodeId
+    ? computeRelatedIds(highlightedNodeId)
+    : { nodeIds: new Set<string>(), edgeIds: new Set<string>() };
+
+  // 动态为节点添加样式和高亮类名
+  const styledNodes = nodes.map((node) => {
+    const baseStyle = getNodeStyle((node as any).level);
+    const baseClassName = node.className || "";
+
+    // 如果没有高亮状态，使用原样式
+    if (!highlightedNodeId) {
+      return {
+        ...node,
+        style: baseStyle,
+        className: baseClassName.replace(/\s*highlight-(dimmed|active)/g, ""),
+      };
+    }
+
+    // 判断是否为相关节点，添加对应的高亮类名
+    const isRelated = relatedNodeIds.has(node.id);
+    const highlightClass = isRelated ? "highlight-active" : "highlight-dimmed";
+    const newClassName = baseClassName.replace(/\s*highlight-(dimmed|active)/g, "") + " " + highlightClass;
+
+    return {
+      ...node,
+      style: baseStyle,
+      className: newClassName.trim(),
+    };
+  });
+
+  // 动态为边添加高亮类名
+  const styledEdges = edges.map((edge) => {
+    const baseClassName = edge.className || "";
+
+    if (!highlightedNodeId) {
+      return {
+        ...edge,
+        className: baseClassName.replace(/\s*highlight-(dimmed|active)/g, ""),
+      };
+    }
+
+    const isRelated = relatedEdgeIds.has(edge.id);
+    const highlightClass = isRelated ? "highlight-active" : "highlight-dimmed";
+    const newClassName = baseClassName.replace(/\s*highlight-(dimmed|active)/g, "") + " " + highlightClass;
+
+    return {
+      ...edge,
+      className: newClassName.trim(),
+    };
+  });
 
   // 节点拖拽开始
   const onNodeDragStart = useCallback(
@@ -1262,13 +1459,15 @@ export function TeamForm({}: TeamFormTreeProps) {
         >
           <ReactFlow
             nodes={styledNodes}
-            edges={edges}
+            edges={styledEdges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onInit={onInit}
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
+            onNodeMouseEnter={onNodeMouseEnter}
+            onNodeMouseLeave={onNodeMouseLeave}
             connectionLineStyle={connectionLineStyle}
             connectionLineType={ConnectionLineType.SmoothStep}
             onNodeDragStop={onNodeDragStop}

@@ -349,3 +349,28 @@ MitaIcon .left-card {
 .business-node-content::-webkit-scrollbar-thumb:hover {
   background: rgba(77, 208, 225, 0.8);
 }
+
+/* 悬浮高亮效果：不相关节点变暗 */
+.react-flow__node.highlight-dimmed {
+  opacity: 0.15 !important;
+  filter: blur(1px) saturate(0.5) !important;
+  transition: opacity 0.4s ease-out, filter 0.4s ease-out !important;
+}
+
+/* 悬浮高亮效果：相关节点保持清晰 */
+.react-flow__node.highlight-active {
+  opacity: 1 !important;
+  filter: blur(0) saturate(1) !important;
+  transition: opacity 0.4s ease-out, filter 0.4s ease-out !important;
+}
+
+/* 边的高亮效果 */
+.react-flow__edge.highlight-dimmed path {
+  opacity: 0.1 !important;
+  transition: opacity 0.4s ease-out !important;
+}
+
+.react-flow__edge.highlight-active path {
+  opacity: 1 !important;
+  transition: opacity 0.4s ease-out !important;
+}
