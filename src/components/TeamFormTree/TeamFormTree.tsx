@@ -145,8 +145,14 @@ export function TeamForm({}: TeamFormTreeProps) {
           break;
 
         case "agent_matched": {
-          const { index, role, metasoAgent, libraryAgent, defaultIsMetaso } =
-            event.data;
+          const {
+            index,
+            role,
+            metasoAgent,
+            libraryAgent,
+            defaultIsMetaso,
+            parentRequirementIndices,
+          } = event.data;
 
           // 转换 snake_case 到 camelCase
           const metasoSpec: MetasoAgentSpec = {
@@ -185,7 +191,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             metasoSpec,
             libAgent,
             defaultIsMetaso,
-            requirements
+            requirements,
+            parentRequirementIndices,
           );
 
           // 增量添加节点和边

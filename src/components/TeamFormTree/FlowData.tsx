@@ -991,6 +991,9 @@ export const updateRoleNodeData = (
 
 /**
  * 生成角色完整节点组（agent_matched 时调用）：角色 + 技能 + 卡片
+ *
+ * @param parentRequirementIndices - 后端传来的父需求节点索引（0-based），
+ *   如果提供则直接使用，否则回退到文本匹配逻辑
  */
 export const generateRoleNodeGroup = (
   config: StreamingLayoutConfig,
@@ -1001,6 +1004,7 @@ export const generateRoleNodeGroup = (
   libraryAgent: LibraryAgent | null,
   defaultIsMetaso: boolean,
   requirements: Requirement[],
+  parentRequirementIndices?: number[],
 ): { nodes: CustomFlowNode[]; edges: any[] } => {
   const { flowId, baseX, baseY, roleSpacing } = config;
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
@@ -1094,46 +1098,14 @@ export const generateRoleNodeGroup = (
     className: isMetaso ? "custom-card-node" : "custom-card-one",
   });
 
-  // 生成边
+  // 生成边：需求 → 角色
   const reqItems = requirements.filter((r) => (r.type || "需求") === "需求");
-  const assigned = metasoAgent.assignedRequirements || [];
 
-  if (assigned.length === 0) {
-    // 没有分配信息，连接到所有需求
-    reqItems.forEach((_req, rIdx) => {
-      edges.push({
-        id: `${flowId}-req-${rIdx}-to-role-${roleIndex}`,
-        source: `${flowId}-req-${rIdx}`,
-        target: roleId,
-        type: "custom",
-        flowId,
-        style: EDGE_STYLE,
-        markerEnd: MARKER_END,
-      });
-    });
-  } else {
-    // 连接到对应的需求
-    // assignedRequirements 可能是需求内容文本或 ID，需要同时支持多种匹配方式
-    const normalizeText = (text: string) =>
-      text.toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]/g, "");
-
-    assigned.forEach((reqIdOrContent) => {
-      const normalizedAssigned = normalizeText(reqIdOrContent);
-      const rIdx = reqItems.findIndex((r) => {
-        // 1. ID 匹配
-        if (String(r.id) === String(reqIdOrContent)) return true;
-        // 2. 完全匹配
-        if (r.content === reqIdOrContent) return true;
-        // 3. 包含匹配
-        if (r.content.includes(reqIdOrContent) || reqIdOrContent.includes(r.content)) return true;
-        // 4. 标准化后的模糊匹配
-        const normalizedContent = normalizeText(r.content);
-        if (normalizedContent.includes(normalizedAssigned) || normalizedAssigned.includes(normalizedContent)) return true;
-        // 5. 关键词匹配：提取中文关键词（至少2个字）进行匹配
-        const keywords = reqIdOrContent.match(/[\u4e00-\u9fa5]{2,}/g) || [];
-        return keywords.some((kw) => r.content.includes(kw));
-      });
-      if (rIdx !== -1) {
+  // 优先使用后端传来的 parentRequirementIndices
+  if (parentRequirementIndices && parentRequirementIndices.length > 0) {
+    // 使用后端传来的索引，直接生成边
+    parentRequirementIndices.forEach((rIdx) => {
+      if (rIdx >= 0 && rIdx < reqItems.length) {
         edges.push({
           id: `${flowId}-req-${rIdx}-to-role-${roleIndex}`,
           source: `${flowId}-req-${rIdx}`,
@@ -1145,6 +1117,58 @@ export const generateRoleNodeGroup = (
         });
       }
     });
+  } else {
+    // 兼容旧逻辑：使用 assignedRequirements 文本匹配（作为降级方案）
+    const assigned = metasoAgent.assignedRequirements || [];
+
+    if (assigned.length === 0) {
+      // 没有分配信息，连接到所有需求
+      reqItems.forEach((_req, rIdx) => {
+        edges.push({
+          id: `${flowId}-req-${rIdx}-to-role-${roleIndex}`,
+          source: `${flowId}-req-${rIdx}`,
+          target: roleId,
+          type: "custom",
+          flowId,
+          style: EDGE_STYLE,
+          markerEnd: MARKER_END,
+        });
+      });
+    } else {
+      // 连接到对应的需求
+      // assignedRequirements 可能是需求内容文本或 ID，需要同时支持多种匹配方式
+      const normalizeText = (text: string) =>
+        text.toLowerCase().replace(/[^\u4e00-\u9fa5a-z0-9]/g, "");
+
+      assigned.forEach((reqIdOrContent) => {
+        const normalizedAssigned = normalizeText(reqIdOrContent);
+        const rIdx = reqItems.findIndex((r) => {
+          // 1. ID 匹配
+          if (String(r.id) === String(reqIdOrContent)) return true;
+          // 2. 完全匹配
+          if (r.content === reqIdOrContent) return true;
+          // 3. 包含匹配
+          if (r.content.includes(reqIdOrContent) || reqIdOrContent.includes(r.content)) return true;
+          // 4. 标准化后的模糊匹配
+          const normalizedContent = normalizeText(r.content);
+          if (normalizedContent.includes(normalizedAssigned) || normalizedAssigned.includes(normalizedContent)) return true;
+          // 5. 关键词匹配：提取中文关键词（至少2个字）进行匹配
+          const keywords = reqIdOrContent.match(/[\u4e00-\u9fa5]{2,}/g) || [];
+          return keywords.some((kw) => r.content.includes(kw));
+        });
+        if (rIdx !== -1) {
+          edges.push({
+            id: `${flowId}-req-${rIdx}-to-role-${roleIndex}`,
+            source: `${flowId}-req-${rIdx}`,
+            target: roleId,
+            type: "custom",
+            flowId,
+            style: EDGE_STYLE,
+            markerEnd: MARKER_END,
+          });
+        }
+      });
+    }
   }
 
   // role → skills
