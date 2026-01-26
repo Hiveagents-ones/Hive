@@ -1274,7 +1274,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
-            onMove={(event, viewport) => handleZoomChange(viewport)}
+            onMove={(_event, viewport) => handleZoomChange(viewport)}
             fitView
             style={{ background: "transparent" }}
             defaultEdgeOptions={{

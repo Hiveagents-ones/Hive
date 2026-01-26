@@ -320,6 +320,7 @@ export interface SSEAgentMatchedEvent {
     } | null;
     defaultIsMetaso: boolean;
     defaultAgentId: string | number;
+    parentRequirementIndices: number[];
   };
 }
 
