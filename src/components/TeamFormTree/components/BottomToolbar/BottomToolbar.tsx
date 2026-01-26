@@ -32,6 +32,8 @@ export interface BottomToolbarProps {
   confirmButtonDisabled?: boolean;
   // 是否允许取消选中（点击已选中的工具时取消选中）
   allowDeselect?: boolean;
+  // 权重值
+  zIndex?: number;
 }
 
 const BottomToolbar: React.FC<BottomToolbarProps> = ({
@@ -44,6 +46,7 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   confirmButtonText = "确认，下一步",
   confirmButtonDisabled = false,
   allowDeselect = true,
+  zIndex = 1,
 }) => {
   const isDarkMode = useDarkModeValue();
   const [selectedTool, setSelectedTool] = useState<ToolType>(
@@ -113,7 +116,7 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   };
 
   return (
-    <div className={styles.bottomToolbarContainer}>
+    <div className={styles.bottomToolbarContainer} style={{ zIndex }}>
       <div className={styles.bottomToolbarBody}>
         <div className={styles.toolbarList}>
           <div
