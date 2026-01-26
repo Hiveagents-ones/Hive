@@ -467,6 +467,9 @@ export interface MetasoAgentSpec {
   parentDomain?: string | null;
   systemPrompt?: string | null;
   estimatedScore: number;
+  assignedRequirements?: string[]; // 分配的需求ID列表
+  priority?: string; // 优先级: high/medium/low
+  searchQuery?: string; // 知识库搜索查询
 }
 
 /**

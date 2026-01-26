@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useRef, useEffect } from "react";
-import { Layout, Typography, Card, Avatar, Button } from "antd";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Layout, Typography, Card, Avatar, Button, message as antMessage } from "antd";
 import {
   ReactFlow,
   Controls,
@@ -13,7 +14,7 @@ import {
   MarkerType,
   ConnectionLineType
 } from "@xyflow/react";
-import type { Edge, NodeTypes, NodeProps } from "@xyflow/react";
+import type { Edge, NodeTypes, NodeProps, ReactFlowInstance } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "antd/dist/reset.css";
 import "./TeamFormTree.css";
@@ -23,52 +24,409 @@ import { UserOutlined } from "@ant-design/icons";
 import { ShineBorder } from "@/components/ShineBorder/ShineBorder";
 import { SunLoading } from "@/components/SunLoading";
 import {
-  generateFlowNodesLeft,
-  generateFlowNodes,
-  generateFlowEdges,
   TextNode,
   BusinessNode,
+  generateInitialNodes,
+  generateInitialEdges,
+  generateRoleNodeGroup,
+  type StreamingLayoutConfig,
 } from "./FlowData";
-import type { CustomFlowNode } from "./FlowData";
+import type { CustomFlowNode, Requirement } from "./FlowData";
+import { projectApi, executionApi, agentApi } from "@/api";
+import type {
+  RoleSuggestion,
+  TeamBuildingSSEEvent,
+  MetasoAgentSpec,
+  LibraryAgent,
+} from "@/api";
 import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 const { Title, Text } = Typography;
 
-const butTextData = "任务分配";
 export interface TeamFormTreeProps {}
 export function TeamForm({}: TeamFormTreeProps) {
-  // 生成两个流程图的节点和连线
-  const flow1Nodes = generateFlowNodesLeft("flow1", 400, 100);
-  const flow2Nodes = generateFlowNodes("flow2", 1200, 100);
-  const initialNodes = [...flow1Nodes, ...flow2Nodes];
-  const flow1Edges = generateFlowEdges("flow1");
-  const flow2Edges = generateFlowEdges("flow2");
-  const initialEdges = [...flow1Edges, ...flow2Edges];
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { messages = [], requirements = [], conversationId } = (location.state || {}) as {
+    messages?: any[];
+    requirements?: Requirement[];
+    conversationId?: number | null;
+  };
+
+  // API 状态
+  const [loading, setLoading] = useState<boolean>(true);
+  const [loadingPhase, setLoadingPhase] = useState<string>("初始化...");
+  const [error, setError] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<number | null>(null);
+  const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
+  const [isStarting, setIsStarting] = useState<boolean>(false);
+
+  // 流式加载状态
+  const [totalRoles, setTotalRoles] = useState<number>(0);
+  const [matchedRoles, setMatchedRoles] = useState<number>(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const layoutConfigRef = useRef<StreamingLayoutConfig | null>(null);
+  const totalRolesRef = useRef<number>(0); // 用 ref 保存最新值，避免闭包问题
+
+  // ReactFlow 实例（用于自动 fitView）
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const reactFlowInstance = useRef<ReactFlowInstance<any, any> | null>(null);
+  const fitViewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 拖拽状态
   const [draggingNode, setDraggingNode] = useState<CustomFlowNode | null>(null);
   const dragTargetRef = useRef<string>(null);
   const [targetNode, setTargetNode] = useState<CustomFlowNode | null>(null);
-  // React Flow状态管理
-  const [nodes, setNodeList, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+  // React Flow 状态管理（初始化为空，API 成功后填充）
+  const [nodes, setNodeList, onNodesChange] = useNodesState<CustomFlowNode>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
     (params: any) => setEdges((eds) => addEdge(params, eds)),
     [setEdges],
   );
+
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
+
+  // 处理 SSE 事件
+  const handleSSEEvent = useCallback(
+    (event: TeamBuildingSSEEvent) => {
+      const config = layoutConfigRef.current;
+      if (!config || !requirements) return;
+
+      switch (event.type) {
+        case "planning_start":
+          setLoadingPhase("AI 正在分析需求并规划团队结构...");
+          break;
+
+        case "role_start":
+          setLoadingPhase(`正在生成第 ${event.data.index + 1} 个岗位...`);
+          break;
+
+        case "role_end":
+          if (event.data.role) {
+            setLoadingPhase(`岗位 "${event.data.role.role}" 规划完成`);
+          }
+          break;
+
+        case "matching_start":
+          totalRolesRef.current = event.data.totalRoles; // 同步更新 ref
+          setTotalRoles(event.data.totalRoles);
+          setLoadingPhase(`开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`);
+          break;
+
+        case "agent_matched": {
+          const { index, role, metasoAgent, libraryAgent, defaultIsMetaso } =
+            event.data;
+
+          // 转换 snake_case 到 camelCase
+          const metasoSpec: MetasoAgentSpec = {
+            agentId: metasoAgent.agent_id,
+            name: metasoAgent.name,
+            description: metasoAgent.description,
+            skills: metasoAgent.skills,
+            domains: metasoAgent.domains,
+            tags: metasoAgent.tags,
+            parentDomain: metasoAgent.parent_domain,
+            systemPrompt: metasoAgent.system_prompt,
+            estimatedScore: metasoAgent.estimated_score,
+            assignedRequirements: metasoAgent.assigned_requirements,
+            priority: metasoAgent.priority,
+            searchQuery: metasoAgent.search_query,
+          };
+
+          const libAgent: LibraryAgent | null = libraryAgent
+            ? {
+                agentId: libraryAgent.agent_id,
+                name: libraryAgent.name,
+                avatar: libraryAgent.avatar,
+                duty: libraryAgent.duty,
+                detail: libraryAgent.detail,
+                costPerMin: libraryAgent.cost_per_min,
+                score: libraryAgent.score,
+              }
+            : null;
+
+          // 生成角色节点组（使用 ref 获取最新的 totalRoles）
+          const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
+            config,
+            index,
+            totalRolesRef.current,
+            role,
+            metasoSpec,
+            libAgent,
+            defaultIsMetaso,
+            requirements,
+          );
+
+          // 增量添加节点和边
+          setNodeList((prev) => {
+            // 过滤掉可能已存在的同 ID 节点（替换占位节点）
+            const existingIds = new Set(roleNodes.map((n) => n.id));
+            const filtered = prev.filter((n) => !existingIds.has(n.id));
+            return [...filtered, ...roleNodes];
+          });
+
+          setEdges((prev) => {
+            const existingIds = new Set(roleEdges.map((e) => e.id));
+            const filtered = prev.filter((e) => !existingIds.has(e.id));
+            return [...filtered, ...roleEdges];
+          });
+
+          setMatchedRoles((prev) => prev + 1);
+          setLoadingPhase(`已匹配 ${index + 1}/${totalRoles}：${role}`);
+          break;
+        }
+
+        case "done": {
+          // 流式加载完成
+          const suggestions: RoleSuggestion[] = event.data.suggestions.map(
+            (s) => ({
+              role: s.role,
+              metasoAgent: {
+                agentId: s.metaso_agent.agent_id,
+                name: s.metaso_agent.name,
+                description: s.metaso_agent.description,
+                skills: s.metaso_agent.skills,
+                domains: s.metaso_agent.domains,
+                tags: s.metaso_agent.tags,
+                parentDomain: s.metaso_agent.parent_domain,
+                systemPrompt: s.metaso_agent.system_prompt,
+                estimatedScore: s.metaso_agent.estimated_score,
+                assignedRequirements: s.metaso_agent.assigned_requirements,
+                priority: s.metaso_agent.priority,
+                searchQuery: s.metaso_agent.search_query,
+              },
+              libraryAgent: s.library_agent
+                ? {
+                    agentId: s.library_agent.agent_id,
+                    name: s.library_agent.name,
+                    avatar: s.library_agent.avatar,
+                    duty: s.library_agent.duty,
+                    detail: s.library_agent.detail,
+                    costPerMin: s.library_agent.cost_per_min,
+                    score: s.library_agent.score,
+                  }
+                : null,
+              defaultIsMetaso: s.default_is_metaso,
+              defaultAgentId: s.default_agent_id,
+            }),
+          );
+
+          setRoleSuggestions(suggestions);
+          setLoading(false);
+          setLoadingPhase("团队组建完成！");
+
+          // 专属智能体 loading 效果
+          setTimeout(() => {
+            setIsSunLoding(false);
+          }, 2000);
+          break;
+        }
+
+        case "error":
+          setError(event.data.error);
+          setLoading(false);
+          break;
+      }
+    },
+    [requirements, totalRoles, setNodeList, setEdges],
+  );
+
+  // 加载 API 数据（流式版本）
+  const fetchData = useCallback(async () => {
+    if (!requirements || requirements.length === 0) {
+      setError("未获取到需求数据，请返回首页重新输入需求");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+      setLoadingPhase("正在创建项目...");
+
+      // 1. 创建项目
+      const project = await projectApi.createProject({
+        name: `项目 ${Date.now()}`,
+        description: requirements.map((r) => r.content).join("\n"),
+        phase: "team_building",
+      });
+      setProjectId(project.id);
+
+      // 2. 初始化布局配置
+      const config: StreamingLayoutConfig = {
+        flowId: "flow1",
+        baseX: 600,
+        baseY: 100,
+        roleSpacing: 450,
+        reqSpacing: 200,
+      };
+      layoutConfigRef.current = config;
+
+      // 3. 生成初始节点（根节点 + 需求节点）
+      const initialNodes = generateInitialNodes(config, requirements);
+      const initialEdges = generateInitialEdges(config, requirements);
+      setNodeList(initialNodes);
+      setEdges(initialEdges);
+
+      setLoadingPhase("正在连接 AI 服务...");
+
+      // 4. 启动 SSE 流式加载
+      const controller = projectApi.suggestAgentsStream(
+        project.id,
+        {
+          requirements: requirements.map((req) => ({
+            id: String(req.id),
+            content: req.content,
+          })),
+        },
+        handleSSEEvent,
+        (error) => {
+          setError(error.message || "流式加载失败，请重试");
+          setLoading(false);
+        },
+      );
+
+      abortControllerRef.current = controller;
+    } catch (err: any) {
+      setError(err?.message || "加载失败，请重试");
+      setLoading(false);
+    }
+  }, [requirements, setNodeList, setEdges, handleSSEEvent]);
+
+  // 启动项目执行
+  const handleStartProject = useCallback(async () => {
+    if (isStarting || !projectId) return;
+
+    setIsStarting(true);
+    try {
+      // 1. 先创建 TeamMember（基于 roleSuggestions）
+      console.log("正在创建团队成员...", roleSuggestions.length, "个角色");
+      for (const suggestion of roleSuggestions) {
+        let agentId: number;
+
+        if (suggestion.defaultIsMetaso) {
+          // 创建 Metaso Agent
+          console.log("创建 Metaso Agent:", suggestion.metasoAgent.name);
+          const newAgent = await agentApi.createMetasoAgent({
+            spec: suggestion.metasoAgent,
+            projectId: projectId,
+          });
+          agentId = newAgent.id;
+        } else if (suggestion.libraryAgent) {
+          // 使用库中的 Agent
+          agentId = suggestion.libraryAgent.agentId;
+        } else {
+          // 没有可用的 agent，跳过
+          console.warn("跳过无可用 agent 的角色:", suggestion.role);
+          continue;
+        }
+
+        // 创建 TeamMember
+        await projectApi.addTeamMember(projectId, {
+          agentId: agentId,
+          role: suggestion.role,
+        });
+        console.log("已添加团队成员:", suggestion.role);
+      }
+
+      // 2. 更新项目阶段为工作阶段
+      await projectApi.updateProject(projectId, {
+        phase: "working",
+        mainConversation: conversationId || undefined,
+      });
+
+      // 3. 构建需求文本
+      const requirementText = requirements.map((r) => r.content).join("\n");
+
+      // 4. 启动执行任务
+      const executionResult = await executionApi.startExecution(projectId, {
+        requirement: requirementText,
+        maxRounds: 3,
+        parallel: true,
+        prMode: true,
+        skipValidation: false,
+        editMode: false,
+      });
+
+      console.log("执行已启动:", executionResult);
+
+      // 兼容后端蛇形命名和前端驼峰命名
+      const roundId =
+        executionResult.executionRoundId ||
+        (executionResult as unknown as { execution_round_id: string })
+          .execution_round_id;
+
+      // 导航到监控页面
+      navigate(`/monitoring?projectId=${projectId}`, {
+        state: {
+          messages,
+          requirements,
+          projectId,
+          executionRoundId: roundId,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to start project execution:", error);
+      antMessage.error("启动项目执行失败，请重试");
+    } finally {
+      setIsStarting(false);
+    }
+  }, [navigate, messages, requirements, conversationId, projectId, isStarting, roleSuggestions]);
+
+  // 组件卸载时取消 SSE 连接
   useEffect(() => {
-    setTimeout(() => {
-      setIsSunLoding(false);
-    }, 4000);
-  }, [isSunLoding]);
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // ReactFlow 初始化回调
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const onInit = useCallback((instance: ReactFlowInstance<any, any>) => {
+    reactFlowInstance.current = instance;
+  }, []);
+
+  // 节点数量变化时自动 fitView（防抖 300ms）
+  useEffect(() => {
+    // 清除之前的定时器
+    if (fitViewTimeoutRef.current) {
+      clearTimeout(fitViewTimeoutRef.current);
+    }
+
+    // 仅当有节点且 ReactFlow 实例存在时才触发
+    if (nodes.length > 0 && reactFlowInstance.current) {
+      fitViewTimeoutRef.current = setTimeout(() => {
+        reactFlowInstance.current?.fitView({
+          padding: 0.1,
+          duration: 300,
+        });
+      }, 300);
+    }
+
+    // 清理函数
+    return () => {
+      if (fitViewTimeoutRef.current) {
+        clearTimeout(fitViewTimeoutRef.current);
+      }
+    };
+  }, [nodes.length]);
+
   // 自定义父节点（智能体卡片）
   const ParentAgentNode: React.FC<NodeProps> = ({ id, data }: any) => {
-    const { setNodes, setEdges, getNodes } = useReactFlow();
-    // 点击“换一个Agent”生成子节点
-    const handleMore = useCallback(() => {
+    const { setNodes, setEdges: setEdgesFlow, getNodes } = useReactFlow();
+
+    // 点击"换一个Agent"调用 rankAgents API
+    const handleMore = useCallback(async () => {
       if (data.isExpanded) return;
 
-      //  更新父节点为已展开状态
+      // 更新父节点为已展开状态
       setNodes((prev) =>
         prev.map((node) =>
           node.id === id
@@ -81,143 +439,167 @@ export function TeamForm({}: TeamFormTreeProps) {
         ),
       );
 
-      // 生成3个子节点
       const parentNode = getNodes().find((n) => n.id === id);
       if (!parentNode) return;
       const { x: parentX, y: parentY } = parentNode.position;
-      const childNodes = [
-        {
-          id: `${id}-card1-1`,
+
+      // 从节点 data 获取角色信息
+      const role = data._role as string;
+      const suggestion = data._roleSuggestion as RoleSuggestion | undefined;
+
+      if (!projectId || !role) {
+        // 无法调用 API，使用默认占位子节点
+        const fallbackChildren = [0, 1, 2].map((i) => ({
+          id: `${id}-child-${i}`,
           type: "card",
           data: {
-            avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-            title: "2-0号智能体",
-            price: "¥35-45/分钟",
+            avatar: "",
+            title: `候选 Agent ${i + 1}`,
+            price: "",
             buttonText: "了解更多",
             parentNode: "1",
-            content: (
-              <div>
-                负责想主题、定风格、出创意方案。
-                <br />
-                当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-              </div>
-            ),
             hasChild: false,
             isExpanded: false,
-
-            desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
             parentId: id,
           },
-          level: 5,
+          level: 6,
+          position: { x: parentX + (i - 1) * 500, y: parentY + 280 },
+          originalPosition: { x: parentX + (i - 1) * 500, y: parentY + 280 },
+          isVisible: false,
+          className: "custom-card-one",
+        }));
+
+        const fallbackEdges: Edge[] = fallbackChildren.map((child) => ({
+          id: `edge-${id}-${child.id}`,
+          source: id,
+          target: child.id,
+          type: "custom",
+          style: {
+            stroke: "var(--color-bg-flow-conn)",
+            strokeWidth: 2,
+            strokeDasharray: "5 5",
+          },
+        }));
+
+        setNodes((prev) => [...prev, ...fallbackChildren]);
+        setEdgesFlow((prev) => [...prev, ...fallbackEdges]);
+        return;
+      }
+
+      try {
+        const response = await projectApi.rankAgents(projectId, {
+          role,
+          skills: suggestion?.metasoAgent.skills,
+          domains: suggestion?.metasoAgent.domains,
+          metasoSpec: suggestion?.metasoAgent,
+          limit: 3,
+        });
+
+        const candidates = response.candidates;
+
+        const childNodes = candidates.map((candidate, i) => ({
+          id: `${id}-child-${i}`,
+          type: "card",
+          data: {
+            avatar: candidate.avatar || "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+            title: candidate.name,
+            price: candidate.costPerMin
+              ? `¥${candidate.costPerMin}/分钟`
+              : candidate.totalScore
+                ? `评分: ${candidate.totalScore.toFixed(1)}`
+                : "",
+            buttonText: "了解更多",
+            parentNode: "1",
+            content: candidate.detail ? (
+              <div>{candidate.detail}</div>
+            ) : candidate.duty && candidate.duty !== candidate.name ? (
+              <div>{candidate.duty}</div>
+            ) : undefined,
+            hasChild: false,
+            isExpanded: false,
+            desc: candidate.detail || candidate.duty,
+            parentId: id,
+          },
+          level: 6,
           position: {
-            x: parentX - 500,
+            x: parentX + (i - 1) * 500,
             y: parentY + 280,
           },
           originalPosition: {
-            x: parentX - 500,
+            x: parentX + (i - 1) * 500,
             y: parentY + 280,
           },
           isVisible: false,
           className: "custom-card-one",
-          
-        },
-        {
-          id: `${id}-card1-2`,
+        }));
+
+        const childEdges: Edge[] = childNodes.map((child) => ({
+          id: `edge-${id}-${child.id}`,
+          source: id,
+          target: child.id,
+          type: "custom",
+          style: {
+            stroke: "var(--color-bg-flow-conn)",
+            strokeWidth: 2,
+            strokeDasharray: "5 5",
+          },
+        }));
+
+        setNodes((prev) => [...prev, ...childNodes]);
+        setEdgesFlow((prev) => [...prev, ...childEdges]);
+      } catch {
+        // API 失败时使用占位节点
+        const fallbackChildren = [0, 1, 2].map((i) => ({
+          id: `${id}-child-${i}`,
           type: "card",
           data: {
-            avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-            title: "2-1号智能体",
-            price: "¥35-45/分钟",
+            avatar: "",
+            title: `候选 Agent ${i + 1}`,
+            price: "",
             buttonText: "了解更多",
             parentNode: "1",
-            content: (
-              <div>
-                负责想主题、定风格、出创意方案。
-                <br />
-                当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-              </div>
-            ),
             hasChild: false,
             isExpanded: false,
-            desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
             parentId: id,
           },
-          level: 5,
-          position: { x: parentX, y: parentY + 280 },
-          originalPosition: { x: parentX, y: parentY + 280 },
+          level: 6,
+          position: { x: parentX + (i - 1) * 500, y: parentY + 280 },
+          originalPosition: { x: parentX + (i - 1) * 500, y: parentY + 280 },
           isVisible: false,
           className: "custom-card-one",
-        },
-        {
-          id: `${id}-card1-3`,
-          type: "card",
-          data: {
-            avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-            title: "2-2号智能体",
-            price: "¥35-45/分钟",
-            buttonText: "了解更多",
-            parentNode: "1",
-            content: (
-              <div>
-                负责想主题、定风格、出创意方案。
-                <br />
-                当你不知道活动该怎么设计时，它会先帮你把方向想清楚。
-              </div>
-            ),
-            hasChild: false,
-            isExpanded: false,
-            desc: "负责想主题、定风格、出创意方案。当你不知道活动该怎么设计时，它会先帮你把方向想清楚。",
-            parentId: id,
-          },
-          level: 5,
-          position: {
-            x: parentX + 500,
-            y: parentY + 280,
-          },
-          originalPosition: {
-            x: parentX + 500,
-            y: parentY + 280,
-          },
-          isVisible: false,
-          className: "custom-card-one",
-        },
-      ];
+        }));
 
-      //  生成父节点到子节点的虚线边
-      const childEdges: Edge[] = childNodes.map((child: any) => ({
-        id: `edge-${id}-${child.id}`,
-        // id: child.id,
-        source: id,
-        target: child.id,
-        type: "custom",
-        style: {
-          stroke: "var(--color-bg-flow-conn)",
-          strokeWidth: 2,
-          strokeDasharray: "5 5",
-          // animation:'dash 1s linear infinite'
-        },
-        //  animated: true,
-      }));
+        const fallbackEdges: Edge[] = fallbackChildren.map((child) => ({
+          id: `edge-${id}-${child.id}`,
+          source: id,
+          target: child.id,
+          type: "custom",
+          style: {
+            stroke: "var(--color-bg-flow-conn)",
+            strokeWidth: 2,
+            strokeDasharray: "5 5",
+          },
+        }));
 
-      // 添加子节点和边
-      setNodes((prev) => [...prev, ...childNodes]);
-      setEdges((prev) => [...prev, ...childEdges]);
-    }, [id, data.isExpanded, setNodes, setEdges]);
+        setNodes((prev) => [...prev, ...fallbackChildren]);
+        setEdgesFlow((prev) => [...prev, ...fallbackEdges]);
+      }
+    }, [id, data.isExpanded, data._role, data._roleSuggestion, setNodes, setEdgesFlow, getNodes, projectId]);
 
     return (
       <div className="left-card">
-        {data.title === "专属智能体" && (
+        {data.isMetaso && (
           <ShineBorder
             borderWidth={3}
             shineColor={["#bee21f", "#76c99b"]}
-            style={{ borderRadius: "30px" }}
+            style={{ borderRadius: "8px" }}
           />
         )}
         <Card
           style={{
-            backgroundColor: "var( --color-bg-flow-three)",
+            backgroundColor: data.isMetaso ? "transparent" : "var( --color-bg-flow-three)",
             border: "none",
-            borderRadius: "20px",
+            borderRadius: "8px",
           }}
         >
           <Handle
@@ -234,8 +616,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           <div
             style={{
               display: "flex",
-              justifyContent:
-                data.title === "专属智能体" ? "center" : "flex-start",
+              justifyContent: data.isMetaso ? "center" : "flex-start",
             }}
           >
             <div
@@ -248,8 +629,6 @@ export function TeamForm({}: TeamFormTreeProps) {
                 justifyContent: "center",
               }}
             >
-              {/* <Text style={{ color: "#000", fontWeight: "bold" }}>{data.avatar}</Text> */}
-
               {data.avatar ? (
                 <img src={data.avatar}></img>
               ) : (
@@ -272,11 +651,11 @@ export function TeamForm({}: TeamFormTreeProps) {
               </Title>
             </div>
             <div>
-              {data.title === "专属智能体" ? (
+              {data.isMetaso ? (
                 <div style={{ marginLeft: "-90px", color: "#C7FFFE" }}>
                   <br />{" "}
                   <img src={treeIcon} alt="Logo" className="tree-icon-image" />
-                  <span className="tree-span">Powered By META SOTA</span>{" "}
+                  <span className="tree-span">{data.subtitle || "Powered By META SOTA"}</span>{" "}
                   <img src={treeIcon} alt="Logo" className="tree-icon-image" />
                 </div>
               ) : (
@@ -289,10 +668,10 @@ export function TeamForm({}: TeamFormTreeProps) {
           <div style={{ display: "flex" }}>
             <span className="gradient-line"> </span>
 
-            {data.title === "专属智能体" && isSunLoding ? (
+            {data.isMetaso && isSunLoding ? (
               <div>
                 <div style={{color:'#C7FFFE'}}>
-                  为了确保高质量的交付水平，我们将xxx part交由专属 agent.x完成。
+                  为了确保高质量的交付水平，我们将此部分交由专属 Agent「{data.title}」完成。
                   <br />
                   制作密塔Agent需要时间，请耐心等候。
                 </div>
@@ -311,26 +690,28 @@ export function TeamForm({}: TeamFormTreeProps) {
               </div>
             ) : (
               <div>
-                {data.content ? (
+                {data.description ? (
+                  <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
+                    <div style={{marginTop:"10px"}}>{data.description}</div>
+                  </Text>
+                ) : data.content ? (
                   <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
                     <div style={{marginTop:"10px"}}>{data.content}</div>
                   </Text>
                 ) : (
                   <div className="container-str">
-                    
-                    {Array(5)
-                      .fill(null)
-                      .map(() => (
-                        <Button
-                          className={`btn-str ${
-                            data.title === "专属智能体"
-                              ? "exclussive-btn-str"
-                              : "custom-btn-str"
-                          }`}
-                        >
-                          {butTextData}
-                        </Button>
-                      ))}
+                    {(data._roleSuggestion?.metasoAgent?.skills || []).slice(0, 5).map((skill: string, idx: number) => (
+                      <Button
+                        key={idx}
+                        className={`btn-str ${
+                          data.isMetaso
+                            ? "exclussive-btn-str"
+                            : "custom-btn-str"
+                        }`}
+                      >
+                        {skill}
+                      </Button>
+                    ))}
                   </div>
                 )}
                  <div style={{ display: "flex", justifyContent: "center", }}>
@@ -344,7 +725,6 @@ export function TeamForm({}: TeamFormTreeProps) {
                 </div>
             )}
           </div>
-          {/* <Divider style={{ margin: "12px 0", backgroundColor: "#334155" }} /> */}
         </Card>
       </div>
     );
@@ -360,18 +740,17 @@ export function TeamForm({}: TeamFormTreeProps) {
   const edgeTypes = {
     custom: SineEdge,
   };
-  // 动态为节点添加样式
 
+  // 动态为节点添加样式
   const styledNodes = nodes.map((node) => ({
     ...node,
-    style: getNodeStyle((node as any).level), // 读取自定义level属性
+    style: getNodeStyle((node as any).level),
   }));
 
   // 节点拖拽开始
   const onNodeDragStart = useCallback(
     (_event: React.MouseEvent, node: CustomFlowNode) => {
       setDraggingNode(node);
-      // 标记当前节点为拖拽状态
       setNodeList((nds) =>
         nds.map((n) => ({
           ...n,
@@ -384,15 +763,13 @@ export function TeamForm({}: TeamFormTreeProps) {
     },
     [setNodeList],
   );
+
   // 节点拖拽过程中
   const onNodeDrag = useCallback(
     (event: React.MouseEvent, _node: CustomFlowNode) => {
       if (!draggingNode) return;
 
-      // 获取鼠标位置
       const mousePosition = { x: event.clientX, y: event.clientY };
-
-      // 检查鼠标下是否有其他节点
       const elementsAtMouse = document.elementsFromPoint(
         mousePosition.x,
         mousePosition.y,
@@ -405,14 +782,12 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       if (hoveredNodeElement) {
         const hoveredNodeId = hoveredNodeElement.getAttribute("data-id");
-
         const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
 
         if (hoveredNode && hoveredNode.id !== dragTargetRef.current) {
           dragTargetRef.current = hoveredNodeId;
           setTargetNode(hoveredNode);
 
-          // 高亮目标节点
           setNodeList((nds) =>
             nds.map((n) => ({
               ...n,
@@ -424,7 +799,6 @@ export function TeamForm({}: TeamFormTreeProps) {
           );
         }
       } else if (dragTargetRef.current) {
-        // 移出目标节点，取消高亮
         dragTargetRef.current = null;
         setTargetNode(null);
         setNodeList((nds) =>
@@ -442,19 +816,18 @@ export function TeamForm({}: TeamFormTreeProps) {
   );
 
   // 节点拖拽结束 - 执行交换
-
   const onNodeDragStop = useCallback(
     (_event: React.MouseEvent) => {
-      if (draggingNode?.level === 5 && targetNode?.level === 5) {
+      if (draggingNode?.level === 6 && targetNode?.level === 6) {
         setNodeList((nds) =>
           nds.map((n) => {
             if (n.id === draggingNode?.id) {
               const safeOriginalPosition = n.originalPosition ?? n.position;
               return {
-                ...n, // 保留所有原有字段
+                ...n,
                 position: safeOriginalPosition,
                 data: {
-                  ...n.data, // 保留原有 data 字段
+                  ...n.data,
                   isDragging: false,
                   isExpanded: false,
                 },
@@ -470,49 +843,42 @@ export function TeamForm({}: TeamFormTreeProps) {
             };
           }),
         );
-        return; // 直接返回，不执行后续交换
+        return;
       }
 
       if (draggingNode && targetNode) {
         setNodeList((nds) =>
           nds.map((n) => {
             if (n.id === draggingNode?.id) {
-              // 子节点变为父节点
               return {
                 ...n,
                 position: targetNode.position,
                 data: { ...n.data, isExpanded: true, hasChild: true },
                 className: "custom-card-border",
-                level: 4,
+                level: 5,
               };
             }
             if (n.id === targetNode.id) {
-              // 原来的父节点变为子节点
               return {
                 ...n,
                 position: draggingNode.position,
                 data: { ...n.data, isExpanded: false, hasChild: false },
                 className: "custom-card-one ",
-                level: 5,
+                level: 6,
               };
             }
-
             return n;
-            // return { ...n, data: { ...n.data, isExpanded: false } };
           }),
         );
 
-        // 交换连接关系
         setEdges((eds) =>
           eds.map((edge) => {
-            //更新以目标节点为源的连接
             if (edge.source === draggingNode.id) {
               return { ...edge, source: targetNode.id };
             }
             if (edge.source === targetNode.id) {
               return { ...edge, source: draggingNode.id };
             }
-            // 如果目标节点是被交换的节点，更新目标节点
             if (edge.target === draggingNode.id) {
               return { ...edge, target: targetNode.id };
             }
@@ -524,7 +890,6 @@ export function TeamForm({}: TeamFormTreeProps) {
         );
       }
 
-      // 重置状态
       setDraggingNode(null);
       setTargetNode(null);
       dragTargetRef.current = null;
@@ -532,12 +897,97 @@ export function TeamForm({}: TeamFormTreeProps) {
     [draggingNode, targetNode, setNodeList, setEdges],
   );
 
-  // 自定义连接线
   const connectionLineStyle = {
     stroke: '#34D399',
     strokeWidth: 20,
-    
   };
+
+  // Loading 状态 - 流式加载时显示进度，同时显示已有节点
+  if (loading && nodes.length === 0) {
+    // 初始加载，还没有节点
+    return (
+      <Layout
+        style={{
+          width: "100vw",
+          height: "100vh",
+          backgroundColor: "var(--color-bg-card)",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              height: "4rem",
+              width: "4rem",
+              margin: "0 auto 20px",
+            }}
+          >
+            <SunLoading />
+          </div>
+          <Text style={{ color: "#C7FFFE", fontSize: "16px" }}>
+            {loadingPhase}
+          </Text>
+          {totalRoles > 0 && (
+            <div style={{ marginTop: "12px" }}>
+              <Text style={{ color: "#94a3b8", fontSize: "14px" }}>
+                进度: {matchedRoles}/{totalRoles}
+              </Text>
+              <div
+                style={{
+                  width: "200px",
+                  height: "4px",
+                  backgroundColor: "#334155",
+                  borderRadius: "2px",
+                  margin: "8px auto 0",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${(matchedRoles / totalRoles) * 100}%`,
+                    height: "100%",
+                    backgroundColor: "#34D399",
+                    transition: "width 0.3s ease",
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </Layout>
+    );
+  }
+
+  // Error 状态
+  if (error) {
+    return (
+      <Layout
+        style={{
+          width: "100vw",
+          height: "100vh",
+          backgroundColor: "var(--color-bg-card)",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <Text style={{ color: "#ff6b6b", fontSize: "16px", display: "block", marginBottom: "16px" }}>
+            {error}
+          </Text>
+          <Button type="primary" onClick={fetchData}>
+            重试
+          </Button>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <ReactFlowProvider>
       <Layout
@@ -547,6 +997,55 @@ export function TeamForm({}: TeamFormTreeProps) {
           backgroundColor: "#c9cfdeff",
         }}
       >
+        {/* 流式加载进度条（节点已显示但仍在加载） */}
+        {loading && nodes.length > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              zIndex: 20,
+              background: "linear-gradient(to bottom, rgba(15, 23, 42, 0.9), transparent)",
+              padding: "16px 24px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div style={{ width: "24px", height: "24px" }}>
+                <SunLoading />
+              </div>
+              <Text style={{ color: "#C7FFFE", fontSize: "14px" }}>
+                {loadingPhase}
+              </Text>
+              {totalRoles > 0 && (
+                <Text style={{ color: "#94a3b8", fontSize: "12px", marginLeft: "auto" }}>
+                  {matchedRoles}/{totalRoles}
+                </Text>
+              )}
+            </div>
+            {totalRoles > 0 && (
+              <div
+                style={{
+                  width: "100%",
+                  height: "2px",
+                  backgroundColor: "#334155",
+                  borderRadius: "1px",
+                  marginTop: "8px",
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    width: `${(matchedRoles / totalRoles) * 100}%`,
+                    height: "100%",
+                    backgroundColor: "#34D399",
+                    transition: "width 0.3s ease",
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
         <div
           style={{
             width: "100vw",
@@ -560,36 +1059,31 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onInit={onInit}
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
-             connectionLineStyle={connectionLineStyle}
-             connectionLineType={ConnectionLineType.SmoothStep}
+            connectionLineStyle={connectionLineStyle}
+            connectionLineType={ConnectionLineType.SmoothStep}
             onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
-            // panZoom={{ enabled: true, zoom: 0.8 }}
             style={{ background: "transparent" }}
-             defaultEdgeOptions={{
-                      type: 'custom',
-                      style: {
-                        stroke: '#3f3510',
-                        strokeWidth: 2,
-                      },
-                      markerEnd: {
-                        type: MarkerType.Arrow,
-                        color: '#34D399',
-                        width: 20,
-                        height: 20,
-
-                      },
-                    }}
+            defaultEdgeOptions={{
+              type: 'custom',
+              style: {
+                stroke: '#3f3510',
+                strokeWidth: 2,
+              },
+              markerEnd: {
+                type: MarkerType.Arrow,
+                color: '#34D399',
+                width: 20,
+                height: 20,
+              },
+            }}
           >
-            {/* 背景网格（浅绿色） */}
-
-            <Controls
-            // style={{ background: "#1e293b", border: "1px solid #06b6d4" }}
-            />
+            <Controls />
           </ReactFlow>
         </div>
         <div
@@ -614,6 +1108,37 @@ export function TeamForm({}: TeamFormTreeProps) {
           <div>3. 拖拽空白区域移动画布</div>
           <div>4. 使用滚轮缩放</div>
         </div>
+        {/* 下一步按钮 */}
+        {!loading && !error && (
+          <div
+            style={{
+              position: "absolute",
+              bottom: 40,
+              right: 40,
+              zIndex: 10,
+            }}
+          >
+            <Button
+              type="primary"
+              size="large"
+              onClick={handleStartProject}
+              loading={isStarting}
+              disabled={roleSuggestions.length === 0}
+              style={{
+                background: "linear-gradient(135deg, #34D399 0%, #10B981 100%)",
+                border: "none",
+                borderRadius: "8px",
+                padding: "0 32px",
+                height: "48px",
+                fontSize: "16px",
+                fontWeight: "bold",
+                boxShadow: "0 4px 14px rgba(52, 211, 153, 0.4)",
+              }}
+            >
+              {isStarting ? "启动中..." : "确认团队，开始执行"}
+            </Button>
+          </div>
+        )}
       </Layout>
     </ReactFlowProvider>
   );
