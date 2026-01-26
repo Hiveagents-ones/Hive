@@ -193,6 +193,7 @@
 .custom-card-one {
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
+  border-radius: 25px;
 }
 .custom-card-border {
   opacity: 0;

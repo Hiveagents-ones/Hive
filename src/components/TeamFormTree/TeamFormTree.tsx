@@ -592,7 +592,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           <ShineBorder
             borderWidth={3}
             shineColor={["#bee21f", "#76c99b"]}
-            style={{ borderRadius: "8px" }}
+            style={{ borderRadius: "25px" }}
           />
         )}
         <Card

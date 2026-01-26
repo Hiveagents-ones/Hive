@@ -4,8 +4,8 @@ const getNodeStyle = (level: number) => {
   switch (level) {
     case 1:
       return {
-        padding: "10px",
-        borderRadius: "8px",
+        padding: "5px",
+        borderRadius: "25px",
         backgroundColor: "var(--color-bg-flow)", 
         color: "#fff",
         cursor: "grab",
@@ -14,8 +14,8 @@ const getNodeStyle = (level: number) => {
       };
     case 2:
       return {
-       padding: "10px",
-        borderRadius: "8px",
+      padding: "5px",
+         borderRadius: "25px",
         backgroundColor: "var(--color-bg-flow-second)",
         color: "#fff",
         cursor: "grab",
@@ -24,8 +24,8 @@ const getNodeStyle = (level: number) => {
       };
     case 3:
       return {
-       padding: "10px",
-        borderRadius: "8px",
+      padding: "5px",
+        borderRadius: "25px",
         backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         // width:"120px",
@@ -35,8 +35,8 @@ const getNodeStyle = (level: number) => {
       };
     case 4:
       return {
-        padding: "10px",
-        borderRadius: "8px",
+        padding: "5px",
+         borderRadius: "25px",
          backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         // width:"120px",
@@ -46,8 +46,8 @@ const getNodeStyle = (level: number) => {
       };
     case 4.1:
       return {
-        padding: "10px",
-        borderRadius: "8px",
+        padding: "5px",
+         borderRadius: "25px",
         backgroundColor: "var(--color-bg-flow-three-card)",
         color: "#fff",
         cursor: "grab",
@@ -56,8 +56,8 @@ const getNodeStyle = (level: number) => {
       };
     case 5:
       return {
-        padding: "10px",
-        borderRadius: "8px",
+       padding: "5px",
+        borderRadius: "25px",
         backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         cursor: "grab",
@@ -66,8 +66,8 @@ const getNodeStyle = (level: number) => {
       };
     case 5.1:
       return {
-        padding: "10px",
-        borderRadius: "8px",
+        padding: "5px",
+         borderRadius: "25px",
         backgroundColor: "var(--color-bg-flow-three-card)",
         color: "#fff",
         cursor: "grab",
@@ -76,8 +76,8 @@ const getNodeStyle = (level: number) => {
       };
     case 6:
       return {
-        padding: "10px",
-        borderRadius: "8px",
+       padding: "5px",
+         borderRadius: "25px",
         backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         cursor: "grab",
@@ -86,8 +86,8 @@ const getNodeStyle = (level: number) => {
       };
     default:
       return {
-       padding: "10px",
-        borderRadius: "8px",
+       padding: "5px",
+       borderRadius: "25px",
         backgroundColor: "var( --color-bg-flow-three)",
         color: "#fff",
         cursor: "grab",

@@ -69,7 +69,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [, setCountdown] = useState<number>(60); // 1分钟
-  const timerRef = useRef<number | null>(null);
+  const timerRef = useRef<number| null>(null);
   const intervalRef = useRef<number | null>(null);
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
