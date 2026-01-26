@@ -59,7 +59,9 @@ function AppContent() {
 
   useEffect(() => {
     const hiddenDock =
-      location.pathname === "/" || location.pathname === "/overviewHistory";
+      location.pathname === "/" ||
+      location.pathname === "/overviewHistory" ||
+      location.pathname === "/teamFormTree";
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
     setIsLogin(login);
