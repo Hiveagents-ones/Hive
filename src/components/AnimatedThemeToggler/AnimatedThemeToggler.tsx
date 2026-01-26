@@ -13,11 +13,17 @@ interface AnimatedThemeTogglerProps
   duration?: number;
   /** Callback when theme changes */
   onThemeChange?: (isDark: boolean) => void;
+  // 图标尺寸 默认 30px
+  iconSize?: number;
+  // 图标颜色 默认 var(--color-icon-primary);
+  iconColor?: string;
 }
 
 export function AnimatedThemeToggler({
   className,
   duration = 400,
+  iconSize = 30,
+  iconColor = "var(--color-icon-primary)",
   onThemeChange,
   ...props
 }: AnimatedThemeTogglerProps) {
@@ -82,18 +88,23 @@ export function AnimatedThemeToggler({
       {...props}
     >
       <span className="theme-toggler__sr-only">Toggle theme</span>
-      <div className="theme-toggler__icons">
+      <div
+        className="theme-toggler__icons"
+        style={{ width: iconSize + "px", height: iconSize + "px" }}
+      >
         <Sun
           className={cn(
             "theme-toggler__icon theme-toggler__icon--sun",
             isDarkMode && "theme-toggler__icon--hidden"
           )}
+          style={{ color: iconColor }}
         />
         <Moon
           className={cn(
             "theme-toggler__icon theme-toggler__icon--moon",
             !isDarkMode && "theme-toggler__icon--hidden"
           )}
+          style={{ color: iconColor }}
         />
       </div>
     </button>

@@ -26,15 +26,17 @@
 }
 
 .toobarItem {
-  width: 20px;
-  height: 20px;
+  /* width: 20px;
+  height: 20px; */
   /* color: #2c9898; */
+  color: var(--v-toolbar-item-color);
   cursor: pointer;
   transition: transform 0.2s ease;
+  font-size: 20px;
 }
 
 .toobarItem:hover {
-  transform: scale(1.1);
+  transform: scale(1.2);
 }
 
 /* 鼠标悬浮背景 */
@@ -44,10 +46,10 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 32px;
-  background-color: rgba(44, 152, 152, 0.15);
-  border-radius: 4px;
+  width: 40px;
+  height: 40px;
+  background-color: var(--color-bg-hover);
+  border-radius: 50%;
   z-index: -1;
 }
 
@@ -63,10 +65,10 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   background-color: rgba(44, 152, 152, 0.25);
-  border-radius: 4px;
+  border-radius: 50%;
   z-index: -1;
 }
 
@@ -83,8 +85,8 @@
 }
 
 .toolbarIcon {
-  width: 100%;
-  height: 100%;
+  width: 20px;
+  height: 20px;
 }
 
 /* 鼠标悬浮时图标变亮 */
