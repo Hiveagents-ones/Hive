@@ -239,6 +239,7 @@
  * ======================================== */
   --v-toolbar-bg-color: rgba(185, 221, 222, 0.9);
   --v-toolbar-slider-color: #2c9898;
+  --v-toolbar-item-color: #2c9898;
 }
 
 [data-theme="dark"],
@@ -358,4 +359,5 @@
  * ======================================== */
   --v-toolbar-bg-color: rgba(38, 48, 47, 0.9);
   --v-toolbar-slider-color: #a3f0ee;
+  --v-toolbar-item-color: #779796;
 }

@@ -2,7 +2,7 @@
   position: fixed;
   bottom: 20px;
   width: 100%;
-  z-index: 9999;
+  /* z-index: 9999; */
 }
 
 .bottomToolbarBody {
@@ -14,23 +14,67 @@
   background-color: var(--v-toolbar-bg-color);
   margin: 0 auto;
   border-radius: 20px;
-  gap: 30px;
+  gap: 15px;
   backdrop-filter: blur(4px);
 }
 
 .toolbarList {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 15px;
   flex-shrink: 0;
 }
 
+.toolbarItemBody {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.toolbarItemBodyCenter {
+  position: relative;
+  padding: 0 20px;
+}
+
+.toolbarItemBodyCenter::before {
+  position: absolute;
+  content: "";
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+}
+
+.toolbarItemBodyCenter::after {
+  position: absolute;
+  content: "";
+  top: 0;
+  right: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+}
+
 .toobarItem {
-  width: 20px;
-  height: 20px;
+  /* width: 20px;
+  height: 20px; */
   /* color: #2c9898; */
+  color: var(--v-toolbar-item-color);
   cursor: pointer;
   transition: transform 0.2s ease;
+  font-size: 20px;
+  /* padding: 0 8px; */
 }
 
 .toobarItem:hover {
@@ -44,47 +88,63 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 32px;
-  background-color: rgba(44, 152, 152, 0.15);
-  border-radius: 4px;
+  width: 40px;
+  height: 40px;
+  background-color: var(--color-bg-hover);
+  border-radius: 50%;
   z-index: -1;
 }
 
 /* 选中状态 */
-.toobarItem.selected {
+/* .toobarItem.selected {
   transform: scale(1.1);
-}
+} */
 
 /* 选中状态背景 */
-.toobarItem.selected::before {
+/* .toobarItem.selected::before {
   content: "";
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   background-color: rgba(44, 152, 152, 0.25);
-  border-radius: 4px;
+  border-radius: 50%;
   z-index: -1;
+} */
+
+.themeIcon {
+  width: fit-content !important;
+  padding: 0 !important;
 }
 
-@keyframes selectedPulse {
-  0%,
-  100% {
-    opacity: 0.7;
-    transform: translateX(-50%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(-50%) scale(1.3);
-  }
+/* 禁用 AnimatedThemeToggler 的 hover 效果 */
+.noHoverEffect {
+  cursor: default !important;
+}
+
+.noHoverEffect:hover {
+  background-color: transparent !important;
+  transform: none !important;
+}
+
+/* 确保工具栏项的 hover 效果正常工作 */
+.toobarItem:hover .noHoverEffect {
+  background-color: transparent !important;
+  transform: none !important;
+}
+
+.themeIcon {
+  width: fit-content !important;
+  padding: 0 !important;
+  /* 移除所有 hover 相关的样式 */
+  transition: none !important;
 }
 
 .toolbarIcon {
-  width: 100%;
-  height: 100%;
+  width: 20px;
+  height: 20px;
 }
 
 /* 鼠标悬浮时图标变亮 */
@@ -93,9 +153,9 @@
 }
 
 /* 选中状态图标变亮 */
-.toobarItem.selected .toolbarIcon {
+/* .toobarItem.selected .toolbarIcon {
   filter: brightness(1.3);
-}
+} */
 
 .toobarSlider {
   display: flex;
@@ -132,12 +192,12 @@
 }
 
 .toobarBtn {
-  position: relative;
+  /* position: relative; */
   flex-shrink: 0;
-  margin-left: 8px;
+  /* margin-left: 8px; */
 }
 
-.toobarBtn::before {
+/* .toobarBtn::before {
   position: absolute;
   content: "";
   top: 0;
@@ -150,10 +210,11 @@
     rgba(255, 255, 255, 0.5) 50%,
     rgba(255, 255, 255, 0.06) 100%
   );
-}
+} */
 
 .submitBtn {
-  width: 140px;
+  /* width: 140px; */
+  padding: 0 8px;
   height: 40px;
   border-radius: 12px;
   background-color: #000;
