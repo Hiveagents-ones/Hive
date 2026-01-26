@@ -217,7 +217,7 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
               <AnimatedThemeToggler
                 iconSize={20}
                 iconColor="var(--v-toolbar-item-color)"
-                className={styles.themeIcon}
+                className={`${styles.themeIcon} ${styles.noHoverEffect}`} // 添加 noHoverEffect 类
               />
             </div>
           </div>

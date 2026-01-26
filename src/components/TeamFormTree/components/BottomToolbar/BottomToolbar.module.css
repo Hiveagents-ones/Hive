@@ -119,6 +119,29 @@
   padding: 0 !important;
 }
 
+/* 禁用 AnimatedThemeToggler 的 hover 效果 */
+.noHoverEffect {
+  cursor: default !important;
+}
+
+.noHoverEffect:hover {
+  background-color: transparent !important;
+  transform: none !important;
+}
+
+/* 确保工具栏项的 hover 效果正常工作 */
+.toobarItem:hover .noHoverEffect {
+  background-color: transparent !important;
+  transform: none !important;
+}
+
+.themeIcon {
+  width: fit-content !important;
+  padding: 0 !important;
+  /* 移除所有 hover 相关的样式 */
+  transition: none !important;
+}
+
 .toolbarIcon {
   width: 20px;
   height: 20px;
