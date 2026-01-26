@@ -14,15 +14,56 @@
   background-color: var(--v-toolbar-bg-color);
   margin: 0 auto;
   border-radius: 20px;
-  gap: 30px;
+  gap: 15px;
   backdrop-filter: blur(4px);
 }
 
 .toolbarList {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 15px;
   flex-shrink: 0;
+}
+
+.toolbarItemBody {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.toolbarItemBodyCenter {
+  position: relative;
+  padding: 0 20px;
+}
+
+.toolbarItemBodyCenter::before {
+  position: absolute;
+  content: "";
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+}
+
+.toolbarItemBodyCenter::after {
+  position: absolute;
+  content: "";
+  top: 0;
+  right: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
 }
 
 .toobarItem {
@@ -33,10 +74,11 @@
   cursor: pointer;
   transition: transform 0.2s ease;
   font-size: 20px;
+  /* padding: 0 8px; */
 }
 
 .toobarItem:hover {
-  transform: scale(1.2);
+  transform: scale(1.1);
 }
 
 /* 鼠标悬浮背景 */
@@ -54,12 +96,12 @@
 }
 
 /* 选中状态 */
-.toobarItem.selected {
+/* .toobarItem.selected {
   transform: scale(1.1);
-}
+} */
 
 /* 选中状态背景 */
-.toobarItem.selected::before {
+/* .toobarItem.selected::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -70,18 +112,11 @@
   background-color: rgba(44, 152, 152, 0.25);
   border-radius: 50%;
   z-index: -1;
-}
+} */
 
-@keyframes selectedPulse {
-  0%,
-  100% {
-    opacity: 0.7;
-    transform: translateX(-50%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(-50%) scale(1.3);
-  }
+.themeIcon {
+  width: fit-content !important;
+  padding: 0 !important;
 }
 
 .toolbarIcon {
@@ -95,9 +130,9 @@
 }
 
 /* 选中状态图标变亮 */
-.toobarItem.selected .toolbarIcon {
+/* .toobarItem.selected .toolbarIcon {
   filter: brightness(1.3);
-}
+} */
 
 .toobarSlider {
   display: flex;
@@ -134,12 +169,12 @@
 }
 
 .toobarBtn {
-  position: relative;
+  /* position: relative; */
   flex-shrink: 0;
-  margin-left: 8px;
+  /* margin-left: 8px; */
 }
 
-.toobarBtn::before {
+/* .toobarBtn::before {
   position: absolute;
   content: "";
   top: 0;
@@ -152,10 +187,11 @@
     rgba(255, 255, 255, 0.5) 50%,
     rgba(255, 255, 255, 0.06) 100%
   );
-}
+} */
 
 .submitBtn {
-  width: 140px;
+  /* width: 140px; */
+  padding: 0 8px;
   height: 40px;
   border-radius: 12px;
   background-color: #000;
