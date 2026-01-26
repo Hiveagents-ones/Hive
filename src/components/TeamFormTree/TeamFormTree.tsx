@@ -328,10 +328,15 @@ export function TeamForm({}: TeamFormTreeProps) {
       setLoadingPhase("正在连接 AI 服务...");
 
       // 4. 启动 SSE 流式加载
+      // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
+      // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
+      const reqItems = requirements.filter(
+        (r) => (r.type || "需求") === "需求"
+      );
       const controller = projectApi.suggestAgentsStream(
         project.id,
         {
-          requirements: requirements.map((req) => ({
+          requirements: reqItems.map((req) => ({
             id: String(req.id),
             content: req.content,
           })),
