@@ -48,8 +48,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [, setCountdown] = useState<number>(60); // 1分钟
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const intervalRef = useRef<number | null>(null);
 
   const phoneReg = /^1[3-9]\d{9}$/;
   const [, setActiveKey] = useState<string>("qq");

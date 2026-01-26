@@ -2,10 +2,16 @@
   position: relative;
   padding: 1.25rem 1.87rem;
   /* width: 1408px; */
-  width: 70vw;
+  width: 90%;
   margin: 0 auto;
   margin-top: 5.5rem;
   z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  box-sizing: border-box;
+  
 }
 .overview-h3 {
   font-size: 2.5rem;
@@ -13,17 +19,48 @@
   color: var(--color-brand-primary);
 }
 .overview-pie {
-  width: 21vw;
-  height: 258px;
-  border-radius: 15px;
-  margin-left: 10px;
   background: var(--color-avatar-bg);
   border: 1px solid var(--color-brand-secondary-lightest);
-  box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2px 8px 10px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1),
+    0 -3px 6px rgba(0, 0, 0, 0.1);
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
+  width: 32%;
+  height: 256;
+  border-radius: 0.93rem;
+  display: flex;
+  padding: 20px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  overflow: hidden;
+  float: none;
+  clear: both;
 }
+.integral-progress {
+  font-size: 14px;
+  color: #6b7280;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gradient-divider {
+  width: 80%; /* 和你的设计宽度匹配 */
+  height: 2px;
+  /* 核心：从透明过渡到深色再过渡到透明 */
+  background: linear-gradient(
+    to right,
+    transparent,
+    #838282,
+    /* 中间深色 */ transparent
+  );
+  margin: 24px auto; /* 上下间距 + 水平居中 */
+}
+
 @keyframes customIn {
   from {
     opacity: 0;
@@ -35,13 +72,20 @@
 .overview-project {
   font-size: 1.25rem;
   color: var(--color-brand-primary);
-  margin: 10px 0 0 20px;
+  align-self: flex-start;
+  margin-bottom: 10px;
 }
 .overview-total {
   font-size: 1.25rem;
   color: var(--color-brand-primary);
-  margin-top: 0.6rem;
-  margin-left: 12.5rem;
+  margin-top: 10px;
+  text-align: center;
+}
+.integral {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--color-brand-primary);
+  margin-bottom: 8px;
 }
 .overview-card {
   /* margin: 20px 0; */
@@ -50,8 +94,10 @@
   border-radius: 0.93rem;
   width: 44.32vw;
   border: none;
-  box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2px 8px 10px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1),
+    0 -3px 6px rgba(0, 0, 0, 0.1);
   height: 258px;
   margin-left: 2rem;
   opacity: 0;
@@ -84,8 +130,9 @@
 }
 
 .overview-property-Text {
-  font-size: 1.5rem;
-  color: var(--color-brand-primary);
+  font-size: 20px;
+  color: var(--color-text-heading);
+  opacity: 0.7;
   font-family: "Poppins";
   font-weight: none;
 }
@@ -97,20 +144,30 @@
 }
 .overview-button {
   margin-top: 5px;
-  width: 5.5vw;
-  line-height: 32px;
-  font-size: 0.93rem;
+  width:140px;
+  line-height: 25px;
+  padding: 5px;
+  font-size: 13px;
   border: 1px solid #bbb8b8ff;
   color: var(--color-brand-primary);
   background-color: transparent;
-  border-radius: 4px;
-  margin-left: 5.5rem;
+  border-radius: 15px;
+  align-self: "flex-end";
+  display: flex;
+  justify-content: space-between;
+}
+.overview-button > img{
+ margin-top: 5px;
+ display: block;
+  height: 15px;
+  width:15px;
 }
 .overview-project-list {
   display: flex;
   justify-content: space-between;
-  width: 65vw;
+  width: 99%;
   margin-bottom: 10;
+  margin-top: 25px;
   color: var(--color-brand-primary);
 }
 
@@ -124,13 +181,15 @@
   background-color: var(--color-brand-primary-active) !important;
 }
 .overview-project-content {
-  width: 21vw;
-  height: 42.78vh;
+  width: 32%;
+  /* height: 42.78vh; */
   border-radius: 8px;
   background: var(--color-avatar-bg);
-  margin: 0.93rem;
-  box-shadow: 0 2px 8px 10px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+  margin: 20px 0;
+  box-shadow:
+    0 2px 8px 10px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1),
+    0 -3px 6px rgba(0, 0, 0, 0.1);
   opacity: 0;
   animation: customIn 2s ease-out 0.2s forwards;
 }
@@ -151,10 +210,6 @@
   border-radius: 8px 8px 0 0;
   object-fit: cover;
 }
-.overview-project-Progress {
-  border-top: 1px solid #e0dbdbff;
-  padding-top: 16px;
-}
 
 .ant-progress .ant-progress-text {
   color: var(--color-brand-primary) !important;
@@ -168,12 +223,75 @@
   font-size: 11px;
   color: #aaa9a9ff;
   margin-top: 10px;
-  margin-left: 110px;
+  display: flex;
+  justify-content: space-between;
+  /* margin-left: 110px; */
 }
 .verview-project-h4 {
   margin: 0px 0;
   font-size: 21px;
   color: #363a3d;
+}
+.project-list {
+  display: flex;
+  gap: 24px;
+  padding: 24px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.overview-head {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #14c9c9 0%, #8b5cf6 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+}
+.img-alt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.overview-head:hover .overview-avatar {
+  opacity: 1;
+  transform: scale(1);
+}
+.overview-head:hover {
+  background-color: red;
+}
+.overview-avatar {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 59px;
+  height: 59px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
+  cursor: pointer;
+}
+.overview-nickname {
+  display: flex;
+  align-items: left;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 .overview-project-agents {
   font-size: 21px;
