@@ -23,6 +23,8 @@ const apiClient = axios.create({
 const PUBLIC_URLS = [
   '/auth/oauth/phone/login/',
   '/auth/oauth/phone/send-code/',
+  '/auth/oauth/email/login/',
+  '/auth/oauth/email/send-code/',
   '/auth/oauth/github/',
   '/auth/oauth/wechat/',
   '/auth/oauth/qq/',

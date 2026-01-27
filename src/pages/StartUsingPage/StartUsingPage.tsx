@@ -1,4 +1,4 @@
-import { Button, Input, message as messageAnt, Spin, Form } from "antd";
+import { Button, Input, message as messageAnt, Spin, Form, Segmented } from "antd";
 import { useState, useEffect, useRef } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
@@ -17,12 +17,15 @@ import {
   ReloadOutlined,
   AppleOutlined,
   GoogleOutlined,
+  MailOutlined,
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
 import {
   initiateOAuthLogin,
   phoneLogin,
   sendVerificationCode,
+  emailLogin,
+  sendEmailVerificationCode,
   type OAuthProvider,
 } from "../../api/auth";
 import "./StartUsingPage.css"; // 样式文件
@@ -52,6 +55,9 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const intervalRef = useRef<number | null>(null);
 
   const phoneReg = /^1[3-9]\d{9}$/;
+  const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  const [email, setEmail] = useState("");
+  const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
 
@@ -184,13 +190,18 @@ export function StartUsingPage({}: StartUsingPageProps) {
     item.onClick();
   };
   const onFinish = async (values: any) => {
-    let phone = values.phone;
-    let verificationCode = values.verificationCode;
-    let invitationCode = values.invitationCode;
+    const verificationCode = values.verificationCode;
+    const invitationCode = values.invitationCode || "";
 
     try {
       setLoading(true);
-      await phoneLogin(phone, verificationCode, invitationCode);
+      if (loginMode === "phone") {
+        const phoneValue = values.phone;
+        await phoneLogin(phoneValue, verificationCode, invitationCode);
+      } else {
+        const emailValue = values.email;
+        await emailLogin(emailValue, verificationCode, invitationCode);
+      }
       messageApi.success("登录成功！");
       setLoading(false);
       navigate("/", {
@@ -205,24 +216,46 @@ export function StartUsingPage({}: StartUsingPageProps) {
 
   // 获取验证码
   const handleGetCode = async () => {
-    if (!phone) {
-      messageApi.warning("请先输入手机号");
-      return;
-    }
-    if (!phoneReg.test(phone)) {
-      messageApi.warning("请输入正确的手机号码");
-      return;
-    }
-
-    try {
-      const response = await sendVerificationCode(phone);
-      messageApi.success(response.message);
-      if (response.hint) {
-        messageApi.info(response.hint, 5);
+    if (loginMode === "phone") {
+      if (!phone) {
+        messageApi.warning("请先输入手机号");
+        return;
       }
-    } catch (error: unknown) {
-      const err = error as { response?: { data?: { error?: string } } };
-      messageApi.error(err.response?.data?.error || "发送验证码失败");
+      if (!phoneReg.test(phone)) {
+        messageApi.warning("请输入正确的手机号码");
+        return;
+      }
+
+      try {
+        const response = await sendVerificationCode(phone);
+        messageApi.success(response.message);
+        if (response.hint) {
+          messageApi.info(response.hint, 5);
+        }
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { error?: string } } };
+        messageApi.error(err.response?.data?.error || "发送验证码失败");
+      }
+    } else {
+      if (!email) {
+        messageApi.warning("请先输入邮箱");
+        return;
+      }
+      if (!emailReg.test(email)) {
+        messageApi.warning("请输入正确的邮箱地址");
+        return;
+      }
+
+      try {
+        const response = await sendEmailVerificationCode(email);
+        messageApi.success(response.message);
+        if (response.hint) {
+          messageApi.info(response.hint, 5);
+        }
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { error?: string } } };
+        messageApi.error(err.response?.data?.error || "发送验证码失败");
+      }
     }
   };
   const showModal = () => {
@@ -249,6 +282,16 @@ export function StartUsingPage({}: StartUsingPageProps) {
         {isModalOpen && !loginIcon && !more ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
+            <div className="login-mode-switch">
+              <Segmented
+                options={[
+                  { label: "手机登录", value: "phone" },
+                  { label: "邮箱登录", value: "email" },
+                ]}
+                value={loginMode}
+                onChange={(value) => setLoginMode(value as "phone" | "email")}
+              />
+            </div>
 
             <Form
               {...layout}
@@ -257,23 +300,31 @@ export function StartUsingPage({}: StartUsingPageProps) {
               style={{ maxWidth: 600 }}
               autoComplete="off"
             >
-              <Form.Item
-                name={["phone"]}
-                label=""
-                // rules={[
-                //   {
-                //     required: true,
-                //     message: "请输入手机号",
-                //   },
-                // ]}
-              >
-                <Input
-                  prefix={<UserOutlined className="login-card-input" />}
-                  placeholder="请输入手机号"
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="login-input"
-                />
-              </Form.Item>
+              {loginMode === "phone" ? (
+                <Form.Item
+                  name={["phone"]}
+                  label=""
+                >
+                  <Input
+                    prefix={<UserOutlined className="login-card-input" />}
+                    placeholder="请输入手机号"
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="login-input"
+                  />
+                </Form.Item>
+              ) : (
+                <Form.Item
+                  name={["email"]}
+                  label=""
+                >
+                  <Input
+                    prefix={<MailOutlined className="login-card-input" />}
+                    placeholder="请输入邮箱"
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="login-input"
+                  />
+                </Form.Item>
+              )}
               <Form.Item
                 name={["verificationCode"]}
                 label=""

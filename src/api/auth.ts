@@ -305,3 +305,59 @@ export async function phoneLogin(
 
   return data;
 }
+
+// ============ Email Login ============
+
+export interface EmailLoginResponse {
+  tokens: {
+    access: string;
+    refresh: string;
+  };
+  user: {
+    id: number;
+    username: string;
+    email: string;
+  };
+  is_new_user: boolean;
+}
+
+/**
+ * Send verification code to email address
+ *
+ * @param email - Email address
+ * @returns Success message
+ */
+export async function sendEmailVerificationCode(
+  email: string
+): Promise<SendCodeResponse> {
+  const response = await apiClient.post("/auth/oauth/email/send-code/", {
+    email,
+  });
+  return response.data;
+}
+
+/**
+ * Login with email and verification code
+ *
+ * @param email - Email address
+ * @param verificationCode - Verification code
+ * @param invitationCode - Optional invitation code
+ * @returns Login response with tokens and user info
+ */
+export async function emailLogin(
+  email: string,
+  verificationCode: string,
+  invitationCode: string
+): Promise<EmailLoginResponse> {
+  const response = await apiClient.post("/auth/oauth/email/login/", {
+    email,
+    verificationCode,
+    invitationCode,
+  });
+  const data = response.data as EmailLoginResponse;
+
+  // Store tokens
+  storeTokens(data.tokens.access, data.tokens.refresh);
+
+  return data;
+}
