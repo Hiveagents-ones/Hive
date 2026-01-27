@@ -172,7 +172,7 @@
   flex: 1;
   height: 23px;
   font-size: 14px;
-  color: #67aaa9;
+  color: var(--v-toolbar-model-text-color);
   text-align: center;
   line-height: 23px;
   font-weight: 500;

@@ -240,7 +240,8 @@
   --v-toolbar-bg-color: rgba(185, 221, 222, 0.9);
   --v-toolbar-slider-color: #2c9898;
   --v-toolbar-item-color: #2c9898;
-  --v-toolbar-model-bg-color: rgba(206, 239, 235, 0.9);
+  --v-toolbar-model-bg-color: #ceefeb;
+  --v-toolbar-model-text-color: #67aaa9;
   /* ========================================
  *  团队组建
  * ======================================== */
@@ -367,7 +368,8 @@
   --v-toolbar-bg-color: rgba(38, 48, 47, 0.9);
   --v-toolbar-slider-color: #a3f0ee;
   --v-toolbar-item-color: #779796;
-  --v-toolbar-model-bg-color: rgba(206, 239, 235, 0.9);
+  --v-toolbar-model-bg-color: #839f9c;
+  --v-toolbar-model-text-color: #c7fffe;
   /* ========================================
  *  团队组建
  * ======================================== */
