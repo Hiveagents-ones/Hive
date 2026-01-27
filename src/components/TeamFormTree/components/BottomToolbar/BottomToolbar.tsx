@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { flushSync } from "react-dom";
 import { Slider, Button } from "antd";
 import {
@@ -6,6 +6,13 @@ import {
   HomeOutlined,
   ClockCircleOutlined,
 } from "@ant-design/icons";
+import {
+  motion,
+  useMotionValue,
+  useTransform,
+  useSpring,
+  type MotionValue,
+} from "motion/react";
 import styles from "./BottomToolbar.module.css";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { AnimatedThemeToggler } from "@/components/AnimatedThemeToggler/AnimatedThemeToggler";
@@ -23,6 +30,8 @@ export type ToolType =
   | "help"
   | "";
 
+export type ToolModelType = "edit" | "view";
+
 export interface BottomToolbarProps {
   // 初始选中的工具
   defaultSelectedTool?: ToolType;
@@ -30,6 +39,8 @@ export interface BottomToolbarProps {
   sliderValue?: number;
   // 工具点击回调（参数为点击后的新状态，如果是取消则返回空字符串）
   onToolClick?: (toolName: ToolType) => void;
+  // 模式切换
+  onToolModelChange?: (model: ToolModelType) => void;
   // Slider值变化回调
   onSliderChange?: (value: number) => void;
   // 确认按钮点击回调
@@ -44,12 +55,139 @@ export interface BottomToolbarProps {
   allowDeselect?: boolean;
   // 权重值
   zIndex?: number;
+  // 图标默认大小
+  iconSize?: number;
+  // 图标放大大小
+  iconMagnification?: number;
+  // 放大效果影响距离
+  iconDistance?: number;
+}
+
+const DEFAULT_ICON_SIZE = 40;
+const DEFAULT_MAGNIFICATION = 60;
+const DEFAULT_DISTANCE = 180;
+
+// DockIcon 组件 - 实现类似Dock的放大效果
+interface DockIconProps {
+  children: React.ReactNode;
+  toolName: string;
+  mouseX: MotionValue<number>;
+  iconSize?: number;
+  iconMagnification?: number;
+  iconDistance?: number;
+  disableMagnification?: boolean;
+  className?: string;
+  onClick?: (toolName: string) => void;
+  isSelected?: boolean;
+}
+
+function DockIcon({
+  children,
+  toolName,
+  mouseX,
+  iconSize = DEFAULT_ICON_SIZE,
+  iconMagnification = DEFAULT_MAGNIFICATION,
+  iconDistance = DEFAULT_DISTANCE,
+  disableMagnification = false,
+  className,
+  onClick,
+  isSelected,
+}: DockIconProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  const distanceCalc = useTransform(mouseX, (val: number) => {
+    if (!ref.current || disableMagnification) return Infinity;
+    const bounds = ref.current.getBoundingClientRect();
+    return val - bounds.x - bounds.width / 2;
+  });
+
+  const targetSize = disableMagnification ? iconSize : iconMagnification;
+
+  const sizeTransform = useTransform(
+    distanceCalc,
+    [-iconDistance, 0, iconDistance],
+    [iconSize, targetSize, iconSize]
+  );
+
+  const scaleSize = useSpring(sizeTransform, {
+    mass: 0.1,
+    stiffness: 150,
+    damping: 12,
+  });
+
+  const handleClick = () => {
+    onClick?.(toolName);
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      className={`${styles.toobarItem} ${className || ""} ${
+        isSelected ? styles.selected : ""
+      }`}
+      onClick={handleClick}
+      style={{
+        width: scaleSize,
+        height: scaleSize,
+        minWidth: iconSize,
+        minHeight: iconSize,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        transition: "none", // 禁用原有的CSS过渡
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+// 禁用动画的ThemeToggler包装器 - 这是一个独立的组件
+function DisabledAnimationThemeToggler({
+  iconSize,
+  iconColor,
+}: {
+  iconSize: number;
+  iconColor: string;
+  onClick?: () => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "100%",
+        height: "100%",
+        cursor: "pointer",
+        pointerEvents: "auto", // 确保可以点击
+      }}
+    >
+      <AnimatedThemeToggler
+        iconSize={iconSize}
+        iconColor={iconColor}
+        // 使用内联样式完全禁用所有动画效果
+        style={{
+          cursor: "pointer",
+          transition: "none",
+          transform: "none",
+          animation: "none",
+        }}
+        className={styles.themeIconNoAnimation}
+      />
+    </div>
+  );
 }
 
 const BottomToolbar: React.FC<BottomToolbarProps> = ({
   defaultSelectedTool = "",
-  sliderValue: externalSliderValue, // 外部传入的当前值
+  sliderValue: externalSliderValue,
   onToolClick,
+  onToolModelChange,
   onSliderChange,
   onConfirmClick,
   showConfirmButton = true,
@@ -57,12 +195,17 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   confirmButtonDisabled = false,
   allowDeselect = false,
   zIndex = 1,
+  iconSize = DEFAULT_ICON_SIZE,
+  iconMagnification = DEFAULT_MAGNIFICATION,
+  iconDistance = DEFAULT_DISTANCE,
 }) => {
   const isDarkMode = useDarkModeValue();
-  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const [selectedTool, setSelectedTool] = useState<ToolType>(
     defaultSelectedTool as ToolType
   );
+
+  // 使用 motion 的鼠标位置追踪
+  const mouseX = useMotionValue(Infinity);
 
   // 内部状态用于受控/非受控模式切换
   const [internalSliderValue, setInternalSliderValue] = useState<number>(30);
@@ -70,6 +213,9 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   // 判断是否受控模式
   const isControlled = externalSliderValue !== undefined;
   const sliderValue = isControlled ? externalSliderValue : internalSliderValue;
+
+  //画布的模式
+  const [model, setModel] = useState<ToolModelType>("edit");
 
   // 当外部传入的默认值变化时更新内部状态
   useEffect(() => {
@@ -84,8 +230,12 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
 
   const handleToolClick = useCallback(
     async (toolName: ToolType) => {
-      const itemElement = itemRefs.current.get(toolName);
-      if (!itemElement) return;
+      // 特殊处理 theme 工具 - 点击时只切换主题，不改变选中状态
+      if (toolName === "theme") {
+        // 这里只是调用 toggleTheme，不改变 selectedTool
+        // 实际的主题切换由 AnimatedThemeToggler 组件处理
+        return;
+      }
 
       const newSelectedTool =
         allowDeselect && selectedTool === toolName ? "" : toolName;
@@ -101,14 +251,10 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
           });
         }).ready;
 
-        const { top, left, width, height } =
-          itemElement.getBoundingClientRect();
-        const x = left + width / 2;
-        const y = top + height / 2;
-        const maxRadius = Math.hypot(
-          Math.max(left, window.innerWidth - left),
-          Math.max(top, window.innerHeight - top)
-        );
+        // 使用一个默认的位置
+        const x = window.innerWidth / 2;
+        const y = window.innerHeight;
+        const maxRadius = Math.hypot(x, y);
 
         document.documentElement.animate(
           {
@@ -118,7 +264,7 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
             ],
           },
           {
-            duration: 400, // 与 AnimatedThemeToggler 保持一致
+            duration: 400,
             easing: "ease-in-out",
             pseudoElement: "::view-transition-new(root)",
           }
@@ -149,96 +295,141 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
     }
   };
 
-  // 自定义Slider样式
-  const sliderStyle = {
-    // 隐藏拖拽提示
-    dot: { display: "none" },
-    // 轨道样式
-    track: {
-      backgroundColor: "var(--v-toolbar-slider-color)",
-    },
-    // 轨道背景
-    rail: {
-      backgroundColor: "rgba(44, 152, 152, 0.2)",
-    },
+  // 处理鼠标移动
+  const handleMouseMove = (e: React.MouseEvent) => {
+    mouseX.set(e.pageX);
   };
 
+  const handleMouseLeave = () => {
+    mouseX.set(Infinity);
+  };
+
+  // 模式切换
+  const handleModelChange = (model: ToolModelType) => {
+    setModel(model);
+    if (onToolModelChange) {
+      onToolModelChange(model);
+    }
+  };
+
+  // 自定义Slider样式
+  const sliderStyle = useMemo(
+    () => ({
+      dot: { display: "none" },
+      track: {
+        backgroundColor: "var(--v-toolbar-slider-color)",
+      },
+      rail: {
+        backgroundColor: "rgba(44, 152, 152, 0.2)",
+      },
+    }),
+    []
+  );
+
   return (
-    <div className={styles.bottomToolbarContainer} style={{ zIndex }}>
+    <div
+      className={styles.bottomToolbarContainer}
+      style={{ zIndex }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
       <div className={styles.bottomToolbarBody}>
         <div className={styles.toolbarList}>
           <div className={styles.toolbarItemBody}>
-            <div
-              ref={(el) => {
-                if (el) itemRefs.current.set("setting", el);
-                else itemRefs.current.delete("setting");
-              }}
-              className={`${styles.toobarItem} ${
-                selectedTool === "setting" ? styles.selected : ""
-              }`}
+            {/* Setting 图标 */}
+            <DockIcon
+              toolName="setting"
+              mouseX={mouseX}
+              iconSize={iconSize}
+              iconMagnification={iconMagnification}
+              iconDistance={iconDistance}
               onClick={() => handleToolClick("setting")}
+              isSelected={selectedTool === "setting"}
             >
-              <SettingOutlined />
-            </div>
-            <div
-              ref={(el) => {
-                if (el) itemRefs.current.set("history", el);
-                else itemRefs.current.delete("history");
-              }}
-              className={`${styles.toobarItem} ${
-                selectedTool === "history" ? styles.selected : ""
-              }`}
+              <SettingOutlined style={{ fontSize: 20 }} />
+            </DockIcon>
+
+            {/* History 图标 */}
+            <DockIcon
+              toolName="history"
+              mouseX={mouseX}
+              iconSize={iconSize}
+              iconMagnification={iconMagnification}
+              iconDistance={iconDistance}
               onClick={() => handleToolClick("history")}
+              isSelected={selectedTool === "history"}
             >
-              <ClockCircleOutlined />
-            </div>
-            <div
-              ref={(el) => {
-                if (el) itemRefs.current.set("home", el);
-                else itemRefs.current.delete("home");
-              }}
-              className={`${styles.toobarItem} ${
-                selectedTool === "home" ? styles.selected : ""
-              }`}
+              <ClockCircleOutlined style={{ fontSize: 20 }} />
+            </DockIcon>
+
+            {/* Home 图标 */}
+            <DockIcon
+              toolName="home"
+              mouseX={mouseX}
+              iconSize={iconSize}
+              iconMagnification={iconMagnification}
+              iconDistance={iconDistance}
               onClick={() => handleToolClick("home")}
+              isSelected={selectedTool === "home"}
             >
-              <HomeOutlined />
-            </div>
-            <div
-              ref={(el) => {
-                if (el) itemRefs.current.set("theme", el);
-                else itemRefs.current.delete("theme");
-              }}
-              className={`${styles.toobarItem} ${
-                selectedTool === "theme" ? styles.selected : ""
-              }`}
-              onClick={() => handleToolClick("theme")}
+              <HomeOutlined style={{ fontSize: 20 }} />
+            </DockIcon>
+
+            {/* Theme Toggler - 特殊处理 */}
+            <DockIcon
+              toolName="theme"
+              mouseX={mouseX}
+              iconSize={iconSize}
+              iconMagnification={iconMagnification}
+              iconDistance={iconDistance}
+              disableMagnification={false} // 仍然参与放大动画
+              isSelected={selectedTool === "theme"}
+              className={styles.themeIconWrapper}
             >
-              <AnimatedThemeToggler
+              <DisabledAnimationThemeToggler
                 iconSize={20}
                 iconColor="var(--v-toolbar-item-color)"
-                className={`${styles.themeIcon} ${styles.noHoverEffect}`} // 添加 noHoverEffect 类
               />
-            </div>
+            </DockIcon>
           </div>
+
           <div
             className={`${styles.toolbarItemBody} ${styles.toolbarItemBodyCenter}`}
           >
-            <div
-              ref={(el) => {
-                if (el) itemRefs.current.set("reset", el);
-                else itemRefs.current.delete("reset");
-              }}
-              className={`${styles.toobarItem} ${
-                selectedTool === "reset" ? styles.selected : ""
-              }`}
+            {/* Reset 图标 */}
+            <DockIcon
+              toolName="reset"
+              mouseX={mouseX}
+              iconSize={iconSize}
+              iconMagnification={iconMagnification}
+              iconDistance={iconDistance}
               onClick={() => handleToolClick("reset")}
+              isSelected={selectedTool === "reset"}
             >
               <img
                 src={isDarkMode ? darkMagicPen : magicPen}
                 alt="reset"
                 className={styles.toolbarIcon}
               />
+            </DockIcon>
+            {/* 模式切换 */}
+            <div className={styles.toolbarTypeBody}>
+              <div
+                className={`${styles.toolbarTypeItem} ${
+                  model === "edit" ? styles.toolbarTypeItemActive : ""
+                } `}
+                onClick={() => handleModelChange("edit")}
+              >
+                编辑
+              </div>
+              <div
+                className={`${styles.toolbarTypeItem} ${
+                  model === "view" ? styles.toolbarTypeItemActive : ""
+                } `}
+                onClick={() => handleModelChange("view")}
+              >
+                浏览
+              </div>
             </div>
             <div className={styles.toobarSlider}>
               <div className={styles.silder}>
@@ -251,24 +442,26 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
               </div>
               <div>{Math.round(sliderValue)}%</div>
             </div>
-            <div
-              ref={(el) => {
-                if (el) itemRefs.current.set("help", el);
-                else itemRefs.current.delete("help");
-              }}
-              className={`${styles.toobarItem} ${
-                selectedTool === "help" ? styles.selected : ""
-              }`}
+
+            {/* Help 图标 */}
+            <DockIcon
+              toolName="help"
+              mouseX={mouseX}
+              iconSize={iconSize}
+              iconMagnification={iconMagnification}
+              iconDistance={iconDistance}
               onClick={() => handleToolClick("help")}
+              isSelected={selectedTool === "help"}
             >
               <img
                 src={isDarkMode ? darkGreetings : greetings}
                 alt="greetings"
                 className={styles.toolbarIcon}
               />
-            </div>
+            </DockIcon>
           </div>
         </div>
+
         {showConfirmButton && (
           <div className={styles.toobarBtn}>
             <Button
@@ -278,7 +471,6 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
               onClick={handleConfirmClick}
               disabled={confirmButtonDisabled}
             >
-              {/* 在按钮内部文字前添加小圆点 */}
               <span className={styles.submitText}>
                 {confirmButtonText.split("，")[0]}，
               </span>
