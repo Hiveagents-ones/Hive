@@ -136,7 +136,13 @@
   font-size: 40px;
   color: var(--color-text-link);
   font-weight: bold;
-  margin-bottom: 4rem;
+  margin-bottom: 2rem;
+}
+
+.login-mode-switch {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
 }
 
 .login-input {
