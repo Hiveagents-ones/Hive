@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, use } from "react";
 import { flushSync } from "react-dom";
 import { Slider, Button } from "antd";
 import {
@@ -30,6 +30,8 @@ export type ToolType =
   | "help"
   | "";
 
+export type ToolModelType = "edit" | "view";
+
 export interface BottomToolbarProps {
   // 初始选中的工具
   defaultSelectedTool?: ToolType;
@@ -37,6 +39,8 @@ export interface BottomToolbarProps {
   sliderValue?: number;
   // 工具点击回调（参数为点击后的新状态，如果是取消则返回空字符串）
   onToolClick?: (toolName: ToolType) => void;
+  // 模式切换
+  onToolModelChange?: (model: ToolModelType) => void;
   // Slider值变化回调
   onSliderChange?: (value: number) => void;
   // 确认按钮点击回调
@@ -183,6 +187,7 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   defaultSelectedTool = "",
   sliderValue: externalSliderValue,
   onToolClick,
+  onToolModelChange,
   onSliderChange,
   onConfirmClick,
   showConfirmButton = true,
@@ -208,6 +213,9 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
   // 判断是否受控模式
   const isControlled = externalSliderValue !== undefined;
   const sliderValue = isControlled ? externalSliderValue : internalSliderValue;
+
+  //画布的模式
+  const [model, setModel] = useState<ToolModelType>("edit");
 
   // 当外部传入的默认值变化时更新内部状态
   useEffect(() => {
@@ -294,6 +302,14 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
 
   const handleMouseLeave = () => {
     mouseX.set(Infinity);
+  };
+
+  // 模式切换
+  const handleModelChange = (model: ToolModelType) => {
+    setModel(model);
+    if (onToolModelChange) {
+      onToolModelChange(model);
+    }
   };
 
   // 自定义Slider样式
@@ -396,7 +412,25 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
                 className={styles.toolbarIcon}
               />
             </DockIcon>
-
+            {/* 模式切换 */}
+            <div className={styles.toolbarTypeBody}>
+              <div
+                className={`${styles.toolbarTypeItem} ${
+                  model === "edit" ? styles.toolbarTypeItemActive : ""
+                } `}
+                onClick={() => handleModelChange("edit")}
+              >
+                编辑
+              </div>
+              <div
+                className={`${styles.toolbarTypeItem} ${
+                  model === "view" ? styles.toolbarTypeItemActive : ""
+                } `}
+                onClick={() => handleModelChange("view")}
+              >
+                浏览
+              </div>
+            </div>
             <div className={styles.toobarSlider}>
               <div className={styles.silder}>
                 <Slider

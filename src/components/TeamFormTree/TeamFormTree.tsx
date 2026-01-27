@@ -56,7 +56,10 @@ import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 import BottomToolbar from "./components/BottomToolbar/BottomToolbar";
-import type { ToolType } from "./components/BottomToolbar/BottomToolbar";
+import type {
+  ToolType,
+  ToolModelType,
+} from "./components/BottomToolbar/BottomToolbar";
 import logoImg from "@/assets/logo.svg";
 const { Title, Text } = Typography;
 
@@ -123,6 +126,9 @@ export function TeamForm({}: TeamFormTreeProps) {
   );
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  //模式切换
+  const [isEditMode, setIsEditMode] = useState<boolean>(true);
 
   // 处理 SSE 事件
   const handleSSEEvent = useCallback(
@@ -669,7 +675,13 @@ export function TeamForm({}: TeamFormTreeProps) {
     ]);
 
     return (
-      <div className="left-card">
+      <div
+        className="left-card"
+        style={{
+          // 关键：根据模式控制 pointer-events
+          pointerEvents: !isEditMode ? "none" : "auto",
+        }}
+      >
         {data.isMetaso && (
           <ShineBorder
             borderWidth={3}
@@ -684,6 +696,7 @@ export function TeamForm({}: TeamFormTreeProps) {
               : "var( --color-bg-flow-three)",
             border: "none",
             borderRadius: "8px",
+            pointerEvents: !isEditMode ? "none" : "auto",
           }}
         >
           <Handle
@@ -1306,6 +1319,19 @@ export function TeamForm({}: TeamFormTreeProps) {
     }
   };
 
+  // 整体模式切换
+  const changeModel = (model: ToolModelType) => {
+    // setFlowMode(model);
+    if (model === "view") {
+      setIsEditMode(false);
+    }
+    if (model === "edit") {
+      setIsEditMode(true);
+    }
+
+    console.log(`切换到${model === "view" ? "浏览" : "编辑"}模式`);
+  };
+
   const connectionLineStyle = {
     stroke: "#34D399",
     strokeWidth: 20,
@@ -1494,6 +1520,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             edgeTypes={edgeTypes}
             onMove={(_event, viewport) => handleZoomChange(viewport)}
             fitView
+            nodesDraggable={isEditMode}
+            elementsSelectable={isEditMode} // 禁止选中节点
             style={{ background: "transparent" }}
             defaultEdgeOptions={{
               type: "custom",
@@ -1576,6 +1604,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           onToolClick={handleToolClick}
           onSliderChange={handelToolSlider}
           onConfirmClick={handleStartProject}
+          onToolModelChange={changeModel}
         />
       </Layout>
     </ReactFlowProvider>

@@ -271,6 +271,7 @@ MitaIcon .left-card {
   text-decoration: underline;
   text-decoration-color: rgb(199, 255, 254);
   margin-top: 6px;
+  cursor: pointer;
 }
 
 /* 链接下划线渐变跑马灯 */

@@ -156,6 +156,37 @@
   filter: brightness(1.3);
 }
 
+.toolbarTypeBody {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 131px;
+  height: 31px;
+  border-radius: 50px;
+  padding: 0 8px;
+  background-color: rgba(206, 239, 235, 0.9);
+  gap: 3px;
+}
+
+.toolbarTypeItem {
+  flex: 1;
+  height: 23px;
+  font-size: 14px;
+  color: #67aaa9;
+  text-align: center;
+  line-height: 23px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 20px;
+}
+
+.toolbarTypeItemActive {
+  color: #fff;
+  background-color: rgba(0, 112, 101, 0.57);
+  border-radius: 20px;
+  box-shadow: 0px 4px 19px 0px #00c5ab7d;
+}
+
 .toobarSlider {
   display: flex;
   align-items: center;
