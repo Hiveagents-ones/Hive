@@ -149,13 +149,31 @@ export function TeamForm({}: TeamFormTreeProps) {
           setLoadingPhase("AI 正在分析需求并规划团队结构...");
           break;
 
+        // New: Tool Use progress event
+        case "planning_progress":
+          if (event.data.message) {
+            setLoadingPhase(event.data.message);
+          } else if (event.data.bytesReceived) {
+            setLoadingPhase(`正在生成团队结构... (${event.data.bytesReceived} bytes)`);
+          }
+          break;
+
+        // Legacy: kept for backward compatibility
         case "role_start":
           setLoadingPhase(`正在生成第 ${event.data.index + 1} 个岗位...`);
           break;
 
+        // Legacy: kept for backward compatibility
         case "role_end":
           if (event.data.role) {
             setLoadingPhase(`岗位 "${event.data.role.role}" 规划完成`);
+          }
+          break;
+
+        // New: Role parsed from Tool Use
+        case "role_parsed":
+          if (event.data.role) {
+            setLoadingPhase(`岗位 "${event.data.role.role}" 解析完成`);
           }
           break;
 

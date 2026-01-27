@@ -231,12 +231,21 @@ export async function rankAgents(
 
 /**
  * SSE Event types for streaming agent suggestions
+ *
+ * New events (Tool Use based):
+ * - planning_progress: Incremental progress during tool_use streaming
+ * - role_parsed: A role has been parsed from tool_use input
+ *
+ * Legacy events (still supported for compatibility):
+ * - role_start, role_token, role_end: Character-level JSON streaming (deprecated)
  */
 export type SSEEventType =
   | "planning_start"
-  | "role_start"
-  | "role_token"
-  | "role_end"
+  | "planning_progress"  // New: progress during Tool Use streaming
+  | "role_start"         // Legacy: kept for compatibility
+  | "role_token"         // Legacy: kept for compatibility
+  | "role_end"           // Legacy: kept for compatibility
+  | "role_parsed"        // New: role parsed from tool_use
   | "matching_start"
   | "agent_matched"
   | "done"
@@ -250,6 +259,16 @@ export interface SSEPlanningStartEvent {
   };
 }
 
+// New: Progress event during Tool Use streaming
+export interface SSEPlanningProgressEvent {
+  type: "planning_progress";
+  data: {
+    message?: string;
+    bytesReceived?: number;
+  };
+}
+
+// Legacy: kept for compatibility
 export interface SSERoleStartEvent {
   type: "role_start";
   data: {
@@ -257,6 +276,7 @@ export interface SSERoleStartEvent {
   };
 }
 
+// Legacy: kept for compatibility
 export interface SSERoleTokenEvent {
   type: "role_token";
   data: {
@@ -265,6 +285,7 @@ export interface SSERoleTokenEvent {
   };
 }
 
+// Legacy: kept for compatibility
 export interface SSERoleEndEvent {
   type: "role_end";
   data: {
@@ -279,6 +300,24 @@ export interface SSERoleEndEvent {
       priority?: string;
       search_query?: string;
     } | null;
+  };
+}
+
+// New: Role parsed from tool_use
+export interface SSERoleParsedEvent {
+  type: "role_parsed";
+  data: {
+    index: number;
+    role: {
+      role: string;
+      name: string;
+      description: string;
+      skills: string[];
+      domains?: string[];
+      assigned_requirements: number[];  // 1-based indices
+      priority: string;
+      search_query?: string;
+    };
   };
 }
 
@@ -336,6 +375,7 @@ export interface SSEDoneEvent {
     }>;
     reasoning: string;
     complexity: string;
+    projectAnalysis?: string;  // New: project analysis from Tool Use
   };
 }
 
@@ -349,9 +389,11 @@ export interface SSEErrorEvent {
 
 export type SSEEvent =
   | SSEPlanningStartEvent
-  | SSERoleStartEvent
-  | SSERoleTokenEvent
-  | SSERoleEndEvent
+  | SSEPlanningProgressEvent  // New
+  | SSERoleStartEvent         // Legacy
+  | SSERoleTokenEvent         // Legacy
+  | SSERoleEndEvent           // Legacy
+  | SSERoleParsedEvent        // New
   | SSEMatchingStartEvent
   | SSEAgentMatchedEvent
   | SSEDoneEvent
