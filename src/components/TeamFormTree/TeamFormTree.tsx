@@ -1610,6 +1610,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         <BottomToolbar
           confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
           sliderValue={zoomPercentage} // 传入当前缩放百分比
+          confirmButtonDisabled={loading}
           onToolClick={handleToolClick}
           onSliderChange={handelToolSlider}
           onConfirmClick={handleStartProject}
