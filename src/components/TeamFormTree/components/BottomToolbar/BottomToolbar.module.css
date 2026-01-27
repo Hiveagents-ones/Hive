@@ -164,7 +164,7 @@
   height: 31px;
   border-radius: 50px;
   padding: 0 8px;
-  background-color: rgba(206, 239, 235, 0.9);
+  background-color: var(--v-toolbar-model-bg-color);
   gap: 3px;
 }
 
