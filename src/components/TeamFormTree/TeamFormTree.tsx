@@ -8,6 +8,7 @@ import {
   Button,
   message as antMessage,
 } from "antd";
+import { CloseOutlined } from "@ant-design/icons";
 import {
   ReactFlow,
   Controls,
@@ -56,6 +57,7 @@ import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 import BottomToolbar from "./components/BottomToolbar/BottomToolbar";
 import type { ToolType } from "./components/BottomToolbar/BottomToolbar";
+import logoImg from "@/assets/logo.svg";
 const { Title, Text } = Typography;
 
 export interface TeamFormTreeProps {}
@@ -116,7 +118,9 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [showInstruction, setShowInstruction] = useState<boolean>(false);
 
   // 高亮相关节点的悬浮状态
-  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(null);
+  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(
+    null
+  );
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -197,7 +201,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             libAgent,
             defaultIsMetaso,
             requirements,
-            parentRequirementIndices,
+            parentRequirementIndices
           );
 
           // 增量添加节点和边
@@ -834,7 +838,8 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       // 找到悬浮的节点
       const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
-      if (!hoveredNode) return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
+      if (!hoveredNode)
+        return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
 
       const level = hoveredNode.level;
 
@@ -893,7 +898,10 @@ export function TeamForm({}: TeamFormTreeProps) {
           // 找到连接到该角色的需求节点
           edges.forEach((edge) => {
             // 需求 -> 角色
-            if (edge.target === hoveredNodeId && edge.source.includes("-req-")) {
+            if (
+              edge.target === hoveredNodeId &&
+              edge.source.includes("-req-")
+            ) {
               relatedEdgeIds.add(edge.id);
               relatedNodeIds.add(edge.source); // 需求节点
 
@@ -994,7 +1002,10 @@ export function TeamForm({}: TeamFormTreeProps) {
     // 判断是否为相关节点，添加对应的高亮类名
     const isRelated = relatedNodeIds.has(node.id);
     const highlightClass = isRelated ? "highlight-active" : "highlight-dimmed";
-    const newClassName = baseClassName.replace(/\s*highlight-(dimmed|active)/g, "") + " " + highlightClass;
+    const newClassName =
+      baseClassName.replace(/\s*highlight-(dimmed|active)/g, "") +
+      " " +
+      highlightClass;
 
     return {
       ...node,
@@ -1016,7 +1027,10 @@ export function TeamForm({}: TeamFormTreeProps) {
 
     const isRelated = relatedEdgeIds.has(edge.id);
     const highlightClass = isRelated ? "highlight-active" : "highlight-dimmed";
-    const newClassName = baseClassName.replace(/\s*highlight-(dimmed|active)/g, "") + " " + highlightClass;
+    const newClassName =
+      baseClassName.replace(/\s*highlight-(dimmed|active)/g, "") +
+      " " +
+      highlightClass;
 
     return {
       ...edge,
@@ -1499,27 +1513,28 @@ export function TeamForm({}: TeamFormTreeProps) {
           </ReactFlow>
         </div>
         {showInstruction && (
-          <div
-            style={{
-              position: "absolute",
-              top: 20,
-              right: 20,
-              background: "rgba(15, 23, 42, 0.8)",
-              color: "#e2e8f0",
-              padding: "16px",
-              borderRadius: "8px",
-              border: "1px solid #334155",
-              fontSize: "14px",
-              zIndex: 10,
-            }}
-          >
-            <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
-              操作说明：
+          <div className="instruction">
+            <div className="instruction-body">
+              <div className="instruction-close">
+                <div
+                  className="close-icon"
+                  onClick={() => setShowInstruction(false)}
+                >
+                  <CloseOutlined />
+                </div>
+              </div>
+              <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
+                使用说明：
+              </div>
+              <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
+              <div>2. 子节点拖拽到父节点位置可交换</div>
+              <div>3. 拖拽空白区域移动画布</div>
+              <div>4. 使用滚轮缩放</div>
+              <div className="instruction-footer">
+                <img src={logoImg} className="logo-img" />
+                <div className="footer-text">Ones 团队</div>
+              </div>
             </div>
-            <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
-            <div>2. 子节点拖拽到父节点位置可交换</div>
-            <div>3. 拖拽空白区域移动画布</div>
-            <div>4. 使用滚轮缩放</div>
           </div>
         )}
 

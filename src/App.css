@@ -240,6 +240,12 @@
   --v-toolbar-bg-color: rgba(185, 221, 222, 0.9);
   --v-toolbar-slider-color: #2c9898;
   --v-toolbar-item-color: #2c9898;
+  /* ========================================
+ *  团队组建
+ * ======================================== */
+  --v-instruction-bg-color: #c8fff2;
+  --v-instruction-text-color: #3e8473;
+  --v-instruction-footer-text-color: #83c1b2;
 }
 
 [data-theme="dark"],
@@ -360,4 +366,10 @@
   --v-toolbar-bg-color: rgba(38, 48, 47, 0.9);
   --v-toolbar-slider-color: #a3f0ee;
   --v-toolbar-item-color: #779796;
+  /* ========================================
+ *  团队组建
+ * ======================================== */
+  --v-instruction-bg-color: #324444;
+  --v-instruction-text-color: #c7fffe;
+  --v-instruction-footer-text-color: #5f7c7c;
 }
