@@ -1,3 +1,4 @@
+import React from "react";
 import { Button } from "antd";
 import { Handle, Position, MarkerType } from "@xyflow/react";
 import type { Node } from "@xyflow/react";
@@ -38,7 +39,7 @@ export interface TeamFormTreeProps {
 export const generateFlowNodesLeft = (
   flowId: string,
   baseX: number,
-  baseY: number,
+  baseY: number
 ): CustomFlowNode[] => {
   return [
     // 根节点：团建策划需求展示
@@ -151,6 +152,7 @@ export const generateFlowNodes = (
   flowId: string,
   baseX: number,
   baseY: number,
+  isEditMode: boolean = true
 ): CustomFlowNode[] => {
   return [
     // 根节点：团建策划需求展示
@@ -195,10 +197,18 @@ export const generateFlowNodes = (
       data: {
         label: (
           <div className="container">
-            <Button className="custom-btn">任务分配</Button>
-            <Button className="custom-btn">协调调度</Button>
-            <Button className="custom-btn">任务分配</Button>
-            <Button className="custom-btn">协调调度</Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              任务分配
+            </Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              协调调度
+            </Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              任务分配
+            </Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              协调调度
+            </Button>
           </div>
         ),
       },
@@ -214,10 +224,18 @@ export const generateFlowNodes = (
       data: {
         label: (
           <div className="container">
-            <Button className="custom-btn">任务分配</Button>
-            <Button className="custom-btn">协调调度</Button>
-            <Button className="custom-btn">任务分配</Button>
-            <Button className="custom-btn">协调调度</Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              任务分配
+            </Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              协调调度
+            </Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              任务分配
+            </Button>
+            <Button className="custom-btn" disabled={!isEditMode}>
+              协调调度
+            </Button>
           </div>
         ),
       },
@@ -292,7 +310,7 @@ export const generateFlowEdges = (flowId: string) => {
       source: `${flowId}-root`,
       target: `${flowId}-budget`,
       type: "custom",
-    style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -326,7 +344,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-project-plan`,
       type: "custom",
       flowId,
-     style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -362,7 +380,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-activity-detail1`,
       type: "custom",
       flowId,
-     style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -396,7 +414,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-budget-control2`,
       type: "custom",
       flowId,
-     style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -413,7 +431,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-bbq`,
       type: "custom",
       flowId,
-     style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -448,7 +466,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-agent1`,
       type: "custom",
       flowId,
-     style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -502,7 +520,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-card1-1`,
       type: "custom",
       flowId,
-       style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -554,7 +572,7 @@ export const generateFlowEdges = (flowId: string) => {
       target: `${flowId}-card2`,
       type: "custom",
       flowId,
-     style: {
+      style: {
         stroke: "var(--color-bg-flow-conn)",
         strokeWidth: 2,
       },
@@ -586,15 +604,36 @@ export const generateFlowEdges = (flowId: string) => {
 };
 
 // 自定义节点组件：文本节点
-export const TextNode = ({ data }: any) => (
-  <div className="text-node">
-    {/* 输出锚点（右侧，用于发起连线） */}
-    <Handle type="source" position={Position.Bottom} className="handle" />
-    {/* 输入锚点（左侧，用于接收连线） */}
-    <Handle type="target" position={Position.Top} className="handle" />
-    {data.label}
-  </div>
-);
+export const TextNode = ({ data, isEditMode = true }: any) => {
+  // 如果 label 是 React 元素，我们需要重新渲染它
+  if (React.isValidElement(data.label)) {
+    // 检查是否有需要更新的按钮
+    const updatedLabel = React.cloneElement(data.label, {
+      children: React.Children.map(data.label.props.children, (child) => {
+        if (child.type === Button) {
+          return React.cloneElement(child, { disabled: !isEditMode });
+        }
+        return child;
+      }),
+    });
+
+    return (
+      <div className="text-node">
+        <Handle type="source" position={Position.Bottom} className="handle" />
+        <Handle type="target" position={Position.Top} className="handle" />
+        {updatedLabel}
+      </div>
+    );
+  }
+
+  return (
+    <div className="text-node">
+      <Handle type="source" position={Position.Bottom} className="handle" />
+      <Handle type="target" position={Position.Top} className="handle" />
+      {data.label}
+    </div>
+  );
+};
 export const BusinessNode = ({ data }: any) => (
   <div className="business-node-container">
     {/* 输出锚点（右侧，用于发起连线） */}
@@ -621,7 +660,9 @@ export const generateUnifiedNodes = (
   baseY: number,
   requirements: Requirement[],
   suggestions: RoleSuggestion[],
+  isEditMode: boolean = true
 ): CustomFlowNode[] => {
+  console.log("isEditMode", isEditMode);
   const nodes: CustomFlowNode[] = [];
 
   // 只取 type === "需求" 的条目（不显示交付标准）
@@ -692,7 +733,11 @@ export const generateUnifiedNodes = (
         label: (
           <div className="container">
             {skills.slice(0, 4).map((skill, kIdx) => (
-              <Button key={kIdx} className="custom-btn">
+              <Button
+                key={kIdx}
+                className="custom-btn"
+                disabled={!isEditMode} // 浏览模式禁用
+              >
                 {skill}
               </Button>
             ))}
@@ -736,7 +781,9 @@ export const generateUnifiedNodes = (
         type: "card",
         position: { x: roleX - 50, y: baseY + 600 },
         data: {
-          avatar: library?.avatar || "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+          avatar:
+            library?.avatar ||
+            "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
           title: library?.name || metaso.name,
           price: library ? `¥${library.costPerMin || 0}/分钟` : "",
           buttonText: "了解更多",
@@ -763,7 +810,7 @@ export const generateUnifiedNodes = (
 export const generateUnifiedEdges = (
   flowId: string,
   requirements: Requirement[],
-  suggestions: RoleSuggestion[],
+  suggestions: RoleSuggestion[]
 ) => {
   const edges: any[] = [];
   const edgeStyle = {
@@ -886,7 +933,7 @@ export interface StreamingLayoutConfig {
  */
 export const generateInitialNodes = (
   config: StreamingLayoutConfig,
-  requirements: Requirement[],
+  requirements: Requirement[]
 ): CustomFlowNode[] => {
   const { flowId, baseX, baseY, reqSpacing } = config;
   const nodes: CustomFlowNode[] = [];
@@ -930,7 +977,7 @@ export const generateInitialNodes = (
  */
 export const generateInitialEdges = (
   config: StreamingLayoutConfig,
-  requirements: Requirement[],
+  requirements: Requirement[]
 ) => {
   const { flowId } = config;
   const edges: any[] = [];
@@ -958,7 +1005,7 @@ export const generateInitialEdges = (
 export const generateRolePlaceholderNode = (
   config: StreamingLayoutConfig,
   roleIndex: number,
-  totalRoles: number,
+  totalRoles: number
 ): CustomFlowNode => {
   const { flowId, baseX, baseY, roleSpacing } = config;
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
@@ -981,7 +1028,7 @@ export const generateRolePlaceholderNode = (
  * 更新角色节点（role_end 时调用）
  */
 export const updateRoleNodeData = (
-  roleName: string,
+  roleName: string
 ): Partial<CustomFlowNode["data"]> => {
   return {
     label: roleName,
@@ -1005,7 +1052,9 @@ export const generateRoleNodeGroup = (
   defaultIsMetaso: boolean,
   requirements: Requirement[],
   parentRequirementIndices?: number[],
+  isEditMode: boolean = true // 模式类型
 ): { nodes: CustomFlowNode[]; edges: any[] } => {
+  console.log("isEditMode", isEditMode);
   const { flowId, baseX, baseY, roleSpacing } = config;
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
   const roleStartX = baseX - roleTotalWidth / 2;
@@ -1040,7 +1089,11 @@ export const generateRoleNodeGroup = (
       label: (
         <div className="container">
           {skills.slice(0, 4).map((skill, kIdx) => (
-            <Button key={kIdx} className="custom-btn">
+            <Button
+              key={kIdx}
+              className="custom-btn"
+              disabled={!isEditMode} // 浏览模式禁用
+            >
               {skill}
             </Button>
           ))}
@@ -1066,14 +1119,19 @@ export const generateRoleNodeGroup = (
 
   // Agent 卡片：无论是 Metaso 还是库 Agent，都显示具体名称和信息
   const isMetaso = defaultIsMetaso;
-  const agentName = isMetaso ? metasoAgent.name : (libraryAgent?.name || metasoAgent.name);
+  const agentName = isMetaso
+    ? metasoAgent.name
+    : libraryAgent?.name || metasoAgent.name;
   const agentAvatar = isMetaso
     ? "" // Metaso agent 暂无头像
-    : (libraryAgent?.avatar || "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png");
+    : libraryAgent?.avatar ||
+      "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png";
   const agentPrice = libraryAgent?.costPerMin
     ? `¥${libraryAgent.costPerMin}/分钟`
     : "";
-  const agentDescription = isMetaso ? metasoAgent.description : (libraryAgent?.duty || metasoAgent.description);
+  const agentDescription = isMetaso
+    ? metasoAgent.description
+    : libraryAgent?.duty || metasoAgent.description;
 
   nodes.push({
     id: cardId,
@@ -1148,10 +1206,18 @@ export const generateRoleNodeGroup = (
           // 2. 完全匹配
           if (r.content === reqIdOrContent) return true;
           // 3. 包含匹配
-          if (r.content.includes(reqIdOrContent) || reqIdOrContent.includes(r.content)) return true;
+          if (
+            r.content.includes(reqIdOrContent) ||
+            reqIdOrContent.includes(r.content)
+          )
+            return true;
           // 4. 标准化后的模糊匹配
           const normalizedContent = normalizeText(r.content);
-          if (normalizedContent.includes(normalizedAssigned) || normalizedAssigned.includes(normalizedContent)) return true;
+          if (
+            normalizedContent.includes(normalizedAssigned) ||
+            normalizedAssigned.includes(normalizedContent)
+          )
+            return true;
           // 5. 关键词匹配：提取中文关键词（至少2个字）进行匹配
           const keywords = reqIdOrContent.match(/[\u4e00-\u9fa5]{2,}/g) || [];
           return keywords.some((kw) => r.content.includes(kw));

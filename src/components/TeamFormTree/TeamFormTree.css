@@ -64,6 +64,31 @@
   color: #004d40;
 }
 
+/* 禁用状态的 custom-btn 按钮 */
+.custom-btn:disabled {
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  border: 1px solid #4dd0e1; /* 浅青绿色边框 */
+  color: #4dd0e1; /* 文字颜色 */
+}
+
+/* 禁用状态的 exclusive-btn-str 按钮 */
+.exclussive-btn-str:disabled {
+  border-color: #3a6e69 !important;
+  color: #2a5a55 !important;
+}
+
+/* 禁用状态的 hover 效果取消 */
+.custom-btn:disabled:hover,
+.btn-str:disabled:hover,
+.custom-btn-str:disabled:hover,
+.exclussive-btn-str:disabled:hover {
+  background-color: transparent !important;
+  color: inherit !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
 /* 全局CSS文件（如index.css） */
 /* 基础连线样式 */
 /* 在 TeamFormTree.css 中 */

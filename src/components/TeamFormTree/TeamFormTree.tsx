@@ -1,4 +1,12 @@
-import React, { useCallback, useState, useRef, useEffect } from "react";
+import React, {
+  useCallback,
+  useState,
+  useRef,
+  useEffect,
+  isValidElement,
+  Children,
+  cloneElement,
+} from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Layout,
@@ -207,7 +215,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             libAgent,
             defaultIsMetaso,
             requirements,
-            parentRequirementIndices
+            parentRequirementIndices,
+            isEditMode // 传递当前模式
           );
 
           // 增量添加节点和边
@@ -810,6 +819,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                               ? "exclussive-btn-str"
                               : "custom-btn-str"
                           }`}
+                          disabled={!isEditMode} // 添加禁用属性
                         >
                           {skill}
                         </Button>
@@ -834,7 +844,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 注册自定义节点
   const nodeTypes: NodeTypes = {
-    text: TextNode,
+    text: (props) => <TextNode {...props} isEditMode={isEditMode} />,
     card: ParentAgentNode,
     business: BusinessNode,
   };
@@ -1328,7 +1338,6 @@ export function TeamForm({}: TeamFormTreeProps) {
     if (model === "edit") {
       setIsEditMode(true);
     }
-
     console.log(`切换到${model === "view" ? "浏览" : "编辑"}模式`);
   };
 
