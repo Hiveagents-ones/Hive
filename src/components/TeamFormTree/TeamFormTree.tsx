@@ -76,8 +76,9 @@ interface CustomNodeData {
   __domRect?: DOMRect;
 }
 // 给泛型 T 加上 extends Record<string, unknown> 约束
-export interface NodeWithDomRect<T extends Record<string, unknown> = any>
-  extends Node<T> {
+export interface NodeWithDomRect<
+  T extends Record<string, unknown> = any,
+> extends Node<T> {
   __domRect?: DOMRect;
 }
 
@@ -165,7 +166,7 @@ const DeliveryTooltip: React.FC<{
         ×
       </Button>
     </div>,
-    document.body // 挂载到body，避免被React Flow容器裁剪
+    document.body, // 挂载到body，避免被React Flow容器裁剪
   );
 };
 
@@ -212,7 +213,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
     (params: any) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges]
+    [setEdges],
   );
 
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
@@ -227,7 +228,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 高亮相关节点的悬浮状态
   const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(
-    null
+    null,
   );
   const [activeNode, setActiveNode] =
     useState<NodeWithDomRect<CustomNodeData> | null>(null);
@@ -278,7 +279,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     return () =>
       window.removeEventListener(
         "node-click",
-        handleNodeClick as EventListener
+        handleNodeClick as EventListener,
       );
   }, [nodes]); // 依赖 nodes 确保拿到最新数据
 
@@ -307,7 +308,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalRolesRef.current = event.data.totalRoles; // 同步更新 ref
           setTotalRoles(event.data.totalRoles);
           setLoadingPhase(
-            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`
+            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`,
           );
           break;
 
@@ -364,7 +365,6 @@ export function TeamForm({}: TeamFormTreeProps) {
               onBrowseModeClick: handleBrowseModeClick,
             }
           );
-
           // 增量添加节点和边
           setNodeList((prev) => {
             // 过滤掉可能已存在的同 ID 节点（替换占位节点）
@@ -424,7 +424,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 : null,
               defaultIsMetaso: s.default_is_metaso,
               defaultAgentId: s.default_agent_id,
-            })
+            }),
           );
 
           setRoleSuggestions(suggestions);
@@ -444,7 +444,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           break;
       }
     },
-    [requirements, totalRoles, setNodeList, setEdges]
+    [requirements, totalRoles, setNodeList, setEdges],
   );
 
   // 加载 API 数据（流式版本）
@@ -496,7 +496,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
       // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
-        (r) => (r.type || "需求") === "需求"
+        (r) => (r.type || "需求") === "需求",
       );
       const controller = projectApi.suggestAgentsStream(
         project.id,
@@ -510,7 +510,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         (error) => {
           setError(error.message || "流式加载失败，请重试");
           setLoading(false);
-        }
+        },
       );
 
       abortControllerRef.current = controller;
@@ -661,26 +661,89 @@ export function TeamForm({}: TeamFormTreeProps) {
       }
       if (data.isExpanded) return;
 
+      // 先获取父节点信息（提前获取，避免后续setNodes后getNodes拿到旧数据）
+      const parentNode = getNodes().find((n) => n.id === id);
+      if (!parentNode) return;
+      const { x: parentX, y: parentY } = parentNode.position;
+      // 子节点水平偏移量（可自定义，根据节点宽度调整，原500）
+      const childXOffset = 500;
+      // 3个子节点x坐标：[父X-偏移, 父X(居中核心), 父X+偏移]
+      const childXPositions = [
+        parentX - childXOffset,
+        parentX,
+        parentX + childXOffset,
+      ];
+      // 子节点垂直偏移量（抽成常量，方便统一修改）
+      const childYOffset = 280;
+
+      // 合并：重置父节点状态 + 清理其他子节点/边 一次完成，减少重渲染
+        setNodes((prev) => {
+        //  重置所有父节点的expanded状态为false（除当前节点）
+        //  移除所有非当前节点的子节点（id包含-child- 且 parentId !== 当前id）
+        return prev
+          .map((node: any) => {
+            // 重置其他父节点的展开状态
+            if (
+              (node.id !== id && node.level === 5) ||
+              (node.id !== id && node.level === 5.1) ||
+              (node.id !== id && node.level === 6)
+            ) {
+              // level=5是父节点
+              return {
+                ...node,
+                data: {
+                  ...node.data,
+                  isExpanded: false,
+                },
+                className:
+                  (
+                    node.className?.replace("custom-card-border", "") +
+                    " custom-card-node"
+                  ).trim() || "custom-card-node",
+              };
+            }
+            return node;
+          })
+          .filter((node) => {
+            // 保留：非子节点 / 当前节点的子节点
+            if (!node.id.includes("-child-")) return true; // 非子节点保留
+            // 子节点需满足parentId === 当前id才保留，否则过滤（收起）
+            return node.data?.parentId === id;
+          });
+      });
+
+      // 移除其他父节点子节点的关联边
+      setEdgesFlow((prev) => {
+        return prev.filter((edge) => {
+          // 保留：非子节点关联边 / 当前节点的子节点关联边
+          if (!edge.id.includes(`edge-${id}-`)) {
+            // 检查边的target是否是其他节点的子节点
+            const isOtherChildEdge =
+              edge.target.includes("-child-") &&
+              !edge.target.includes(`-${id}-child-`);
+            return !isOtherChildEdge;
+          }
+          return true;
+        });
+      });
+
+      //标记当前节点为展开
       setNodes((prev) =>
         prev.map((node) =>
           node.id === id
             ? {
                 ...node,
                 data: { ...node.data, isExpanded: true },
-                className: "custom-card-border",
+                className: "custom-card-border", // 仅当前节点改样式
               }
-            : node
-        )
+            : node,
+        ),
       );
-
-      const parentNode = getNodes().find((n) => n.id === id);
-      if (!parentNode) return;
-
-      const { x: parentX, y: parentY } = parentNode.position;
 
       const role = data._role as string;
       const suggestion = data._roleSuggestion as RoleSuggestion | undefined;
 
+      // 无projectId/role 兜底逻辑
       if (!projectId || !role) {
         const fallbackChildren = [0, 1, 2].map((i) => ({
           id: `${id}-child-${i}`,
@@ -696,12 +759,15 @@ export function TeamForm({}: TeamFormTreeProps) {
             parentId: id,
           },
           level: 6,
-          position: { x: parentX + (i - 1) * 500, y: parentY + 280 },
-          originalPosition: { x: parentX + (i - 1) * 500, y: parentY + 280 },
+          // 居中核心：使用预计算的坐标
+          position: { x: childXPositions[i], y: parentY + childYOffset },
+          originalPosition: {
+            x: childXPositions[i],
+            y: parentY + childYOffset,
+          },
           isVisible: false,
           className: "custom-card-one",
         }));
-
         const fallbackEdges: Edge[] = fallbackChildren.map((child) => ({
           id: `edge-${id}-${child.id}`,
           source: id,
@@ -713,13 +779,13 @@ export function TeamForm({}: TeamFormTreeProps) {
             strokeDasharray: "5 5",
           },
         }));
-
         setNodes((prev) => [...prev, ...fallbackChildren]);
         setEdgesFlow((prev) => [...prev, ...fallbackEdges]);
         return;
       }
 
       try {
+        // 接口请求获取候选节点
         const response = await projectApi.rankAgents(projectId, {
           role,
           skills: suggestion?.metasoAgent.skills,
@@ -727,7 +793,6 @@ export function TeamForm({}: TeamFormTreeProps) {
           metasoSpec: suggestion?.metasoAgent,
           limit: 3,
         });
-
         const candidates = response.candidates;
 
         const childNodes = candidates.map((candidate, i) => ({
@@ -741,8 +806,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
               : candidate.totalScore
-              ? `评分: ${candidate.totalScore.toFixed(1)}`
-              : "",
+                ? `评分: ${candidate.totalScore.toFixed(1)}`
+                : "",
             buttonText: "了解更多",
             parentNode: "1",
             content: candidate.detail ? (
@@ -756,18 +821,15 @@ export function TeamForm({}: TeamFormTreeProps) {
             parentId: id,
           },
           level: 6,
-          position: {
-            x: parentX + (i - 1) * 500,
-            y: parentY + 280,
-          },
+          // 居中核心：使用预计算的坐标
+          position: { x: childXPositions[i], y: parentY + childYOffset },
           originalPosition: {
-            x: parentX + (i - 1) * 500,
-            y: parentY + 280,
+            x: childXPositions[i],
+            y: parentY + childYOffset,
           },
           isVisible: false,
           className: "custom-card-one",
         }));
-
         const childEdges: Edge[] = childNodes.map((child) => ({
           id: `edge-${id}-${child.id}`,
           source: id,
@@ -779,10 +841,10 @@ export function TeamForm({}: TeamFormTreeProps) {
             strokeDasharray: "5 5",
           },
         }));
-
         setNodes((prev) => [...prev, ...childNodes]);
         setEdgesFlow((prev) => [...prev, ...childEdges]);
       } catch {
+        // 接口失败兜底逻辑（和无projectId逻辑一致，保证居中）
         const fallbackChildren = [0, 1, 2].map((i) => ({
           id: `${id}-child-${i}`,
           type: "card",
@@ -797,12 +859,15 @@ export function TeamForm({}: TeamFormTreeProps) {
             parentId: id,
           },
           level: 6,
-          position: { x: parentX + (i - 1) * 500, y: parentY + 280 },
-          originalPosition: { x: parentX + (i - 1) * 500, y: parentY + 280 },
+          // 居中核心：使用预计算的坐标
+          position: { x: childXPositions[i], y: parentY + childYOffset },
+          originalPosition: {
+            x: childXPositions[i],
+            y: parentY + childYOffset,
+          },
           isVisible: false,
           className: "custom-card-one",
         }));
-
         const fallbackEdges: Edge[] = fallbackChildren.map((child) => ({
           id: `edge-${id}-${child.id}`,
           source: id,
@@ -814,7 +879,6 @@ export function TeamForm({}: TeamFormTreeProps) {
             strokeDasharray: "5 5",
           },
         }));
-
         setNodes((prev) => [...prev, ...fallbackChildren]);
         setEdgesFlow((prev) => [...prev, ...fallbackEdges]);
       }
@@ -828,7 +892,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       getNodes,
       projectId,
     ]);
-
+   
     return (
       <div className="left-card">
         {data.isMetaso && (
@@ -1019,12 +1083,12 @@ export function TeamForm({}: TeamFormTreeProps) {
         if (nodeRef.current) {
           const rect = nodeRef.current.getBoundingClientRect();
           reactFlowInstance.setNodes((nodes) =>
-            nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n))
+            nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n)),
           );
           window.dispatchEvent(
             new CustomEvent("node-click", {
               detail: { id, rect },
-            })
+            }),
           );
         }
       },
@@ -1179,7 +1243,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
     },
-    [nodes, edges]
+    [nodes, edges],
   );
 
   // 鼠标悬浮进入节点
@@ -1205,7 +1269,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         setHighlightedNodeId(node.id);
       }, 500);
     },
-    [highlightedNodeId]
+    [highlightedNodeId],
   );
 
   // 鼠标离开节点
@@ -1291,156 +1355,297 @@ export function TeamForm({}: TeamFormTreeProps) {
       className: newClassName.trim(),
     };
   });
+// ========== 新增：辅助方法1：获取节点的归属父ID（统一校验标准） ==========
+const getNodeParentOwnerId = (node: CustomFlowNode): string | null => {
+  if (!node) return null;
+  
+  // 1. 父节点（level 5/5.1，非子节点）：归属ID为自身ID
+  if ((node.level === 5 || node.level === 5.1) && !node.id.includes("-child-")) {
+    return node.id;
+  }
+  
+  // 2. 子节点（level 6，带 -child-，有 parentId）：归属ID为 parentId
+  if (node.level === 6 && node.id.includes("-child-")) {
+    return `${node.data?.parentId}` || null;
+  }
+  
+  // 3. 其他节点（需求、角色等）：无归属，返回null
+  return null;
+};
 
-  // 节点拖拽开始
-  const onNodeDragStart = useCallback(
-    (_event: React.MouseEvent, node: CustomFlowNode) => {
-      setDraggingNode(node);
-      setNodeList((nds) =>
-        nds.map((n) => ({
-          ...n,
-          data: {
-            ...n.data,
-            isExpanded: n.id === node.id,
-          },
-        }))
-      );
-    },
-    [setNodeList]
-  );
+// ========== 新增：辅助方法2：校验两个节点是否为「同一父节点归属」 ==========
+const isSameParentOwner = (nodeA: CustomFlowNode, nodeB: CustomFlowNode): boolean => {
+  const ownerA = getNodeParentOwnerId(nodeA);
+  const ownerB = getNodeParentOwnerId(nodeB);
+  return ownerA !== null && ownerB !== null && ownerA === ownerB;
+};
 
-  // 节点拖拽过程中
-  const onNodeDrag = useCallback(
-    (event: React.MouseEvent, _node: CustomFlowNode) => {
-      if (!draggingNode) return;
+// ========== 新增：辅助方法3：校验节点组合是否为「父↔子」（禁止子↔子） ==========
+const isLegalParentChildCombination = (nodeA: CustomFlowNode, nodeB: CustomFlowNode): boolean => {
+  const isA_Parent = (nodeA.level === 5 || nodeA.level === 5.1) && !nodeA.id.includes("-child-");
+  const isA_Child = nodeA.level === 6 && nodeA.id.includes("-child-");
+  const isB_Parent = (nodeB.level === 5 || nodeB.level === 5.1) && !nodeB.id.includes("-child-");
+  const isB_Child = nodeB.level === 6 && nodeB.id.includes("-child-");
+  
+  // 合规组合：「父→子」或「子→父」
+  return (isA_Parent && isB_Child) || (isA_Child && isB_Parent);
+};
 
-      const mousePosition = { x: event.clientX, y: event.clientY };
-      const elementsAtMouse = document.elementsFromPoint(
-        mousePosition.x,
-        mousePosition.y
-      );
-      const hoveredNodeElement = Array.from(elementsAtMouse).find(
-        (el) =>
-          el.classList.contains("react-flow__node") &&
-          el.getAttribute("data-id") !== draggingNode.id
-      );
+ // 节点拖拽开始
+const onNodeDragStart = useCallback(
+  (_event: React.MouseEvent, node: CustomFlowNode) => {
+    // ========== 新增：校验节点是否为父子节点（有归属），否则禁止拖拽 ==========
+    const nodeOwnerId = getNodeParentOwnerId(node);
+    if (!nodeOwnerId) return; // 无归属的节点（需求、角色等），不允许拖拽
 
-      if (hoveredNodeElement) {
-        const hoveredNodeId = hoveredNodeElement.getAttribute("data-id");
-        const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
+    setDraggingNode(node);
+    setNodeList((nds) =>
+      nds.map((n) => ({
+        ...n,
+        data: {
+          ...n.data,
+          isExpanded: n.id === node.id,
+        },
+      })),
+    );
+  },
+  [setNodeList, getNodeParentOwnerId], // 增加辅助方法依赖
+);
+ // 节点拖拽过程中
+const onNodeDrag = useCallback(
+  (event: React.MouseEvent, _node: CustomFlowNode) => {
+    if (!draggingNode) return;
 
-        if (hoveredNode && hoveredNode.id !== dragTargetRef.current) {
-          dragTargetRef.current = hoveredNodeId;
-          setTargetNode(hoveredNode);
+    // ========== 新增：前置校验拖拽节点归属，无归属则终止 ==========
+    const draggingOwnerId = getNodeParentOwnerId(draggingNode);
+    if (!draggingOwnerId) return;
 
+    const mousePosition = { x: event.clientX, y: event.clientY };
+    const elementsAtMouse = document.elementsFromPoint(
+      mousePosition.x,
+      mousePosition.y,
+    );
+    const hoveredNodeElement = Array.from(elementsAtMouse).find(
+      (el) =>
+        el.classList.contains("react-flow__node") &&
+        el.getAttribute("data-id") !== draggingNode.id,
+    );
+
+    if (hoveredNodeElement) {
+      const hoveredNodeId = hoveredNodeElement.getAttribute("data-id");
+      const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
+
+      if (hoveredNode && hoveredNode.id !== dragTargetRef.current) {
+        // ========== 新增：双重校验：同一归属 + 合法父子组合 ==========
+        const isSameOwner = isSameParentOwner(draggingNode, hoveredNode);
+        const isLegalCombination = isLegalParentChildCombination(draggingNode, hoveredNode);
+        
+        // 非合规目标：重置拖拽状态，不显示高亮
+        if (!isSameOwner || !isLegalCombination) {
+          dragTargetRef.current = null;
+          setTargetNode(null);
           setNodeList((nds) =>
             nds.map((n) => ({
               ...n,
               data: {
                 ...n.data,
-                isExpanded: n.id === draggingNode.id || n.id === hoveredNodeId,
+                isExpanded: n.id === draggingNode.id,
               },
-            }))
+            })),
           );
+          return;
         }
-      } else if (dragTargetRef.current) {
-        dragTargetRef.current = null;
-        setTargetNode(null);
+
+        // 合规目标：更新拖拽状态，显示高亮
+        dragTargetRef.current = hoveredNodeId;
+        setTargetNode(hoveredNode);
+
         setNodeList((nds) =>
           nds.map((n) => ({
             ...n,
             data: {
               ...n.data,
-              isExpanded: n.id === draggingNode.id,
+              isExpanded: n.id === draggingNode.id || n.id === hoveredNodeId,
             },
-          }))
+          })),
         );
       }
-    },
-    [draggingNode, nodes, setNodeList]
-  );
+    } else if (dragTargetRef.current) {
+      dragTargetRef.current = null;
+      setTargetNode(null);
+      setNodeList((nds) =>
+        nds.map((n) => ({
+          ...n,
+          data: {
+            ...n.data,
+            isExpanded: n.id === draggingNode.id,
+          },
+        })),
+      );
+    }
+  },
+  [draggingNode, nodes, setNodeList, isSameParentOwner, isLegalParentChildCombination], // 增加辅助方法依赖
+);
 
-  // 节点拖拽结束 - 执行交换
-  const onNodeDragStop = useCallback(
-    (_event: React.MouseEvent) => {
-      if (draggingNode?.level === 6 && targetNode?.level === 6) {
-        setNodeList((nds) =>
-          nds.map((n) => {
-            if (n.id === draggingNode?.id) {
-              const safeOriginalPosition = n.originalPosition ?? n.position;
-              return {
-                ...n,
-                position: safeOriginalPosition,
-                data: {
-                  ...n.data,
-                  isDragging: false,
-                  isExpanded: false,
-                },
-              };
-            }
-            return {
-              ...n,
-              data: {
-                ...n.data,
-                isDragging: false,
-                isExpanded: false,
-              },
-            };
-          })
-        );
-        return;
-      }
+// 节点拖拽结束 - 执行交换
+const onNodeDragStop = useCallback(
+  (_event: React.MouseEvent) => {
 
-      if (draggingNode && targetNode) {
-        setNodeList((nds) =>
-          nds.map((n) => {
-            if (n.id === draggingNode?.id) {
-              return {
-                ...n,
-                position: targetNode.position,
-                data: { ...n.data, isExpanded: true, hasChild: true },
-                className: "custom-card-border",
-                level: 5,
-              };
-            }
-            if (n.id === targetNode.id) {
-              return {
-                ...n,
-                position: draggingNode.position,
-                data: { ...n.data, isExpanded: false, hasChild: false },
-                className: "custom-card-one ",
-                level: 6,
-              };
-            }
-            return n;
-          })
-        );
-
-        setEdges((eds) =>
-          eds.map((edge) => {
-            if (edge.source === draggingNode.id) {
-              return { ...edge, source: targetNode.id };
-            }
-            if (edge.source === targetNode.id) {
-              return { ...edge, source: draggingNode.id };
-            }
-            if (edge.target === draggingNode.id) {
-              return { ...edge, target: targetNode.id };
-            }
-            if (edge.target === targetNode.id) {
-              return { ...edge, target: draggingNode.id };
-            }
-            return edge;
-          })
-        );
-      }
-
+    //  前置校验：拖拽节点/目标节点不存在，直接重置
+    if (!draggingNode || !targetNode) {
+      // 重置所有节点的拖拽/展开状态
+      setNodeList((nds) =>
+        nds.map((n) => ({
+          ...n,
+          data: {
+            ...n.data,
+            isDragging: false,
+            isExpanded: false,
+          },
+          // 子节点恢复原始位置，避免错位
+          position: n.originalPosition || n.position,
+        })),
+      );
       setDraggingNode(null);
       setTargetNode(null);
       dragTargetRef.current = null;
-    },
-    [draggingNode, targetNode, setNodeList, setEdges]
-  );
+      return;
+    }
+
+    // 校验同一归属（禁止跨父节点切换） 
+    const isSameOwner = isSameParentOwner(draggingNode, targetNode);
+    if (!isSameOwner) {
+      // 非同一父节点归属，重置状态
+      setNodeList((nds) =>
+        nds.map((n) => ({
+          ...n,
+          data: {
+            ...n.data,
+            isDragging: false,
+            isExpanded: false,
+          },
+          position: n.originalPosition || n.position,
+        })),
+      );
+      setDraggingNode(null);
+      setTargetNode(null);
+      dragTargetRef.current = null;
+      return;
+    }
+
+    // 校验合法组合（禁止子↔子同级切换）
+    const isLegalCombination = isLegalParentChildCombination(draggingNode, targetNode);
+    if (!isLegalCombination) {
+      // 非法组合（子↔子），重置状态
+      setNodeList((nds) =>
+        nds.map((n) => ({
+          ...n,
+          data: {
+            ...n.data,
+            isDragging: false,
+            isExpanded: false,
+          },
+          position: n.originalPosition || n.position,
+        })),
+      );
+      setDraggingNode(null);
+      setTargetNode(null);
+      dragTargetRef.current = null;
+      return;
+    }
+
+    // 1. 区分「拖拽节点类型」和「目标节点类型」，获取关键位置
+    const isDraggingChild = draggingNode.level === 6 && draggingNode.id.includes("-child-");
+    const isTargetParent = targetNode.level === 5 && !targetNode.id.includes("-child-");
+    
+    // 保存子节点拖拽后的实时位置（关键：用于更新父节点位置）
+    const draggingRealTimePosition = draggingNode.position;
+    // 保存父节点的原始位置（用于子节点交换后恢复？不，子节点应回到自己的原始固定位置）
+    const childOriginalPosition = draggingNode.originalPosition || draggingNode.position;
+    // const parentOriginalPosition = targetNode.originalPosition || targetNode.position;
+
+    setNodeList((nds) =>
+      nds.map((n) => {
+        // 情况1：拖拽节点是子节点，目标节点是父节点（核心交换逻辑）
+        if (isDraggingChild && isTargetParent) {
+          // ① 处理拖拽节点（子节点）：恢复自己的原始固定位置，切换为父节点属性
+          if (n.id === draggingNode.id) {
+            return {
+              ...n,
+              position: childOriginalPosition, // 子节点回到自己的原始卡槽位置
+              data: { ...n.data, isExpanded: true, hasChild: true },
+              className: "custom-card-border",
+              level: 5, // 切换为父节点级别
+            };
+          }
+          // ② 处理目标节点（父节点）：移动到子节点拖拽后的实时位置，切换为子节点属性
+          if (n.id === targetNode.id) {
+            return {
+              ...n,
+              position: draggingRealTimePosition, // 父节点更新到子节点拖拽后的实时位置（关键修复）
+              data: { ...n.data, isExpanded: false, hasChild: false },
+              className: "custom-card-one",
+              level: 6, // 切换为子节点级别
+            };
+          }
+        }
+
+        // 情况2：拖拽节点是父节点，目标节点是子节点（反向交换，逻辑对称）
+        const isDraggingParent = draggingNode.level === 5 && !draggingNode.id.includes("-child-");
+        const isTargetChild = targetNode.level === 6 && targetNode.id.includes("-child-");
+        if (isDraggingParent && isTargetChild) {
+          // ① 处理拖拽节点（父节点）：移动到子节点的原始固定位置，切换为子节点属性
+          if (n.id === draggingNode.id) {
+            return {
+              ...n,
+              position: targetNode.originalPosition || targetNode.position,
+              data: { ...n.data, isExpanded: false, hasChild: false },
+              className: "custom-card-one",
+              level: 6,
+            };
+          }
+          // ② 处理目标节点（子节点）：恢复自己的原始固定位置，切换为父节点属性
+          if (n.id === targetNode.id) {
+            return {
+              ...n,
+              position: targetNode.originalPosition || targetNode.position,
+              data: { ...n.data, isExpanded: true, hasChild: true },
+              className: "custom-card-border",
+              level: 5,
+            };
+          }
+        }
+
+        // 其他节点：保持不变
+        return n;
+      }),
+    );
+
+    setEdges((eds) =>
+      eds.map((edge) => {
+        if (edge.source === draggingNode.id) {
+          return { ...edge, source: targetNode.id };
+        }
+        if (edge.source === targetNode.id) {
+          return { ...edge, source: draggingNode.id };
+        }
+        if (edge.target === draggingNode.id) {
+          return { ...edge, target: targetNode.id };
+        }
+        if (edge.target === targetNode.id) {
+          return { ...edge, target: draggingNode.id };
+        }
+        return edge;
+      }),
+    );
+
+    // ========== 重置拖拽状态 ==========
+    setDraggingNode(null);
+    setTargetNode(null);
+    dragTargetRef.current = null;
+  },
+  [draggingNode, targetNode, setNodeList, setEdges, isSameParentOwner, isLegalParentChildCombination],
+);
 
   const handleOverview = useCallback(() => {
     navigate("/overviewHistory", {
@@ -1467,7 +1672,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     // 重置节点到初始位置和状态
     // 先获取所有需要保留的节点（非子节点）
     const nodesToKeep = initialNodes.filter(
-      (node) => !node.id.includes("-child-") // 排除所有展开的子节点
+      (node) => !node.id.includes("-child-"), // 排除所有展开的子节点
     );
 
     setNodeList(
@@ -1484,15 +1689,15 @@ export function TeamForm({}: TeamFormTreeProps) {
           node.level === 5
             ? "custom-card-border"
             : node.level === 6
-            ? "custom-card-one"
-            : node.className,
-      }))
+              ? "custom-card-one"
+              : node.className,
+      })),
     );
 
     // 重置边到初始状态，过滤掉连接到子节点的边
     const edgesToKeep = initialEdges.filter(
       (edge) =>
-        !edge.source.includes("-child-") && !edge.target.includes("-child-")
+        !edge.source.includes("-child-") && !edge.target.includes("-child-"),
     );
     setEdges(edgesToKeep);
 
@@ -1884,7 +2089,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                       id: node.id,
                       rect: rect,
                     },
-                  })
+                  }),
                 );
               }
               setActiveNode(null);

@@ -15,6 +15,7 @@ export interface CustomFlowNode extends Node {
   isVisible: boolean; // 节点可见状态，控制淡入动画触发
   position: { x: number; y: number };
   originalPosition?: { x: number; y: number };
+  
   // data: { label: string | JSX.Element };
 }
 export interface Message {
@@ -1237,7 +1238,7 @@ export const generateRoleNodeGroup = (
   nodes.push({
     id: cardId,
     type: "card",
-    position: { x: roleX - 50, y: baseY + 600 },
+    position: { x: roleX - 120, y: baseY + 600 },
     data: {
       avatar: agentAvatar,
       title: agentName,
