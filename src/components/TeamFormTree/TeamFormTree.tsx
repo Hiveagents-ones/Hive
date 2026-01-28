@@ -58,7 +58,10 @@ import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 import BottomToolbar from "./components/BottomToolbar/BottomToolbar";
-import type { ToolType } from "./components/BottomToolbar/BottomToolbar";
+import type {
+  ToolType,
+  ToolModelType,
+} from "./components/BottomToolbar/BottomToolbar";
 import logoImg from "@/assets/logo.svg";
 const { Title, Text } = Typography;
 // 定义节点数据类型
@@ -222,6 +225,8 @@ export function TeamForm({}: TeamFormTreeProps) {
     useState<NodeWithDomRect<CustomNodeData> | null>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [isEditMode, setIsEditMode] = useState<boolean>(true);
 
   // 监听节点点击事件
   useEffect(() => {
@@ -1483,6 +1488,19 @@ export function TeamForm({}: TeamFormTreeProps) {
     }
   };
 
+  // 整体模式切换
+  const changeModel = (model: ToolModelType) => {
+    // setFlowMode(model);
+    if (model === "view") {
+      setIsEditMode(false);
+    }
+    if (model === "edit") {
+      setIsEditMode(true);
+    }
+
+    console.log(`切换到${model === "view" ? "浏览" : "编辑"}模式`);
+  };
+
   const connectionLineStyle = {
     stroke: "#34D399",
     strokeWidth: 20,
@@ -1671,6 +1689,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
+            nodesDraggable={isEditMode}
+            elementsSelectable={isEditMode} // 禁止选中节点
             onNodeClick={(event, node) => {
               if (node.level === 2) {
                 // 1. 获取节点的 DOM 位置
@@ -1747,6 +1767,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           onToolClick={handleToolClick}
           onSliderChange={handelToolSlider}
           onConfirmClick={handleStartProject}
+          onToolModelChange={changeModel}
         />
       </Layout>
     </ReactFlowProvider>
