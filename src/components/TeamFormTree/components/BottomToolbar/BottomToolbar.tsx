@@ -1,4 +1,12 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
 import { flushSync } from "react-dom";
 import { Slider, Button } from "antd";
 import {
@@ -61,6 +69,12 @@ export interface BottomToolbarProps {
   iconMagnification?: number;
   // 放大效果影响距离
   iconDistance?: number;
+  // 外部控制 model 状态
+  model?: ToolModelType;
+}
+
+export interface BottomToolbarRef {
+  getModelSwitchRect: () => DOMRect | null;
 }
 
 const DEFAULT_ICON_SIZE = 40;
@@ -183,313 +197,374 @@ function DisabledAnimationThemeToggler({
   );
 }
 
-const BottomToolbar: React.FC<BottomToolbarProps> = ({
-  defaultSelectedTool = "",
-  sliderValue: externalSliderValue,
-  onToolClick,
-  onToolModelChange,
-  onSliderChange,
-  onConfirmClick,
-  showConfirmButton = true,
-  confirmButtonText = "确认，下一步",
-  confirmButtonDisabled = false,
-  allowDeselect = false,
-  zIndex = 1,
-  iconSize = DEFAULT_ICON_SIZE,
-  iconMagnification = DEFAULT_MAGNIFICATION,
-  iconDistance = DEFAULT_DISTANCE,
-}) => {
-  const isDarkMode = useDarkModeValue();
-  const [selectedTool, setSelectedTool] = useState<ToolType>(
-    defaultSelectedTool as ToolType
-  );
+// 导出独立的模式切换组件
+export interface ModelSwitchProps {
+  model: ToolModelType;
+  onModelChange: (model: ToolModelType) => void;
+  className?: string;
+  style?: React.CSSProperties;
+  ref?: React.Ref<HTMLDivElement>;
+}
 
-  // 使用 motion 的鼠标位置追踪
-  const mouseX = useMotionValue(Infinity);
-
-  // 内部状态用于受控/非受控模式切换
-  const [internalSliderValue, setInternalSliderValue] = useState<number>(30);
-
-  // 判断是否受控模式
-  const isControlled = externalSliderValue !== undefined;
-  const sliderValue = isControlled ? externalSliderValue : internalSliderValue;
-
-  //画布的模式
-  const [model, setModel] = useState<ToolModelType>("edit");
-
-  // 当外部传入的默认值变化时更新内部状态
-  useEffect(() => {
-    setSelectedTool(defaultSelectedTool as ToolType);
-  }, [defaultSelectedTool]);
-
-  useEffect(() => {
-    if (externalSliderValue !== undefined) {
-      setInternalSliderValue(externalSliderValue);
-    }
-  }, [externalSliderValue]);
-
-  const handleToolClick = useCallback(
-    async (toolName: ToolType) => {
-      // 特殊处理 theme 工具 - 点击时只切换主题，不改变选中状态
-      if (toolName === "theme") {
-        // 这里只是调用 toggleTheme，不改变 selectedTool
-        // 实际的主题切换由 AnimatedThemeToggler 组件处理
-        return;
-      }
-
-      const newSelectedTool =
-        allowDeselect && selectedTool === toolName ? "" : toolName;
-
-      // 使用 View Transitions API 实现圆形扩散动画
-      if (document.startViewTransition) {
-        await document.startViewTransition(() => {
-          flushSync(() => {
-            setSelectedTool(newSelectedTool);
-            if (onToolClick) {
-              onToolClick(newSelectedTool);
-            }
-          });
-        }).ready;
-
-        // 使用一个默认的位置
-        const x = window.innerWidth / 2;
-        const y = window.innerHeight;
-        const maxRadius = Math.hypot(x, y);
-
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${maxRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 400,
-            easing: "ease-in-out",
-            pseudoElement: "::view-transition-new(root)",
-          }
-        );
-      } else {
-        // 降级方案
-        setSelectedTool(newSelectedTool);
-        if (onToolClick) {
-          onToolClick(newSelectedTool);
-        }
-      }
-    },
-    [selectedTool, allowDeselect, onToolClick]
-  );
-
-  const handleSliderChange = (value: number) => {
-    if (!isControlled) {
-      setInternalSliderValue(value);
-    }
-    if (onSliderChange) {
-      onSliderChange(value);
-    }
-  };
-
-  const handleConfirmClick = () => {
-    if (onConfirmClick) {
-      onConfirmClick();
-    }
-  };
-
-  // 处理鼠标移动
-  const handleMouseMove = (e: React.MouseEvent) => {
-    mouseX.set(e.pageX);
-  };
-
-  const handleMouseLeave = () => {
-    mouseX.set(Infinity);
-  };
-
-  // 模式切换
-  const handleModelChange = (model: ToolModelType) => {
-    setModel(model);
-    if (onToolModelChange) {
-      onToolModelChange(model);
-    }
-  };
-
-  // 自定义Slider样式
-  const sliderStyle = useMemo(
-    () => ({
-      dot: { display: "none" },
-      track: {
-        backgroundColor: "var(--v-toolbar-slider-color)",
-      },
-      rail: {
-        backgroundColor: "rgba(44, 152, 152, 0.2)",
-      },
-    }),
-    []
-  );
-
-  return (
-    <div
-      className={styles.bottomToolbarContainer}
-      style={{ zIndex }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
-      <div className={styles.bottomToolbarBody}>
-        <div className={styles.toolbarList}>
-          <div className={styles.toolbarItemBody}>
-            {/* Setting 图标 */}
-            <DockIcon
-              toolName="setting"
-              mouseX={mouseX}
-              iconSize={iconSize}
-              iconMagnification={iconMagnification}
-              iconDistance={iconDistance}
-              onClick={() => handleToolClick("setting")}
-              isSelected={selectedTool === "setting"}
-            >
-              <SettingOutlined style={{ fontSize: 20 }} />
-            </DockIcon>
-
-            {/* History 图标 */}
-            <DockIcon
-              toolName="history"
-              mouseX={mouseX}
-              iconSize={iconSize}
-              iconMagnification={iconMagnification}
-              iconDistance={iconDistance}
-              onClick={() => handleToolClick("history")}
-              isSelected={selectedTool === "history"}
-            >
-              <ClockCircleOutlined style={{ fontSize: 20 }} />
-            </DockIcon>
-
-            {/* Home 图标 */}
-            <DockIcon
-              toolName="home"
-              mouseX={mouseX}
-              iconSize={iconSize}
-              iconMagnification={iconMagnification}
-              iconDistance={iconDistance}
-              onClick={() => handleToolClick("home")}
-              isSelected={selectedTool === "home"}
-            >
-              <HomeOutlined style={{ fontSize: 20 }} />
-            </DockIcon>
-
-            {/* Theme Toggler - 特殊处理 */}
-            <DockIcon
-              toolName="theme"
-              mouseX={mouseX}
-              iconSize={iconSize}
-              iconMagnification={iconMagnification}
-              iconDistance={iconDistance}
-              disableMagnification={false} // 仍然参与放大动画
-              isSelected={selectedTool === "theme"}
-              className={styles.themeIconWrapper}
-            >
-              <DisabledAnimationThemeToggler
-                iconSize={20}
-                iconColor="var(--v-toolbar-item-color)"
-              />
-            </DockIcon>
-          </div>
-
-          <div
-            className={`${styles.toolbarItemBody} ${styles.toolbarItemBodyCenter}`}
-          >
-            {/* Reset 图标 */}
-            <DockIcon
-              toolName="reset"
-              mouseX={mouseX}
-              iconSize={iconSize}
-              iconMagnification={iconMagnification}
-              iconDistance={iconDistance}
-              onClick={() => handleToolClick("reset")}
-              isSelected={selectedTool === "reset"}
-            >
-              <img
-                src={isDarkMode ? darkMagicPen : magicPen}
-                alt="reset"
-                className={styles.toolbarIcon}
-              />
-            </DockIcon>
-            {/* 模式切换 */}
-            <div className={styles.toolbarTypeBody}>
-              <div
-                className={`${styles.toolbarTypeItem} ${
-                  model === "edit" ? styles.toolbarTypeItemActive : ""
-                } `}
-                onClick={() => handleModelChange("edit")}
-              >
-                编辑
-              </div>
-              <div
-                className={`${styles.toolbarTypeItem} ${
-                  model === "view" ? styles.toolbarTypeItemActive : ""
-                } `}
-                onClick={() => handleModelChange("view")}
-              >
-                浏览
-              </div>
-            </div>
-            <div className={styles.toobarSlider}>
-              <div className={styles.silder}>
-                <Slider
-                  tooltip={{ open: false }}
-                  value={sliderValue}
-                  onChange={handleSliderChange}
-                  styles={sliderStyle}
-                />
-              </div>
-              <div>{Math.round(sliderValue)}%</div>
-            </div>
-
-            {/* Help 图标 */}
-            <DockIcon
-              toolName="help"
-              mouseX={mouseX}
-              iconSize={iconSize}
-              iconMagnification={iconMagnification}
-              iconDistance={iconDistance}
-              onClick={() => handleToolClick("help")}
-              isSelected={selectedTool === "help"}
-            >
-              <img
-                src={isDarkMode ? darkGreetings : greetings}
-                alt="greetings"
-                className={styles.toolbarIcon}
-              />
-            </DockIcon>
-          </div>
+export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
+  ({ model, onModelChange, className = "", style = {} }, ref) => {
+    return (
+      <div
+        ref={ref}
+        className={`${styles.toolbarTypeBody} ${className}`}
+        style={style}
+      >
+        <div
+          className={`${styles.toolbarTypeItem} ${
+            model === "edit" ? styles.toolbarTypeItemActive : ""
+          }`}
+          onClick={() => onModelChange("edit")}
+        >
+          编辑
         </div>
-
-        {showConfirmButton && (
-          <div className={styles.toobarBtn}>
-            <Button
-              type="primary"
-              shape="round"
-              className={styles.submitBtn}
-              onClick={handleConfirmClick}
-              disabled={confirmButtonDisabled}
-            >
-              <span className={styles.submitText}>
-                {confirmButtonText.split("，")[0]}，
-              </span>
-              {confirmButtonText.split("，")[1]}
-              {/* 小圆点在按钮外部 */}
-              {[...Array(20)].map((_, index) => (
-                <span key={index} className={styles.dot} />
-              ))}
-              {/* 左上角菱形星星 */}
-              <div className={styles.diamondLeftTop}></div>
-              {/* 右下角菱形星星 */}
-              <div className={styles.diamondRightBottom}></div>
-            </Button>
-          </div>
-        )}
+        <div
+          className={`${styles.toolbarTypeItem} ${
+            model === "view" ? styles.toolbarTypeItemActive : ""
+          }`}
+          onClick={() => onModelChange("view")}
+        >
+          浏览
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  }
+);
+
+ModelSwitch.displayName = "ModelSwitch";
+
+const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
+  (
+    {
+      defaultSelectedTool = "",
+      sliderValue: externalSliderValue,
+      onToolClick,
+      onToolModelChange,
+      onSliderChange,
+      onConfirmClick,
+      showConfirmButton = true,
+      confirmButtonText = "确认，下一步",
+      confirmButtonDisabled = false,
+      allowDeselect = false,
+      zIndex = 1,
+      iconSize = DEFAULT_ICON_SIZE,
+      iconMagnification = DEFAULT_MAGNIFICATION,
+      iconDistance = DEFAULT_DISTANCE,
+      model: externalModel,
+    },
+    ref
+  ) => {
+    const isDarkMode = useDarkModeValue();
+    const [selectedTool, setSelectedTool] = useState<ToolType>(
+      defaultSelectedTool as ToolType
+    );
+
+    // 内部状态用于非受控模式
+    const [internalModel, setInternalModel] = useState<ToolModelType>("edit");
+
+    // 判断是否受控模式
+    const isModelControlled = externalModel !== undefined;
+    const model = isModelControlled ? externalModel : internalModel;
+
+    // 使用 motion 的鼠标位置追踪
+    const mouseX = useMotionValue(Infinity);
+
+    // 内部状态用于受控/非受控模式切换
+    const [internalSliderValue, setInternalSliderValue] = useState<number>(30);
+
+    // 判断是否受控模式
+    const isControlled = externalSliderValue !== undefined;
+    const sliderValue = isControlled
+      ? externalSliderValue
+      : internalSliderValue;
+
+    //画布的模式
+    // const [model, setModel] = useState<ToolModelType>("edit");
+
+    // 模式切换区域的ref
+    const modelSwitchRef = useRef<HTMLDivElement>(null);
+
+    // 暴露获取模式切换区域位置的方法
+    useImperativeHandle(ref, () => ({
+      getModelSwitchRect: () => {
+        if (modelSwitchRef.current) {
+          return modelSwitchRef.current.getBoundingClientRect();
+        }
+        return null;
+      },
+    }));
+
+    // 当外部传入的默认值变化时更新内部状态
+    useEffect(() => {
+      setSelectedTool(defaultSelectedTool as ToolType);
+    }, [defaultSelectedTool]);
+
+    useEffect(() => {
+      if (externalSliderValue !== undefined) {
+        setInternalSliderValue(externalSliderValue);
+      }
+    }, [externalSliderValue]);
+
+    const handleToolClick = useCallback(
+      async (toolName: ToolType) => {
+        // 特殊处理 theme 工具 - 点击时只切换主题，不改变选中状态
+        if (toolName === "theme") {
+          // 这里只是调用 toggleTheme，不改变 selectedTool
+          // 实际的主题切换由 AnimatedThemeToggler 组件处理
+          return;
+        }
+
+        const newSelectedTool =
+          allowDeselect && selectedTool === toolName ? "" : toolName;
+
+        // 使用 View Transitions API 实现圆形扩散动画
+        if (document.startViewTransition) {
+          await document.startViewTransition(() => {
+            flushSync(() => {
+              setSelectedTool(newSelectedTool);
+              if (onToolClick) {
+                onToolClick(newSelectedTool);
+              }
+            });
+          }).ready;
+
+          // 使用一个默认的位置
+          const x = window.innerWidth / 2;
+          const y = window.innerHeight;
+          const maxRadius = Math.hypot(x, y);
+
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${maxRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 400,
+              easing: "ease-in-out",
+              pseudoElement: "::view-transition-new(root)",
+            }
+          );
+        } else {
+          // 降级方案
+          setSelectedTool(newSelectedTool);
+          if (onToolClick) {
+            onToolClick(newSelectedTool);
+          }
+        }
+      },
+      [selectedTool, allowDeselect, onToolClick]
+    );
+
+    const handleSliderChange = (value: number) => {
+      if (!isControlled) {
+        setInternalSliderValue(value);
+      }
+      if (onSliderChange) {
+        onSliderChange(value);
+      }
+    };
+
+    const handleConfirmClick = () => {
+      if (onConfirmClick) {
+        onConfirmClick();
+      }
+    };
+
+    // 处理鼠标移动
+    const handleMouseMove = (e: React.MouseEvent) => {
+      mouseX.set(e.pageX);
+    };
+
+    const handleMouseLeave = () => {
+      mouseX.set(Infinity);
+    };
+
+    // 模式切换
+    const handleModelChange = (newModel: ToolModelType) => {
+      if (!isModelControlled) {
+        setInternalModel(newModel);
+      }
+      if (onToolModelChange) {
+        onToolModelChange(newModel);
+      }
+    };
+
+    // 自定义Slider样式
+    const sliderStyle = useMemo(
+      () => ({
+        dot: { display: "none" },
+        track: {
+          backgroundColor: "var(--v-toolbar-slider-color)",
+        },
+        rail: {
+          backgroundColor: "rgba(44, 152, 152, 0.2)",
+        },
+      }),
+      []
+    );
+
+    return (
+      <div
+        className={styles.bottomToolbarContainer}
+        style={{ zIndex }}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
+        <div className={styles.bottomToolbarBody}>
+          <div className={styles.toolbarList}>
+            <div className={styles.toolbarItemBody}>
+              {/* Setting 图标 */}
+              <DockIcon
+                toolName="setting"
+                mouseX={mouseX}
+                iconSize={iconSize}
+                iconMagnification={iconMagnification}
+                iconDistance={iconDistance}
+                onClick={() => handleToolClick("setting")}
+                isSelected={selectedTool === "setting"}
+              >
+                <SettingOutlined style={{ fontSize: 20 }} />
+              </DockIcon>
+
+              {/* History 图标 */}
+              <DockIcon
+                toolName="history"
+                mouseX={mouseX}
+                iconSize={iconSize}
+                iconMagnification={iconMagnification}
+                iconDistance={iconDistance}
+                onClick={() => handleToolClick("history")}
+                isSelected={selectedTool === "history"}
+              >
+                <ClockCircleOutlined style={{ fontSize: 20 }} />
+              </DockIcon>
+
+              {/* Home 图标 */}
+              <DockIcon
+                toolName="home"
+                mouseX={mouseX}
+                iconSize={iconSize}
+                iconMagnification={iconMagnification}
+                iconDistance={iconDistance}
+                onClick={() => handleToolClick("home")}
+                isSelected={selectedTool === "home"}
+              >
+                <HomeOutlined style={{ fontSize: 20 }} />
+              </DockIcon>
+
+              {/* Theme Toggler - 特殊处理 */}
+              <DockIcon
+                toolName="theme"
+                mouseX={mouseX}
+                iconSize={iconSize}
+                iconMagnification={iconMagnification}
+                iconDistance={iconDistance}
+                disableMagnification={false} // 仍然参与放大动画
+                isSelected={selectedTool === "theme"}
+                className={styles.themeIconWrapper}
+              >
+                <DisabledAnimationThemeToggler
+                  iconSize={20}
+                  iconColor="var(--v-toolbar-item-color)"
+                />
+              </DockIcon>
+            </div>
+
+            <div
+              className={`${styles.toolbarItemBody} ${styles.toolbarItemBodyCenter}`}
+            >
+              {/* Reset 图标 */}
+              <DockIcon
+                toolName="reset"
+                mouseX={mouseX}
+                iconSize={iconSize}
+                iconMagnification={iconMagnification}
+                iconDistance={iconDistance}
+                onClick={() => handleToolClick("reset")}
+                isSelected={selectedTool === "reset"}
+              >
+                <img
+                  src={isDarkMode ? darkMagicPen : magicPen}
+                  alt="reset"
+                  className={styles.toolbarIcon}
+                />
+              </DockIcon>
+
+              {/* 模式切换 - 使用导出的组件 */}
+              <ModelSwitch
+                ref={modelSwitchRef}
+                model={model}
+                onModelChange={handleModelChange}
+              />
+
+              <div className={styles.toobarSlider}>
+                <div className={styles.silder}>
+                  <Slider
+                    tooltip={{ open: false }}
+                    value={sliderValue}
+                    onChange={handleSliderChange}
+                    styles={sliderStyle}
+                  />
+                </div>
+                <div>{Math.round(sliderValue)}%</div>
+              </div>
+
+              {/* Help 图标 */}
+              <DockIcon
+                toolName="help"
+                mouseX={mouseX}
+                iconSize={iconSize}
+                iconMagnification={iconMagnification}
+                iconDistance={iconDistance}
+                onClick={() => handleToolClick("help")}
+                isSelected={selectedTool === "help"}
+              >
+                <img
+                  src={isDarkMode ? darkGreetings : greetings}
+                  alt="greetings"
+                  className={styles.toolbarIcon}
+                />
+              </DockIcon>
+            </div>
+          </div>
+
+          {showConfirmButton && (
+            <div className={styles.toobarBtn}>
+              <Button
+                type="primary"
+                shape="round"
+                className={styles.submitBtn}
+                onClick={handleConfirmClick}
+                disabled={confirmButtonDisabled}
+              >
+                <span className={styles.submitText}>
+                  {confirmButtonText.split("，")[0]}，
+                </span>
+                {confirmButtonText.split("，")[1]}
+                {/* 小圆点在按钮外部 */}
+                {[...Array(20)].map((_, index) => (
+                  <span key={index} className={styles.dot} />
+                ))}
+                {/* 左上角菱形星星 */}
+                <div className={styles.diamondLeftTop}></div>
+                {/* 右下角菱形星星 */}
+                <div className={styles.diamondRightBottom}></div>
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+);
+
+BottomToolbar.displayName = "BottomToolbar";
 
 // 为了方便使用，暴露一个hook来获取工具栏的状态
 export const useBottomToolbar = (
