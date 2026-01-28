@@ -36,6 +36,11 @@ export interface TeamFormTreeProps {
   // projectId: number;
 }
 
+export interface FlowModeProps {
+  isEditMode?: boolean;
+  onBrowseModeClick?: (e?: React.MouseEvent) => void;
+}
+
 export const generateFlowNodesLeft = (
   flowId: string,
   baseX: number,
@@ -604,21 +609,56 @@ export const generateFlowEdges = (flowId: string) => {
 };
 
 // 自定义节点组件：文本节点
-export const TextNode = ({ data, isEditMode = true }: any) => {
+export const TextNode = ({
+  data,
+  isEditMode = true,
+  onBrowseModeClick,
+}: any & FlowModeProps) => {
+  // 处理点击事件
+  const handleClick = (e: React.MouseEvent) => {
+    // 在浏览模式下，使用计数逻辑
+    if (!isEditMode && onBrowseModeClick) {
+      onBrowseModeClick(e);
+      return;
+    }
+
+    // 编辑模式下的原有逻辑
+    if (data.onClick && isEditMode) {
+      data.onClick(e);
+    }
+  };
+
   // 如果 label 是 React 元素，我们需要重新渲染它
   if (React.isValidElement(data.label)) {
-    // 检查是否有需要更新的按钮
     const updatedLabel = React.cloneElement(data.label, {
+      onClick: handleClick, // 传递点击事件
       children: React.Children.map(data.label.props.children, (child) => {
         if (child.type === Button) {
-          return React.cloneElement(child, { disabled: !isEditMode });
+          return React.cloneElement(child, {
+            disabled: !isEditMode,
+            onClick: (e: React.MouseEvent) => {
+              // 阻止按钮自身的默认行为
+              e.stopPropagation();
+
+              // 在浏览模式下，使用计数逻辑
+              if (!isEditMode && onBrowseModeClick) {
+                onBrowseModeClick(e);
+                return;
+              }
+
+              // 编辑模式下的按钮点击逻辑
+              if (child.props.onClick && isEditMode) {
+                child.props.onClick(e);
+              }
+            },
+          });
         }
         return child;
       }),
     });
 
     return (
-      <div className="text-node">
+      <div className="text-node" onClick={handleClick}>
         <Handle type="source" position={Position.Bottom} className="handle" />
         <Handle type="target" position={Position.Top} className="handle" />
         {updatedLabel}
@@ -627,24 +667,42 @@ export const TextNode = ({ data, isEditMode = true }: any) => {
   }
 
   return (
-    <div className="text-node">
+    <div className="text-node" onClick={handleClick}>
       <Handle type="source" position={Position.Bottom} className="handle" />
       <Handle type="target" position={Position.Top} className="handle" />
       {data.label}
     </div>
   );
 };
-export const BusinessNode = ({ data }: any) => (
-  <div className="business-node-container">
-    {/* 输出锚点（右侧，用于发起连线） */}
-    <Handle type="source" position={Position.Bottom} className="handle" />
-    {/* 输入锚点（左侧，用于接收连线） */}
-    <Handle type="target" position={Position.Top} className="handle" />
-    <div className="business-node-content">
-      <span>{data.label}</span>
+
+export const BusinessNode = ({
+  data,
+  isEditMode,
+  onBrowseModeClick,
+}: any & FlowModeProps) => {
+  const handleClick = (e: React.MouseEvent) => {
+    // 在浏览模式下，使用计数逻辑
+    if (!isEditMode && onBrowseModeClick) {
+      onBrowseModeClick(e);
+      return;
+    }
+
+    // 编辑模式下的原有逻辑
+    if (data.onClick && isEditMode) {
+      data.onClick(e);
+    }
+  };
+
+  return (
+    <div className="business-node-container" onClick={handleClick}>
+      <Handle type="source" position={Position.Bottom} className="handle" />
+      <Handle type="target" position={Position.Top} className="handle" />
+      <div className="business-node-content">
+        <span>{data.label}</span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // ============ 动态生成函数 ============
 
@@ -660,9 +718,9 @@ export const generateUnifiedNodes = (
   baseY: number,
   requirements: Requirement[],
   suggestions: RoleSuggestion[],
-  isEditMode: boolean = true
+  modeProps?: FlowModeProps
 ): CustomFlowNode[] => {
-  // console.log("isEditMode", isEditMode);
+  const { isEditMode = true, onBrowseModeClick } = modeProps || {};
   const nodes: CustomFlowNode[] = [];
 
   // 只取 type === "需求" 的条目（不显示交付标准）
@@ -684,7 +742,9 @@ export const generateUnifiedNodes = (
     id: `${flowId}-root`,
     type: "text",
     position: { x: baseX, y: baseY },
-    data: { label: "您的需求" },
+    data: {
+      label: "您的需求",
+    },
     level: 1,
     flowId,
     isVisible: false,
@@ -697,7 +757,9 @@ export const generateUnifiedNodes = (
       id: `${flowId}-req-${rIdx}`,
       type: "business",
       position: { x: reqStartX + rIdx * reqSpacing, y: baseY + 140 },
-      data: { label: req.content },
+      data: {
+        label: req.content,
+      },
       level: 2,
       flowId,
       isVisible: false,
@@ -715,7 +777,9 @@ export const generateUnifiedNodes = (
       id: roleId,
       type: "text",
       position: { x: roleX, y: baseY + 320 },
-      data: { label: suggestion.role },
+      data: {
+        label: suggestion.role,
+      },
       level: 3,
       flowId,
       isVisible: false,
@@ -736,7 +800,13 @@ export const generateUnifiedNodes = (
               <Button
                 key={kIdx}
                 className="custom-btn"
-                disabled={!isEditMode} // 浏览模式禁用
+                disabled={!isEditMode}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!isEditMode && onBrowseModeClick) {
+                    onBrowseModeClick(e);
+                  }
+                }}
               >
                 {skill}
               </Button>
@@ -769,6 +839,11 @@ export const generateUnifiedNodes = (
           isExpanded: false,
           _role: suggestion.role,
           _roleSuggestion: suggestion,
+          onClick: (e: React.MouseEvent) => {
+            if (!isEditMode && onBrowseModeClick) {
+              onBrowseModeClick(e);
+            }
+          },
         },
         level: 5.1,
         flowId,
@@ -791,6 +866,11 @@ export const generateUnifiedNodes = (
           isExpanded: false,
           _role: suggestion.role,
           _roleSuggestion: suggestion,
+          onClick: (e: React.MouseEvent) => {
+            if (!isEditMode && onBrowseModeClick) {
+              onBrowseModeClick(e);
+            }
+          },
         },
         level: 5,
         flowId,
@@ -934,8 +1014,10 @@ export interface StreamingLayoutConfig {
 export const generateInitialNodes = (
   config: StreamingLayoutConfig,
   requirements: Requirement[]
+  // modeProps?: FlowModeProps
 ): CustomFlowNode[] => {
   const { flowId, baseX, baseY, reqSpacing } = config;
+  // const { isEditMode = true, onBrowseModeClick } = modeProps || {};
   const nodes: CustomFlowNode[] = [];
 
   // 只取 type === "需求" 的条目
@@ -948,7 +1030,15 @@ export const generateInitialNodes = (
     id: `${flowId}-root`,
     type: "text",
     position: { x: baseX, y: baseY },
-    data: { label: "您的需求" },
+    data: {
+      label: "您的需求",
+      // onClick: (e: React.MouseEvent) => {
+      //   // 浏览模式下使用计数逻辑
+      //   if (!isEditMode && onBrowseModeClick) {
+      //     onBrowseModeClick(e);
+      //   }
+      // },
+    },
     level: 1,
     flowId,
     isVisible: false,
@@ -961,7 +1051,9 @@ export const generateInitialNodes = (
       id: `${flowId}-req-${rIdx}`,
       type: "business",
       position: { x: reqStartX + rIdx * reqSpacing, y: baseY + 140 },
-      data: { label: req.content },
+      data: {
+        label: req.content,
+      },
       level: 2,
       flowId,
       isVisible: false,
@@ -1052,10 +1144,10 @@ export const generateRoleNodeGroup = (
   defaultIsMetaso: boolean,
   requirements: Requirement[],
   parentRequirementIndices?: number[],
-  isEditMode: boolean = true // 模式类型
+  modeProps?: FlowModeProps
 ): { nodes: CustomFlowNode[]; edges: any[] } => {
-  console.log("isEditMode", isEditMode);
   const { flowId, baseX, baseY, roleSpacing } = config;
+  const { isEditMode = true, onBrowseModeClick } = modeProps || {};
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
   const roleStartX = baseX - roleTotalWidth / 2;
   const roleX = roleStartX + roleIndex * roleSpacing;
@@ -1072,7 +1164,9 @@ export const generateRoleNodeGroup = (
     id: roleId,
     type: "text",
     position: { x: roleX, y: baseY + 320 },
-    data: { label: role },
+    data: {
+      label: role,
+    },
     level: 3,
     flowId,
     isVisible: false,
@@ -1092,7 +1186,14 @@ export const generateRoleNodeGroup = (
             <Button
               key={kIdx}
               className="custom-btn"
-              disabled={!isEditMode} // 浏览模式禁用
+              disabled={!isEditMode}
+              onClick={(e) => {
+                e.stopPropagation();
+                // 浏览模式下使用计数逻辑
+                if (!isEditMode && onBrowseModeClick) {
+                  onBrowseModeClick(e);
+                }
+              }}
             >
               {skill}
             </Button>

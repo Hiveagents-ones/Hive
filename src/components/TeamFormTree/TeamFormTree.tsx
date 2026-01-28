@@ -83,6 +83,11 @@ export interface NodeWithDomRect<T extends Record<string, unknown> = any>
 
 export interface TeamFormTreeProps {}
 
+export interface CustomNodeProps extends NodeProps {
+  isEditMode?: boolean;
+  onBrowseModeClick?: (e?: React.MouseEvent) => void;
+}
+
 // 右侧气泡组件
 const DeliveryTooltip: React.FC<{
   activeNode: NodeWithDomRect<CustomNodeData> & { __domRect?: DOMRect };
@@ -242,10 +247,18 @@ export function TeamForm({}: TeamFormTreeProps) {
   const floatingModelSwitchRef = useRef<HTMLDivElement>(null);
   const [showFloatingModelSwitch, setShowFloatingModelSwitch] =
     useState<boolean>(false);
+  //点击计数
+  const [browseClickCount, setBrowseClickCount] = useState<number>(0);
+  const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // 监听节点点击事件
   useEffect(() => {
     const handleNodeClick = (e: CustomEvent) => {
+      // 在浏览模式下，使用计数逻辑
+      if (!isEditMode) {
+        handleBrowseModeClick();
+        return;
+      }
       const { id, rect } = e.detail;
       const node = nodes.find((n) => n.id === id);
       if (!node) {
@@ -345,7 +358,11 @@ export function TeamForm({}: TeamFormTreeProps) {
             libAgent,
             defaultIsMetaso,
             requirements,
-            parentRequirementIndices
+            parentRequirementIndices,
+            {
+              isEditMode,
+              onBrowseModeClick: handleBrowseModeClick,
+            }
           );
 
           // 增量添加节点和边
@@ -463,6 +480,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       // 3. 生成初始节点（根节点 + 需求节点）
       const initialNodes = generateInitialNodes(config, requirements);
+
       const initialEdges = generateInitialEdges(config, requirements);
 
       // 保存初始状态
@@ -636,6 +654,11 @@ export function TeamForm({}: TeamFormTreeProps) {
     const { setNodes, setEdges: setEdgesFlow, getNodes } = useReactFlow();
 
     const handleMore = useCallback(async () => {
+      // 在浏览模式下，使用计数逻辑
+      if (!isEditMode) {
+        handleBrowseModeClick();
+        return;
+      }
       if (data.isExpanded) return;
 
       setNodes((prev) =>
@@ -955,7 +978,9 @@ export function TeamForm({}: TeamFormTreeProps) {
                     </div>
                   )}
                   <div style={{ display: "flex", justifyContent: "center" }}>
-                    <Button className="marquee-btn">{data.buttonText}</Button>
+                    <Button className="marquee-btn" onClick={handelKnowMore}>
+                      {data.buttonText}
+                    </Button>
                   </div>
                   {data.hasChild && (
                     <div className="marquee-link" onClick={handleMore}>
@@ -972,22 +997,30 @@ export function TeamForm({}: TeamFormTreeProps) {
   };
 
   // 自定义节点组件
-  const BusinessNode: React.FC<NodeProps> = ({ data, id }: any) => {
+  const BusinessNode: React.FC<CustomNodeProps> = ({
+    data,
+    id,
+    isEditMode = true,
+    onBrowseModeClick,
+  }: any) => {
     const nodeRef = useRef<HTMLDivElement>(null);
     const reactFlowInstance = useReactFlow();
 
-    // 节点点击事件：获取节点DOM位置并触发气泡显示
     const handleClick = useCallback(
       (e: React.MouseEvent) => {
+        // 在浏览模式下，使用计数逻辑
+        if (!isEditMode && onBrowseModeClick) {
+          onBrowseModeClick(e);
+          return;
+        }
+
+        // 编辑模式下的原有逻辑
         e.stopPropagation();
         if (nodeRef.current) {
-          // 获取节点在视口中的真实位置和尺寸
           const rect = nodeRef.current.getBoundingClientRect();
-          // 更新节点数据，保存DOM位置
           reactFlowInstance.setNodes((nodes) =>
             nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n))
           );
-          // 触发自定义事件，通知气泡框显示
           window.dispatchEvent(
             new CustomEvent("node-click", {
               detail: { id, rect },
@@ -995,7 +1028,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           );
         }
       },
-      [id, reactFlowInstance]
+      [id, reactFlowInstance, isEditMode, onBrowseModeClick]
     );
 
     return (
@@ -1016,10 +1049,34 @@ export function TeamForm({}: TeamFormTreeProps) {
   };
 
   // 注册自定义节点
+  const BusinessNodeWrapper: React.FC<NodeProps> = (props) => {
+    // const { data, id } = props;
+
+    return (
+      <BusinessNode
+        {...props}
+        isEditMode={isEditMode}
+        onBrowseModeClick={handleBrowseModeClick}
+      />
+    );
+  };
+
+  const TextNodeWrapper: React.FC<NodeProps> = (props) => {
+    // const { data, id } = props;
+
+    return (
+      <TextNode
+        {...props}
+        isEditMode={isEditMode}
+        onBrowseModeClick={handleBrowseModeClick}
+      />
+    );
+  };
+
   const nodeTypes: NodeTypes = {
-    text: TextNode,
+    text: TextNodeWrapper,
     card: ParentAgentNode,
-    business: BusinessNode,
+    business: BusinessNodeWrapper,
   };
 
   const edgeTypes = {
@@ -1529,6 +1586,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       setIsEditMode(false);
       // setIsMaskVisible(true);
       setShowFloatingModelSwitch(true);
+      setBrowseClickCount(0); // 重置计数
 
       // 获取模式切换按钮的位置
       if (!isMaskVisible) {
@@ -1541,6 +1599,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       setIsEditMode(true);
       setIsMaskVisible(false);
       setShowFloatingModelSwitch(false);
+      setBrowseClickCount(0); // 重置计数
     }
   }, []);
 
@@ -1562,6 +1621,66 @@ export function TeamForm({}: TeamFormTreeProps) {
     window.addEventListener("resize", updatePosition);
     return () => window.removeEventListener("resize", updatePosition);
   }, [isMaskVisible]);
+
+  // 添加点击计数方法
+  const handleBrowseModeClick = useCallback(
+    (e?: React.MouseEvent) => {
+      // 阻止事件冒泡和默认行为，防止触发原有点击事件
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+
+      // 如果已经在编辑模式，不需要计数
+      if (isEditMode) return;
+
+      // 清除之前的计时器（用于重置计数）
+      if (clickTimerRef.current) {
+        clearTimeout(clickTimerRef.current);
+      }
+
+      // 增加计数
+      setBrowseClickCount((prev) => {
+        const newCount = prev + 1;
+
+        // 达到2次时显示遮罩层
+        if (newCount >= 2) {
+          setIsMaskVisible(true);
+          // 重置计数
+          return 0;
+        }
+        // console.log("handleBrowseModeClick", newCount);
+        return newCount;
+      });
+    },
+    [isEditMode, browseClickCount]
+  );
+
+  //使用说明关闭
+  const handleCloseInstruction = () => {
+    if (!isEditMode) {
+      handleBrowseModeClick();
+      return;
+    }
+    setShowInstruction(false);
+  };
+
+  //了解更多
+  const handelKnowMore = () => {
+    if (!isEditMode) {
+      handleBrowseModeClick();
+      return;
+    }
+  };
+
+  //关闭气泡框
+  const onCloseDeliveryTooltip = () => {
+    if (!isEditMode) {
+      handleBrowseModeClick();
+      return;
+    }
+    setActiveNode(null);
+  };
 
   const connectionLineStyle = {
     stroke: "#34D399",
@@ -1793,7 +1912,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             {activeNode && (
               <DeliveryTooltip
                 activeNode={activeNode}
-                onClose={() => setActiveNode(null)}
+                onClose={onCloseDeliveryTooltip}
               />
             )}
           </ReactFlow>
@@ -1801,15 +1920,12 @@ export function TeamForm({}: TeamFormTreeProps) {
         {showInstruction && (
           <div className="instruction">
             <div className="instruction-close">
-              <div
-                className="close-icon"
-                onClick={() => setShowInstruction(false)}
-              >
+              <div className="close-icon" onClick={handleCloseInstruction}>
                 <CloseOutlined />
               </div>
             </div>
             <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
-              操作说明：
+              使用说明：
             </div>
             <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
             <div>2. 子节点拖拽到父节点位置可交换</div>
@@ -1877,6 +1993,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             onConfirmClick={handleStartProject}
             onToolModelChange={changeModel}
             model={isEditMode ? "edit" : "view"}
+            confirmButtonDisabled={loading}
           />
         </div>
       </Layout>
