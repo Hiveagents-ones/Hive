@@ -23,7 +23,11 @@ import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import { conversationApi } from "@/api";
-import { FilePdfOutlined, FileTextOutlined } from "@ant-design/icons";
+import {
+  FilePdfOutlined,
+  FileTextOutlined,
+  DownCircleOutlined,
+} from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
@@ -172,6 +176,98 @@ export function HomePage({ className }: HomePageProps) {
   const [isGroupFading, setIsGroupFading] = useState(false);
   // 记忆列表状态（读取记忆模式时显示）
   const [memoryList, setMemoryList] = useState<MemoryItem[]>([]);
+
+  const [showBackToBottom, setShowBackToBottom] = useState(false);
+  const [lastScrollTop, setLastScrollTop] = useState(0);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const [isAutoScrolling, setIsAutoScrolling] = useState(false);
+  const autoScrollTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 监听消息容器的滚动事件
+  useEffect(() => {
+    const checkForMessagesContainer = () => {
+      // 直接通过类名查找元素
+      const messagesContainer = document.querySelector(
+        ".requirements-layout__messages"
+      );
+      if (messagesContainer) {
+        // console.log("Found messages container via querySelector");
+
+        const handleScroll = () => {
+          // 如果是自动滚动，忽略这次事件
+          if (isAutoScrolling) {
+            // console.log("忽略自动滚动事件");
+            return;
+          }
+
+          const scrollTop = messagesContainer.scrollTop;
+          const scrollHeight = messagesContainer.scrollHeight;
+          const clientHeight = messagesContainer.clientHeight;
+          const isAtBottom =
+            Math.abs(scrollHeight - scrollTop - clientHeight) < 100;
+
+          // console.log("用户手动滚动:", {
+          //   scrollTop,
+          //   lastScrollTop,
+          //   isAtBottom,
+          //   isAutoScrolling,
+          // });
+
+          // 只有当用户手动向上滚动并且不在底部时才显示按钮
+          if (scrollTop > lastScrollTop + 5 && !isAtBottom) {
+            // console.log("用户向上滚动，显示按钮");
+            setShowBackToBottom(true);
+          } else if (isAtBottom) {
+            // console.log("到达底部，隐藏按钮");
+            setShowBackToBottom(false);
+          }
+
+          setLastScrollTop(scrollTop);
+        };
+
+        messagesContainer.addEventListener("scroll", handleScroll);
+
+        // 初始检查
+        setTimeout(handleScroll, 100);
+
+        return () => {
+          console.log("Removing scroll listener");
+          messagesContainer.removeEventListener("scroll", handleScroll);
+        };
+      }
+    };
+
+    // 延迟检查，确保 DOM 已加载
+    const timer = setTimeout(checkForMessagesContainer, 300);
+
+    return () => {
+      clearTimeout(timer);
+      if (autoScrollTimerRef.current) {
+        clearTimeout(autoScrollTimerRef.current);
+      }
+    };
+  }, [lastScrollTop, showRequirements, isAutoScrolling]); // 添加 isAutoScrolling 依赖
+
+  // 滚动到底部的函数
+  const scrollToBottom = useCallback(() => {
+    if (messagesContainerRef.current) {
+      setIsAutoScrolling(true);
+      messagesContainerRef.current.scrollTo({
+        top: messagesContainerRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+      setShowBackToBottom(false);
+
+      // 设置一个标记，表示正在进行自动滚动
+      // 500ms后重置标记（滚动动画通常需要300-400ms）
+      if (autoScrollTimerRef.current) {
+        clearTimeout(autoScrollTimerRef.current);
+      }
+      autoScrollTimerRef.current = setTimeout(() => {
+        setIsAutoScrolling(false);
+      }, 500);
+    }
+  }, []);
 
   const getContent = () => {
     return (
@@ -834,11 +930,22 @@ export function HomePage({ className }: HomePageProps) {
               messages={messages}
               requirements={requirements}
               streamingRequirementIndex={streamingRequirementIndex}
+              externalMessagesRef={messagesContainerRef}
             />
           </div>
         </>
       )}
-
+      {showRequirements && showBackToBottom && (
+        <div className="back-to-bottom-container">
+          <button
+            className="back-to-bottom-button"
+            onClick={scrollToBottom}
+            title="返回底部"
+          >
+            <DownCircleOutlined />
+          </button>
+        </div>
+      )}
       {/* Confirm Button - appears above input when requirements are shown */}
       {showRequirements && (
         <div
