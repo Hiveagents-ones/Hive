@@ -31,6 +31,7 @@ export interface RequirementsLayoutProps {
   requirements: Requirement[];
   streamingRequirementIndex?: number | null; // Index of requirement currently being streamed
   className?: string;
+  externalMessagesRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 /**
@@ -42,7 +43,13 @@ export function RequirementsLayout({
   requirements,
   streamingRequirementIndex,
   className,
+  externalMessagesRef: propsExternalMessagesRef,
 }: RequirementsLayoutProps) {
+  const externalMessagesRef = useMemo(
+    () => propsExternalMessagesRef,
+    [propsExternalMessagesRef]
+  );
+
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
   );
@@ -56,9 +63,11 @@ export function RequirementsLayout({
   // 新增：延迟收起的定时器
   const shrinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const messagesRef = useRef<HTMLDivElement>(null);
+  // const messagesRef = useRef<HTMLDivElement>(null);
   const requirementsRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const internalMessagesRef = useRef<HTMLDivElement>(null);
 
   // 检查是否有需求
   const hasRequirements = useMemo(
@@ -77,6 +86,22 @@ export function RequirementsLayout({
   //   () => requirements.some((req) => req.isStreaming === true),
   //   [requirements]
   // );
+
+  // 同步 ref 到外部
+  useEffect(() => {
+    if (externalMessagesRef && internalMessagesRef.current) {
+      externalMessagesRef.current = internalMessagesRef.current;
+    }
+  }, [externalMessagesRef, internalMessagesRef.current]);
+
+  // 只在组件卸载时清理
+  useEffect(() => {
+    return () => {
+      if (externalMessagesRef) {
+        externalMessagesRef.current = null;
+      }
+    };
+  }, [externalMessagesRef]);
 
   // 监听需求状态变化，控制面板展开/收起
   useEffect(() => {
@@ -154,7 +179,7 @@ export function RequirementsLayout({
   );
 
   useEffect(() => {
-    const messagesEl = messagesRef.current;
+    const messagesEl = internalMessagesRef.current;
     const requirementsEl = requirementsRef.current;
 
     const handleMessagesScroll = () =>
@@ -244,8 +269,8 @@ export function RequirementsLayout({
 
   // 滚动到底部
   const scrollToBottom = () => {
-    if (messagesRef.current) {
-      const container = messagesRef.current;
+    if (internalMessagesRef.current) {
+      const container = internalMessagesRef.current;
       container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
     }
   };
@@ -290,7 +315,7 @@ export function RequirementsLayout({
         <h2 className="requirements-layout__chat-title">Chat</h2>
 
         <div
-          ref={messagesRef}
+          ref={internalMessagesRef}
           className={cn(
             "requirements-layout__messages",
             !messagesAtBottom &&
