@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Layout,
@@ -8,7 +9,6 @@ import {
   Button,
   message as antMessage,
 } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
 import {
   ReactFlow,
   Controls,
@@ -26,6 +26,7 @@ import type {
   Edge,
   NodeTypes,
   NodeProps,
+  Node,
   ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -38,7 +39,7 @@ import { ShineBorder } from "@/components/ShineBorder/ShineBorder";
 import { SunLoading } from "@/components/SunLoading";
 import {
   TextNode,
-  BusinessNode,
+  // BusinessNode,
   generateInitialNodes,
   generateInitialEdges,
   generateRoleNodeGroup,
@@ -56,14 +57,106 @@ import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 import BottomToolbar from "./components/BottomToolbar/BottomToolbar";
-import type {
-  ToolType,
-  ToolModelType,
-} from "./components/BottomToolbar/BottomToolbar";
-import logoImg from "@/assets/logo.svg";
+import type { ToolType } from "./components/BottomToolbar/BottomToolbar";
 const { Title, Text } = Typography;
+// 定义节点数据类型
+// 节点数据类型
+interface CustomNodeData {
+  label: string;
+  deliveryStandard?: string[];
+  [key: string]: unknown;
+  __domRect?: DOMRect;
+}
+// 给泛型 T 加上 extends Record<string, unknown> 约束
+export interface NodeWithDomRect<
+  T extends Record<string, unknown> = any,
+> extends Node<T> {
+  __domRect?: DOMRect;
+}
 
 export interface TeamFormTreeProps {}
+
+// 右侧气泡组件
+const DeliveryTooltip: React.FC<{
+  activeNode: NodeWithDomRect<CustomNodeData> & { __domRect?: DOMRect };
+  onClose: () => void;
+}> = ({ activeNode, onClose }) => {
+  const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
+
+  useEffect(() => {
+    if (activeNode?.__domRect) {
+      const rect = activeNode.__domRect;
+      // 计算气泡位置：节点右侧20px，垂直居中（适配不同高度的节点）
+      setTooltipPosition({
+        // 垂直居中：节点顶部 + 节点高度/2 - 气泡高度/2
+        top: rect.top + rect.height / 2 - 80, // 80是气泡框高度的一半（可根据实际调整）
+        left: rect.right + 20, // 节点右侧20px
+      });
+    }
+  }, [activeNode]);
+
+  // 点击气泡框外部关闭（可选增强）
+  // useEffect(() => {
+  //   const handleClickOutside = (e: MouseEvent) => {
+  //     const tooltip = document.getElementById("delivery-tooltip");
+  //     if (tooltip && !tooltip.contains(e.target as Node<CustomNodeData>)) {
+  //       onClose();
+  //     }
+  //   };
+  //   document.addEventListener("mousedown", handleClickOutside);
+  //   return () => document.removeEventListener("mousedown", handleClickOutside);
+  // }, [onClose]);
+
+  return createPortal(
+    <div
+      id="delivery-tooltip"
+      style={{
+        position: "fixed", // 使用fixed定位，基于视口
+        top: `${tooltipPosition.top}px`,
+        left: `${tooltipPosition.left}px`,
+        width: "29.8rem",
+        height: "10.3rem",
+        padding: "16px 20px",
+        backgroundColor: "#fff",
+        borderRadius: 8,
+        boxShadow: "0 2px 12px rgba(0,0,0,0.1)",
+        zIndex: 9999, // 确保在最上层
+        pointerEvents: "auto", // 允许交互
+      }}
+    >
+      <div style={{ marginBottom: 12, fontWeight: 500, color: "#0f766e" }}>
+        交付标准：
+      </div>
+      <ul style={{ paddingLeft: 20, margin: 0, color: "#0f766e" }}>
+        {activeNode.data ? (
+          <>
+            {" "}
+            <li style={{ marginBottom: 8 }}>{activeNode.data.label}</li>
+            <li style={{ marginBottom: 8 }}>{activeNode.data.label}</li>
+          </>
+        ) : (
+          <li>暂无交付标准</li>
+        )}
+      </ul>
+      <Button
+        size="small"
+        type="text"
+        onClick={onClose}
+        style={{
+          position: "absolute",
+          color: "#0f766e",
+          top: 4,
+          right: 10,
+          padding: 0,
+        }}
+      >
+        ×
+      </Button>
+    </div>,
+    document.body, // 挂载到body，避免被React Flow容器裁剪
+  );
+};
+
 export function TeamForm({}: TeamFormTreeProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -84,7 +177,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [projectId, setProjectId] = useState<number | null>(null);
   const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [isStarting, setIsStarting] = useState<boolean>(false);
-
+  const flowRef = useRef<HTMLDivElement>(null);
   // 流式加载状态
   const [totalRoles, setTotalRoles] = useState<number>(0);
   const [matchedRoles, setMatchedRoles] = useState<number>(0);
@@ -107,7 +200,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
     (params: any) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges]
+    [setEdges],
   );
 
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
@@ -122,13 +215,38 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 高亮相关节点的悬浮状态
   const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(
-    null
+    null,
   );
+  const [activeNode, setActiveNode] =
+    useState<NodeWithDomRect<CustomNodeData> | null>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  //模式切换
-  const [isEditMode, setIsEditMode] = useState<boolean>(true);
+  // 监听节点点击事件
+  useEffect(() => {
+    const handleNodeClick = (e: CustomEvent) => {
+      const { id, rect } = e.detail;
+      const node = nodes.find((n) => n.id === id);
+      if (!node) {
+        return;
+      }
+      const safeNodeData: CustomNodeData = {
+        label: (node.data as Record<string, unknown>).label as string,
+        ...node.data,
+      };
+      setActiveNode({
+        ...node,
+        __domRect: rect,
+        data: safeNodeData,
+      } as NodeWithDomRect<CustomNodeData>);
+    };
+    window.addEventListener("node-click", handleNodeClick as EventListener);
+    return () =>
+      window.removeEventListener(
+        "node-click",
+        handleNodeClick as EventListener,
+      );
+  }, [nodes]); // 依赖 nodes 确保拿到最新数据
 
   // 处理 SSE 事件
   const handleSSEEvent = useCallback(
@@ -141,31 +259,13 @@ export function TeamForm({}: TeamFormTreeProps) {
           setLoadingPhase("AI 正在分析需求并规划团队结构...");
           break;
 
-        // New: Tool Use progress event
-        case "planning_progress":
-          if (event.data.message) {
-            setLoadingPhase(event.data.message);
-          } else if (event.data.bytesReceived) {
-            setLoadingPhase(`正在生成团队结构... (${event.data.bytesReceived} bytes)`);
-          }
-          break;
-
-        // Legacy: kept for backward compatibility
         case "role_start":
           setLoadingPhase(`正在生成第 ${event.data.index + 1} 个岗位...`);
           break;
 
-        // Legacy: kept for backward compatibility
         case "role_end":
           if (event.data.role) {
             setLoadingPhase(`岗位 "${event.data.role.role}" 规划完成`);
-          }
-          break;
-
-        // New: Role parsed from Tool Use
-        case "role_parsed":
-          if (event.data.role) {
-            setLoadingPhase(`岗位 "${event.data.role.role}" 解析完成`);
           }
           break;
 
@@ -173,7 +273,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalRolesRef.current = event.data.totalRoles; // 同步更新 ref
           setTotalRoles(event.data.totalRoles);
           setLoadingPhase(
-            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`
+            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`,
           );
           break;
 
@@ -186,7 +286,6 @@ export function TeamForm({}: TeamFormTreeProps) {
             defaultIsMetaso,
             parentRequirementIndices,
           } = event.data;
-
           // 转换 snake_case 到 camelCase
           const metasoSpec: MetasoAgentSpec = {
             agentId: metasoAgent.agent_id,
@@ -226,7 +325,6 @@ export function TeamForm({}: TeamFormTreeProps) {
             defaultIsMetaso,
             requirements,
             parentRequirementIndices,
-            isEditMode // 传递当前模式
           );
 
           // 增量添加节点和边
@@ -288,7 +386,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 : null,
               defaultIsMetaso: s.default_is_metaso,
               defaultAgentId: s.default_agent_id,
-            })
+            }),
           );
 
           setRoleSuggestions(suggestions);
@@ -308,10 +406,9 @@ export function TeamForm({}: TeamFormTreeProps) {
           break;
       }
     },
-    [requirements, totalRoles, setNodeList, setEdges]
+    [requirements, totalRoles, setNodeList, setEdges],
   );
 
-  // 加载 API 数据（流式版本）
   // 加载 API 数据（流式版本）
   const fetchData = useCallback(async () => {
     if (!requirements || requirements.length === 0) {
@@ -360,7 +457,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
       // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
-        (r) => (r.type || "需求") === "需求"
+        (r) => (r.type || "需求") === "需求",
       );
       const controller = projectApi.suggestAgentsStream(
         project.id,
@@ -374,7 +471,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         (error) => {
           setError(error.message || "流式加载失败，请重试");
           setLoading(false);
-        }
+        },
       );
 
       abortControllerRef.current = controller;
@@ -513,16 +610,13 @@ export function TeamForm({}: TeamFormTreeProps) {
       }
     };
   }, [nodes.length]);
-
   // 自定义父节点（智能体卡片）
   const ParentAgentNode: React.FC<NodeProps> = ({ id, data }: any) => {
     const { setNodes, setEdges: setEdgesFlow, getNodes } = useReactFlow();
 
-    // 点击"换一个Agent"调用 rankAgents API
     const handleMore = useCallback(async () => {
       if (data.isExpanded) return;
 
-      // 更新父节点为已展开状态
       setNodes((prev) =>
         prev.map((node) =>
           node.id === id
@@ -531,20 +625,19 @@ export function TeamForm({}: TeamFormTreeProps) {
                 data: { ...node.data, isExpanded: true },
                 className: "custom-card-border",
               }
-            : node
-        )
+            : node,
+        ),
       );
 
       const parentNode = getNodes().find((n) => n.id === id);
       if (!parentNode) return;
+
       const { x: parentX, y: parentY } = parentNode.position;
 
-      // 从节点 data 获取角色信息
       const role = data._role as string;
       const suggestion = data._roleSuggestion as RoleSuggestion | undefined;
 
       if (!projectId || !role) {
-        // 无法调用 API，使用默认占位子节点
         const fallbackChildren = [0, 1, 2].map((i) => ({
           id: `${id}-child-${i}`,
           type: "card",
@@ -604,8 +697,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
               : candidate.totalScore
-              ? `评分: ${candidate.totalScore.toFixed(1)}`
-              : "",
+                ? `评分: ${candidate.totalScore.toFixed(1)}`
+                : "",
             buttonText: "了解更多",
             parentNode: "1",
             content: candidate.detail ? (
@@ -646,7 +739,6 @@ export function TeamForm({}: TeamFormTreeProps) {
         setNodes((prev) => [...prev, ...childNodes]);
         setEdgesFlow((prev) => [...prev, ...childEdges]);
       } catch {
-        // API 失败时使用占位节点
         const fallbackChildren = [0, 1, 2].map((i) => ({
           id: `${id}-child-${i}`,
           type: "card",
@@ -694,13 +786,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     ]);
 
     return (
-      <div
-        className="left-card"
-        style={{
-          // 关键：根据模式控制 pointer-events
-          pointerEvents: !isEditMode ? "none" : "auto",
-        }}
-      >
+      <div className="left-card">
         {data.isMetaso && (
           <ShineBorder
             borderWidth={3}
@@ -715,7 +801,9 @@ export function TeamForm({}: TeamFormTreeProps) {
               : "var( --color-bg-flow-three)",
             border: "none",
             borderRadius: "8px",
-            pointerEvents: !isEditMode ? "none" : "auto",
+            left: "50%",
+            transform: "translateX(-50%)",
+            position: "relative",
           }}
         >
           <Handle
@@ -728,133 +816,187 @@ export function TeamForm({}: TeamFormTreeProps) {
             position={Position.Top}
             style={{ visibility: "hidden" }}
           />
-          {/* 卡片内容 */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: data.isMetaso ? "center" : "flex-start",
-            }}
-          >
+          <div className="business-node-content" style={{ textAlign: "left" }}>
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: "50%",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
+                justifyContent: data.isMetaso ? "center" : "flex-start",
               }}
             >
-              {data.avatar ? (
-                <img src={data.avatar}></img>
-              ) : (
-                <Avatar
-                  style={{ backgroundColor: "#87d068" }}
-                  icon={<UserOutlined />}
-                />
-              )}
-            </div>
-            <div>
-              <Title
-                level={5}
+              <div
                 style={{
-                  marginLeft: "15px",
-                  color: "#C7FFFE",
-                  fontSize: "16px",
+                  width: 42,
+                  height: 42,
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                {data.title}
-              </Title>
-            </div>
-            <div>
-              {data.isMetaso ? (
-                <div style={{ marginLeft: "-90px", color: "#C7FFFE" }}>
-                  <br />{" "}
-                  <img src={treeIcon} alt="Logo" className="tree-icon-image" />
-                  <span className="tree-span">
-                    {data.subtitle || "Powered By META SOTA"}
-                  </span>{" "}
-                  <img src={treeIcon} alt="Logo" className="tree-icon-image" />
-                </div>
-              ) : (
-                <Text style={{ color: "#94a3b8", marginLeft: "30px" }}>
-                  {data.price}
-                </Text>
-              )}
-            </div>
-          </div>
-          <div style={{ display: "flex" }}>
-            <span className="gradient-line"> </span>
-
-            {data.isMetaso && isSunLoding ? (
+                {data.avatar ? (
+                  <img src={data.avatar} alt={data.title} />
+                ) : (
+                  <Avatar
+                    style={{ backgroundColor: "#87d068" }}
+                    icon={<UserOutlined />}
+                  />
+                )}
+              </div>
               <div>
-                <div style={{ color: "#C7FFFE" }}>
-                  为了确保高质量的交付水平，我们将此部分交由专属 Agent「
-                  {data.title}」完成。
-                  <br />
-                  制作密塔Agent需要时间，请耐心等候。
-                </div>
-                <div
+                <Title
+                  level={5}
                   style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    height: "2.5rem",
-                    width: "2.5rem",
-                    margin: "20px auto 0px ",
+                    marginLeft: "15px",
+                    color: "#C7FFFE",
+                    fontSize: "16px",
                   }}
                 >
-                  <SunLoading />
-                </div>
+                  {data.title}
+                </Title>
               </div>
-            ) : (
               <div>
-                {data.description ? (
-                  <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
-                    <div style={{ marginTop: "10px" }}>{data.description}</div>
-                  </Text>
-                ) : data.content ? (
-                  <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
-                    <div style={{ marginTop: "10px" }}>{data.content}</div>
-                  </Text>
+                {data.isMetaso ? (
+                  <div style={{ marginLeft: "-90px", color: "#C7FFFE" }}>
+                    <br />{" "}
+                    <img
+                      src={treeIcon}
+                      alt="Logo"
+                      className="tree-icon-image"
+                    />
+                    <span className="tree-span">
+                      {data.subtitle || "Powered By META SOTA"}
+                    </span>{" "}
+                    <img
+                      src={treeIcon}
+                      alt="Logo"
+                      className="tree-icon-image"
+                    />
+                  </div>
                 ) : (
-                  <div className="container-str">
-                    {(data._roleSuggestion?.metasoAgent?.skills || [])
-                      .slice(0, 5)
-                      .map((skill: string, idx: number) => (
-                        <Button
-                          key={idx}
-                          className={`btn-str ${
-                            data.isMetaso
-                              ? "exclussive-btn-str"
-                              : "custom-btn-str"
-                          }`}
-                          disabled={!isEditMode} // 添加禁用属性
-                        >
-                          {skill}
-                        </Button>
-                      ))}
-                  </div>
-                )}
-                <div style={{ display: "flex", justifyContent: "center" }}>
-                  <Button className="marquee-btn">{data.buttonText}</Button>
-                </div>
-                {data.hasChild && (
-                  <div className="marquee-link" onClick={handleMore}>
-                    想换一个Agent？点这里
-                  </div>
+                  <Text style={{ color: "#94a3b8", marginLeft: "30px" }}>
+                    {data.price}
+                  </Text>
                 )}
               </div>
-            )}
+            </div>
+            <div style={{ display: "flex" }}>
+              <span className="gradient-line"> </span>
+
+              {data.isMetaso && isSunLoding ? (
+                <div>
+                  <div style={{ color: "#C7FFFE" }}>
+                    为了确保高质量的交付水平，我们将此部分交由专属 Agent「
+                    {data.title}」完成。
+                    <br />
+                    制作密塔Agent需要时间，请耐心等候。
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      height: "2.5rem",
+                      width: "2.5rem",
+                      margin: "20px auto 0px ",
+                    }}
+                  >
+                    <SunLoading />
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  {data.description ? (
+                    <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
+                      <div style={{ marginTop: "10px" }}>
+                        {data.description}
+                      </div>
+                    </Text>
+                  ) : data.content ? (
+                    <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
+                      <div style={{ marginTop: "10px" }}>{data.content}</div>
+                    </Text>
+                  ) : (
+                    <div className="container-str">
+                      {(data._roleSuggestion?.metasoAgent?.skills || [])
+                        .slice(0, 5)
+                        .map((skill: string, idx: number) => (
+                          <Button
+                            key={idx}
+                            className={`btn-str ${
+                              data.isMetaso
+                                ? "exclussive-btn-str"
+                                : "custom-btn-str"
+                            }`}
+                          >
+                            {skill}
+                          </Button>
+                        ))}
+                    </div>
+                  )}
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <Button className="marquee-btn">{data.buttonText}</Button>
+                  </div>
+                  {data.hasChild && (
+                    <div className="marquee-link" onClick={handleMore}>
+                      想换一个Agent？点这里
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </Card>
       </div>
     );
   };
 
+  // 自定义节点组件
+  const BusinessNode: React.FC<NodeProps> = ({ data, id }: any) => {
+    const nodeRef = useRef<HTMLDivElement>(null);
+    const reactFlowInstance = useReactFlow();
+
+    // 节点点击事件：获取节点DOM位置并触发气泡显示
+    const handleClick = useCallback(
+      (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (nodeRef.current) {
+          // 获取节点在视口中的真实位置和尺寸
+          const rect = nodeRef.current.getBoundingClientRect();
+          // 更新节点数据，保存DOM位置
+          reactFlowInstance.setNodes((nodes) =>
+            nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n)),
+          );
+          // 触发自定义事件，通知气泡框显示
+          window.dispatchEvent(
+            new CustomEvent("node-click", {
+              detail: { id, rect },
+            }),
+          );
+        }
+      },
+      [id, reactFlowInstance],
+    );
+
+    return (
+      <div
+        className="business-node-container"
+        ref={nodeRef}
+        onClick={handleClick}
+      >
+        {/* 输出锚点（右侧，用于发起连线） */}
+        <Handle type="source" position={Position.Bottom} className="handle" />
+        {/* 输入锚点（左侧，用于接收连线） */}
+        <Handle type="target" position={Position.Top} className="handle" />
+        <div className="business-node-content">
+          <span>{data.label}</span>
+        </div>
+      </div>
+    );
+  };
+
   // 注册自定义节点
   const nodeTypes: NodeTypes = {
-    text: (props) => <TextNode {...props} isEditMode={isEditMode} />,
+    text: TextNode,
     card: ParentAgentNode,
     business: BusinessNode,
   };
@@ -959,7 +1101,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
     },
-    [nodes, edges]
+    [nodes, edges],
   );
 
   // 鼠标悬浮进入节点
@@ -985,7 +1127,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         setHighlightedNodeId(node.id);
       }, 500);
     },
-    [highlightedNodeId]
+    [highlightedNodeId],
   );
 
   // 鼠标离开节点
@@ -1003,6 +1145,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     unhoverTimerRef.current = setTimeout(() => {
       setHighlightedNodeId(null);
     }, 500);
+    // setActiveNode(null) //气泡框消失
   }, []);
 
   // 清理悬浮定时器
@@ -1082,10 +1225,10 @@ export function TeamForm({}: TeamFormTreeProps) {
             ...n.data,
             isExpanded: n.id === node.id,
           },
-        }))
+        })),
       );
     },
-    [setNodeList]
+    [setNodeList],
   );
 
   // 节点拖拽过程中
@@ -1096,12 +1239,12 @@ export function TeamForm({}: TeamFormTreeProps) {
       const mousePosition = { x: event.clientX, y: event.clientY };
       const elementsAtMouse = document.elementsFromPoint(
         mousePosition.x,
-        mousePosition.y
+        mousePosition.y,
       );
       const hoveredNodeElement = Array.from(elementsAtMouse).find(
         (el) =>
           el.classList.contains("react-flow__node") &&
-          el.getAttribute("data-id") !== draggingNode.id
+          el.getAttribute("data-id") !== draggingNode.id,
       );
 
       if (hoveredNodeElement) {
@@ -1119,7 +1262,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 ...n.data,
                 isExpanded: n.id === draggingNode.id || n.id === hoveredNodeId,
               },
-            }))
+            })),
           );
         }
       } else if (dragTargetRef.current) {
@@ -1132,11 +1275,11 @@ export function TeamForm({}: TeamFormTreeProps) {
               ...n.data,
               isExpanded: n.id === draggingNode.id,
             },
-          }))
+          })),
         );
       }
     },
-    [draggingNode, nodes, setNodeList]
+    [draggingNode, nodes, setNodeList],
   );
 
   // 节点拖拽结束 - 执行交换
@@ -1165,7 +1308,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 isExpanded: false,
               },
             };
-          })
+          }),
         );
         return;
       }
@@ -1192,7 +1335,7 @@ export function TeamForm({}: TeamFormTreeProps) {
               };
             }
             return n;
-          })
+          }),
         );
 
         setEdges((eds) =>
@@ -1210,7 +1353,7 @@ export function TeamForm({}: TeamFormTreeProps) {
               return { ...edge, target: draggingNode.id };
             }
             return edge;
-          })
+          }),
         );
       }
 
@@ -1218,7 +1361,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       setTargetNode(null);
       dragTargetRef.current = null;
     },
-    [draggingNode, targetNode, setNodeList, setEdges]
+    [draggingNode, targetNode, setNodeList, setEdges],
   );
 
   const handleOverview = useCallback(() => {
@@ -1246,7 +1389,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     // 重置节点到初始位置和状态
     // 先获取所有需要保留的节点（非子节点）
     const nodesToKeep = initialNodes.filter(
-      (node) => !node.id.includes("-child-") // 排除所有展开的子节点
+      (node) => !node.id.includes("-child-"), // 排除所有展开的子节点
     );
 
     setNodeList(
@@ -1263,15 +1406,15 @@ export function TeamForm({}: TeamFormTreeProps) {
           node.level === 5
             ? "custom-card-border"
             : node.level === 6
-            ? "custom-card-one"
-            : node.className,
-      }))
+              ? "custom-card-one"
+              : node.className,
+      })),
     );
 
     // 重置边到初始状态，过滤掉连接到子节点的边
     const edgesToKeep = initialEdges.filter(
       (edge) =>
-        !edge.source.includes("-child-") && !edge.target.includes("-child-")
+        !edge.source.includes("-child-") && !edge.target.includes("-child-"),
     );
     setEdges(edgesToKeep);
 
@@ -1337,18 +1480,6 @@ export function TeamForm({}: TeamFormTreeProps) {
         duration: 200,
       });
     }
-  };
-
-  // 整体模式切换
-  const changeModel = (model: ToolModelType) => {
-    // setFlowMode(model);
-    if (model === "view") {
-      setIsEditMode(false);
-    }
-    if (model === "edit") {
-      setIsEditMode(true);
-    }
-    console.log(`切换到${model === "view" ? "浏览" : "编辑"}模式`);
   };
 
   const connectionLineStyle = {
@@ -1520,6 +1651,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             height: "100vh",
             background: "var( --color-bg-card)",
           }}
+          ref={flowRef}
         >
           <ReactFlow
             nodes={styledNodes}
@@ -1532,15 +1664,31 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodeDrag={onNodeDrag}
             onNodeMouseEnter={onNodeMouseEnter}
             onNodeMouseLeave={onNodeMouseLeave}
+            onPaneClick={() => setActiveNode(null)}
             connectionLineStyle={connectionLineStyle}
             connectionLineType={ConnectionLineType.SmoothStep}
             onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
+            onNodeClick={(event, node) => {
+              if (node.level === 2) {
+                // 1. 获取节点的 DOM 位置
+                const domElement = event.currentTarget as HTMLElement;
+                const rect = domElement.getBoundingClientRect();
+                // 2. 手动触发自定义事件 node-click
+                window.dispatchEvent(
+                  new CustomEvent("node-click", {
+                    detail: {
+                      id: node.id,
+                      rect: rect,
+                    },
+                  }),
+                );
+              }
+              setActiveNode(null);
+            }}
             onMove={(_event, viewport) => handleZoomChange(viewport)}
             fitView
-            nodesDraggable={isEditMode}
-            elementsSelectable={isEditMode} // 禁止选中节点
             style={{ background: "transparent" }}
             defaultEdgeOptions={{
               type: "custom",
@@ -1557,74 +1705,48 @@ export function TeamForm({}: TeamFormTreeProps) {
             }}
           >
             <Controls />
+            {/* 气泡基于 Portal 渲染，避免被流程图容器截断 */}
+
+            {activeNode && (
+              <DeliveryTooltip
+                activeNode={activeNode}
+                onClose={() => setActiveNode(null)}
+              />
+            )}
           </ReactFlow>
         </div>
         {showInstruction && (
-          <div className="instruction">
-            <div className="instruction-body">
-              <div className="instruction-close">
-                <div
-                  className="close-icon"
-                  onClick={() => setShowInstruction(false)}
-                >
-                  <CloseOutlined />
-                </div>
-              </div>
-              <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
-                使用说明：
-              </div>
-              <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
-              <div>2. 子节点拖拽到父节点位置可交换</div>
-              <div>3. 拖拽空白区域移动画布</div>
-              <div>4. 使用滚轮缩放</div>
-              <div className="instruction-footer">
-                <img src={logoImg} className="logo-img" />
-                <div className="footer-text">Ones 团队</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 下一步按钮 */}
-        {/* {!loading && !error && (
           <div
             style={{
               position: "absolute",
-              bottom: 40,
-              right: 40,
+              top: 20,
+              right: 20,
+              background: "rgba(15, 23, 42, 0.8)",
+              color: "#e2e8f0",
+              padding: "16px",
+              borderRadius: "8px",
+              border: "1px solid #334155",
+              fontSize: "14px",
               zIndex: 10,
             }}
           >
-            <Button
-              type="primary"
-              size="large"
-              onClick={handleStartProject}
-              loading={isStarting}
-              disabled={roleSuggestions.length === 0}
-              style={{
-                background: "linear-gradient(135deg, #34D399 0%, #10B981 100%)",
-                border: "none",
-                borderRadius: "8px",
-                padding: "0 32px",
-                height: "48px",
-                fontSize: "16px",
-                fontWeight: "bold",
-                boxShadow: "0 4px 14px rgba(52, 211, 153, 0.4)",
-              }}
-            >
-              {isStarting ? "启动中..." : "确认团队，开始执行"}
-            </Button>
+            <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
+              操作说明：
+            </div>
+            <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
+            <div>2. 子节点拖拽到父节点位置可交换</div>
+            <div>3. 拖拽空白区域移动画布</div>
+            <div>4. 使用滚轮缩放</div>
           </div>
-        )} */}
+        )}
+
         {/* 底部固定操作栏 */}
         <BottomToolbar
           confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
           sliderValue={zoomPercentage} // 传入当前缩放百分比
-          confirmButtonDisabled={loading}
           onToolClick={handleToolClick}
           onSliderChange={handelToolSlider}
           onConfirmClick={handleStartProject}
-          onToolModelChange={changeModel}
         />
       </Layout>
     </ReactFlowProvider>
