@@ -57,10 +57,13 @@ import type {
 import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
-import BottomToolbar from "./components/BottomToolbar/BottomToolbar";
+import BottomToolbar, {
+  ModelSwitch,
+} from "./components/BottomToolbar/BottomToolbar";
 import type {
   ToolType,
   ToolModelType,
+  BottomToolbarRef,
 } from "./components/BottomToolbar/BottomToolbar";
 import logoImg from "@/assets/logo.svg";
 const { Title, Text } = Typography;
@@ -227,6 +230,18 @@ export function TeamForm({}: TeamFormTreeProps) {
   const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isEditMode, setIsEditMode] = useState<boolean>(true);
+
+  const [isMaskVisible, setIsMaskVisible] = useState<boolean>(false);
+  const [modelSwitchPosition, setModelSwitchPosition] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const bottomToolbarRef = useRef<BottomToolbarRef>(null);
+  const floatingModelSwitchRef = useRef<HTMLDivElement>(null);
+  const [showFloatingModelSwitch, setShowFloatingModelSwitch] =
+    useState<boolean>(false);
 
   // 监听节点点击事件
   useEffect(() => {
@@ -1488,18 +1503,69 @@ export function TeamForm({}: TeamFormTreeProps) {
     }
   };
 
+  // 获取模式切换按钮的位置
+  const getModelSwitchPosition = () => {
+    setTimeout(() => {
+      if (bottomToolbarRef.current) {
+        const rect = bottomToolbarRef.current.getModelSwitchRect();
+        if (rect) {
+          setModelSwitchPosition({
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height,
+          });
+        }
+      }
+    }, 100);
+  };
+
   // 整体模式切换
-  const changeModel = (model: ToolModelType) => {
-    // setFlowMode(model);
+  const changeModel = useCallback((model: ToolModelType) => {
+    // console.log("changeModel called with:", model);
+
     if (model === "view") {
+      // 切换到浏览模式
       setIsEditMode(false);
-    }
-    if (model === "edit") {
-      setIsEditMode(true);
+      // setIsMaskVisible(true);
+      setShowFloatingModelSwitch(true);
+
+      // 获取模式切换按钮的位置
+      if (!isMaskVisible) {
+        getModelSwitchPosition();
+      }
     }
 
-    console.log(`切换到${model === "view" ? "浏览" : "编辑"}模式`);
-  };
+    if (model === "edit") {
+      // 切换到编辑模式
+      setIsEditMode(true);
+      setIsMaskVisible(false);
+      setShowFloatingModelSwitch(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    console.log("isEditMode:", isEditMode);
+  }, [isEditMode]);
+
+  useEffect(() => {
+    const updatePosition = () => {
+      if (isMaskVisible && bottomToolbarRef.current) {
+        const rect = bottomToolbarRef.current.getModelSwitchRect();
+        if (rect) {
+          setModelSwitchPosition({
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height,
+          });
+        }
+      }
+    };
+
+    window.addEventListener("resize", updatePosition);
+    return () => window.removeEventListener("resize", updatePosition);
+  }, [isMaskVisible]);
 
   const connectionLineStyle = {
     stroke: "#34D399",
@@ -1759,16 +1825,64 @@ export function TeamForm({}: TeamFormTreeProps) {
             </div>
           </div>
         )}
+        {/* 浏览模式下的遮罩层 */}
+        {isMaskVisible && (
+          <>
+            <div
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: "rgba(0, 0, 0, 0.8)",
+                // backdropFilter: "blur(4px)",
+                zIndex: 9998,
+                pointerEvents: "auto",
+              }}
+            />
+
+            {/* 悬浮的模式切换按钮 - 在遮罩层之上 */}
+            {showFloatingModelSwitch && modelSwitchPosition && (
+              <div
+                ref={floatingModelSwitchRef}
+                style={{
+                  position: "fixed",
+                  top: `${modelSwitchPosition.top}px`,
+                  left: `${modelSwitchPosition.left}px`,
+                  width: `${modelSwitchPosition.width}px`,
+                  height: `${modelSwitchPosition.height}px`,
+                  zIndex: 10001,
+                  pointerEvents: "auto",
+                }}
+              >
+                <ModelSwitch
+                  model={isEditMode ? "edit" : "view"}
+                  onModelChange={changeModel}
+                />
+              </div>
+            )}
+          </>
+        )}
 
         {/* 底部固定操作栏 */}
-        <BottomToolbar
-          confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
-          sliderValue={zoomPercentage}
-          onToolClick={handleToolClick}
-          onSliderChange={handelToolSlider}
-          onConfirmClick={handleStartProject}
-          onToolModelChange={changeModel}
-        />
+        <div
+          style={{
+            position: "relative",
+            zIndex: isMaskVisible ? 9997 : 10000,
+          }}
+        >
+          <BottomToolbar
+            ref={bottomToolbarRef}
+            confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
+            sliderValue={zoomPercentage}
+            onToolClick={handleToolClick}
+            onSliderChange={handelToolSlider}
+            onConfirmClick={handleStartProject}
+            onToolModelChange={changeModel}
+            model={isEditMode ? "edit" : "view"}
+          />
+        </div>
       </Layout>
     </ReactFlowProvider>
   );
