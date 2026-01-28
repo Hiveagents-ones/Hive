@@ -1465,7 +1465,6 @@ export function TeamForm({}: TeamFormTreeProps) {
     }
 
     // 重置节点到初始位置和状态
-    // 先获取所有需要保留的节点（非子节点）
     const nodesToKeep = initialNodes.filter(
       (node) => !node.id.includes("-child-") // 排除所有展开的子节点
     );
@@ -1477,7 +1476,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         data: {
           ...node.data,
           isExpanded: false,
-          hasChild: false,
+          hasChild: true, // 这里确保 hasChild 为 true，这样链接才会显示
           _roleSuggestion: node.data._roleSuggestion, // 保留角色建议数据
         },
         className:
