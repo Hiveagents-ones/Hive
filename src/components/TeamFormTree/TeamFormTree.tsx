@@ -1545,10 +1545,6 @@ export function TeamForm({}: TeamFormTreeProps) {
   }, []);
 
   useEffect(() => {
-    console.log("isEditMode:", isEditMode);
-  }, [isEditMode]);
-
-  useEffect(() => {
     const updatePosition = () => {
       if (isMaskVisible && bottomToolbarRef.current) {
         const rect = bottomToolbarRef.current.getModelSwitchRect();
