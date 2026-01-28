@@ -9,6 +9,7 @@ import {
   Button,
   message as antMessage,
 } from "antd";
+import { CloseOutlined } from "@ant-design/icons";
 import {
   ReactFlow,
   Controls,
@@ -57,7 +58,11 @@ import treeIcon from "../../assets/treeIcon.png";
 import "@xyflow/react/dist/base.css";
 import "@xyflow/react/dist/style.css";
 import BottomToolbar from "./components/BottomToolbar/BottomToolbar";
-import type { ToolType } from "./components/BottomToolbar/BottomToolbar";
+import type {
+  ToolType,
+  ToolModelType,
+} from "./components/BottomToolbar/BottomToolbar";
+import logoImg from "@/assets/logo.svg";
 const { Title, Text } = Typography;
 // 定义节点数据类型
 // 节点数据类型
@@ -68,9 +73,8 @@ interface CustomNodeData {
   __domRect?: DOMRect;
 }
 // 给泛型 T 加上 extends Record<string, unknown> 约束
-export interface NodeWithDomRect<
-  T extends Record<string, unknown> = any,
-> extends Node<T> {
+export interface NodeWithDomRect<T extends Record<string, unknown> = any>
+  extends Node<T> {
   __domRect?: DOMRect;
 }
 
@@ -153,7 +157,7 @@ const DeliveryTooltip: React.FC<{
         ×
       </Button>
     </div>,
-    document.body, // 挂载到body，避免被React Flow容器裁剪
+    document.body // 挂载到body，避免被React Flow容器裁剪
   );
 };
 
@@ -200,7 +204,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
     (params: any) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges],
+    [setEdges]
   );
 
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
@@ -215,12 +219,14 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 高亮相关节点的悬浮状态
   const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(
-    null,
+    null
   );
   const [activeNode, setActiveNode] =
     useState<NodeWithDomRect<CustomNodeData> | null>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unhoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [isEditMode, setIsEditMode] = useState<boolean>(true);
 
   // 监听节点点击事件
   useEffect(() => {
@@ -244,7 +250,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     return () =>
       window.removeEventListener(
         "node-click",
-        handleNodeClick as EventListener,
+        handleNodeClick as EventListener
       );
   }, [nodes]); // 依赖 nodes 确保拿到最新数据
 
@@ -273,7 +279,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalRolesRef.current = event.data.totalRoles; // 同步更新 ref
           setTotalRoles(event.data.totalRoles);
           setLoadingPhase(
-            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`,
+            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`
           );
           break;
 
@@ -324,7 +330,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             libAgent,
             defaultIsMetaso,
             requirements,
-            parentRequirementIndices,
+            parentRequirementIndices
           );
 
           // 增量添加节点和边
@@ -386,7 +392,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 : null,
               defaultIsMetaso: s.default_is_metaso,
               defaultAgentId: s.default_agent_id,
-            }),
+            })
           );
 
           setRoleSuggestions(suggestions);
@@ -406,7 +412,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           break;
       }
     },
-    [requirements, totalRoles, setNodeList, setEdges],
+    [requirements, totalRoles, setNodeList, setEdges]
   );
 
   // 加载 API 数据（流式版本）
@@ -457,7 +463,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
       // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
-        (r) => (r.type || "需求") === "需求",
+        (r) => (r.type || "需求") === "需求"
       );
       const controller = projectApi.suggestAgentsStream(
         project.id,
@@ -471,7 +477,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         (error) => {
           setError(error.message || "流式加载失败，请重试");
           setLoading(false);
-        },
+        }
       );
 
       abortControllerRef.current = controller;
@@ -625,8 +631,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                 data: { ...node.data, isExpanded: true },
                 className: "custom-card-border",
               }
-            : node,
-        ),
+            : node
+        )
       );
 
       const parentNode = getNodes().find((n) => n.id === id);
@@ -697,8 +703,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
               : candidate.totalScore
-                ? `评分: ${candidate.totalScore.toFixed(1)}`
-                : "",
+              ? `评分: ${candidate.totalScore.toFixed(1)}`
+              : "",
             buttonText: "了解更多",
             parentNode: "1",
             content: candidate.detail ? (
@@ -964,17 +970,17 @@ export function TeamForm({}: TeamFormTreeProps) {
           const rect = nodeRef.current.getBoundingClientRect();
           // 更新节点数据，保存DOM位置
           reactFlowInstance.setNodes((nodes) =>
-            nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n)),
+            nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n))
           );
           // 触发自定义事件，通知气泡框显示
           window.dispatchEvent(
             new CustomEvent("node-click", {
               detail: { id, rect },
-            }),
+            })
           );
         }
       },
-      [id, reactFlowInstance],
+      [id, reactFlowInstance]
     );
 
     return (
@@ -1101,7 +1107,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
     },
-    [nodes, edges],
+    [nodes, edges]
   );
 
   // 鼠标悬浮进入节点
@@ -1127,7 +1133,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         setHighlightedNodeId(node.id);
       }, 500);
     },
-    [highlightedNodeId],
+    [highlightedNodeId]
   );
 
   // 鼠标离开节点
@@ -1225,10 +1231,10 @@ export function TeamForm({}: TeamFormTreeProps) {
             ...n.data,
             isExpanded: n.id === node.id,
           },
-        })),
+        }))
       );
     },
-    [setNodeList],
+    [setNodeList]
   );
 
   // 节点拖拽过程中
@@ -1239,12 +1245,12 @@ export function TeamForm({}: TeamFormTreeProps) {
       const mousePosition = { x: event.clientX, y: event.clientY };
       const elementsAtMouse = document.elementsFromPoint(
         mousePosition.x,
-        mousePosition.y,
+        mousePosition.y
       );
       const hoveredNodeElement = Array.from(elementsAtMouse).find(
         (el) =>
           el.classList.contains("react-flow__node") &&
-          el.getAttribute("data-id") !== draggingNode.id,
+          el.getAttribute("data-id") !== draggingNode.id
       );
 
       if (hoveredNodeElement) {
@@ -1262,7 +1268,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 ...n.data,
                 isExpanded: n.id === draggingNode.id || n.id === hoveredNodeId,
               },
-            })),
+            }))
           );
         }
       } else if (dragTargetRef.current) {
@@ -1275,11 +1281,11 @@ export function TeamForm({}: TeamFormTreeProps) {
               ...n.data,
               isExpanded: n.id === draggingNode.id,
             },
-          })),
+          }))
         );
       }
     },
-    [draggingNode, nodes, setNodeList],
+    [draggingNode, nodes, setNodeList]
   );
 
   // 节点拖拽结束 - 执行交换
@@ -1308,7 +1314,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 isExpanded: false,
               },
             };
-          }),
+          })
         );
         return;
       }
@@ -1335,7 +1341,7 @@ export function TeamForm({}: TeamFormTreeProps) {
               };
             }
             return n;
-          }),
+          })
         );
 
         setEdges((eds) =>
@@ -1353,7 +1359,7 @@ export function TeamForm({}: TeamFormTreeProps) {
               return { ...edge, target: draggingNode.id };
             }
             return edge;
-          }),
+          })
         );
       }
 
@@ -1361,7 +1367,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       setTargetNode(null);
       dragTargetRef.current = null;
     },
-    [draggingNode, targetNode, setNodeList, setEdges],
+    [draggingNode, targetNode, setNodeList, setEdges]
   );
 
   const handleOverview = useCallback(() => {
@@ -1389,7 +1395,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     // 重置节点到初始位置和状态
     // 先获取所有需要保留的节点（非子节点）
     const nodesToKeep = initialNodes.filter(
-      (node) => !node.id.includes("-child-"), // 排除所有展开的子节点
+      (node) => !node.id.includes("-child-") // 排除所有展开的子节点
     );
 
     setNodeList(
@@ -1406,15 +1412,15 @@ export function TeamForm({}: TeamFormTreeProps) {
           node.level === 5
             ? "custom-card-border"
             : node.level === 6
-              ? "custom-card-one"
-              : node.className,
-      })),
+            ? "custom-card-one"
+            : node.className,
+      }))
     );
 
     // 重置边到初始状态，过滤掉连接到子节点的边
     const edgesToKeep = initialEdges.filter(
       (edge) =>
-        !edge.source.includes("-child-") && !edge.target.includes("-child-"),
+        !edge.source.includes("-child-") && !edge.target.includes("-child-")
     );
     setEdges(edgesToKeep);
 
@@ -1480,6 +1486,19 @@ export function TeamForm({}: TeamFormTreeProps) {
         duration: 200,
       });
     }
+  };
+
+  // 整体模式切换
+  const changeModel = (model: ToolModelType) => {
+    // setFlowMode(model);
+    if (model === "view") {
+      setIsEditMode(false);
+    }
+    if (model === "edit") {
+      setIsEditMode(true);
+    }
+
+    console.log(`切换到${model === "view" ? "浏览" : "编辑"}模式`);
   };
 
   const connectionLineStyle = {
@@ -1670,6 +1689,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
+            nodesDraggable={isEditMode}
+            elementsSelectable={isEditMode} // 禁止选中节点
             onNodeClick={(event, node) => {
               if (node.level === 2) {
                 // 1. 获取节点的 DOM 位置
@@ -1682,7 +1703,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                       id: node.id,
                       rect: rect,
                     },
-                  }),
+                  })
                 );
               }
               setActiveNode(null);
@@ -1716,20 +1737,15 @@ export function TeamForm({}: TeamFormTreeProps) {
           </ReactFlow>
         </div>
         {showInstruction && (
-          <div
-            style={{
-              position: "absolute",
-              top: 20,
-              right: 20,
-              background: "rgba(15, 23, 42, 0.8)",
-              color: "#e2e8f0",
-              padding: "16px",
-              borderRadius: "8px",
-              border: "1px solid #334155",
-              fontSize: "14px",
-              zIndex: 10,
-            }}
-          >
+          <div className="instruction">
+            <div className="instruction-close">
+              <div
+                className="close-icon"
+                onClick={() => setShowInstruction(false)}
+              >
+                <CloseOutlined />
+              </div>
+            </div>
             <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
               操作说明：
             </div>
@@ -1737,16 +1753,21 @@ export function TeamForm({}: TeamFormTreeProps) {
             <div>2. 子节点拖拽到父节点位置可交换</div>
             <div>3. 拖拽空白区域移动画布</div>
             <div>4. 使用滚轮缩放</div>
+            <div className="instruction-footer">
+              <img src={logoImg} className="logo-img" />
+              <div className="footer-text">Ones 团队</div>
+            </div>
           </div>
         )}
 
         {/* 底部固定操作栏 */}
         <BottomToolbar
           confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
-          sliderValue={zoomPercentage} // 传入当前缩放百分比
+          sliderValue={zoomPercentage}
           onToolClick={handleToolClick}
           onSliderChange={handelToolSlider}
           onConfirmClick={handleStartProject}
+          onToolModelChange={changeModel}
         />
       </Layout>
     </ReactFlowProvider>
