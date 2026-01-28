@@ -66,6 +66,12 @@ import type {
   BottomToolbarRef,
 } from "./components/BottomToolbar/BottomToolbar";
 import logoImg from "@/assets/logo.svg";
+// 卡槽组件导入
+import { SlotNode } from "./components/SlotNode";
+import { SlotDragProvider } from "./components/SlotDragProvider";
+import { useSlotCardSwap } from "./hooks/useSlotCardSwap";
+import type { SlotNodeData, SlotCardData } from "./types";
+
 const { Title, Text } = Typography;
 // 定义节点数据类型
 // 节点数据类型
@@ -203,10 +209,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const reactFlowInstance = useRef<ReactFlowInstance<any, any> | null>(null);
   const fitViewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 拖拽状态
-  const [draggingNode, setDraggingNode] = useState<CustomFlowNode | null>(null);
-  const dragTargetRef = useRef<string>(null);
-  const [targetNode, setTargetNode] = useState<CustomFlowNode | null>(null);
+  // 注意：卡槽设计使用 HTML5 drag-and-drop，不需要 ReactFlow 的节点拖拽状态
 
   // React Flow 状态管理（初始化为空，API 成功后填充）
   const [nodes, setNodeList, onNodesChange] = useNodesState<CustomFlowNode>([]);
@@ -217,6 +220,17 @@ export function TeamForm({}: TeamFormTreeProps) {
   );
 
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
+
+  // 卡槽交换 hook
+  const { swapCards, unlockGroupSlots, lockGroupSlots } = useSlotCardSwap({
+    setNodes: setNodeList as React.Dispatch<React.SetStateAction<Node[]>>,
+    onSwapSuccess: (sourceSlotId, targetSlotId) => {
+      console.log(`卡片交换成功: ${sourceSlotId} <-> ${targetSlotId}`);
+    },
+    onSwapError: (error) => {
+      antMessage.error(error);
+    },
+  });
 
   // 存储初始节点和边的状态（用于重置）
   const [initialNodes, setInitialNodes] = useState<CustomFlowNode[]>([]);
@@ -1137,10 +1151,25 @@ export function TeamForm({}: TeamFormTreeProps) {
     );
   };
 
+  // 槽位节点包装器 - 用于卡槽设计
+  const SlotNodeWrapper: React.FC<NodeProps> = (props) => {
+    return (
+      <SlotNode
+        {...props}
+        isEditMode={isEditMode}
+        isSunLoading={isSunLoding}
+        onBrowseModeClick={handleBrowseModeClick}
+        onChangeAgent={handleChangeAgent}
+        onSwapCards={swapCards}
+      />
+    );
+  };
+
   const nodeTypes: NodeTypes = {
     text: TextNodeWrapper,
     card: ParentAgentNode,
     business: BusinessNodeWrapper,
+    slot: SlotNodeWrapper,
   };
 
   const edgeTypes = {
@@ -1355,297 +1384,6 @@ export function TeamForm({}: TeamFormTreeProps) {
       className: newClassName.trim(),
     };
   });
-// ========== 新增：辅助方法1：获取节点的归属父ID（统一校验标准） ==========
-const getNodeParentOwnerId = (node: CustomFlowNode): string | null => {
-  if (!node) return null;
-  
-  // 1. 父节点（level 5/5.1，非子节点）：归属ID为自身ID
-  if ((node.level === 5 || node.level === 5.1) && !node.id.includes("-child-")) {
-    return node.id;
-  }
-  
-  // 2. 子节点（level 6，带 -child-，有 parentId）：归属ID为 parentId
-  if (node.level === 6 && node.id.includes("-child-")) {
-    return `${node.data?.parentId}` || null;
-  }
-  
-  // 3. 其他节点（需求、角色等）：无归属，返回null
-  return null;
-};
-
-// ========== 新增：辅助方法2：校验两个节点是否为「同一父节点归属」 ==========
-const isSameParentOwner = (nodeA: CustomFlowNode, nodeB: CustomFlowNode): boolean => {
-  const ownerA = getNodeParentOwnerId(nodeA);
-  const ownerB = getNodeParentOwnerId(nodeB);
-  return ownerA !== null && ownerB !== null && ownerA === ownerB;
-};
-
-// ========== 新增：辅助方法3：校验节点组合是否为「父↔子」（禁止子↔子） ==========
-const isLegalParentChildCombination = (nodeA: CustomFlowNode, nodeB: CustomFlowNode): boolean => {
-  const isA_Parent = (nodeA.level === 5 || nodeA.level === 5.1) && !nodeA.id.includes("-child-");
-  const isA_Child = nodeA.level === 6 && nodeA.id.includes("-child-");
-  const isB_Parent = (nodeB.level === 5 || nodeB.level === 5.1) && !nodeB.id.includes("-child-");
-  const isB_Child = nodeB.level === 6 && nodeB.id.includes("-child-");
-  
-  // 合规组合：「父→子」或「子→父」
-  return (isA_Parent && isB_Child) || (isA_Child && isB_Parent);
-};
-
- // 节点拖拽开始
-const onNodeDragStart = useCallback(
-  (_event: React.MouseEvent, node: CustomFlowNode) => {
-    // ========== 新增：校验节点是否为父子节点（有归属），否则禁止拖拽 ==========
-    const nodeOwnerId = getNodeParentOwnerId(node);
-    if (!nodeOwnerId) return; // 无归属的节点（需求、角色等），不允许拖拽
-
-    setDraggingNode(node);
-    setNodeList((nds) =>
-      nds.map((n) => ({
-        ...n,
-        data: {
-          ...n.data,
-          isExpanded: n.id === node.id,
-        },
-      })),
-    );
-  },
-  [setNodeList, getNodeParentOwnerId], // 增加辅助方法依赖
-);
- // 节点拖拽过程中
-const onNodeDrag = useCallback(
-  (event: React.MouseEvent, _node: CustomFlowNode) => {
-    if (!draggingNode) return;
-
-    // ========== 新增：前置校验拖拽节点归属，无归属则终止 ==========
-    const draggingOwnerId = getNodeParentOwnerId(draggingNode);
-    if (!draggingOwnerId) return;
-
-    const mousePosition = { x: event.clientX, y: event.clientY };
-    const elementsAtMouse = document.elementsFromPoint(
-      mousePosition.x,
-      mousePosition.y,
-    );
-    const hoveredNodeElement = Array.from(elementsAtMouse).find(
-      (el) =>
-        el.classList.contains("react-flow__node") &&
-        el.getAttribute("data-id") !== draggingNode.id,
-    );
-
-    if (hoveredNodeElement) {
-      const hoveredNodeId = hoveredNodeElement.getAttribute("data-id");
-      const hoveredNode = nodes.find((n) => n.id === hoveredNodeId);
-
-      if (hoveredNode && hoveredNode.id !== dragTargetRef.current) {
-        // ========== 新增：双重校验：同一归属 + 合法父子组合 ==========
-        const isSameOwner = isSameParentOwner(draggingNode, hoveredNode);
-        const isLegalCombination = isLegalParentChildCombination(draggingNode, hoveredNode);
-        
-        // 非合规目标：重置拖拽状态，不显示高亮
-        if (!isSameOwner || !isLegalCombination) {
-          dragTargetRef.current = null;
-          setTargetNode(null);
-          setNodeList((nds) =>
-            nds.map((n) => ({
-              ...n,
-              data: {
-                ...n.data,
-                isExpanded: n.id === draggingNode.id,
-              },
-            })),
-          );
-          return;
-        }
-
-        // 合规目标：更新拖拽状态，显示高亮
-        dragTargetRef.current = hoveredNodeId;
-        setTargetNode(hoveredNode);
-
-        setNodeList((nds) =>
-          nds.map((n) => ({
-            ...n,
-            data: {
-              ...n.data,
-              isExpanded: n.id === draggingNode.id || n.id === hoveredNodeId,
-            },
-          })),
-        );
-      }
-    } else if (dragTargetRef.current) {
-      dragTargetRef.current = null;
-      setTargetNode(null);
-      setNodeList((nds) =>
-        nds.map((n) => ({
-          ...n,
-          data: {
-            ...n.data,
-            isExpanded: n.id === draggingNode.id,
-          },
-        })),
-      );
-    }
-  },
-  [draggingNode, nodes, setNodeList, isSameParentOwner, isLegalParentChildCombination], // 增加辅助方法依赖
-);
-
-// 节点拖拽结束 - 执行交换
-const onNodeDragStop = useCallback(
-  (_event: React.MouseEvent) => {
-
-    //  前置校验：拖拽节点/目标节点不存在，直接重置
-    if (!draggingNode || !targetNode) {
-      // 重置所有节点的拖拽/展开状态
-      setNodeList((nds) =>
-        nds.map((n) => ({
-          ...n,
-          data: {
-            ...n.data,
-            isDragging: false,
-            isExpanded: false,
-          },
-          // 子节点恢复原始位置，避免错位
-          position: n.originalPosition || n.position,
-        })),
-      );
-      setDraggingNode(null);
-      setTargetNode(null);
-      dragTargetRef.current = null;
-      return;
-    }
-
-    // 校验同一归属（禁止跨父节点切换） 
-    const isSameOwner = isSameParentOwner(draggingNode, targetNode);
-    if (!isSameOwner) {
-      // 非同一父节点归属，重置状态
-      setNodeList((nds) =>
-        nds.map((n) => ({
-          ...n,
-          data: {
-            ...n.data,
-            isDragging: false,
-            isExpanded: false,
-          },
-          position: n.originalPosition || n.position,
-        })),
-      );
-      setDraggingNode(null);
-      setTargetNode(null);
-      dragTargetRef.current = null;
-      return;
-    }
-
-    // 校验合法组合（禁止子↔子同级切换）
-    const isLegalCombination = isLegalParentChildCombination(draggingNode, targetNode);
-    if (!isLegalCombination) {
-      // 非法组合（子↔子），重置状态
-      setNodeList((nds) =>
-        nds.map((n) => ({
-          ...n,
-          data: {
-            ...n.data,
-            isDragging: false,
-            isExpanded: false,
-          },
-          position: n.originalPosition || n.position,
-        })),
-      );
-      setDraggingNode(null);
-      setTargetNode(null);
-      dragTargetRef.current = null;
-      return;
-    }
-
-    // 1. 区分「拖拽节点类型」和「目标节点类型」，获取关键位置
-    const isDraggingChild = draggingNode.level === 6 && draggingNode.id.includes("-child-");
-    const isTargetParent = targetNode.level === 5 && !targetNode.id.includes("-child-");
-    
-    // 保存子节点拖拽后的实时位置（关键：用于更新父节点位置）
-    const draggingRealTimePosition = draggingNode.position;
-    // 保存父节点的原始位置（用于子节点交换后恢复？不，子节点应回到自己的原始固定位置）
-    const childOriginalPosition = draggingNode.originalPosition || draggingNode.position;
-    // const parentOriginalPosition = targetNode.originalPosition || targetNode.position;
-
-    setNodeList((nds) =>
-      nds.map((n) => {
-        // 情况1：拖拽节点是子节点，目标节点是父节点（核心交换逻辑）
-        if (isDraggingChild && isTargetParent) {
-          // ① 处理拖拽节点（子节点）：恢复自己的原始固定位置，切换为父节点属性
-          if (n.id === draggingNode.id) {
-            return {
-              ...n,
-              position: childOriginalPosition, // 子节点回到自己的原始卡槽位置
-              data: { ...n.data, isExpanded: true, hasChild: true },
-              className: "custom-card-border",
-              level: 5, // 切换为父节点级别
-            };
-          }
-          // ② 处理目标节点（父节点）：移动到子节点拖拽后的实时位置，切换为子节点属性
-          if (n.id === targetNode.id) {
-            return {
-              ...n,
-              position: draggingRealTimePosition, // 父节点更新到子节点拖拽后的实时位置（关键修复）
-              data: { ...n.data, isExpanded: false, hasChild: false },
-              className: "custom-card-one",
-              level: 6, // 切换为子节点级别
-            };
-          }
-        }
-
-        // 情况2：拖拽节点是父节点，目标节点是子节点（反向交换，逻辑对称）
-        const isDraggingParent = draggingNode.level === 5 && !draggingNode.id.includes("-child-");
-        const isTargetChild = targetNode.level === 6 && targetNode.id.includes("-child-");
-        if (isDraggingParent && isTargetChild) {
-          // ① 处理拖拽节点（父节点）：移动到子节点的原始固定位置，切换为子节点属性
-          if (n.id === draggingNode.id) {
-            return {
-              ...n,
-              position: targetNode.originalPosition || targetNode.position,
-              data: { ...n.data, isExpanded: false, hasChild: false },
-              className: "custom-card-one",
-              level: 6,
-            };
-          }
-          // ② 处理目标节点（子节点）：恢复自己的原始固定位置，切换为父节点属性
-          if (n.id === targetNode.id) {
-            return {
-              ...n,
-              position: targetNode.originalPosition || targetNode.position,
-              data: { ...n.data, isExpanded: true, hasChild: true },
-              className: "custom-card-border",
-              level: 5,
-            };
-          }
-        }
-
-        // 其他节点：保持不变
-        return n;
-      }),
-    );
-
-    setEdges((eds) =>
-      eds.map((edge) => {
-        if (edge.source === draggingNode.id) {
-          return { ...edge, source: targetNode.id };
-        }
-        if (edge.source === targetNode.id) {
-          return { ...edge, source: draggingNode.id };
-        }
-        if (edge.target === draggingNode.id) {
-          return { ...edge, target: targetNode.id };
-        }
-        if (edge.target === targetNode.id) {
-          return { ...edge, target: draggingNode.id };
-        }
-        return edge;
-      }),
-    );
-
-    // ========== 重置拖拽状态 ==========
-    setDraggingNode(null);
-    setTargetNode(null);
-    dragTargetRef.current = null;
-  },
-  [draggingNode, targetNode, setNodeList, setEdges, isSameParentOwner, isLegalParentChildCombination],
-);
 
   const handleOverview = useCallback(() => {
     navigate("/overviewHistory", {
@@ -1700,11 +1438,6 @@ const onNodeDragStop = useCallback(
         !edge.source.includes("-child-") && !edge.target.includes("-child-"),
     );
     setEdges(edgesToKeep);
-
-    // 清空拖拽状态
-    setDraggingNode(null);
-    setTargetNode(null);
-    dragTargetRef.current = null;
 
     // 自动适配视图
     if (reactFlowInstance.current) {
@@ -1859,6 +1592,210 @@ const onNodeDragStop = useCallback(
       });
     },
     [isEditMode, browseClickCount]
+  );
+
+  // 处理"换一个Agent"点击 - 展开子槽位
+  const handleChangeAgent = useCallback(
+    async (slotId: string, groupId: string) => {
+      console.log(`换一个 Agent: slotId=${slotId}, groupId=${groupId}`);
+
+      // 1. 获取当前槽位节点
+      const parentSlot = nodes.find((n) => n.id === slotId);
+      if (!parentSlot) return;
+
+      const parentData = parentSlot.data as SlotNodeData;
+      // 如果已经展开，不重复展开
+      if (parentData.isExpanded) return;
+
+      const { x: parentX, y: parentY } = parentSlot.position;
+
+      // 2. 收起其他组的子槽位，清理其他展开的节点
+      setNodeList((prev) =>
+        prev
+          .map((node: CustomFlowNode) => {
+            const nodeData = node.data as SlotNodeData | undefined;
+            // 重置其他槽位的展开状态
+            if (node.type === "slot" && node.id !== slotId && nodeData?.isExpanded) {
+              return {
+                ...node,
+                data: {
+                  ...node.data,
+                  isExpanded: false,
+                  slotState: "locked",
+                },
+              };
+            }
+            return node;
+          })
+          .filter((node) => {
+            // 保留非子槽位，或者当前组的子槽位
+            if (!node.id.includes("-child-")) return true;
+            const nodeData = node.data as SlotNodeData | undefined;
+            return nodeData?.groupId === groupId;
+          })
+      );
+
+      // 移除其他组的子槽位边
+      setEdges((prev) =>
+        prev.filter((edge) => {
+          if (!edge.target.includes("-child-")) return true;
+          return edge.target.includes(slotId);
+        })
+      );
+
+      // 3. 标记当前槽位为展开状态
+      setNodeList((prev) =>
+        prev.map((node) =>
+          node.id === slotId
+            ? {
+                ...node,
+                data: {
+                  ...node.data,
+                  isExpanded: true,
+                  slotState: "unlocked",
+                },
+              }
+            : node
+        )
+      );
+
+      // 4. 计算子槽位位置
+      const childXOffset = 500;
+      const childXPositions = [
+        parentX - childXOffset,
+        parentX,
+        parentX + childXOffset,
+      ];
+      const childYOffset = 280;
+
+      // 5. 获取角色和建议数据
+      const card = parentData.card;
+      const role = card?._role;
+      const suggestion = card?._roleSuggestion;
+
+      // 6. 创建子槽位（先创建空槽位或加载中状态）
+      const createChildSlots = (candidates?: Array<{
+        name: string;
+        avatar?: string;
+        costPerMin?: number;
+        totalScore?: number;
+        detail?: string;
+        duty?: string;
+      }>) => {
+        const childSlots: CustomFlowNode[] = [0, 1, 2].map((i) => {
+          const candidate = candidates?.[i];
+          const childSlotId = `${slotId}-child-${i}`;
+
+          const childCard: SlotCardData | null = candidate
+            ? {
+                cardId: `${childSlotId}-card`,
+                avatar:
+                  candidate.avatar ||
+                  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+                title: candidate.name,
+                price: candidate.costPerMin
+                  ? `¥${candidate.costPerMin}/分钟`
+                  : candidate.totalScore
+                    ? `评分: ${candidate.totalScore.toFixed(1)}`
+                    : "",
+                description: candidate.detail || candidate.duty,
+                isMetaso: false,
+                buttonText: "了解更多",
+                _role: role,
+              }
+            : {
+                cardId: `${childSlotId}-card`,
+                avatar: "",
+                title: `候选 Agent ${i + 1}`,
+                price: "",
+                isMetaso: false,
+                buttonText: "了解更多",
+              };
+
+          const childSlotData: SlotNodeData = {
+            slotId: childSlotId,
+            slotState: "unlocked",
+            slotIndex: i,
+            card: childCard,
+            groupId,
+            isPrimarySlot: false,
+            isDropTarget: false,
+            isExpanded: false,
+          };
+
+          return {
+            id: childSlotId,
+            type: "slot",
+            position: { x: childXPositions[i], y: parentY + childYOffset },
+            originalPosition: {
+              x: childXPositions[i],
+              y: parentY + childYOffset,
+            },
+            data: childSlotData,
+            flowId: (parentSlot as any).flowId || "",
+            level: 6,
+            isVisible: true,
+            className: "custom-slot-child",
+            draggable: false,
+          } as CustomFlowNode;
+        });
+
+        const childEdges: Edge[] = childSlots.map((child) => ({
+          id: `edge-${slotId}-${child.id}`,
+          source: slotId,
+          target: child.id,
+          type: "custom",
+          style: {
+            stroke: "var(--color-bg-flow-conn)",
+            strokeWidth: 2,
+            strokeDasharray: "5 5",
+          },
+        }));
+
+        // 合并添加子槽位和解锁操作到同一个状态更新，避免 React 批处理导致的状态不同步
+        setNodeList((prev) => {
+          // 先解锁组内所有现有槽位
+          const updatedNodes = prev.map((node) => {
+            if (node.type === "slot" && (node.data as SlotNodeData)?.groupId === groupId) {
+              return {
+                ...node,
+                data: {
+                  ...node.data,
+                  slotState: "unlocked",
+                },
+              };
+            }
+            return node;
+          });
+          // 添加新的子槽位（已经是 unlocked 状态）
+          return [...updatedNodes, ...childSlots];
+        });
+        setEdges((prev) => [...prev, ...childEdges]);
+      };
+
+      // 7. 调用 API 获取候选 Agent
+      if (!projectId || !role) {
+        // 无 projectId 或 role，使用兜底逻辑
+        createChildSlots();
+        return;
+      }
+
+      try {
+        const response = await projectApi.rankAgents(projectId, {
+          role,
+          skills: suggestion?.metasoAgent.skills,
+          domains: suggestion?.metasoAgent.domains,
+          metasoSpec: suggestion?.metasoAgent,
+          limit: 3,
+        });
+        createChildSlots(response.candidates);
+      } catch (error) {
+        console.error("获取候选 Agent 失败:", error);
+        // API 失败使用兜底逻辑
+        createChildSlots();
+      }
+    },
+    [nodes, setNodeList, setEdges, projectId]
   );
 
   //使用说明关闭
@@ -2058,69 +1995,68 @@ const onNodeDragStop = useCallback(
           }}
           ref={flowRef}
         >
-          <ReactFlow
-            nodes={styledNodes}
-            edges={styledEdges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onInit={onInit}
-            onNodeDragStart={onNodeDragStart}
-            onNodeDrag={onNodeDrag}
-            onNodeMouseEnter={onNodeMouseEnter}
-            onNodeMouseLeave={onNodeMouseLeave}
-            onPaneClick={() => setActiveNode(null)}
-            connectionLineStyle={connectionLineStyle}
-            connectionLineType={ConnectionLineType.SmoothStep}
-            onNodeDragStop={onNodeDragStop}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            nodesDraggable={isEditMode}
-            elementsSelectable={isEditMode} // 禁止选中节点
-            onNodeClick={(event, node) => {
-              if (node.level === 2) {
-                // 1. 获取节点的 DOM 位置
-                const domElement = event.currentTarget as HTMLElement;
-                const rect = domElement.getBoundingClientRect();
-                // 2. 手动触发自定义事件 node-click
-                window.dispatchEvent(
-                  new CustomEvent("node-click", {
-                    detail: {
-                      id: node.id,
-                      rect: rect,
-                    },
-                  }),
-                );
-              }
-              setActiveNode(null);
-            }}
-            onMove={(_event, viewport) => handleZoomChange(viewport)}
-            fitView
-            style={{ background: "transparent" }}
-            defaultEdgeOptions={{
-              type: "custom",
-              style: {
-                stroke: "#3f3510",
-                strokeWidth: 2,
-              },
-              markerEnd: {
-                type: MarkerType.Arrow,
-                color: "#34D399",
-                width: 20,
-                height: 20,
-              },
-            }}
-          >
-            <Controls />
-            {/* 气泡基于 Portal 渲染，避免被流程图容器截断 */}
+          <SlotDragProvider onSwapCards={swapCards}>
+            <ReactFlow
+              nodes={styledNodes}
+              edges={styledEdges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onInit={onInit}
+              onNodeMouseEnter={onNodeMouseEnter}
+              onNodeMouseLeave={onNodeMouseLeave}
+              onPaneClick={() => setActiveNode(null)}
+              connectionLineStyle={connectionLineStyle}
+              connectionLineType={ConnectionLineType.SmoothStep}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              nodesDraggable={isEditMode}
+              elementsSelectable={isEditMode} // 禁止选中节点
+              onNodeClick={(event, node) => {
+                if (node.level === 2) {
+                  // 1. 获取节点的 DOM 位置
+                  const domElement = event.currentTarget as HTMLElement;
+                  const rect = domElement.getBoundingClientRect();
+                  // 2. 手动触发自定义事件 node-click
+                  window.dispatchEvent(
+                    new CustomEvent("node-click", {
+                      detail: {
+                        id: node.id,
+                        rect: rect,
+                      },
+                    }),
+                  );
+                }
+                setActiveNode(null);
+              }}
+              onMove={(_event, viewport) => handleZoomChange(viewport)}
+              fitView
+              style={{ background: "transparent" }}
+              defaultEdgeOptions={{
+                type: "custom",
+                style: {
+                  stroke: "#3f3510",
+                  strokeWidth: 2,
+                },
+                markerEnd: {
+                  type: MarkerType.Arrow,
+                  color: "#34D399",
+                  width: 20,
+                  height: 20,
+                },
+              }}
+            >
+              <Controls />
+              {/* 气泡基于 Portal 渲染，避免被流程图容器截断 */}
 
-            {activeNode && (
-              <DeliveryTooltip
-                activeNode={activeNode}
-                onClose={onCloseDeliveryTooltip}
-              />
-            )}
-          </ReactFlow>
+              {activeNode && (
+                <DeliveryTooltip
+                  activeNode={activeNode}
+                  onClose={onCloseDeliveryTooltip}
+                />
+              )}
+            </ReactFlow>
+          </SlotDragProvider>
         </div>
         {showInstruction && (
           <div className="instruction">

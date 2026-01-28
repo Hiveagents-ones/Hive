@@ -1,0 +1,154 @@
+/**
+ * SlotNode Styles - 槽位节点样式
+ */
+
+/* ========== 槽位节点基础样式 ========== */
+.slot-node {
+  position: relative;
+  width: 26.875rem;
+  min-height: 180px;
+}
+
+.slot-node--primary {
+  /* 主槽位样式 */
+}
+
+.slot-node--candidate {
+  /* 候选槽位样式 */
+}
+
+.slot-node--locked .slot-container {
+  opacity: 0.85;
+}
+
+.slot-node--locked .draggable-card {
+  cursor: default;
+}
+
+/* ========== 槽位容器样式 ========== */
+.slot-container {
+  position: relative;
+  width: 100%;
+  min-height: 180px;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+/* 拖拽目标高亮 */
+.slot-container--drop-target {
+  border: 2px dashed #4dd0e1 !important;
+  background: rgba(77, 208, 225, 0.1) !important;
+  box-shadow: 0 0 20px rgba(77, 208, 225, 0.3);
+}
+
+.slot-container--locked {
+  /* 锁定状态下仍允许点击，只是禁止拖拽 */
+  /* pointer-events 由 DraggableCard 的 draggable 属性控制 */
+}
+
+/* ========== 空槽位占位符样式 ========== */
+.slot-placeholder {
+  width: 100%;
+  min-height: 180px;
+  border: 2px dashed #4a5568;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(74, 85, 104, 0.1);
+  transition: all 0.3s ease;
+  color: #4a5568;
+}
+
+.slot-placeholder--drop-target {
+  border-color: #4dd0e1;
+  background-color: rgba(77, 208, 225, 0.15);
+  color: #4dd0e1;
+  box-shadow: 0 0 15px rgba(77, 208, 225, 0.3);
+}
+
+.slot-placeholder__icon {
+  margin-bottom: 8px;
+  opacity: 0.6;
+}
+
+.slot-placeholder--drop-target .slot-placeholder__icon {
+  opacity: 1;
+}
+
+.slot-placeholder__text {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.slot-placeholder--drop-target .slot-placeholder__text {
+  opacity: 1;
+}
+
+/* ========== 可拖拽卡片样式 ========== */
+.draggable-card {
+  width: 100%;
+  cursor: grab;
+  transition: transform 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease;
+}
+
+.draggable-card:active {
+  cursor: grabbing;
+}
+
+.draggable-card--dragging {
+  opacity: 0.4;
+  transform: scale(0.96);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.draggable-card--locked {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.draggable-card__inner {
+  position: relative;
+  width: 100%;
+}
+
+.draggable-card__content {
+  width: 100%;
+}
+
+/* 卡片交换动画 */
+.draggable-card--swapping {
+  animation: cardSwap 0.4s ease-in-out;
+}
+
+@keyframes cardSwap {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.9);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ========== 连接锚点样式 ========== */
+.slot-node__handle {
+  width: 10px;
+  height: 10px;
+  background-color: transparent;
+  border: none;
+}
+
+.slot-node__handle--target {
+  top: -5px;
+}
+
+.slot-node__handle--source {
+  bottom: -5px;
+}

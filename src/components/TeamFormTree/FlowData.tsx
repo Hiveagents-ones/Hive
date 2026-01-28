@@ -708,6 +708,7 @@ export const BusinessNode = ({
 // ============ 动态生成函数 ============
 
 import type { RoleSuggestion, MetasoAgentSpec, LibraryAgent } from "@/api";
+import type { SlotNodeData, SlotCardData } from "./types";
 
 /**
  * 根据 requirements 和 suggestions 生成统一的树节点
@@ -1235,26 +1236,42 @@ export const generateRoleNodeGroup = (
     ? metasoAgent.description
     : libraryAgent?.duty || metasoAgent.description;
 
+  // 构建槽位内的卡片数据
+  const cardData: SlotCardData = {
+    cardId: `${cardId}-card`,
+    avatar: agentAvatar,
+    title: agentName,
+    subtitle: isMetaso ? "Powered By META SOTA" : undefined,
+    price: agentPrice,
+    description: agentDescription,
+    skills: metasoAgent.skills || [],
+    isMetaso,
+    buttonText: "了解更多",
+    _role: role,
+    _roleSuggestion: suggestion,
+  };
+
+  // 构建槽位节点数据
+  const slotData: SlotNodeData = {
+    slotId: cardId,
+    slotState: "locked", // 初始锁定，点击"换一个Agent"后解锁
+    slotIndex: roleIndex,
+    card: cardData,
+    groupId: `${flowId}-group-${roleIndex}`, // 分组 ID，同组槽位可交换
+    isPrimarySlot: true, // 主槽位
+    isDropTarget: false,
+    isExpanded: false,
+  };
+
   nodes.push({
     id: cardId,
-    type: "card",
+    type: "slot", // 使用槽位节点类型
     position: { x: roleX - 120, y: baseY + 600 },
-    data: {
-      avatar: agentAvatar,
-      title: agentName,
-      subtitle: isMetaso ? "Powered By META SOTA" : undefined,
-      price: agentPrice,
-      description: agentDescription,
-      buttonText: "了解更多",
-      hasChild: true,
-      isExpanded: false,
-      isMetaso, // 标记是否为 Metaso Agent
-      _role: role,
-      _roleSuggestion: suggestion,
-    },
+    data: slotData,
     level: isMetaso ? 5.1 : 5,
     flowId,
     isVisible: false,
+    draggable: false, // 槽位节点不可拖拽，只有卡片可以
     className: isMetaso ? "custom-card-node" : "custom-card-one",
   });
 
