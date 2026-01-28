@@ -222,7 +222,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
 
   // 卡槽交换 hook
-  const { swapCards, unlockGroupSlots, lockGroupSlots } = useSlotCardSwap({
+  const { swapCards } = useSlotCardSwap({
     setNodes: setNodeList as React.Dispatch<React.SetStateAction<Node[]>>,
     onSwapSuccess: (sourceSlotId, targetSlotId) => {
       console.log(`卡片交换成功: ${sourceSlotId} <-> ${targetSlotId}`);
