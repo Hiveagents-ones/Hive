@@ -522,4 +522,109 @@ MitaIcon .left-card {
   border-bottom: 9px solid transparent;
   border-right: 11px solid var(--color-brand-primary-lightest); /* 与 div 边框色一致 */
   z-index: -1;
+
+.guide-animation-container {
+  position: relative;
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.guide-animation-step1 {
+  animation: switchToEdit 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.guide-animation-step2 {
+  animation: switchToView 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes switchToEdit {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+  30% {
+    transform: scale(1.1);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  }
+  70% {
+    transform: scale(1.05);
+    background: linear-gradient(135deg, #48c6ef 0%, #6f86d6 100%);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    background: linear-gradient(135deg, #48c6ef 0%, #6f86d6 100%);
+  }
+}
+
+@keyframes switchToView {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    background: linear-gradient(135deg, #48c6ef 0%, #6f86d6 100%);
+  }
+  30% {
+    transform: scale(1.1);
+    box-shadow: 0 8px 25px rgba(72, 198, 239, 0.4);
+  }
+  70% {
+    transform: scale(1.05);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+}
+
+.guide-pulse {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  right: -5px;
+  bottom: -5px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  z-index: -1;
+  opacity: 0.3;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.3;
+  }
+}
+
+.guide-text {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+  animation: fadeInOut 2s ease-in-out infinite;
+}
+
+@keyframes fadeInOut {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translateX(-50%) translateY(5px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
