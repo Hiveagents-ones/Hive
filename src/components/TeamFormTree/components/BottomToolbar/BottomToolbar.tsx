@@ -204,10 +204,14 @@ export interface ModelSwitchProps {
   className?: string;
   style?: React.CSSProperties;
   ref?: React.Ref<HTMLDivElement>;
+  animationStage?: number;
 }
 
 export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
-  ({ model, onModelChange, className = "", style = {} }, ref) => {
+  (
+    { model, onModelChange, className = "", style = {}, animationStage },
+    ref
+  ) => {
     return (
       <div
         ref={ref}
@@ -218,7 +222,7 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
         <div
           className={`${styles.toolbarTypeItem} ${
             model === "edit" ? styles.toolbarTypeItemActive : ""
-          }`}
+          } ${animationStage === 1 ? styles.highlightEdit : ""}`}
           onClick={() => onModelChange("edit")}
           tabIndex={0}
         >
@@ -227,7 +231,7 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
         <div
           className={`${styles.toolbarTypeItem} ${
             model === "view" ? styles.toolbarTypeItemActive : ""
-          }`}
+          } ${animationStage === 2 ? styles.highlightView : ""}`}
           onClick={() => onModelChange("view")}
           tabIndex={0}
         >
