@@ -32,6 +32,7 @@ import type {
   ArtifactEvent,
   ToolEvent,
   TaskBoardEvent,
+  RoundCompletedEvent,
 } from '@/api/execution';
 
 /** Agent status type for UI display */
@@ -58,6 +59,8 @@ export interface ExecutionStreamState {
   taskBoardEvents: TaskBoardEvent[];
   /** Map of agent name to current status (for UI display) */
   agentStatusMap: Record<string, AgentStatusType>;
+  /** Latest round completion result with acceptance stats */
+  roundResult: RoundCompletedEvent | null;
 }
 
 export interface UseExecutionStreamOptions {
@@ -79,6 +82,8 @@ export interface UseExecutionStreamOptions {
   onToolCalled?: (data: ToolEvent) => void;
   /** Callback when task board is updated */
   onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
+  /** Callback when a round completes with acceptance results */
+  onRoundCompleted?: (data: RoundCompletedEvent) => void;
   /** Maximum number of agent events to keep in history */
   maxAgentEvents?: number;
   /** Maximum number of artifacts to track */
@@ -110,6 +115,7 @@ export function useExecutionStream(
     onArtifactCreated,
     onToolCalled,
     onTaskBoardUpdate,
+    onRoundCompleted,
     maxAgentEvents = 50,
     maxArtifacts = 100,
     maxToolEvents = 200,
@@ -127,6 +133,7 @@ export function useExecutionStream(
     toolEvents: [],
     taskBoardEvents: [],
     agentStatusMap: {},
+    roundResult: null,
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -140,6 +147,7 @@ export function useExecutionStream(
     onArtifactCreated,
     onToolCalled,
     onTaskBoardUpdate,
+    onRoundCompleted,
   });
 
   // Update callback refs
@@ -154,8 +162,9 @@ export function useExecutionStream(
       onArtifactCreated,
       onToolCalled,
       onTaskBoardUpdate,
+      onRoundCompleted,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate]);
+  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted]);
 
   useEffect(() => {
     if (!executionRoundId) {
@@ -175,6 +184,7 @@ export function useExecutionStream(
       toolEvents: [],
       taskBoardEvents: [],
       agentStatusMap: {},
+      roundResult: null,
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -297,6 +307,14 @@ export function useExecutionStream(
           taskBoardEvents: [...prev.taskBoardEvents.slice(-(maxTaskBoardEvents - 1)), data],
         }));
         callbacksRef.current.onTaskBoardUpdate?.(data);
+      },
+
+      onRoundCompleted: (data) => {
+        setState((prev) => ({
+          ...prev,
+          roundResult: data,
+        }));
+        callbacksRef.current.onRoundCompleted?.(data);
       },
 
       onStatusChange: (data) => {
