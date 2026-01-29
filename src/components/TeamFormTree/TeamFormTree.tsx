@@ -113,18 +113,6 @@ const DeliveryTooltip: React.FC<{
     }
   }, [activeNode]);
 
-  // 点击气泡框外部关闭（可选增强）
-  // useEffect(() => {
-  //   const handleClickOutside = (e: MouseEvent) => {
-  //     const tooltip = document.getElementById("delivery-tooltip");
-  //     if (tooltip && !tooltip.contains(e.target as Node<CustomNodeData>)) {
-  //       onClose();
-  //     }
-  //   };
-  //   document.addEventListener("mousedown", handleClickOutside);
-  //   return () => document.removeEventListener("mousedown", handleClickOutside);
-  // }, [onClose]);
-
   return createPortal(
     <div
       id="delivery-tooltip"
@@ -135,17 +123,17 @@ const DeliveryTooltip: React.FC<{
         width: "29.8rem",
         height: "10.3rem",
         padding: "16px 20px",
-        backgroundColor: "#fff",
+        backgroundColor: "var( --color-brand-primary-lightest)",
         borderRadius: 8,
         boxShadow: "0 2px 12px rgba(0,0,0,0.1)",
         zIndex: 9999, // 确保在最上层
         pointerEvents: "auto", // 允许交互
+        color: "var(--v-instruction-text-color)",
       }}
+      className="triangle-left"
     >
-      <div style={{ marginBottom: 12, fontWeight: 500, color: "#0f766e" }}>
-        交付标准：
-      </div>
-      <ul style={{ paddingLeft: 20, margin: 0, color: "#0f766e" }}>
+      <div style={{ marginBottom: 12, fontWeight: 500 }}>交付标准：</div>
+      <ul style={{ paddingLeft: 20, margin: 0 }}>
         {activeNode.data ? (
           <>
             {" "}
@@ -162,7 +150,7 @@ const DeliveryTooltip: React.FC<{
         onClick={onClose}
         style={{
           position: "absolute",
-          color: "#0f766e",
+          color: "var(--v-instruction-text-color)",
           top: 4,
           right: 10,
           padding: 0,
@@ -376,7 +364,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             {
               isEditMode,
               onBrowseModeClick: handleBrowseModeClick,
-            }
+            },
           );
           // 增量添加节点和边
           setNodeList((prev) => {
@@ -1093,19 +1081,21 @@ export function TeamForm({}: TeamFormTreeProps) {
 
         // 编辑模式下的原有逻辑
         e.stopPropagation();
-        if (nodeRef.current) {
-          const rect = nodeRef.current.getBoundingClientRect();
-          reactFlowInstance.setNodes((nodes) =>
-            nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n))
-          );
-          window.dispatchEvent(
-            new CustomEvent("node-click", {
-              detail: { id, rect },
-            })
-          );
+        if (!loading) {
+          if (nodeRef.current) {
+            const rect = nodeRef.current.getBoundingClientRect();
+            reactFlowInstance.setNodes((nodes) =>
+              nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n)),
+            );
+            window.dispatchEvent(
+              new CustomEvent("node-click", {
+                detail: { id, rect },
+              }),
+            );
+          }
         }
       },
-      [id, reactFlowInstance, isEditMode, onBrowseModeClick]
+      [id, reactFlowInstance, isEditMode, onBrowseModeClick],
     );
 
     return (
@@ -1315,7 +1305,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     unhoverTimerRef.current = setTimeout(() => {
       setHighlightedNodeId(null);
     }, 500);
-    // setActiveNode(null) //气泡框消失
+   
   }, []);
 
   // 清理悬浮定时器
@@ -1401,6 +1391,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   }, [navigate, messages, requirements]);
 
   const handleResetCanvas = useCallback(() => {
+     setActiveNode(null) //气泡框消失
     if (initialNodes.length === 0) {
       antMessage.warning("没有初始状态可重置");
       return;
@@ -1601,7 +1592,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         return newCount;
       });
     },
-    [isEditMode, browseClickCount]
+    [isEditMode, browseClickCount],
   );
 
   // 处理"换一个Agent"点击 - 展开子槽位
@@ -1646,7 +1637,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             if (!node.id.includes("-child-")) return true;
             const nodeData = node.data as SlotNodeData | undefined;
             return nodeData?.groupId === groupId;
-          })
+          }),
       );
 
       // 移除其他组的子槽位边
@@ -1654,7 +1645,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         prev.filter((edge) => {
           if (!edge.target.includes("-child-")) return true;
           return edge.target.includes(slotId);
-        })
+        }),
       );
 
       // 3. 标记当前槽位为展开状态
@@ -1669,8 +1660,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                   slotState: "unlocked",
                 },
               }
-            : node
-        )
+            : node,
+        ),
       );
 
       // 4. 计算子槽位位置
@@ -1696,7 +1687,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalScore?: number;
           detail?: string;
           duty?: string;
-        }>
+        }>,
       ) => {
         const childSlots: CustomFlowNode[] = [0, 1, 2].map((i) => {
           const candidate = candidates?.[i];
@@ -1814,7 +1805,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         createChildSlots();
       }
     },
-    [nodes, setNodeList, setEdges, projectId]
+    [nodes, setNodeList, setEdges, projectId],
   );
 
   //使用说明关闭

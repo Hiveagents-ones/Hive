@@ -167,9 +167,13 @@
     rgba(255, 255, 255, 0.3)
   );
   background-size: 200% 100%;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   animation: borderMarquee 3s linear infinite;
 }
@@ -376,14 +380,18 @@ MitaIcon .left-card {
 .react-flow__node.highlight-dimmed {
   opacity: 0.15 !important;
   filter: blur(1px) saturate(0.5) !important;
-  transition: opacity 0.4s ease-out, filter 0.4s ease-out !important;
+  transition:
+    opacity 0.4s ease-out,
+    filter 0.4s ease-out !important;
 }
 
 /* 悬浮高亮效果：相关节点保持清晰 */
 .react-flow__node.highlight-active {
   opacity: 1 !important;
   filter: blur(0) saturate(1) !important;
-  transition: opacity 0.4s ease-out, filter 0.4s ease-out !important;
+  transition:
+    opacity 0.4s ease-out,
+    filter 0.4s ease-out !important;
 }
 
 /* 边的高亮效果 */
@@ -479,4 +487,39 @@ MitaIcon .left-card {
 /* 遮罩层渐入效果 */
 .mask-fade-in {
   animation: maskFadeIn 0.2s ease-out forwards;
+}
+/* 给目标 div 添加一个类 */
+.triangle-left {
+  position: relative;
+  padding-left: 20px; /* 给三角留出空间 */
+  background: var(--color-brand-primary-lightest);
+  border: 1px solid var(--color-brand-primary-lightest);
+  border-radius: 4px;
+  padding: 16px;
+}
+
+/* 用伪元素生成左侧三角 */
+.triangle-left::before {
+  content: "";
+  position: absolute;
+  left: -0px;
+  top: 50%;
+  transform: translateY(-50%);
+  /* 上、下、右边框透明，左边框为你想要的颜色 */
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 10px solid var(--color-brand-primary-lightest); /* 与 div 背景色一致 */
+}
+
+/* 可选：如果 div 有边框，再加一层伪元素模拟边框三角 */
+.triangle-left::after {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-right: 11px solid var(--color-brand-primary-lightest); /* 与 div 边框色一致 */
+  z-index: -1;
 }
