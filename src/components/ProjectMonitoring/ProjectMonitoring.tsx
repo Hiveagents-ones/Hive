@@ -531,10 +531,6 @@ ProjectMonitoringProps) {
     };
   };
 
-  // 格式化数字为千分位
-  const formatNumber = (num: number) => {
-    return num.toLocaleString();
-  };
 
   if (loading) {
     return (
@@ -841,7 +837,7 @@ ProjectMonitoringProps) {
                 </Text>
                 <div className={cn("card-property-value")}>
                   <Statistic
-                    value={formatNumber(stats?.creditsUsage ?? 0)}
+                    value={stats?.creditsUsage ?? 0}
                     valueStyle={{
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
