@@ -444,3 +444,25 @@ MitaIcon .left-card {
   color: var(--v-instruction-footer-text-color);
   font-weight: 500;
 }
+/* 空卡槽容器样式 */
+.custom-slot-empty {
+  width: 280px;
+  height: 180px;
+  border: 2px dashed var(--color-bg-flow-conn);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(238, 18, 18, 0.05);
+  visibility: hidden; /* 或 display: none; 视需求选择 */
+  pointer-events: none;
+  /* opacity: 0; */
+}
+
+/* 空卡槽占位文本样式 */
+.custom-slot-placeholder {
+  color: var(--color-bg-flow-conn);
+  font-size: 14px;
+  text-align: center;
+}
+
