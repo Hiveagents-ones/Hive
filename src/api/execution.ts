@@ -173,6 +173,7 @@ export type SSEEventType =
   | 'execution_completed'
   | 'execution_failed'
   | 'execution_cancelled'
+  | 'round_completed'
   | 'agent_started'
   | 'agent_completed'
   | 'agent_error'
@@ -305,6 +306,27 @@ export interface TaskBoardEvent {
   completedCount: number;
   /** In-progress task count */
   inProgressCount: number;
+}
+
+/**
+ * Round completed event
+ * Sent when a single execution round finishes with acceptance results
+ */
+export interface RoundCompletedEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** Round number (1-based) */
+  roundNumber: number;
+  /** Final status of the round */
+  status: 'completed' | 'failed';
+  /** Total number of requirements validated */
+  totalRequirements: number;
+  /** Number of requirements that passed */
+  passedRequirements: number;
+  /** Number of requirements that failed */
+  failedRequirements: number;
+  /** Human-readable summary */
+  summary: string;
 }
 
 // ============ API Functions ============
@@ -628,6 +650,21 @@ function transformTaskBoardEventData(data: Record<string, unknown>): TaskBoardEv
 }
 
 /**
+ * Transform backend round_completed event data to frontend format
+ */
+function transformRoundCompletedData(data: Record<string, unknown>): RoundCompletedEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    roundNumber: Number(data.round_number || 0),
+    status: (data.status as 'completed' | 'failed') || 'completed',
+    totalRequirements: Number(data.total_requirements || 0),
+    passedRequirements: Number(data.passed_requirements || 0),
+    failedRequirements: Number(data.failed_requirements || 0),
+    summary: String(data.summary || ''),
+  };
+}
+
+/**
  * Subscribe to execution progress via SSE
  *
  * @param roundId - Execution round UUID
@@ -657,6 +694,7 @@ export function subscribeToExecution(
     onAgentError?: (data: AgentEvent) => void;
     onToolCalled?: (data: ToolEvent) => void;
     onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
+    onRoundCompleted?: (data: RoundCompletedEvent) => void;
     onArtifactCreated?: (data: ArtifactEvent) => void;
     onStatusChange?: (data: ExecutionStatus) => void;
     onCompleted?: (data: ExecutionStatus) => void;
@@ -794,6 +832,17 @@ export function subscribeToExecution(
       handlers.onTaskBoardUpdate?.(data);
     } catch (e) {
       console.error('Failed to parse task_board_updated event:', e);
+    }
+  });
+
+  eventSource.addEventListener('round_completed', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data = transformRoundCompletedData(rawData);
+      console.log('SSE round_completed (transformed):', data);
+      handlers.onRoundCompleted?.(data);
+    } catch (e) {
+      console.error('Failed to parse round_completed event:', e);
     }
   });
 
