@@ -18,6 +18,17 @@ export interface ProgressBarProps {
   projectDisplay?: () => void;
 }
 
+// 执行阶段名称中文映射
+const phaseDisplayMap: Record<string, string> = {
+  initializing: "正在初始化...",
+  ecs_starting: "正在启动执行环境...",
+  ecs_started: "执行环境已就绪",
+  information_gathering: "📚 正在收集相关信息...",
+  executing: "正在执行任务...",
+  completed: "执行完成",
+  failed: "执行失败",
+};
+
 export function ProgressBar({
   progress = 0,
   phase,
@@ -36,9 +47,9 @@ export function ProgressBar({
 
   // 动态生成进度描述
   const getProgressMessage = () => {
-    
+    // 如果有 phase，优先使用中文映射，否则回退到原值
     if (phase) {
-      return phase;
+      return phaseDisplayMap[phase] ?? phase;
     }
     if (displayProgress < 30) {
       return "正在为各 Agent 分派第一轮任务......";
