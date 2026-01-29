@@ -466,3 +466,17 @@ MitaIcon .left-card {
   text-align: center;
 }
 
+/* 遮罩层渐入动画 */
+@keyframes maskFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 遮罩层渐入效果 */
+.mask-fade-in {
+  animation: maskFadeIn 0.2s ease-out forwards;
+}

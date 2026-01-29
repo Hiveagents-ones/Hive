@@ -2112,6 +2112,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 zIndex: 9998,
                 pointerEvents: "auto",
               }}
+              className="mask-fade-in"
             />
 
             {/* 悬浮的模式切换按钮 - 在遮罩层之上 */}
