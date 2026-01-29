@@ -522,7 +522,7 @@ MitaIcon .left-card {
   border-bottom: 9px solid transparent;
   border-right: 11px solid var(--color-brand-primary-lightest); /* 与 div 边框色一致 */
   z-index: -1;
-
+}
 .guide-animation-container {
   position: relative;
   transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
