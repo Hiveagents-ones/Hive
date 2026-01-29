@@ -736,3 +736,39 @@
 .toobarItem img {
   object-fit: contain !important;
 }
+
+.highlightEdit {
+  animation: highlightEdit 1s ease-in-out infinite;
+}
+
+.highlightView {
+  animation: highlightView 1s ease-in-out infinite;
+}
+
+@keyframes highlightEdit {
+  0%,
+  100% {
+    background: rgba(72, 198, 239, 0.1);
+    /* color: #48c6ef; */
+    box-shadow: 0 0 10px rgba(72, 198, 239, 0.3);
+  }
+  50% {
+    background: rgba(72, 198, 239, 0.3);
+    color: white;
+    box-shadow: 0 0 20px rgba(72, 198, 239, 0.5);
+  }
+}
+
+@keyframes highlightView {
+  0%,
+  100% {
+    background: rgba(102, 126, 234, 0.1);
+    /* color: #667eea; */
+    box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+  }
+  50% {
+    background: rgba(102, 126, 234, 0.3);
+    color: white;
+    box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+  }
+}

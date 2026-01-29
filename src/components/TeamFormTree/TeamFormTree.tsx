@@ -265,6 +265,15 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [browseClickCount, setBrowseClickCount] = useState<number>(0);
   const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // 引导动画相关状态
+  // 引导动画相关状态
+  const [showGuideAnimation, setShowGuideAnimation] = useState<boolean>(false);
+  const [isAnimating, setIsAnimating] = useState<boolean>(false);
+  const [guideCurrentModel, setGuideCurrentModel] =
+    useState<ToolModelType>("view");
+  // 0: 开始, 1: 切换到编辑, 2: 切换回浏览
+  const [guideAnimationStage, setGuideAnimationStage] = useState<number>(0);
+
   // 监听节点点击事件
   useEffect(() => {
     const handleNodeClick = (e: CustomEvent) => {
@@ -1515,29 +1524,75 @@ export function TeamForm({}: TeamFormTreeProps) {
     }, 100);
   };
 
+  const startGuideAnimation = useCallback(() => {
+    if (!isMaskVisible || isEditMode || isAnimating) return;
+
+    setShowGuideAnimation(true);
+    setIsAnimating(true);
+    setGuideCurrentModel("view");
+    setGuideAnimationStage(0);
+
+    // 第一步：准备动画
+    setTimeout(() => {
+      setGuideAnimationStage(1);
+      // 第二步：切换到编辑模式（视觉上）
+      setTimeout(() => {
+        setGuideCurrentModel("edit");
+
+        // 第三步：切换回浏览模式（视觉上）
+        setTimeout(() => {
+          setGuideAnimationStage(2);
+          setTimeout(() => {
+            setGuideCurrentModel("view");
+
+            // 动画完成
+            setTimeout(() => {
+              setGuideAnimationStage(0);
+              setIsAnimating(false);
+              setShowGuideAnimation(false); // 动画完成后不再显示
+            }, 500);
+          }, 1000);
+        }, 500);
+      }, 500);
+    }, 500);
+  }, [isMaskVisible, isEditMode, isAnimating]);
+
+  // 监听遮罩层状态
+  useEffect(() => {
+    if (isMaskVisible && !isEditMode && !isAnimating) {
+      const timer = setTimeout(() => {
+        startGuideAnimation();
+      }, 500);
+
+      return () => clearTimeout(timer);
+    } else if (!isMaskVisible) {
+      setShowGuideAnimation(false);
+      setIsAnimating(false);
+    }
+  }, [isMaskVisible, isEditMode]);
+
   // 整体模式切换
-  const changeModel = useCallback((model: ToolModelType) => {
-    // console.log("changeModel called with:", model);
+  const changeModel = useCallback(
+    (model: ToolModelType) => {
+      // 如果在动画期间点击，直接返回
+      if (isAnimating) return;
 
-    if (model === "view") {
-      // 切换到浏览模式
-      setIsEditMode(false);
-      // setIsMaskVisible(true);
-      // setShowFloatingModelSwitch(true);
-      setBrowseClickCount(0); // 重置计数
+      if (model === "view") {
+        setIsEditMode(false);
+        setBrowseClickCount(0);
+      }
 
-      // 获取模式切换按钮的位置
-      // getModelSwitchPosition();
-    }
-
-    if (model === "edit") {
-      // 切换到编辑模式
-      setIsEditMode(true);
-      setIsMaskVisible(false);
-      // setShowFloatingModelSwitch(false);
-      setBrowseClickCount(0); // 重置计数
-    }
-  }, []);
+      if (model === "edit") {
+        setIsEditMode(true);
+        setIsMaskVisible(false);
+        setBrowseClickCount(0);
+        // 停止引导动画
+        setShowGuideAnimation(false);
+        setIsAnimating(false);
+      }
+    },
+    [isAnimating]
+  );
 
   useEffect(() => {
     const updatePosition = () => {
@@ -2126,12 +2181,32 @@ export function TeamForm({}: TeamFormTreeProps) {
                   width: `${modelSwitchPosition.width}px`,
                   height: `${modelSwitchPosition.height}px`,
                   zIndex: 10001,
-                  pointerEvents: "auto",
+                  pointerEvents: isAnimating ? "none" : "auto",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  // 添加引导动画的整体容器动画
+                  animation: showGuideAnimation
+                    ? guideAnimationStage === 1
+                      ? "pulse-to-edit 1s ease-in-out forwards"
+                      : guideAnimationStage === 2
+                      ? "pulse-to-view 1s ease-in-out forwards"
+                      : "none"
+                    : "none",
                 }}
               >
                 <ModelSwitch
-                  model={isEditMode ? "edit" : "view"}
+                  model={guideCurrentModel} // 关键修改：使用guideCurrentModel而不是isEditMode
                   onModelChange={changeModel}
+                  animationStage={guideAnimationStage} // 传递动画阶段给ModelSwitch组件
+                  style={{
+                    position: "relative",
+                    zIndex: 1,
+                    width: "100%",
+                    height: "100%",
+                    opacity: isAnimating ? 0.95 : 1,
+                    transition: "all 0.3s ease",
+                  }}
                 />
               </div>
             )}
