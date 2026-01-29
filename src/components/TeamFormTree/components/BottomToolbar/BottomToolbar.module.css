@@ -214,7 +214,7 @@
   display: flex;
   align-items: center;
   justify-content: center; /* 确保文字居中 */
-  padding: 0 4px; /* 添加内边距确保文字居中 *
+  padding: 0 4px; /* 添加内边距确保文字居中 */
 }
 
 .toolbarTypeItemActive {
@@ -749,12 +749,12 @@
   0%,
   100% {
     background: rgba(72, 198, 239, 0.1);
-    /* color: #48c6ef; */
+    /* color: white; */
     box-shadow: 0 0 10px rgba(72, 198, 239, 0.3);
   }
   50% {
     background: rgba(72, 198, 239, 0.3);
-    color: white;
+    /* color: white; */
     box-shadow: 0 0 20px rgba(72, 198, 239, 0.5);
   }
 }
@@ -763,12 +763,12 @@
   0%,
   100% {
     background: rgba(102, 126, 234, 0.1);
-    /* color: #667eea; */
+    /* color: white; */
     box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
   }
   50% {
     background: rgba(102, 126, 234, 0.3);
-    color: white;
+    /* color: white; */
     box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
   }
 }
