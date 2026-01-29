@@ -45,7 +45,7 @@ import type {
   AcceptanceMap,
   RequirementAcceptanceResult,
 } from "@/type/projectMonitoring";
-import { getExecutionRound } from "@/api/execution";
+import { getExecutionRound, listExecutionRounds } from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";
 import { getRequirements } from "@/api/requirement";
 import type { Requirement as ApiRequirement } from "@/api/types";
@@ -57,7 +57,7 @@ import demandItemIcon from "@/assets/demand-item-icon.png";
 import demandBg from "@/assets/demand-bg.png";
 import {
   projectDemandList,
-  projectDemandTabList,
+  // projectDemandTabList,
 } from "@/data/MockProjectMonitoring";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
@@ -248,7 +248,7 @@ export function ProjectMonitoring({
   sseProgress,
   sseStatus,
   isConnected,
-  executionRoundId,
+  // executionRoundId,
   sseAgentEvents = [],
   sseToolEvents = [],
   sseArtifacts = [],
@@ -274,7 +274,7 @@ ProjectMonitoringProps) {
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
   const [demandList, setDemandList] =
     useState<ProjectDemandItemProps[]>(projectDemandList);
-  const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
+  // const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
   const prevProjectIdRef = useRef<number | null>(null);
 
   // 真实需求数据状态
@@ -286,6 +286,10 @@ ProjectMonitoringProps) {
   >([]);
   const [executionRoundData, setExecutionRoundData] =
     useState<ExecutionRound | null>(null);
+  const [executionRoundList, setExecutionRoundList] = useState<
+    ExecutionRound[]
+  >([]);
+  const [roundId, setRoundId] = useState<string | undefined>(undefined);
 
   // 当 project 变化时更新 projectId
   useEffect(() => {
@@ -377,15 +381,34 @@ ProjectMonitoringProps) {
     return Math.min(100, Math.max(0, (progress / total) * 100));
   }, [stats?.progress, stats?.progressTotal]);
 
+  //获取返回的轮次数量
+  const getListExecutionRounds = async () => {
+    if (currentProjectId) {
+      try {
+        const data = await listExecutionRounds({ project: currentProjectId });
+        setExecutionRoundList(data);
+        if (data.length > 0) {
+          setRoundId(data[0].id);
+        }
+      } catch (err) {
+        console.error("Failed to fetch execution rounds:", err);
+      }
+    }
+  };
+
+  useEffect(() => {
+    getListExecutionRounds();
+  }, [currentProjectId]);
+
   // 获取执行轮次数据（用于获取 acceptance_map）
   useEffect(() => {
     async function fetchExecutionRound() {
-      if (!executionRoundId) return;
+      if (!roundId) return;
       try {
-        const roundData = await getExecutionRound(executionRoundId);
+        const roundData = await getExecutionRound(roundId);
         setExecutionRoundData(roundData);
         console.log("[ProjectMonitoring] 获取执行轮次:", {
-          roundId: executionRoundId,
+          roundId: roundId,
           acceptanceMap: roundData.acceptance_map,
           status: roundData.status,
         });
@@ -404,7 +427,7 @@ ProjectMonitoringProps) {
       }
     }
     fetchExecutionRound();
-  }, [executionRoundId, projectRequirements]);
+  }, [roundId, projectRequirements]);
 
   // 当 SSE 进度更新时，更新当前执行的需求高亮
   useEffect(() => {
@@ -468,7 +491,7 @@ ProjectMonitoringProps) {
 
   const onToDelivery = () => {
     navigate(`/delivery?projectId=${project?.id}`, {
-      state: { executionRoundId, projectId: project?.id },
+      state: { roundId, projectId: project?.id },
     });
   };
 
@@ -482,8 +505,8 @@ ProjectMonitoringProps) {
     setDemandList(updatedList);
   };
 
-  const changeActiveTab = (index: number) => {
-    setActiveTabIndex(index);
+  const changeActiveTab = (id: string) => {
+    setRoundId(id);
   };
   // 解析 runTime 字符串为显示格式
   const parseRunTime = (runTime: string) => {
@@ -557,8 +580,9 @@ ProjectMonitoringProps) {
   console.log("SSE 状态:", {
     sseStatus,
     isConnected,
-    executionRoundId,
+    roundId,
     sseProgress,
+    sseExecutionData,
   });
 
   // 根据 SSE Agent 事件获取实时状态
@@ -868,17 +892,17 @@ ProjectMonitoringProps) {
             >
               <div className={cn("project-tab-body")}>
                 <div className={cn("project-tab-list")}>
-                  {projectDemandTabList.map((tab, index) => {
+                  {executionRoundList.map((tab, index) => {
                     return (
                       <div
                         className={cn(
                           "project-tab-item",
-                          activeTabIndex === index && "project-active-tab-item"
+                          roundId === tab.id && "project-active-tab-item"
                         )}
                         key={index}
-                        onClick={() => changeActiveTab(index)}
+                        onClick={() => changeActiveTab(tab.id)}
                       >
-                        {tab.label}
+                        {`第${index + 1}轮`}
                       </div>
                     );
                   })}
@@ -1250,7 +1274,7 @@ ProjectMonitoringProps) {
             onClosePage={handleCloseWork}
             projectId={project?.id}
             sseArtifacts={sseArtifacts}
-            executionRoundId={executionRoundId}
+            executionRoundId={roundId}
           />
         </Drawer>
 
@@ -1269,7 +1293,7 @@ ProjectMonitoringProps) {
             sseToolEvents={sseToolEvents}
             sseProgress={sseProgress}
             sseExecutionData={sseExecutionData}
-            executionRoundId={executionRoundId}
+            executionRoundId={roundId}
             sseTaskBoardEvents={sseTaskBoardEvents}
           />
         </Drawer>
