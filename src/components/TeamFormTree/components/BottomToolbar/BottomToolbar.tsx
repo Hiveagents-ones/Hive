@@ -213,12 +213,14 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
         ref={ref}
         className={`${styles.toolbarTypeBody} ${className}`}
         style={style}
+        data-model={model}
       >
         <div
           className={`${styles.toolbarTypeItem} ${
             model === "edit" ? styles.toolbarTypeItemActive : ""
           }`}
           onClick={() => onModelChange("edit")}
+          tabIndex={0}
         >
           编辑
         </div>
@@ -227,6 +229,7 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
             model === "view" ? styles.toolbarTypeItemActive : ""
           }`}
           onClick={() => onModelChange("view")}
+          tabIndex={0}
         >
           浏览
         </div>

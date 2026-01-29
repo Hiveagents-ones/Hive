@@ -166,6 +166,35 @@
   padding: 0 8px;
   background-color: var(--v-toolbar-model-bg-color);
   gap: 3px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+/* .toolbarTypeBody:hover {
+  background-color: var(--v-toolbar-model-bg-color-hover, rgba(0, 0, 0, 0.1));
+} */
+
+/* 滑块动画 */
+.toolbarTypeBody::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 6px);
+  height: 23px;
+  background-color: rgba(0, 112, 101, 0.57);
+  border-radius: 20px;
+  box-shadow: 0px 4px 19px 0px #00c5ab7d;
+  z-index: 1;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateX(0);
+}
+
+/* "view"模式下滑块移动到右侧 */
+.toolbarTypeBody[data-model="view"]::before {
+  transform: translateX(calc(100%));
 }
 
 .toolbarTypeItem {
@@ -178,13 +207,59 @@
   font-weight: 500;
   cursor: pointer;
   border-radius: 20px;
+  position: relative;
+  z-index: 2;
+  transition: color 0.3s ease, transform 0.2s ease;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center; /* 确保文字居中 */
+  padding: 0 4px; /* 添加内边距确保文字居中 *
 }
 
 .toolbarTypeItemActive {
   color: #fff;
-  background-color: rgba(0, 112, 101, 0.57);
+  /* background-color: rgba(0, 112, 101, 0.57); */
   border-radius: 20px;
-  box-shadow: 0px 4px 19px 0px #00c5ab7d;
+  /* box-shadow: 0px 4px 19px 0px #00c5ab7d; */
+}
+
+/* 添加切换时的涟漪效果 */
+.toolbarTypeItem::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(108, 207, 212, 0.2);
+  border-radius: 20px;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.toolbarTypeItem:active::after {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  transition: transform 0s, opacity 0s;
+}
+
+/* 深色模式适配 */
+.theme-dark .toolbarTypeBody::before,
+[data-theme="dark"] .toolbarTypeBody::before {
+  box-shadow: 0px 4px 19px 0px rgba(0, 197, 171, 0.6);
+}
+
+/* 添加按下效果 */
+.toolbarTypeBody:active::before {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
+
+.toolbarTypeBody[data-model="view"]:active::before {
+  transform: translateX(calc(100% + 6px)) scale(0.95);
 }
 
 .toobarSlider {
