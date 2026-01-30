@@ -342,9 +342,8 @@ ProjectMonitoringProps) {
         const [teamData, statsData, requirementsData] = await Promise.all(
           promises
         );
-
         setTeamMembers(teamData as TeamMember[]);
-        console.log("statsData:", statsData);
+        // console.log("statsData:", statsData);
 
         setStats(statsData as ProjectStats | null);
 
@@ -354,15 +353,15 @@ ProjectMonitoringProps) {
         if (reqs.length > 0) {
           const statusList = buildRequirementStatusList(reqs, null);
           setRequirementStatusList(statusList);
-          console.log("[ProjectMonitoring] 从项目获取需求列表:", {
-            conversationId: project?.mainConversation,
-            requirementsCount: reqs.length,
-            requirements: reqs.map((r) => ({
-              id: r.id,
-              content: r.content,
-              dsCount: r.deliveryStandards.length,
-            })),
-          });
+          // console.log("[ProjectMonitoring] 从项目获取需求列表:", {
+          //   conversationId: project?.mainConversation,
+          //   requirementsCount: reqs.length,
+          //   requirements: reqs.map((r) => ({
+          //     id: r.id,
+          //     content: r.content,
+          //     dsCount: r.deliveryStandards.length,
+          //   })),
+          // });
         }
       } catch (err) {
         console.error("Failed to fetch project data:", err);
@@ -530,7 +529,6 @@ ProjectMonitoringProps) {
       seconds: secsMatch ? secsMatch[1] : "0",
     };
   };
-
 
   if (loading) {
     return (
@@ -1141,6 +1139,7 @@ ProjectMonitoringProps) {
               </div>
             </div>
 
+            {/* Agent 列表卡片 */}
             <div className={cn("project-detail-item", "project-angent-list")}>
               <Row
                 style={{
@@ -1260,8 +1259,6 @@ ProjectMonitoringProps) {
               </Row>
             </div>
           </div>
-
-          {/* Agent 列表卡片 */}
 
           <Button
             style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
