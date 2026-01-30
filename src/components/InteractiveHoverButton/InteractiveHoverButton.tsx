@@ -1,24 +1,22 @@
-import { ArrowRight, type LucideIcon } from 'lucide-react'
-import './InteractiveHoverButton.css'
+import { ArrowRight, type LucideIcon } from "lucide-react";
+import "./InteractiveHoverButton.css";
 
 interface InteractiveHoverButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  children: React.ReactNode
+  children: React.ReactNode;
   /** Custom icon component, defaults to ArrowRight */
-  icon?: LucideIcon
+  icon?: LucideIcon;
+  dissabled?: boolean;
 }
 
 export function InteractiveHoverButton({
   children,
-  className = '',
+  className = "",
   icon: Icon = ArrowRight,
   ...props
 }: InteractiveHoverButtonProps) {
   return (
-    <button
-      className={`interactive-hover-button ${className}`}
-      {...props}
-    >
+    <button className={`interactive-hover-button ${className}`} {...props}>
       <div className="interactive-hover-button__content">
         <div className="interactive-hover-button__dot" />
         <span className="interactive-hover-button__text">{children}</span>
@@ -28,5 +26,5 @@ export function InteractiveHoverButton({
         <Icon size={16} />
       </div>
     </button>
-  )
+  );
 }

@@ -26,7 +26,7 @@
   height: 0.5rem;
   width: 0.5rem;
   border-radius: 50%;
-  background: var(--color-brand-primary, #9E7AFF);
+  background: var(--color-brand-primary, #9e7aff);
   transition: all 0.3s ease;
 }
 
@@ -53,7 +53,9 @@
 }
 
 /* Hover states */
-.interactive-hover-button:hover .interactive-hover-button__content .interactive-hover-button__text {
+.interactive-hover-button:hover
+  .interactive-hover-button__content
+  .interactive-hover-button__text {
   transform: translateX(3rem);
   opacity: 0;
 }
@@ -72,4 +74,60 @@
   border-color: var(--color-border-default, rgba(255, 255, 255, 0.1));
   background: var(--color-bg-card, #1a1a1a);
   color: var(--color-text-body, #e5e5e5);
+}
+
+/* 移除禁用状态下的所有悬停效果 */
+.interactive-hover-button:disabled:hover,
+.interactive-hover-button--disabled:hover {
+  background: var(--color-bg-card, #fff);
+  border-color: var(--color-border-default, rgba(0, 0, 0, 0.1));
+}
+
+/* 禁用状态下隐藏动画内容 */
+.interactive-hover-button:disabled .interactive-hover-button__hover-content,
+.interactive-hover-button--disabled .interactive-hover-button__hover-content {
+  display: none;
+}
+
+/* 禁用状态下防止点动画 */
+.interactive-hover-button:disabled .interactive-hover-button__dot,
+.interactive-hover-button--disabled .interactive-hover-button__dot {
+  animation: none;
+  transform: none !important;
+}
+
+/* 禁用状态下防止文字动画 */
+.interactive-hover-button:disabled:hover
+  .interactive-hover-button__content
+  .interactive-hover-button__text,
+.interactive-hover-button--disabled:hover
+  .interactive-hover-button__content
+  .interactive-hover-button__text {
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* 悬停状态（仅在不禁用时生效） */
+.interactive-hover-button:not(:disabled):not(
+    .interactive-hover-button--disabled
+  ):hover
+  .interactive-hover-button__content
+  .interactive-hover-button__text {
+  transform: translateX(3rem);
+  opacity: 0;
+}
+
+.interactive-hover-button:not(:disabled):not(
+    .interactive-hover-button--disabled
+  ):hover
+  .interactive-hover-button__hover-content {
+  transform: translateX(-0.3rem);
+  opacity: 1;
+}
+
+.interactive-hover-button:not(:disabled):not(
+    .interactive-hover-button--disabled
+  ):hover
+  .interactive-hover-button__dot {
+  transform: scale(100);
 }

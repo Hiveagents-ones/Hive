@@ -23,7 +23,10 @@ import { useProjectObservability } from "@/hooks/useProjectObservability";
  * 格式化 Agent 事件消息，将原始的 Python Requirement 对象字符串转换为用户友好的文本
  * 例如：Requirement(..., notes='定制蛋糕') -> "定制蛋糕"
  */
-function formatAgentMessage(message: string | undefined, eventType?: string): string {
+function formatAgentMessage(
+  message: string | undefined,
+  eventType?: string
+): string {
   if (!message) return "";
 
   // 检测是否是 Python Requirement 对象格式
@@ -32,9 +35,7 @@ function formatAgentMessage(message: string | undefined, eventType?: string): st
     const notesMatch = message.match(/notes='([^']*(?:\\'[^']*)*)'/);
     if (notesMatch) {
       // 还原转义的换行符和引号
-      let notes = notesMatch[1]
-        .replace(/\\n/g, "\n")
-        .replace(/\\'/g, "'");
+      let notes = notesMatch[1].replace(/\\n/g, "\n").replace(/\\'/g, "'");
 
       // 如果内容太长，截取需求标题部分（第一行）
       const firstLine = notes.split("\n")[0].trim();
@@ -142,8 +143,11 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
                     {currentAgentEvents.length > 0 ? (
                       currentAgentEvents.map((event, idx) => (
                         <div key={idx} style={{ marginBottom: "8px" }}>
-                          <strong>[{getEventTypeLabel(event.eventType)}]</strong>{" "}
-                          {formatAgentMessage(event.message, event.eventType) || event.agentName}
+                          <strong>
+                            [{getEventTypeLabel(event.eventType)}]
+                          </strong>{" "}
+                          {formatAgentMessage(event.message, event.eventType) ||
+                            event.agentName}
                           {event.timestamp && (
                             <span
                               style={{
@@ -158,9 +162,7 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
                         </div>
                       ))
                     ) : (
-                      <>
-                        等待任务开始...
-                      </>
+                      <>等待任务开始...</>
                     )}
                   </div>
                 </div>
@@ -241,7 +243,9 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
             </div>
           </div>
         </div>
-        <div className={styles.currentBody}></div>
+        <div className={styles.currentBody}>
+          <div>研发中...</div>
+        </div>
       </div>
     </div>
   );
