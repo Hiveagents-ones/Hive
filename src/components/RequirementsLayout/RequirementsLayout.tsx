@@ -8,6 +8,10 @@ import {
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
+import {
+  ClarificationQuestions,
+  type ClarificationQuestion,
+} from "../ClarificationQuestions";
 import "./RequirementsLayout.css";
 
 // Types
@@ -32,6 +36,12 @@ export interface RequirementsLayoutProps {
   streamingRequirementIndex?: number | null; // Index of requirement currently being streamed
   className?: string;
   externalMessagesRef?: React.RefObject<HTMLDivElement | null>;
+  /** 澄清问题列表，显示在最后一条 assistant 消息后 */
+  clarificationQuestions?: ClarificationQuestion[];
+  /** 问卷提交回调 */
+  onClarificationSubmit?: (answers: string) => void;
+  /** 是否正在发送消息 */
+  isSending?: boolean;
 }
 
 /**
@@ -44,6 +54,9 @@ export function RequirementsLayout({
   streamingRequirementIndex,
   className,
   externalMessagesRef: propsExternalMessagesRef,
+  clarificationQuestions = [],
+  onClarificationSubmit,
+  isSending = false,
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
@@ -323,34 +336,56 @@ export function RequirementsLayout({
             !messagesAtTop && "requirements-layout__messages--has-more-above"
           )}
         >
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={cn(
-                "requirements-layout__message-wrapper",
-                message.type === "user"
-                  ? "requirements-layout__message-wrapper--user"
-                  : "requirements-layout__message-wrapper--assistant"
-              )}
-            >
-              {message.type === "assistant" && (
-                <Avatar
-                  fallback="AI"
-                  className="requirements-layout__message-avatar"
-                />
-              )}
+          {messages.map((message, index) => {
+            const isLastAssistantMessage =
+              message.type === "assistant" &&
+              index === messages.length - 1;
+            const showClarificationQuestions =
+              isLastAssistantMessage &&
+              clarificationQuestions.length > 0 &&
+              !isSending;
+
+            return (
               <div
+                key={message.id}
                 className={cn(
-                  "requirements-layout__message",
+                  "requirements-layout__message-wrapper",
                   message.type === "user"
-                    ? "requirements-layout__message--user"
-                    : "requirements-layout__message--assistant"
+                    ? "requirements-layout__message-wrapper--user"
+                    : "requirements-layout__message-wrapper--assistant"
                 )}
               >
-                <ReactMarkdown>{message.content}</ReactMarkdown>
+                {message.type === "assistant" && (
+                  <Avatar
+                    fallback="AI"
+                    className="requirements-layout__message-avatar"
+                  />
+                )}
+                <div className="requirements-layout__message-content">
+                  <div
+                    className={cn(
+                      "requirements-layout__message",
+                      message.type === "user"
+                        ? "requirements-layout__message--user"
+                        : "requirements-layout__message--assistant"
+                    )}
+                  >
+                    <ReactMarkdown>{message.content}</ReactMarkdown>
+                  </div>
+                  {/* 澄清问题组件 - 作为消息气泡的附加内容 */}
+                  {showClarificationQuestions && onClarificationSubmit && (
+                    <div className="requirements-layout__clarification">
+                      <ClarificationQuestions
+                        questions={clarificationQuestions}
+                        onSubmit={onClarificationSubmit}
+                        disabled={isSending}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

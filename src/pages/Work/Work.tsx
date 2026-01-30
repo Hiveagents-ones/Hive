@@ -133,55 +133,119 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-// 将执行产物转换为树形数据
+// 将执行产物转换为嵌套的树形数据
 function convertArtifactsToTreeData(
   artifacts: ExecutionArtifact[]
 ): TreeDataNode[] {
-  // 按目录路径分组文件
-  const folderMap = new Map<string, ExecutionArtifact[]>();
-  const rootFiles: ExecutionArtifact[] = [];
+  // 使用 Map 构建嵌套的文件夹结构
+  interface FolderNode {
+    name: string;
+    children: Map<string, FolderNode>;
+    files: ExecutionArtifact[];
+  }
 
+  const root: FolderNode = {
+    name: "",
+    children: new Map(),
+    files: [],
+  };
+
+  // 遍历所有文件，构建嵌套结构
   artifacts.forEach((artifact) => {
     const pathParts = artifact.file_path.split("/").filter(Boolean);
-    if (pathParts.length > 1) {
-      // 有目录结构
-      const folderPath = pathParts.slice(0, -1).join("/");
-      if (!folderMap.has(folderPath)) {
-        folderMap.set(folderPath, []);
-      }
-      folderMap.get(folderPath)!.push(artifact);
-    } else {
+    if (pathParts.length === 0) return;
+
+    if (pathParts.length === 1) {
       // 根目录文件
-      rootFiles.push(artifact);
+      root.files.push(artifact);
+    } else {
+      // 有目录结构，递归创建文件夹
+      let currentFolder = root;
+      const folderParts = pathParts.slice(0, -1); // 除最后一个（文件名）外的所有部分
+
+      folderParts.forEach((folderName) => {
+        if (!currentFolder.children.has(folderName)) {
+          currentFolder.children.set(folderName, {
+            name: folderName,
+            children: new Map(),
+            files: [],
+          });
+        }
+        currentFolder = currentFolder.children.get(folderName)!;
+      });
+
+      // 将文件添加到最深层文件夹
+      currentFolder.files.push(artifact);
     }
   });
 
-  const result: TreeDataNode[] = [];
+  // 递归转换为 TreeDataNode 格式
+  function folderToTreeNode(
+    folder: FolderNode,
+    parentPath: string
+  ): TreeDataNode[] {
+    const result: TreeDataNode[] = [];
+    const currentPath = parentPath
+      ? `${parentPath}/${folder.name}`
+      : folder.name;
 
-  // 添加文件夹节点
-  folderMap.forEach((files, folderPath) => {
-    const folderNode: TreeDataNode = {
-      title: folderPath,
-      key: `folder-${folderPath}`,
-      children: files.map((file) => ({
-        title: file.file_name,
-        key: `artifact-${file.id}`,
-        isLeaf: true,
-      })),
-    };
-    result.push(folderNode);
+    // 先添加子文件夹
+    folder.children.forEach((childFolder, folderName) => {
+      const childPath = currentPath ? `${currentPath}/${folderName}` : folderName;
+      const childNodes = folderToTreeNode(childFolder, currentPath);
+
+      // 如果子文件夹有内容，创建文件夹节点
+      if (childNodes.length > 0 || childFolder.files.length > 0) {
+        const folderNode: TreeDataNode = {
+          title: folderName,
+          key: `folder-${childPath}`,
+          children: [
+            ...childNodes,
+            ...childFolder.files.map((file) => ({
+              title: file.file_name,
+              key: `artifact-${file.id}`,
+              isLeaf: true,
+            })),
+          ],
+        };
+        result.push(folderNode);
+      }
+    });
+
+    return result;
+  }
+
+  // 从根节点开始转换
+  const treeData: TreeDataNode[] = [];
+
+  // 添加根目录下的文件夹
+  root.children.forEach((childFolder, folderName) => {
+    const childNodes = folderToTreeNode(childFolder, "");
+    const folderFiles = childFolder.files.map((file) => ({
+      title: file.file_name,
+      key: `artifact-${file.id}`,
+      isLeaf: true,
+    }));
+
+    if (childNodes.length > 0 || folderFiles.length > 0) {
+      treeData.push({
+        title: folderName,
+        key: `folder-${folderName}`,
+        children: [...childNodes, ...folderFiles],
+      });
+    }
   });
 
   // 添加根目录文件
-  rootFiles.forEach((artifact) => {
-    result.push({
+  root.files.forEach((artifact) => {
+    treeData.push({
       title: artifact.file_name,
       key: `artifact-${artifact.id}`,
       isLeaf: true,
     });
   });
 
-  return result;
+  return treeData;
 }
 
 // 根据文件扩展名获取缩略图

@@ -8,9 +8,8 @@ import {
   RequirementsLayout,
   HeaderSearch,
   HeaderDock,
-  ClarificationQuestions,
-  type ClarificationQuestion,
 } from "../../components";
+import type { ClarificationQuestion } from "../../components";
 import type { CompletenessAssessment } from "@/api/types";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
@@ -975,6 +974,9 @@ export function HomePage({ className }: HomePageProps) {
               requirements={requirements}
               streamingRequirementIndex={streamingRequirementIndex}
               externalMessagesRef={messagesContainerRef}
+              clarificationQuestions={clarificationQuestions}
+              onClarificationSubmit={handleClarificationSubmit}
+              isSending={isSending}
             />
           </div>
         </>
@@ -990,21 +992,6 @@ export function HomePage({ className }: HomePageProps) {
           </button>
         </div>
       )}
-      {/* Clarification Questions - appears when AA needs more info */}
-      {showRequirements && clarificationQuestions.length > 0 && (
-        <div
-          className={`clarification-container ${
-            requirementsVisible ? "clarification-container--visible" : ""
-          }`}
-        >
-          <ClarificationQuestions
-            questions={clarificationQuestions}
-            onSubmit={handleClarificationSubmit}
-            disabled={isSending}
-          />
-        </div>
-      )}
-
       {/* Confirm Button - appears above input when requirements are shown */}
       {showRequirements && (
         <div
