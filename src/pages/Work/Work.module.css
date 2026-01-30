@@ -1058,9 +1058,14 @@
 }
 
 .currentBody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 2;
   min-height: 0;
   overflow: hidden;
+  font-size: 18px;
+  color: var(--v-text-title-main-color);
 }
 
 .chatItemBody {
