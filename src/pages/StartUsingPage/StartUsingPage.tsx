@@ -21,12 +21,12 @@ import {
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  initiateOAuthLogin,
+  // initiateOAuthLogin,
   phoneLogin,
   sendVerificationCode,
   emailLogin,
   sendEmailVerificationCode,
-  type OAuthProvider,
+  // type OAuthProvider,
 } from "../../api/auth";
 import  CustomAlert  from  "@/components/CustomAlert/CustomAlert";
 import "./StartUsingPage.css"; // 样式文件
@@ -93,14 +93,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
   };
 
   // OAuth 登录处理
-  const handleOAuthLogin = async (provider: OAuthProvider) => {
+  // const handleOAuthLogin = async (provider: OAuthProvider) => {
     
-    try {
-      await initiateOAuthLogin(provider);
-    } catch (error) {
-      messageApi.error(`${provider} 登录失败，请重试`);
-    }
-  };
+  //   try {
+  //     await initiateOAuthLogin(provider);
+  //   } catch (error) {
+  //     messageApi.error(`${provider} 登录失败，请重试`);
+  //   }
+  // };
 
   // 登录方式列表
   const loginTypes = [
@@ -194,16 +194,16 @@ export function StartUsingPage({}: StartUsingPageProps) {
     });
     return () => observer.disconnect();
   }, []);
-  const handleWeiQq = (type: any) => {
-    handleOAuthLogin(type);
-    setLoginIcon(true);
-    generateQrCode();
-    // 卸载时清除定时器
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  };
+  // const handleWeiQq = (type: any) => {
+  //   handleOAuthLogin(type);
+  //   setLoginIcon(true);
+  //   generateQrCode();
+  //   // 卸载时清除定时器
+  //   return () => {
+  //     if (timerRef.current) clearTimeout(timerRef.current);
+  //     if (intervalRef.current) clearInterval(intervalRef.current);
+  //   };
+  // };
   const handleOnTypes = (item: any, index: number) => {
     setActiveIndex(index);
     setActiveKey(item.key);

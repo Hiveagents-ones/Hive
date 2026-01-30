@@ -27,12 +27,12 @@ import {
 } from "@ant-design/icons";
 import loginIcon1 from "../../assets/login-icon1.png";
 import {
-  initiateOAuthLogin,
-  phoneLogin,
+  // initiateOAuthLogin,
+  // phoneLogin,
   sendVerificationCode,
   emailLogin,
   sendEmailVerificationCode,
-  type OAuthProvider,
+  // type OAuthProvider,
 } from "../../api/auth";
 import CustomAlert from "@/components/CustomAlert/CustomAlert";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
@@ -87,14 +87,14 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const modalOpen = open !== undefined ? open : isModalOpen;
 
   // OAuth 登录处理
-  const handleOAuthLogin = async (provider: OAuthProvider) => {
-    try {
-      await initiateOAuthLogin(provider);
-      handleLoginSuccess();
-    } catch (error) {
-      messageApi.error(`${provider} 登录失败，请重试`);
-    }
-  };
+  // const handleOAuthLogin = async (provider: OAuthProvider) => {
+  //   try {
+  //     await initiateOAuthLogin(provider);
+  //     handleLoginSuccess();
+  //   } catch (error) {
+  //     messageApi.error(`${provider} 登录失败，请重试`);
+  //   }
+  // };
   // 3. 计算三角形位置：依赖hoverIndex/activeIndex变化
   useEffect(() => {
     // 优先取悬浮索引，悬浮消失则取选中/默认索引
@@ -210,16 +210,16 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     }, 1000);
   };
 
-  const handleWeiQq = () => {
-    setLoginIcon(true);
-    generateQrCode();
-    setMore(false);
-    // 卸载时清除定时器
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  };
+  // const handleWeiQq = () => {
+  //   setLoginIcon(true);
+  //   generateQrCode();
+  //   setMore(false);
+  //   // 卸载时清除定时器
+  //   return () => {
+  //     if (timerRef.current) clearTimeout(timerRef.current);
+  //     if (intervalRef.current) clearInterval(intervalRef.current);
+  //   };
+  // };
 
   // 登录成功处理函数
   const handleLoginSuccess = () => {
