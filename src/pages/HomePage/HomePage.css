@@ -126,6 +126,48 @@
   transform: translateY(0);
 }
 
+/* Button ready state - can proceed */
+.confirm-button-container--ready {
+  /* Ready state: normal button appearance */
+}
+
+/* Button highlight state - high completeness */
+.confirm-button-container--highlight .interactive-hover-button {
+  animation: pulseHighlight 2s ease-in-out infinite;
+  box-shadow: 0 0 20px rgba(20, 201, 201, 0.4);
+}
+
+@keyframes pulseHighlight {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(20, 201, 201, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(20, 201, 201, 0.6), 0 0 40px rgba(20, 201, 201, 0.3);
+  }
+}
+
+/* Clarification Questions Container */
+.clarification-container {
+  position: relative;
+  z-index: 10;
+  width: min(600px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 0 0 16px 0;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+
+.clarification-container > * {
+  pointer-events: auto;
+}
+
+.clarification-container--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* Input Container */
 .input-container {
   position: fixed;

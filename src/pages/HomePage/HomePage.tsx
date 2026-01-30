@@ -8,7 +8,10 @@ import {
   RequirementsLayout,
   HeaderSearch,
   HeaderDock,
+  ClarificationQuestions,
+  type ClarificationQuestion,
 } from "../../components";
+import type { CompletenessAssessment } from "@/api/types";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
   Button,
@@ -157,6 +160,13 @@ export function HomePage({ className }: HomePageProps) {
   const [streamingRequirementIndex, setStreamingRequirementIndex] = useState<
     number | null
   >(null);
+  // 澄清问题列表
+  const [clarificationQuestions, setClarificationQuestions] = useState<
+    ClarificationQuestion[]
+  >([]);
+  // 完整性评估
+  const [completenessAssessment, setCompletenessAssessment] =
+    useState<CompletenessAssessment | null>(null);
   // 存储正在流式传输的需求的原始 JSON 内容
   // const streamingRequirementJsonRef = useRef<Map<number, string>>(new Map());
   const mainContentRef = useRef<HTMLElement>(null);
@@ -772,6 +782,18 @@ export function HomePage({ className }: HomePageProps) {
             updateRequirementsFromMap();
           }
 
+          // 处理完整性评估和澄清问题
+          if (data.completenessAssessment) {
+            setCompletenessAssessment(data.completenessAssessment);
+            if (data.completenessAssessment.clarificationQuestions?.length > 0) {
+              setClarificationQuestions(
+                data.completenessAssessment.clarificationQuestions
+              );
+            } else {
+              setClarificationQuestions([]);
+            }
+          }
+
           setLoading(false);
           setIsSending(false);
         },
@@ -837,6 +859,26 @@ export function HomePage({ className }: HomePageProps) {
     });
   }, [navigate, messages, requirements, conversationId]);
 
+  // 处理澄清问题提交
+  const handleClarificationSubmit = useCallback(
+    (answers: string) => {
+      // 清除问题列表
+      setClarificationQuestions([]);
+      // 将回答作为用户输入发送
+      setInputValue(answers);
+      // 延迟执行发送，确保 inputValue 已更新
+      setTimeout(() => {
+        const sendButton = document.querySelector(
+          ".input-card__submit-btn"
+        ) as HTMLButtonElement;
+        if (sendButton && !sendButton.disabled) {
+          sendButton.click();
+        }
+      }, 100);
+    },
+    []
+  );
+
   // 新建对话
   const handleNewConversation = useCallback(() => {
     // 重置所有对话相关状态
@@ -852,6 +894,8 @@ export function HomePage({ className }: HomePageProps) {
     setMemoryList([]);
     setSelectedConversationType(null);
     setShowAgentGroup(false);
+    setClarificationQuestions([]);
+    setCompletenessAssessment(null);
   }, []);
 
   //删除上传的文件
@@ -946,16 +990,46 @@ export function HomePage({ className }: HomePageProps) {
           </button>
         </div>
       )}
+      {/* Clarification Questions - appears when AA needs more info */}
+      {showRequirements && clarificationQuestions.length > 0 && (
+        <div
+          className={`clarification-container ${
+            requirementsVisible ? "clarification-container--visible" : ""
+          }`}
+        >
+          <ClarificationQuestions
+            questions={clarificationQuestions}
+            onSubmit={handleClarificationSubmit}
+            disabled={isSending}
+          />
+        </div>
+      )}
+
       {/* Confirm Button - appears above input when requirements are shown */}
       {showRequirements && (
         <div
           className={`confirm-button-container ${
             requirementsVisible ? "confirm-button-container--visible" : ""
+          }${
+            completenessAssessment?.readyToProceed
+              ? " confirm-button-container--ready"
+              : ""
+          }${
+            completenessAssessment &&
+            completenessAssessment.overallScore >= 80
+              ? " confirm-button-container--highlight"
+              : ""
           }`}
         >
           <InteractiveHoverButton
             onClick={handleConfirmRequirements}
-            disabled={isSending}
+            disabled={
+              isSending ||
+              Boolean(
+                completenessAssessment &&
+                  !completenessAssessment.readyToProceed
+              )
+            }
           >
             {isSending ? (
               <Loader2 size={16} className="animate-spin" />

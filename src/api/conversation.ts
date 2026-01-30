@@ -11,6 +11,7 @@ import type {
   MessageCreate,
   Requirement,
   RequirementCreate,
+  CompletenessAssessment,
 } from "./types";
 import {
   keysToCamelCase,
@@ -245,6 +246,7 @@ export interface ChatStreamDoneEvent {
   userMessage: Message;
   assistantMessage: Message;
   requirementsCreated: Requirement[];
+  completenessAssessment?: CompletenessAssessment;
 }
 
 export interface ChatStreamErrorEvent {
@@ -414,6 +416,9 @@ export async function chatStream(
                 userMessage: keysToCamelCase(data.user_message),
                 assistantMessage: keysToCamelCase(data.assistant_message),
                 requirementsCreated: keysToCamelCase(data.requirements_created),
+                completenessAssessment: data.completeness_assessment
+                  ? keysToCamelCase(data.completeness_assessment)
+                  : undefined,
               });
             } else if (eventType === "error") {
               callbacks.onError?.(data.error);
