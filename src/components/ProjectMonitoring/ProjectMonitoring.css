@@ -56,12 +56,13 @@
   width: 90%;
   margin: 0 auto;
   gap: 60px;
+  height: 50vh; /* 添加固定高度 */
 }
 
 .project-detail-item {
   position: relative;
   flex: 1;
-  height: 50vh;
+  height: 100%; /* 继承父容器高度 */
   overflow-x: hidden;
   /* animation: customIn 2s ease-out 0.2s forwards; */
   /* background-color: pink; */
@@ -69,13 +70,26 @@
 
 .project-angent-list {
   width: 100%;
-  height: 100%;
-  overflow: auto;
+  height: 100%; /* 继承父容器高度 */
+  overflow-y: auto; /* 添加垂直滚动条 */
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+/* 团队成员网格布局 - 修改为可滚动内容 */
+.project-angent-list > .ant-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  /* 移除固定高度，让内容决定高度 */
+  min-height: 0; /* 重要：允许在flex容器中滚动 */
 }
 
 .project-tab-container {
   width: 96%;
   margin: 0 auto;
+  height: 100%; /* 继承父容器高度 */
 }
 
 .project-tab-container.shadow {
@@ -391,13 +405,13 @@
   opacity: 0.9;
   color: var(--color-text-secondary);
   border-radius: 10px;
-  /* animation: customIn 2s ease-out 0.2s forwards; */
   white-space: nowrap;
-  overflow: hidden;
-  margin-bottom: 10px; /* 确保底部有间距 */
+  overflow: hidden; /* 卡片内部内容隐藏溢出 */
+  margin-bottom: 10px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
   transition: all 0.3s ease;
+  box-sizing: border-box; /* 确保padding和border包含在宽度内 */
 }
 @keyframes customIn {
   from {
