@@ -95,7 +95,7 @@ function AppContent() {
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/teamFormTree" element={<TeamFormTree />} />{" "}
         {/* 重构的团队组建页 */}
-        {/* <Route path="/login1" element={<LoginPage />} /> */}
+        <Route path="/login1" element={<LoginPage />} />
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/monitoring/:projectId" element={<MonitoringPage />} />

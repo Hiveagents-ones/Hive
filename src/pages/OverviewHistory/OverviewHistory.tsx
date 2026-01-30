@@ -401,7 +401,6 @@ export function OverviewHistory() {
                 </div>
                 <EditOutlined
                   onClick={() => startEditing("phone")}
-                  style={{ color: "#28303F", opacity: "0.8" }}
                 />
               </div>
 

@@ -34,6 +34,7 @@ import {
   sendEmailVerificationCode,
   type OAuthProvider,
 } from "../../api/auth";
+import CustomAlert from "@/components/CustomAlert/CustomAlert";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
@@ -60,7 +61,8 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
+  const [tooltip, setTooltip] = useState(false);
+  const [loginMode, setLoginMode] = useState<"phone" | "email">("email");
   const [loginIcon, setLoginIcon] = useState(false);
   const [, setActiveKey] = useState<string>("qq");
   const [more, setMore] = useState(false);
@@ -76,7 +78,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [qrContent, setQrContent] = useState<string>("https://www.example.com");
   const [isExpired, setIsExpired] = useState<boolean>(false);
   const [, setCountdown] = useState<number>(60); // 1分钟
-  const timerRef = useRef<number| null>(null);
+  const timerRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -114,13 +116,19 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       key: "wechatOutlined",
       icon: <WechatOutlined className="third-icon-page" />,
       name: "微信",
-      onClick: () => handleWeiQq(),
+      // onClick: () => handleWeiQq(),
+      onClick: () => {
+        (setLoginIcon(false), setTooltip(true), setMore(false));
+      },
     },
     {
       id: 1,
       key: "qqOutlined",
       icon: <QqOutlined className="third-icon-page" />,
-      onClick: () => handleWeiQq(),
+      // onClick: () => handleWeiQq(),
+      onClick: () => {
+        (setLoginIcon(false), setTooltip(true), setMore(false));
+      },
       name: "QQ",
     },
     {
@@ -128,7 +136,11 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       key: "img",
       icon: <img src={loginIcon1} />,
       onClick: () => {
-        setLoginIcon(false), setMore(false);
+        if (loginMode === "email") {
+          (setLoginIcon(false), setTooltip(false), setMore(false));
+        } else {
+          (setLoginIcon(false), setTooltip(true), setMore(false));
+        }
       },
       name: "GitHub",
     },
@@ -137,7 +149,10 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       key: "githubOutlined",
       icon: <GithubOutlined className="third-icon-page" />,
       name: "GitHub",
-      onClick: () => handleOAuthLogin("github"),
+      // onClick: () => handleOAuthLogin("github"),
+      onClick: () => {
+        (setLoginIcon(false), setTooltip(true), setMore(false));
+      },
     },
 
     {
@@ -146,8 +161,11 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => {
-        setMore(true), setLoginIcon(false);
+        (setLoginIcon(false), setTooltip(true), setMore(false));
       },
+      // onClick: () => {
+      //   (setMore(true), setLoginIcon(false));
+      // },
     },
   ];
   // const { messages = [], requirements = [] } = (location.state || {}) as {
@@ -226,9 +244,13 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     try {
       setLoading(true);
       if (loginMode === "phone") {
-        const phoneValue = values.phone;
-        await phoneLogin(phoneValue, verificationCode, invitationCode);
+        setTooltip(true);
+        setLoading(false);
+        return;
+        // const phoneValue = values.phone;
+        // await phoneLogin(phoneValue, verificationCode, invitationCode);
       } else {
+        setTooltip(false);
         const emailValue = values.email;
         await emailLogin(emailValue, verificationCode, invitationCode);
       }
@@ -318,6 +340,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
         style={{ marginTop: "50px" }}
       >
         {/* 表单区域 */}
+        {tooltip && <CustomAlert />}
         <div className="form-card">
           <div className="card-div">
             <img src={loginModalIcon} alt="Logo" className="card-img" />
@@ -333,7 +356,14 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                     { label: "邮箱登录", value: "email" },
                   ]}
                   value={loginMode}
-                  onChange={(value) => setLoginMode(value as "phone" | "email")}
+                  onChange={(value) => {
+                    setLoginMode(value as "phone" | "email");
+                    if (value === "email") {
+                      setTooltip(false);
+                    } else {
+                      setTooltip(true);
+                    }
+                  }}
                 />
               </div>
               <Form
@@ -344,10 +374,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                 autoComplete="off"
               >
                 {loginMode === "phone" ? (
-                  <Form.Item
-                    name={["phone"]}
-                    label=""
-                  >
+                  <Form.Item name={["phone"]} label="">
                     <Input
                       prefix={<UserOutlined className="login-card-input" />}
                       placeholder="请输入手机号"
@@ -359,6 +386,12 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                   <Form.Item
                     name={["email"]}
                     label=""
+                    // rules={[
+                    //   {
+                    //     required: true,
+                    //     message: "请输入邮箱",
+                    //   },
+                    // ]}
                   >
                     <Input
                       prefix={<MailOutlined className="login-card-input" />}

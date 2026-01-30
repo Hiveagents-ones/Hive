@@ -1,0 +1,32 @@
+.tooltipModel {
+  width: 450px;
+  height: 80px;
+  background-color: var(--color-brand-primary-lightest);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  position: fixed;
+  top: 40px;
+  right: 100px;
+  box-shadow: 0 8px 10px #00000033;
+}
+.tooltipIcon {
+  width: 35px;
+  height: 35px;
+  background-color: #f1c40f;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16px;
+  margin-left: 15px;
+}
+.tooltipIconButton {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  cursor: pointer;
+  color: #2c3e50;
+  font-size: 16px;
+}
