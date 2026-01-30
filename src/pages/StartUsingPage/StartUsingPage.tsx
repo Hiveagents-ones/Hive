@@ -21,13 +21,14 @@ import {
 } from "@ant-design/icons";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  initiateOAuthLogin,
+  // initiateOAuthLogin,
   phoneLogin,
   sendVerificationCode,
   emailLogin,
   sendEmailVerificationCode,
-  type OAuthProvider,
+  // type OAuthProvider,
 } from "../../api/auth";
+import  CustomAlert  from  "@/components/CustomAlert/CustomAlert";
 import "./StartUsingPage.css"; // 样式文件
 const layout = {
   labelCol: { span: 8 },
@@ -45,6 +46,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [loginIcon, setLoginIcon] = useState(false);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [tooltip, setTooltip] = useState(false);
   const [phone, setPhone] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   // 二维码状态：内容、是否超时、倒计时
@@ -57,7 +59,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const phoneReg = /^1[3-9]\d{9}$/;
   const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const [email, setEmail] = useState("");
-  const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
+  const [loginMode, setLoginMode] = useState<"phone" | "email">("email");
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
 
@@ -91,14 +93,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
   };
 
   // OAuth 登录处理
-  const handleOAuthLogin = async (provider: OAuthProvider) => {
+  // const handleOAuthLogin = async (provider: OAuthProvider) => {
     
-    try {
-      await initiateOAuthLogin(provider);
-    } catch (error) {
-      messageApi.error(`${provider} 登录失败，请重试`);
-    }
-  };
+  //   try {
+  //     await initiateOAuthLogin(provider);
+  //   } catch (error) {
+  //     messageApi.error(`${provider} 登录失败，请重试`);
+  //   }
+  // };
 
   // 登录方式列表
   const loginTypes = [
@@ -107,13 +109,19 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "wechatOutlined",
       icon: <WechatOutlined className="third-icon-page" />,
       name: "微信",
-      onClick: () => handleWeiQq("weixin"),
+      // onClick: () => handleWeiQq("weixin"),
+      onClick: () => {
+        setLoginIcon(false), setTooltip(true),setMore(false);
+      },
     },
     {
       id: 1,
       key: "qqOutlined",
       icon: <QqOutlined className="third-icon-page" />,
-      onClick: () => handleWeiQq("qq"),
+      // onClick: () => handleWeiQq("qq"),
+      onClick: () => {
+        setLoginIcon(false), setTooltip(true),setMore(false);
+      },
       name: "QQ",
     },
     {
@@ -121,7 +129,13 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "img",
       icon: <img src={loginIcon1} />,
       onClick: () => {
-        setLoginIcon(false), setMore(false);
+        console.log("loginMode",loginMode);
+        
+        if(loginMode ==="email"){
+        setLoginIcon(false), setTooltip(false),setMore(false);
+        }else{
+          setLoginIcon(false), setTooltip(true),setMore(false);
+        }
       },
       name: "GitHub",
     },
@@ -130,7 +144,10 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "githubOutlined",
       icon: <GithubOutlined className="third-icon-page" />,
       name: "GitHub",
-      onClick: () => handleOAuthLogin("github"),
+      // onClick: () => handleOAuthLogin("github"),
+      onClick: () => {
+       setLoginIcon(false), setTooltip(true),setMore(false);
+      },
     },
 
     {
@@ -139,8 +156,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => {
-        setMore(true), setLoginIcon(false);
+        setLoginIcon(false), setMore(false);
       },
+      // onClick: () => {
+      //   setMore(true), setLoginIcon(false);
+      // },
     },
   ];
   const { messages = [], requirements = [] } = (location.state || {}) as {
@@ -174,16 +194,16 @@ export function StartUsingPage({}: StartUsingPageProps) {
     });
     return () => observer.disconnect();
   }, []);
-  const handleWeiQq = (type: any) => {
-    handleOAuthLogin(type);
-    setLoginIcon(true);
-    generateQrCode();
-    // 卸载时清除定时器
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  };
+  // const handleWeiQq = (type: any) => {
+  //   handleOAuthLogin(type);
+  //   setLoginIcon(true);
+  //   generateQrCode();
+  //   // 卸载时清除定时器
+  //   return () => {
+  //     if (timerRef.current) clearTimeout(timerRef.current);
+  //     if (intervalRef.current) clearInterval(intervalRef.current);
+  //   };
+  // };
   const handleOnTypes = (item: any, index: number) => {
     setActiveIndex(index);
     setActiveKey(item.key);
@@ -279,6 +299,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       </div>
       {/* 右侧区域 */}
       <div className="right-section">
+       {tooltip && <CustomAlert/>}
         {isModalOpen && !loginIcon && !more ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
@@ -289,7 +310,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   { label: "邮箱登录", value: "email" },
                 ]}
                 value={loginMode}
-                onChange={(value) => setLoginMode(value as "phone" | "email")}
+                onChange={(value) => {
+                  setLoginMode(value as "phone" | "email")
+                  if(value === 'email'){
+                    setTooltip(false)
+                  }else{
+                    setTooltip(true)
+                  }
+                }}
               />
             </div>
 

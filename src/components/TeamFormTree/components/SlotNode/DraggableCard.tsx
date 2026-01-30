@@ -34,7 +34,11 @@ export interface DraggableCardProps {
   /** 是否为主槽位 */
   isPrimarySlot?: boolean;
   /** 拖拽开始回调 */
-  onDragStart?: (cardData: SlotCardData, slotId: string, groupId: string) => void;
+  onDragStart?: (
+    cardData: SlotCardData,
+    slotId: string,
+    groupId: string,
+  ) => void;
   /** 拖拽结束回调 */
   onDragEnd?: () => void;
   /** 了解更多点击回调 */
@@ -73,20 +77,25 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
       }
 
       const target = e.currentTarget;
-      const innerDiv = target.querySelector('.draggable-card__inner') as HTMLElement;
+      const innerDiv = target.querySelector(
+        ".draggable-card__inner",
+      ) as HTMLElement;
 
       // 如果是秘塔Agent（透明背景），临时添加背景色用于拖拽图像
       if (cardData.isMetaso && innerDiv) {
-        innerDiv.style.backgroundColor = '#1a2e2e';
-        innerDiv.style.borderRadius = '8px';
+        innerDiv.style.backgroundColor = "#1a2e2e";
+        innerDiv.style.borderRadius = "8px";
       }
 
       // 设置拖拽数据
-      e.dataTransfer.setData("application/json", JSON.stringify({
-        cardData,
-        slotId,
-        groupId,
-      }));
+      e.dataTransfer.setData(
+        "application/json",
+        JSON.stringify({
+          cardData,
+          slotId,
+          groupId,
+        }),
+      );
       e.dataTransfer.effectAllowed = "move";
 
       // 延迟隐藏原卡片（让浏览器先截取拖拽图像）
@@ -94,8 +103,8 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
         setIsLocalDragging(true);
         // 恢复秘塔Agent的透明背景
         if (cardData.isMetaso && innerDiv) {
-          innerDiv.style.backgroundColor = '';
-          innerDiv.style.borderRadius = '';
+          innerDiv.style.backgroundColor = "";
+          innerDiv.style.borderRadius = "";
         }
       });
 
@@ -104,7 +113,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
         onDragStart(cardData, slotId, groupId);
       }
     },
-    [cardData, slotId, groupId, draggable, isLocked, onDragStart]
+    [cardData, slotId, groupId, draggable, isLocked, onDragStart],
   );
 
   // 拖拽结束处理
@@ -115,7 +124,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
         onDragEnd();
       }
     },
-    [onDragEnd]
+    [onDragEnd],
   );
 
   const { isMetaso } = cardData;
@@ -150,9 +159,14 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
             borderRadius: "8px",
             width: "100%",
           }}
-          bodyStyle={{ padding: "12px 16px" }}
+          styles={{
+            body: { padding: "12px 16px" },
+          }}
         >
-          <div className="draggable-card__content" style={{ textAlign: "left" }}>
+          <div
+            className="draggable-card__content"
+            style={{ textAlign: "left" }}
+          >
             {/* 头部：头像 + 标题 */}
             <div
               style={{
@@ -261,9 +275,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
                         <Button
                           key={idx}
                           className={`btn-str ${
-                            isMetaso
-                              ? "exclussive-btn-str"
-                              : "custom-btn-str"
+                            isMetaso ? "exclussive-btn-str" : "custom-btn-str"
                           }`}
                         >
                           {skill}

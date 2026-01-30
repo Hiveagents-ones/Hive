@@ -770,7 +770,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           },
           level: 6,
           // 居中核心：使用预计算的坐标
-          position: { x: childXPositions[i], y: parentY + childYOffset },
+          position: { x: childXPositions[i], y: parentY + childYOffset +200 },
           originalPosition: {
             x: childXPositions[i],
             y: parentY + childYOffset,
