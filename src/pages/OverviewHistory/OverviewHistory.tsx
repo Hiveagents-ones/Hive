@@ -10,11 +10,17 @@ import {
   HourglassOutlined,
   ThunderboltOutlined,
 } from "@ant-design/icons";
-import { projectApi, taskApi } from "@/api";
-import type { ProjectListItem, Task } from "@/api";
+import { projectApi, taskApi, userApi } from "@/api";
+import type { ProjectListItem, Task, UserProfile } from "@/api";
+import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import moreLeft from "../../assets/more-left.png";
 import moreRight from "../../assets/more-right.png";
+import {
+  processAvatarImage,
+  validateImageFile,
+  AVATAR_MAX_FILE_SIZE,
+} from "@/utils/imageProcessor";
 
 // 项目显示数据类型
 interface ProjectDisplay {
@@ -63,16 +69,11 @@ export function OverviewHistory() {
   const chartRef = useRef<echarts.ECharts | null>(null);
   const navigate = useNavigate();
   // 用户信息状态
-  const [userInfo, setUserInfo] = useState({
-    nickname: "Meikowo",
-    phone: "+86 187xxxxxxxxx",
-    avatar: "M",
-    remainingPoints: 156,
-  });
+  const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
+  const [userLoading, setUserLoading] = useState(true);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   // 编辑状态
-  const [editingField, setEditingField] = useState<"nickname" | "phone" | null>(
-    null,
-  );
+  const [editingField, setEditingField] = useState<"nickname" | null>(null);
   // 编辑输入值
   const [editValue, setEditValue] = useState("");
   // API 数据状态
@@ -91,6 +92,23 @@ export function OverviewHistory() {
   const [activeTab, setActiveTab] = useState("all");
   // 头像悬停状态
   const [avatarHover, setAvatarHover] = useState(false);
+  // 加载用户信息
+  useEffect(() => {
+    async function fetchUserProfile() {
+      try {
+        setUserLoading(true);
+        const profile = await userApi.getCurrentUser();
+        setUserInfo(profile);
+      } catch (err) {
+        console.error("Failed to fetch user profile:", err);
+        // 如果获取失败，可能是未登录，可以跳转到登录页
+      } finally {
+        setUserLoading(false);
+      }
+    }
+    fetchUserProfile();
+  }, []);
+
   // 加载数据
   useEffect(() => {
     async function fetchData() {
@@ -259,32 +277,67 @@ export function OverviewHistory() {
   const handleAvatarChange = () => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "image/*";
-    input.onchange = (e) => {
+    input.accept = "image/jpeg,image/png,image/gif,image/webp";
+    input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          setUserInfo((prev) => ({
-            ...prev,
-            avatar: event.target?.result as string,
-          }));
-        };
-        reader.readAsDataURL(file);
+      if (!file) return;
+
+      // 验证文件格式和大小
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        message.error(validation.error);
+        return;
+      }
+
+      try {
+        setAvatarUploading(true);
+
+        // 处理图片：裁剪为正方形并压缩
+        message.loading({ content: "正在处理图片...", key: "avatar" });
+        const processed = await processAvatarImage(file);
+
+        // 显示处理结果
+        const sizeMB = (processed.file.size / 1024 / 1024).toFixed(2);
+        const maxSizeMB = (AVATAR_MAX_FILE_SIZE / 1024 / 1024).toFixed(1);
+        console.log(
+          `Avatar processed: ${processed.width}x${processed.height}, ${sizeMB}MB (max: ${maxSizeMB}MB)`
+        );
+
+        // 上传处理后的图片
+        message.loading({ content: "正在上传...", key: "avatar" });
+        const updatedProfile = await userApi.uploadAvatar(processed.file);
+        setUserInfo(updatedProfile);
+        message.success({ content: "头像更新成功", key: "avatar" });
+      } catch (err) {
+        console.error("Failed to upload avatar:", err);
+        message.error({ content: "头像上传失败，请重试", key: "avatar" });
+      } finally {
+        setAvatarUploading(false);
       }
     };
     input.click();
   };
   // 开始编辑
-  const startEditing = (field: "nickname" | "phone") => {
+  const startEditing = (field: "nickname") => {
+    if (!userInfo) return;
     setEditingField(field);
-    setEditValue(userInfo[field]);
+    setEditValue(userInfo.nickname || "");
   };
 
   // 保存编辑
-  const saveEdit = () => {
-    if (editingField) {
-      setUserInfo((prev) => ({ ...prev, [editingField]: editValue }));
+  const saveEdit = async () => {
+    if (!editingField || !userInfo) return;
+
+    try {
+      const updatedProfile = await userApi.updateProfile({
+        nickname: editValue,
+      });
+      setUserInfo(updatedProfile);
+      message.success("昵称更新成功");
+    } catch (err) {
+      console.error("Failed to update profile:", err);
+      message.error("更新失败，请重试");
+    } finally {
       setEditingField(null);
     }
   };
@@ -304,17 +357,19 @@ export function OverviewHistory() {
                 onMouseEnter={() => setAvatarHover(true)}
                 onMouseLeave={() => setAvatarHover(false)}
                 onClick={handleAvatarChange}
+                style={{ cursor: avatarUploading ? "wait" : "pointer" }}
               >
-                {typeof userInfo.avatar === "string" &&
-                userInfo.avatar.startsWith("data:") ? (
+                {userLoading || avatarUploading ? (
+                  <Spin size="small" />
+                ) : userInfo?.avatar ? (
                   <img src={userInfo.avatar} alt="头像" className="img-alt" />
                 ) : (
-                  userInfo.avatar
+                  // 显示昵称首字母作为默认头像
+                  (userInfo?.nickname || userInfo?.username || "U").charAt(0).toUpperCase()
                 )}
                 {/* 相机图标 */}
-                {avatarHover && (
+                {avatarHover && !avatarUploading && (
                   <div className="overview-avatar">
-                    {/* 📷 */}
                     <CameraOutlined style={{ color: "#fff" }} />
                   </div>
                 )}
@@ -351,14 +406,14 @@ export function OverviewHistory() {
                     />
                   ) : (
                     <span style={{ fontSize: "16px", fontWeight: "500" }}>
-                      {userInfo.nickname}
+                      {userLoading ? "..." : (userInfo?.nickname || userInfo?.username || "未设置")}
                     </span>
                   )}
                 </div>
                 <EditOutlined onClick={() => startEditing("nickname")} />
               </div>
 
-              {/* 手机号 */}
+              {/* 手机号/邮箱 */}
               <div
                 style={{
                   display: "flex",
@@ -377,31 +432,16 @@ export function OverviewHistory() {
                       opacity: "0.9",
                     }}
                   >
-                    手机号：
+                    {userInfo?.phone ? "手机号：" : "邮箱："}
                   </span>
-                  {editingField === "phone" ? (
-                    <input
-                      value={editValue}
-                      onChange={(e) => setEditValue(e.target.value)}
-                      onBlur={saveEdit}
-                      onKeyDown={(e) => e.key === "Enter" && saveEdit()}
-                      autoFocus
-                      style={{
-                        border: "none",
-                        borderBottom: "1px solid #6366f1",
-                        outline: "none",
-                        fontSize: "14px",
-                      }}
-                    />
-                  ) : (
-                    <span style={{ fontSize: "14px", color: "#6b7280" }}>
-                      {userInfo.phone}
-                    </span>
-                  )}
+                  <span style={{ fontSize: "14px", color: "#6b7280" }}>
+                    {userLoading
+                      ? "..."
+                      : userInfo?.phone
+                        ? `+86 ${userInfo.phone.slice(0, 3)}****${userInfo.phone.slice(-4)}`
+                        : userInfo?.email || "未绑定"}
+                  </span>
                 </div>
-                <EditOutlined
-                  onClick={() => startEditing("phone")}
-                />
               </div>
 
               {/* 剩余积分 */}
@@ -443,7 +483,7 @@ export function OverviewHistory() {
                 <a>
                   token使用详情 <span>→</span>
                 </a>
-                <span>UID：3101052000xxxxxxxx </span>
+                <span>UID：{userInfo?.id || "---"}</span>
               </div>
             </div>
           </div>

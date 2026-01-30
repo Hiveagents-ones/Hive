@@ -239,6 +239,10 @@ export { keysToCamelCase, keysToSnakeCase, buildQueryString } from './utils';
 import * as authApi from './auth';
 export { authApi };
 
+// User API
+import * as userApi from './user';
+export { userApi };
+
 // Auth types
 export type {
   OAuthAuthorizeResponse,
@@ -267,6 +271,25 @@ export {
 
 // Phone login types
 export type { PhoneLoginResponse, SendCodeResponse } from './auth';
+
+// User types
+export type {
+  UserProfile,
+  UpdateProfileRequest,
+  AvatarUploadResponse,
+} from './user';
+
+// User functions
+export {
+  getCurrentUser,
+  updateProfile,
+  getAvatarUploadUrl,
+  uploadAvatar,
+  storeUserProfile,
+  getStoredUserProfile,
+  clearUserProfile,
+  refreshUserProfile,
+} from './user';
 
 // Observability API
 import * as observabilityApi from './observability';
