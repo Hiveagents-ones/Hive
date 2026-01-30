@@ -125,8 +125,8 @@ export function ClarificationQuestions({
     }
   }, [questions, answers, onSubmit, disabled]);
 
-  // Check if any question has an answer
-  const hasAnyAnswer = questions.some((q) => {
+  // Check if ALL questions have an answer
+  const allQuestionsAnswered = questions.every((q) => {
     const answer = answers[q.id];
     return (
       answer.selected.size > 0 &&
@@ -242,7 +242,7 @@ export function ClarificationQuestions({
         type="button"
         className="clarification-questions__submit"
         onClick={handleSubmit}
-        disabled={disabled || !hasAnyAnswer}
+        disabled={disabled || !allQuestionsAnswered}
       >
         <span>提交回答</span>
         <ChevronRight size={16} />

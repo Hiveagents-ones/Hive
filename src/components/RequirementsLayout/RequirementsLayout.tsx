@@ -448,7 +448,7 @@ export function RequirementsLayout({
                       ◎
                     </span>
                     <span className="requirements-layout__requirement-content">
-                      {req.content || "处理中..."}（{req.type}）
+                      {req.content || "处理中..."}
                     </span>
                     {req.deliveryStandards &&
                       req.deliveryStandards.length > 0 && (

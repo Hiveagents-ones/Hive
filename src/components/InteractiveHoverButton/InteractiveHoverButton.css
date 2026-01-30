@@ -76,11 +76,39 @@
   color: var(--color-text-body, #e5e5e5);
 }
 
+/* 禁用状态基础样式 - 更明显的视觉区分 */
+.interactive-hover-button:disabled,
+.interactive-hover-button--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--color-bg-disabled, #f0f0f0);
+  border-color: var(--color-border-disabled, rgba(0, 0, 0, 0.08));
+  color: var(--color-text-disabled, #aaa);
+  filter: grayscale(100%);
+  box-shadow: none !important;
+}
+
+/* 暗色模式禁用状态 */
+.theme-dark .interactive-hover-button:disabled,
+.theme-dark .interactive-hover-button--disabled {
+  background: var(--color-bg-disabled, #2a2a2a);
+  border-color: var(--color-border-disabled, rgba(255, 255, 255, 0.05));
+  color: var(--color-text-disabled, #666);
+  filter: grayscale(100%);
+  box-shadow: none !important;
+}
+
 /* 移除禁用状态下的所有悬停效果 */
 .interactive-hover-button:disabled:hover,
 .interactive-hover-button--disabled:hover {
-  background: var(--color-bg-card, #fff);
-  border-color: var(--color-border-default, rgba(0, 0, 0, 0.1));
+  background: var(--color-bg-disabled, #f5f5f5);
+  border-color: var(--color-border-disabled, rgba(0, 0, 0, 0.05));
+}
+
+.theme-dark .interactive-hover-button:disabled:hover,
+.theme-dark .interactive-hover-button--disabled:hover {
+  background: var(--color-bg-disabled, #2a2a2a);
+  border-color: var(--color-border-disabled, rgba(255, 255, 255, 0.05));
 }
 
 /* 禁用状态下隐藏动画内容 */
@@ -89,11 +117,12 @@
   display: none;
 }
 
-/* 禁用状态下防止点动画 */
+/* 禁用状态下灰化点并防止动画 */
 .interactive-hover-button:disabled .interactive-hover-button__dot,
 .interactive-hover-button--disabled .interactive-hover-button__dot {
   animation: none;
   transform: none !important;
+  background: var(--color-text-disabled, #bbb) !important;
 }
 
 /* 禁用状态下防止文字动画 */
