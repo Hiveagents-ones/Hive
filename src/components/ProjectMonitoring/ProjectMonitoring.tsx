@@ -510,24 +510,27 @@ ProjectMonitoringProps) {
   };
   // 解析 runTime 字符串为显示格式
   const parseRunTime = (runTime: string) => {
-    // 格式如 "1h16mins"
-    const match = runTime.match(/(\d+)h(\d+)mins?/);
-    if (match) {
-      return { hours: match[1], minutes: match[2] };
+    // 新格式: "1h16m30s"
+    const newMatch = runTime.match(/(\d+)h(\d+)m(\d+)s/);
+    if (newMatch) {
+      return { hours: newMatch[1], minutes: newMatch[2], seconds: newMatch[3] };
+    }
+    // 旧格式: "1h16mins"
+    const oldMatch = runTime.match(/(\d+)h(\d+)mins?/);
+    if (oldMatch) {
+      return { hours: oldMatch[1], minutes: oldMatch[2], seconds: "0" };
     }
     // 尝试其他格式
     const hoursMatch = runTime.match(/(\d+)\s*h/);
-    const minsMatch = runTime.match(/(\d+)\s*min/);
+    const minsMatch = runTime.match(/(\d+)\s*m/);
+    const secsMatch = runTime.match(/(\d+)\s*s/);
     return {
       hours: hoursMatch ? hoursMatch[1] : "0",
       minutes: minsMatch ? minsMatch[1] : "0",
+      seconds: secsMatch ? secsMatch[1] : "0",
     };
   };
 
-  // 格式化数字为千分位
-  const formatNumber = (num: number) => {
-    return num.toLocaleString();
-  };
 
   if (loading) {
     return (
@@ -564,7 +567,7 @@ ProjectMonitoringProps) {
 
   const runTimeData = stats
     ? parseRunTime(stats.runTime)
-    : { hours: "0", minutes: "0" };
+    : { hours: "0", minutes: "0", seconds: "0" };
 
   // 优先使用 SSE 实时进度数据
   const progressPercent =
@@ -803,7 +806,6 @@ ProjectMonitoringProps) {
                     }}
                     formatter={formatter}
                   />
-
                   <span style={{ fontSize: "30px" }}>h</span>
                   <Statistic
                     value={runTimeData.minutes}
@@ -813,7 +815,16 @@ ProjectMonitoringProps) {
                     }}
                     formatter={formatter}
                   />
-                  <span style={{ fontSize: "30px" }}>mins</span>
+                  <span style={{ fontSize: "30px" }}>m</span>
+                  <Statistic
+                    value={runTimeData.seconds}
+                    valueStyle={{
+                      fontSize: "5vh",
+                      color: "var(--v-work-header-card-value-color)",
+                    }}
+                    formatter={formatter}
+                  />
+                  <span style={{ fontSize: "30px" }}>s</span>
                 </div>
               </div>
               <div className={cn("project-linear-Text")}>
@@ -826,7 +837,7 @@ ProjectMonitoringProps) {
                 </Text>
                 <div className={cn("card-property-value")}>
                   <Statistic
-                    value={formatNumber(stats?.creditsUsage ?? 0)}
+                    value={stats?.creditsUsage ?? 0}
                     valueStyle={{
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
@@ -849,14 +860,11 @@ ProjectMonitoringProps) {
                     $
                   </span>
                   <Statistic
-                    value={Math.floor(
-                      Number(formatNumber(stats?.totalCost ?? 0))
-                    )}
+                    value={Number(stats?.totalCost ?? 0).toFixed(4)}
                     valueStyle={{
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
                     }}
-                    formatter={formatter}
                   />
                 </div>
               </div>
