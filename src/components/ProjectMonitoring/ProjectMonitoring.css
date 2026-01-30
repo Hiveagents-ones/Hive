@@ -18,7 +18,13 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  margin-top: 6.25rem;
+  margin-top: 63px;
+}
+
+.project-notice {
+  position: fixed;
+  top: 42px;
+  right: 43px;
 }
 /* 抽屉打开时的模糊效果 */
 .blur-active {
@@ -28,6 +34,7 @@
 
 .project-linear-Card {
   margin: 2rem 0;
+  margin-top: 0;
   background: var(--v-work-header-card-bg-color);
   border: 1px solid #d1cfcfff;
   margin-left: -45px;

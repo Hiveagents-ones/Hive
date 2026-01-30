@@ -9,12 +9,15 @@ import {
   Button,
   Avatar,
   Statistic,
+  Badge,
+  notification,
 } from "antd";
 import {
   RightOutlined,
   UserOutlined,
   DownOutlined,
   UpOutlined,
+  BellOutlined,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import { cn, normalizeAvatarUrl } from "@/lib/utils";
@@ -258,6 +261,7 @@ export function ProjectMonitoring({
 ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
+  const [api, contextHolder] = notification.useNotification();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
   const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
@@ -507,6 +511,39 @@ ProjectMonitoringProps) {
   const changeActiveTab = (id: string) => {
     setRoundId(id);
   };
+
+  //消息提示弹框
+  const openNotification = () => {
+    api.open({
+      message: (
+        <div style={{ color: "var( --color-text-heading)" }}>
+          Notification Title
+        </div>
+      ),
+      description: (
+        <div style={{ color: "var( --color-text-heading)" }}>
+          This is the content of the notification. This is the content of the
+          notification. This is the content of the notification
+        </div>
+      ),
+      icon: (
+        <div style={{ marginTop: "30px" }}>
+          <Badge dot={true}>
+            <BellOutlined
+              style={{ fontSize: "22px", color: "var( --color-text-heading)" }}
+            />
+          </Badge>
+        </div>
+      ),
+      onClick: () => {
+        // 点击消息  跳转对应界面。
+        console.log("Notification Clicked!");
+      },
+      style: {
+        backgroundColor: "var(--color-brand-secondary-lightest)",
+      },
+    });
+  };
   // 解析 runTime 字符串为显示格式
   const parseRunTime = (runTime: string) => {
     // 新格式: "1h16m30s"
@@ -712,6 +749,7 @@ ProjectMonitoringProps) {
 
   return (
     <PageTransition>
+      {contextHolder}
       <div
         className={cn(
           "project-linear",
@@ -769,6 +807,14 @@ ProjectMonitoringProps) {
         )}
 
         <div className={cn("project-body")}>
+          <div className={cn("project-notice")}>
+            <Badge dot={true}>
+              <Avatar
+                size={43}
+                icon={<BellOutlined onClick={openNotification} />}
+              />
+            </Badge>
+          </div>
           {/* 顶部统计卡片 */}
           <Card className={cn("project-linear-Card")}>
             <Row
