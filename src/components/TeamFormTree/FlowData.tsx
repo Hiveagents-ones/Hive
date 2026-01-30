@@ -15,7 +15,7 @@ export interface CustomFlowNode extends Node {
   isVisible: boolean; // 节点可见状态，控制淡入动画触发
   position: { x: number; y: number };
   originalPosition?: { x: number; y: number };
-  
+
   // data: { label: string | JSX.Element };
 }
 export interface Message {
@@ -803,12 +803,12 @@ export const generateUnifiedNodes = (
                 key={kIdx}
                 className="custom-btn"
                 disabled={!isEditMode}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isEditMode && onBrowseModeClick) {
-                    onBrowseModeClick(e);
-                  }
-                }}
+                // onClick={(e) => {
+                //   e.stopPropagation();
+                //   if (!isEditMode && onBrowseModeClick) {
+                //     onBrowseModeClick(e);
+                //   }
+                // }}
               >
                 {skill}
               </Button>
@@ -1149,7 +1149,7 @@ export const generateRoleNodeGroup = (
   modeProps?: FlowModeProps
 ): { nodes: CustomFlowNode[]; edges: any[] } => {
   const { flowId, baseX, baseY, roleSpacing } = config;
-  const { isEditMode = true, onBrowseModeClick } = modeProps || {};
+  const { isEditMode = true } = modeProps || {};
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
   const roleStartX = baseX - roleTotalWidth / 2;
   const roleX = roleStartX + roleIndex * roleSpacing;
@@ -1189,13 +1189,13 @@ export const generateRoleNodeGroup = (
               key={kIdx}
               className="custom-btn"
               disabled={!isEditMode}
-              onClick={(e) => {
-                e.stopPropagation();
-                // 浏览模式下使用计数逻辑
-                if (!isEditMode && onBrowseModeClick) {
-                  onBrowseModeClick(e);
-                }
-              }}
+              // onClick={(e) => {
+              //   e.stopPropagation();
+              //   // 浏览模式下使用计数逻辑
+              //   if (!isEditMode && onBrowseModeClick) {
+              //     onBrowseModeClick(e);
+              //   }
+              // }}
             >
               {skill}
             </Button>
