@@ -207,3 +207,98 @@ export async function getFileTree(projectId: number): Promise<FileTree> {
   const response = await apiClient.get(`/projects/${projectId}/file-tree/`);
   return keysToCamelCase<FileTree>(response.data);
 }
+
+// ============ S3 Upload ============
+
+export interface PresignedUploadResponse {
+  fileId: number;
+  uploadUrl: string;
+  s3Key: string;
+}
+
+/**
+ * Get presigned URL for uploading file to S3
+ */
+export async function getPresignedUploadUrl(
+  filename: string,
+  contentType: string,
+  size: number,
+  conversationId: number
+): Promise<PresignedUploadResponse> {
+  const response = await apiClient.post("/files/presigned-upload/", {
+    filename,
+    content_type: contentType,
+    size,
+    conversation_id: conversationId,
+  });
+  return keysToCamelCase<PresignedUploadResponse>(response.data);
+}
+
+/**
+ * Upload file directly to S3 using presigned URL
+ */
+export async function uploadToS3(
+  uploadUrl: string,
+  file: Blob | ArrayBuffer,
+  contentType: string,
+  onProgress?: (percent: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && onProgress) {
+        const percent = Math.round((event.loaded / event.total) * 100);
+        onProgress(percent);
+      }
+    });
+
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(`Upload failed with status ${xhr.status}`));
+      }
+    });
+
+    xhr.addEventListener("error", () => {
+      reject(new Error("Upload failed"));
+    });
+
+    xhr.open("PUT", uploadUrl);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.send(file);
+  });
+}
+
+/**
+ * Confirm that file upload to S3 has completed
+ */
+export async function confirmUpload(fileId: number): Promise<File> {
+  const response = await apiClient.post(`/files/${fileId}/confirm-upload/`);
+  return keysToCamelCase<File>(response.data);
+}
+
+/**
+ * Complete upload flow: get presigned URL -> upload to S3 -> confirm
+ */
+export async function uploadFile(
+  file: globalThis.File,
+  conversationId: number,
+  onProgress?: (percent: number) => void
+): Promise<File> {
+  // Step 1: Get presigned URL
+  const { fileId, uploadUrl } = await getPresignedUploadUrl(
+    file.name,
+    file.type || "application/octet-stream",
+    file.size,
+    conversationId
+  );
+
+  // Step 2: Upload to S3
+  await uploadToS3(uploadUrl, file, file.type || "application/octet-stream", onProgress);
+
+  // Step 3: Confirm upload
+  const confirmedFile = await confirmUpload(fileId);
+  return confirmedFile;
+}

@@ -311,11 +311,17 @@ export async function chatStream(
     onRequirements?: (data: ChatStreamRequirementsEvent) => void;
     onDone?: (data: ChatStreamDoneEvent) => void;
     onError?: (error: string) => void;
-  }
+  },
+  fileIds?: number[]
 ): Promise<void> {
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
   const token = localStorage.getItem("auth_token");
+
+  const requestBody: { content: string; file_ids?: number[] } = { content };
+  if (fileIds && fileIds.length > 0) {
+    requestBody.file_ids = fileIds;
+  }
 
   const response = await fetch(
     `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
@@ -325,7 +331,7 @@ export async function chatStream(
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify(requestBody),
     }
   );
 

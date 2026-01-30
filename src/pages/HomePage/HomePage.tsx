@@ -25,6 +25,7 @@ import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import { conversationApi } from "@/api";
+import { uploadFile } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
@@ -173,6 +174,8 @@ export function HomePage({ className }: HomePageProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
   const [fileList, setFileList] = useState<UploadFile[]>([]);
+  // 判断是否有文件正在上传
+  const isUploading = fileList.some((file) => file.status === "uploading");
   // 当前选中的对话类型（点击按钮后设置）
   const [_selectedConversationType, setSelectedConversationType] =
     useState<ConversationType | null>(null);
@@ -380,6 +383,42 @@ export function HomePage({ className }: HomePageProps) {
 
   const handleChange: UploadProps["onChange"] = ({ fileList: newFileList }) =>
     setFileList(newFileList);
+
+  // Custom upload request to S3
+  const customUploadRequest: UploadProps["customRequest"] = async (options) => {
+    const { file, onProgress, onSuccess, onError } = options;
+    const uploadFileObj = file as globalThis.File;
+
+    try {
+      // Need a conversation ID to upload files
+      let targetConversationId = conversationId;
+      if (!targetConversationId) {
+        // Create a conversation first if needed
+        const newConversation = await conversationApi.createConversation({
+          title: "新对话",
+        });
+        targetConversationId = newConversation.id;
+        setConversationId(targetConversationId);
+      }
+
+      // Upload file to S3
+      const uploadedFile = await uploadFile(
+        uploadFileObj,
+        targetConversationId,
+        (percent) => {
+          onProgress?.({ percent });
+        }
+      );
+
+      // Store the backend file ID in the response for later use
+      onSuccess?.({ fileId: uploadedFile.id }, new XMLHttpRequest());
+    } catch (error) {
+      console.error("File upload failed:", error);
+      onError?.(error as Error);
+      antMessage.error("文件上传失败，请重试");
+    }
+  };
+
   // 组件卸载时恢复header
   useEffect(() => {
     return () => setHeaderHidden(false);
@@ -502,6 +541,11 @@ export function HomePage({ className }: HomePageProps) {
       type: "assistant",
       content: "",
     };
+
+    // Collect file IDs from successfully uploaded files before clearing
+    const uploadedFileIds: number[] = fileList
+      .filter((file) => file.status === "done" && file.response?.fileId)
+      .map((file) => file.response.fileId as number);
 
     setMessages((prev) => [...prev, tempUserMessage, tempAssistantMessage]);
     setInputValue("");
@@ -818,7 +862,7 @@ export function HomePage({ className }: HomePageProps) {
           setLoading(false);
           setIsSending(false);
         },
-      });
+      }, uploadedFileIds.length > 0 ? uploadedFileIds : undefined);
     } catch (err) {
       console.error("Failed to send message:", err);
       antMessage.error("发送消息失败，请稍后重试");
@@ -840,6 +884,7 @@ export function HomePage({ className }: HomePageProps) {
     messages.length,
     conversationId,
     showRequirements,
+    fileList,
   ]);
 
   const handleKeyDown = useCallback(
@@ -915,13 +960,13 @@ export function HomePage({ className }: HomePageProps) {
         <div className="file-icon">{fileIcon}</div>
         <div className="file-info">
           <div className="file-name">{file.name}</div>
-          {/* <div className="file-size">{file.size && `${(file.size / 1024 / 1024).toFixed(1)}MB`}</div> */}
           <div className="file-status">
-            {file.status === "uploading" &&
-              file.percent &&
-              `${file.percent}% uploaded`}
-            {file.status === "error" ? (
-              <span className="error-text">Upload failed, try again</span>
+            {file.status === "uploading" ? (
+              <span className="uploading-text">
+                {file.percent ? `${Math.round(file.percent)}%` : "上传中..."}
+              </span>
+            ) : file.status === "error" ? (
+              <span className="error-text">上传失败，请重试</span>
             ) : (
               <div className="file-size">
                 {file.size && `${(file.size / 1024 / 1024).toFixed(1)}MB`}
@@ -1146,12 +1191,13 @@ export function HomePage({ className }: HomePageProps) {
 
               <div className="input-card__actions">
                 <Upload
-                  // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
+                  customRequest={customUploadRequest}
                   listType="picture"
                   fileList={fileList}
                   onPreview={handlePreview}
                   onChange={handleChange}
                   showUploadList={false}
+                  multiple
                 >
                   <div>
                     <button className="input-card__add-btn">
@@ -1174,9 +1220,9 @@ export function HomePage({ className }: HomePageProps) {
                 <RainbowButton
                   className="input-card__submit-btn"
                   onClick={handleSendMessage}
-                  disabled={isSending}
+                  disabled={isSending || isUploading}
                 >
-                  {isSending ? (
+                  {isSending || isUploading ? (
                     <>
                       <Loader2 size={16} className="animate-spin" />
                     </>
