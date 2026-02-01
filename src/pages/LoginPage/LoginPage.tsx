@@ -28,7 +28,7 @@ import {
 import loginIcon1 from "../../assets/login-icon1.png";
 import {
   // initiateOAuthLogin,
-  // phoneLogin,
+  phoneLogin,
   sendVerificationCode,
   emailLogin,
   sendEmailVerificationCode,
@@ -136,13 +136,9 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       key: "img",
       icon: <img src={loginIcon1} />,
       onClick: () => {
-        if (loginMode === "email") {
-          (setLoginIcon(false), setTooltip(false), setMore(false));
-        } else {
-          (setLoginIcon(false), setTooltip(true), setMore(false));
-        }
+        (setLoginIcon(false), setTooltip(false), setMore(false));
       },
-      name: "GitHub",
+      name: "手机/邮箱",
     },
     {
       id: 3,
@@ -243,14 +239,11 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
 
     try {
       setLoading(true);
+      setTooltip(false);
       if (loginMode === "phone") {
-        setTooltip(true);
-        setLoading(false);
-        return;
-        // const phoneValue = values.phone;
-        // await phoneLogin(phoneValue, verificationCode, invitationCode);
+        const phoneValue = values.phone;
+        await phoneLogin(phoneValue, verificationCode, invitationCode);
       } else {
-        setTooltip(false);
         const emailValue = values.email;
         await emailLogin(emailValue, verificationCode, invitationCode);
       }
@@ -358,11 +351,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                   value={loginMode}
                   onChange={(value) => {
                     setLoginMode(value as "phone" | "email");
-                    if (value === "email") {
-                      setTooltip(false);
-                    } else {
-                      setTooltip(true);
-                    }
+                    setTooltip(false);
                   }}
                 />
               </div>
