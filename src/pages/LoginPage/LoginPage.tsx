@@ -26,7 +26,6 @@ import {
   MailOutlined,
   MobileOutlined,
 } from "@ant-design/icons";
-import loginIcon1 from "../../assets/login-icon1.png";
 import {
   // initiateOAuthLogin,
   phoneLogin,
@@ -40,10 +39,6 @@ import { MagicCard } from "@/components";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
-const layout = {
-  labelCol: { span: 8 },
-  wrapperCol: { span: 16 },
-};
 /**
  * LoginPage - 登录弹窗组件
  * 可作为独立页面使用，也可作为弹窗嵌入其他页面
