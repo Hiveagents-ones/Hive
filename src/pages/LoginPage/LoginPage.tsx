@@ -35,7 +35,6 @@ import {
   // type OAuthProvider,
 } from "../../api/auth";
 import CustomAlert from "@/components/CustomAlert/CustomAlert";
-import { MagicCard } from "@/components";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
@@ -371,14 +370,9 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
         styles={modalStyles}
         centered
       >
-        <MagicCard
-          className="login-magic-card"
-          gradientColor="var(--color-brand-primary-lighter)"
-          gradientOpacity={0.15}
-        >
-          {/* 表单区域 */}
-          {tooltip && <CustomAlert />}
-          <div className="form-card">
+        {/* 表单区域 */}
+        {tooltip && <CustomAlert />}
+        <div className="form-card">
           <div className="card-div">
             <img src={loginModalIcon} alt="Logo" className="card-img" />
           </div>
@@ -574,40 +568,39 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
               )}
             </div>
           )}
-          </div>
-          <div className="split-line-model" ref={splitLineRef}>
-            <div className="triangle-model" ref={triangleRef}></div>
-          </div>
-          <div className="icon-group" ref={iconGroupRef}>
-            {loginTypes.map((item, index) => (
-              <div
-                key={item.key}
-                // 动态添加active类
-                // className={`icon-item ${activeKey === item.key ? "active" : ""}`}
-                ref={(el) => {
-                  iconRefs.current[index] = el;
-                }} // 存储每个图标DOM节点
-                onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
-                onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
-                onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引
-              >
-                {/* 图标（实际项目可替换为img/svg） */}
-                <div className="icon">{item.icon}</div>
-              </div>
-            ))}
-          </div>
-          {/* 底部协议 */}
-          <Text className="agreement-text">
-            通过注册表明您同意
-            <span style={{ textDecoration: "underline", cursor: "pointer" }}>
-              用户协议
-            </span>
-            和
-            <span style={{ textDecoration: "underline", cursor: "pointer" }}>
-              隐私政策
-            </span>
-          </Text>
-        </MagicCard>
+        </div>
+        <div className="split-line-model" ref={splitLineRef}>
+          <div className="triangle-model" ref={triangleRef}></div>
+        </div>
+        <div className="icon-group" ref={iconGroupRef}>
+          {loginTypes.map((item, index) => (
+            <div
+              key={item.key}
+              // 动态添加active类
+              // className={`icon-item ${activeKey === item.key ? "active" : ""}`}
+              ref={(el) => {
+                iconRefs.current[index] = el;
+              }} // 存储每个图标DOM节点
+              onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
+              onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
+              onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引
+            >
+              {/* 图标（实际项目可替换为img/svg） */}
+              <div className="icon">{item.icon}</div>
+            </div>
+          ))}
+        </div>
+        {/* 底部协议 */}
+        <Text className="agreement-text">
+          通过注册表明您同意
+          <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+            用户协议
+          </span>
+          和
+          <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+            隐私政策
+          </span>
+        </Text>
       </Modal>
     </>
   );
