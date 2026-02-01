@@ -37,7 +37,7 @@ export const CustomAlert: React.FC = () => {
             color: "var(--color-text-link)",
           }}
         >
-          该功能研发中，目前仅可通过邮箱方式登录。
+          该功能研发中，请使用手机或邮箱验证码登录。
         </span>
       </div>
     </div>

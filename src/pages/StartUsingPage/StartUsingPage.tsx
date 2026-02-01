@@ -59,7 +59,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const phoneReg = /^1[3-9]\d{9}$/;
   const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const [email, setEmail] = useState("");
-  const [loginMode, setLoginMode] = useState<"phone" | "email">("email");
+  const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
 
@@ -305,18 +305,15 @@ export function StartUsingPage({}: StartUsingPageProps) {
             <div className="login-title">欢迎回来</div>
             <div className="login-mode-switch">
               <Segmented
+                className="login-segmented"
                 options={[
-                  { label: "手机登录", value: "phone" },
-                  { label: "邮箱登录", value: "email" },
+                  { label: "手机登录", value: "phone", icon: <UserOutlined /> },
+                  { label: "邮箱登录", value: "email", icon: <MailOutlined /> },
                 ]}
                 value={loginMode}
                 onChange={(value) => {
                   setLoginMode(value as "phone" | "email")
-                  if(value === 'email'){
-                    setTooltip(false)
-                  }else{
-                    setTooltip(true)
-                  }
+                  setTooltip(false)
                 }}
               />
             </div>

@@ -24,6 +24,7 @@ import {
   AppleOutlined,
   ReloadOutlined,
   MailOutlined,
+  MobileOutlined,
 } from "@ant-design/icons";
 import loginIcon1 from "../../assets/login-icon1.png";
 import {
@@ -35,6 +36,7 @@ import {
   // type OAuthProvider,
 } from "../../api/auth";
 import CustomAlert from "@/components/CustomAlert/CustomAlert";
+import { MagicCard } from "@/components";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import "./LoginPage.css"; // 样式文件
 const { Text } = Typography;
@@ -62,12 +64,15 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [tooltip, setTooltip] = useState(false);
-  const [loginMode, setLoginMode] = useState<"phone" | "email">("email");
+  const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
   const [loginIcon, setLoginIcon] = useState(false);
   const [, setActiveKey] = useState<string>("qq");
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(true);
+  // 验证码按钮倒计时
+  const [codeCountdown, setCodeCountdown] = useState(0);
+  const codeTimerRef = useRef<number | null>(null);
   const phoneReg = /^1[3-9]\d{9}$/;
   const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
@@ -80,9 +85,11 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [, setCountdown] = useState<number>(60); // 1分钟
   const timerRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
-  // 2. Ref引用：存储图标DOM节点、三角形DOM节点
+  // 2. Ref引用：存储图标DOM节点、三角形DOM节点、图标组容器
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
   const triangleRef = useRef<HTMLDivElement>(null);
+  const iconGroupRef = useRef<HTMLDivElement>(null);
+  const splitLineRef = useRef<HTMLDivElement>(null);
   // 如果外部传入 open prop，使用外部控制
   const modalOpen = open !== undefined ? open : isModalOpen;
 
@@ -100,13 +107,16 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     // 优先取悬浮索引，悬浮消失则取选中/默认索引
     const currentIndex = hoverIndex !== -1 ? hoverIndex : activeIndex;
     const targetIcon = iconRefs.current[currentIndex];
-
     const triangle = triangleRef.current;
+    const splitLine = triangle?.parentElement;
+    const iconGroup = iconGroupRef.current;
 
-    if (targetIcon && triangle) {
-      // 计算图标中心位置，让三角形居中对齐
-      const iconLeft = targetIcon.offsetLeft + targetIcon.offsetWidth / 2 - 130;
-      triangle.style.left = `${iconLeft}px`;
+    if (targetIcon && triangle && splitLine && iconGroup) {
+      // 计算图标中心相对于split-line的位置
+      const iconRect = targetIcon.getBoundingClientRect();
+      const splitLineRect = splitLine.getBoundingClientRect();
+      const iconCenter = iconRect.left + iconRect.width / 2 - splitLineRect.left;
+      triangle.style.left = `${iconCenter}px`;
     }
   }, [hoverIndex, activeIndex]);
   // 登录方式列表
@@ -133,8 +143,8 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     },
     {
       id: 2,
-      key: "img",
-      icon: <img src={loginIcon1} />,
+      key: "mobile",
+      icon: <MobileOutlined className="third-icon-page" />,
       onClick: () => {
         (setLoginIcon(false), setTooltip(false), setMore(false));
       },
@@ -183,6 +193,16 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
 
     return () => observer.disconnect();
   }, []);
+
+  // 清理验证码倒计时定时器
+  useEffect(() => {
+    return () => {
+      if (codeTimerRef.current) {
+        clearInterval(codeTimerRef.current);
+      }
+    };
+  }, []);
+
   // 生成新二维码并重置计时
   const generateQrCode = () => {
     // 清除旧定时器
@@ -255,8 +275,30 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     setLoading(false);
   };
 
+  // 启动验证码倒计时
+  const startCodeCountdown = () => {
+    setCodeCountdown(60);
+    if (codeTimerRef.current) {
+      clearInterval(codeTimerRef.current);
+    }
+    codeTimerRef.current = window.setInterval(() => {
+      setCodeCountdown((prev) => {
+        if (prev <= 1) {
+          if (codeTimerRef.current) {
+            clearInterval(codeTimerRef.current);
+            codeTimerRef.current = null;
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
   // 获取验证码
   const handleGetCode = async () => {
+    if (codeCountdown > 0) return; // 倒计时中不可重复点击
+
     if (loginMode === "phone") {
       if (!phone) {
         messageApi.warning("请先输入手机号");
@@ -270,6 +312,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       try {
         const response = await sendVerificationCode(phone);
         messageApi.success(response.message);
+        startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -290,6 +333,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       try {
         const response = await sendEmailVerificationCode(email);
         messageApi.success(response.message);
+        startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -320,21 +364,26 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
     },
   };
   return (
-    <div className="page-container">
+    <>
       {contextHolder}
       <Modal
-        closable={{ "aria-label": "Custom Close Button" }}
+        closable={false}
         open={modalOpen}
         onOk={handleOk}
-        width={900}
+        width={480}
         footer={null}
         onCancel={handleCancel}
         styles={modalStyles}
-        style={{ marginTop: "50px" }}
+        centered
       >
-        {/* 表单区域 */}
-        {tooltip && <CustomAlert />}
-        <div className="form-card">
+        <MagicCard
+          className="login-magic-card"
+          gradientColor="var(--color-brand-primary-lighter)"
+          gradientOpacity={0.15}
+        >
+          {/* 表单区域 */}
+          {tooltip && <CustomAlert />}
+          <div className="form-card">
           <div className="card-div">
             <img src={loginModalIcon} alt="Logo" className="card-img" />
           </div>
@@ -344,9 +393,10 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
               <div className="title">登录</div>
               <div className="login-mode-switch">
                 <Segmented
+                  className="login-segmented"
                   options={[
-                    { label: "手机登录", value: "phone" },
-                    { label: "邮箱登录", value: "email" },
+                    { label: "手机登录", value: "phone", icon: <UserOutlined /> },
+                    { label: "邮箱登录", value: "email", icon: <MailOutlined /> },
                   ]}
                   value={loginMode}
                   onChange={(value) => {
@@ -356,10 +406,9 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                 />
               </div>
               <Form
-                {...layout}
                 name="nest-messages"
                 onFinish={onFinish}
-                style={{ maxWidth: 600, marginLeft: "180px" }}
+                style={{ width: "100%" }}
                 autoComplete="off"
               >
                 {loginMode === "phone" ? (
@@ -408,8 +457,12 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                       prefix={<LockOutlined className="login-card-input" />}
                       placeholder="请输入验证码"
                     />{" "}
-                    <Button onClick={handleGetCode} className="code-btn">
-                      获取验证码
+                    <Button
+                      onClick={handleGetCode}
+                      className="code-btn"
+                      disabled={codeCountdown > 0}
+                    >
+                      {codeCountdown > 0 ? `${codeCountdown}s` : "获取验证码"}
                     </Button>
                   </div>
                 </Form.Item>
@@ -526,41 +579,42 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
               )}
             </div>
           )}
-        </div>
-        <div className="split-line-model">
-          <div className="triangle-model" ref={triangleRef}></div>
-        </div>
-        <div className="icon-group">
-          {loginTypes.map((item, index) => (
-            <div
-              key={item.key}
-              // 动态添加active类
-              // className={`icon-item ${activeKey === item.key ? "active" : ""}`}
-              ref={(el) => {
-                iconRefs.current[index] = el;
-              }} // 存储每个图标DOM节点
-              onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
-              onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
-              onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引
-            >
-              {/* 图标（实际项目可替换为img/svg） */}
-              <div className="icon">{item.icon}</div>
-            </div>
-          ))}
-        </div>
-        {/* 底部协议 */}
-        <Text className="agreement-text">
-          通过注册表明您同意
-          <span style={{ textDecoration: "underline", cursor: "pointer" }}>
-            用户协议
-          </span>
-          和
-          <span style={{ textDecoration: "underline", cursor: "pointer" }}>
-            隐私政策
-          </span>
-        </Text>
+          </div>
+          <div className="split-line-model" ref={splitLineRef}>
+            <div className="triangle-model" ref={triangleRef}></div>
+          </div>
+          <div className="icon-group" ref={iconGroupRef}>
+            {loginTypes.map((item, index) => (
+              <div
+                key={item.key}
+                // 动态添加active类
+                // className={`icon-item ${activeKey === item.key ? "active" : ""}`}
+                ref={(el) => {
+                  iconRefs.current[index] = el;
+                }} // 存储每个图标DOM节点
+                onMouseEnter={() => setHoverIndex(index)} // 鼠标悬浮：更新悬浮索引
+                onMouseLeave={() => setHoverIndex(-1)} // 鼠标离开：重置悬浮索引
+                onClick={() => handleOnTypes(item, index)} // 点击：更新选中索引
+              >
+                {/* 图标（实际项目可替换为img/svg） */}
+                <div className="icon">{item.icon}</div>
+              </div>
+            ))}
+          </div>
+          {/* 底部协议 */}
+          <Text className="agreement-text">
+            通过注册表明您同意
+            <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+              用户协议
+            </span>
+            和
+            <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+              隐私政策
+            </span>
+          </Text>
+        </MagicCard>
       </Modal>
-    </div>
+    </>
   );
 }
 

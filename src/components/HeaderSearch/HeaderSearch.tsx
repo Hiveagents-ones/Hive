@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { Input, Badge, Avatar as AvataAnt, notification, Button } from "antd";
+import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
 import {
   SearchOutlined,
   BellOutlined,
   ClockCircleOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Header, AnimatedThemeToggler, Avatar } from "../../components";
+import { Header, AnimatedThemeToggler, Avatar, RainbowButton } from "../../components";
 import { useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "@/components";
 import { userApi, authApi } from "@/api";
@@ -93,65 +93,66 @@ export function HeaderSearch({}: HeaderSearchProps) {
     navigate("/");
   };
   return (
-    <div
-      // className={`header-wrapper ${
-      //   shouldFadeHeader ? "header-wrapper--hidden" : ""
-      // }`}
-      className="header-wrapper"
-    >
-      {contextHolder}
-      <Header
-        onLogoClick={onToHome}
-        hidden={isMonitoringPage}
-        right={
-          <>
-            <Input
-              placeholder="输入搜索的内容"
-              allowClear
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              onPressEnter={() => onSearch(searchText)}
-              className="app-search"
-              suffix={
-                <SearchOutlined
-                  style={{ fontSize: "25px", color: "#d9d9d9" }}
+    <>
+      <div
+        // className={`header-wrapper ${
+        //   shouldFadeHeader ? "header-wrapper--hidden" : ""
+        // }`}
+        className="header-wrapper"
+      >
+        {contextHolder}
+        <Header
+          onLogoClick={onToHome}
+          hidden={isMonitoringPage}
+          right={
+            <>
+              <Input
+                placeholder="输入搜索的内容"
+                allowClear
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onPressEnter={() => onSearch(searchText)}
+                className="app-search"
+                suffix={
+                  <SearchOutlined
+                    style={{ fontSize: "25px", color: "#d9d9d9" }}
+                  />
+                }
+              />
+              <ClockCircleOutlined
+                style={{ fontSize: "25px", color: "var(--color-icon-primary)" }}
+                onClick={onToHistory}
+              />
+              <AnimatedThemeToggler />
+
+              <Badge dot={true}>
+                <AvataAnt
+                  size={43}
+                  icon={<BellOutlined />}
+                  onClick={openNotification}
                 />
-              }
-            />
-            <ClockCircleOutlined
-              style={{ fontSize: "25px", color: "var(--color-icon-primary)" }}
-              onClick={onToHistory}
-            />
-            <AnimatedThemeToggler />
+              </Badge>
+              {isLoggedIn ? (
+                <Avatar
+                  src={avatarSrc}
+                  fallback={avatarFallback}
+                  onClick={() => console.log("Avatar clicked")}
+                />
+              ) : (
+                <RainbowButton
+                  onClick={() => setLoginModalOpen(true)}
+                  className="header-login-btn"
+                >
+                  <UserOutlined style={{ marginRight: 6 }} />
+                  登录
+                </RainbowButton>
+              )}
+            </>
+          }
+        />
+      </div>
 
-            <Badge dot={true}>
-              <AvataAnt
-                size={43}
-                icon={<BellOutlined />}
-                onClick={openNotification}
-              />
-            </Badge>
-            {isLoggedIn ? (
-              <Avatar
-                src={avatarSrc}
-                fallback={avatarFallback}
-                onClick={() => console.log("Avatar clicked")}
-              />
-            ) : (
-              <Button
-                type="primary"
-                icon={<UserOutlined />}
-                onClick={() => setLoginModalOpen(true)}
-                className="header-login-btn"
-              >
-                登录
-              </Button>
-            )}
-          </>
-        }
-      />
-
-      {/* 登录弹窗 */}
+      {/* 登录弹窗 - 放在 header-wrapper 外部避免影响布局 */}
       <LoginPage
         open={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
@@ -166,7 +167,7 @@ export function HeaderSearch({}: HeaderSearchProps) {
           }
         }}
       />
-    </div>
+    </>
   );
 }
 
