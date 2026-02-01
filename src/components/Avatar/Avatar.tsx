@@ -24,7 +24,8 @@ export function Avatar({
   onClick,
   className,
 }: AvatarProps) {
-  const initials = fallback?.charAt(0).toUpperCase() || '?';
+  // 默认显示 "U"，与历史页面保持一致
+  const initials = fallback?.charAt(0).toUpperCase() || 'U';
 
   return (
     <button

@@ -1306,12 +1306,15 @@ ProjectMonitoringProps) {
             </div>
           </div>
 
-          <Button
-            style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
-            onClick={onToDelivery}
-          >
-            前往交付页面
-          </Button>
+          {/* 隐藏前往交付页面按钮 */}
+          {false && (
+            <Button
+              style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
+              onClick={onToDelivery}
+            >
+              前往交付页面
+            </Button>
+          )}
         </div>
         {/* 文件页面 左侧滑出 */}
         <Drawer

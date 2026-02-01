@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   SettingOutlined,
   HomeOutlined,
@@ -14,6 +14,7 @@ import {
 } from "../../components";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
+import { userApi } from "@/api";
 import "./HeaderDock.css"; // 自定义样式文件
 
 export interface HeaderDockProps {
@@ -26,6 +27,17 @@ export function HeaderDock({ dragContainer }: HeaderDockProps) {
   const getDragConstraints = () => {
     return dragContainer; // 直接返回 ref 对象
   };
+
+  // 获取用户头像和昵称
+  const [avatarSrc, setAvatarSrc] = useState<string | undefined>(undefined);
+  const [avatarFallback, setAvatarFallback] = useState("U");
+  useEffect(() => {
+    const storedProfile = userApi.getStoredUserProfile();
+    if (storedProfile) {
+      setAvatarSrc(storedProfile.avatar || undefined);
+      setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+    }
+  }, []);
 
   const { messages = [], requirements = [] } = {} as {
     messages?: Message[];
@@ -52,7 +64,7 @@ export function HeaderDock({ dragContainer }: HeaderDockProps) {
       dragConstraints={getDragConstraints()} // 传入 ref 对象
       collapsible
       defaultCollapsed
-      collapsedIcon={<Avatar fallback="M" />}
+      collapsedIcon={<Avatar src={avatarSrc} fallback={avatarFallback} />}
       expandIcon={<ChevronRight size={18} />}
       collapseIcon={<ChevronLeft size={18} />}
       initialPosition={{ x: 20, y: 20 }}
@@ -61,7 +73,7 @@ export function HeaderDock({ dragContainer }: HeaderDockProps) {
       iconDistance={100}
     >
       <DockIcon>
-        <Avatar fallback="M" className="dock-avatar" />
+        <Avatar src={avatarSrc} fallback={avatarFallback} className="dock-avatar" />
       </DockIcon>
       <DockIcon>
         <DockIconButton aria-label="Settings">

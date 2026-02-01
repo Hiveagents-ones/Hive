@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
 import {
   SearchOutlined,
@@ -8,6 +8,7 @@ import {
 import { Header, AnimatedThemeToggler, Avatar } from "../../components";
 import { useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "@/components";
+import { userApi } from "@/api";
 import "./HeaderSearch.css"; // 自定义样式文件
 
 export interface HeaderSearchProps {}
@@ -20,6 +21,17 @@ export function HeaderSearch({}: HeaderSearchProps) {
     messages?: Message[];
     requirements?: Requirement[];
   };
+
+  // 获取用户头像和昵称
+  const [avatarSrc, setAvatarSrc] = useState<string | undefined>(undefined);
+  const [avatarFallback, setAvatarFallback] = useState("U");
+  useEffect(() => {
+    const storedProfile = userApi.getStoredUserProfile();
+    if (storedProfile) {
+      setAvatarSrc(storedProfile.avatar || undefined);
+      setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+    }
+  }, []);
 
   const isMonitoringPage = location.pathname === "/monitoring";
   //消息提示弹框
@@ -107,7 +119,8 @@ export function HeaderSearch({}: HeaderSearchProps) {
               />
             </Badge>
             <Avatar
-              fallback="Meiko"
+              src={avatarSrc}
+              fallback={avatarFallback}
               onClick={() => console.log("Avatar clicked")}
             />
           </>

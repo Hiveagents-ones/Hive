@@ -24,7 +24,7 @@ import {
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
-import { conversationApi } from "@/api";
+import { conversationApi, userApi } from "@/api";
 import { uploadFile } from "@/api/file";
 import {
   FilePdfOutlined,
@@ -194,6 +194,8 @@ export function HomePage({ className }: HomePageProps) {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   const autoScrollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  // 用户昵称
+  const [userNickname, setUserNickname] = useState<string | null>(null);
 
   // 监听消息容器的滚动事件
   useEffect(() => {
@@ -423,6 +425,14 @@ export function HomePage({ className }: HomePageProps) {
   useEffect(() => {
     return () => setHeaderHidden(false);
   }, [setHeaderHidden]);
+
+  // 加载用户信息
+  useEffect(() => {
+    const storedProfile = userApi.getStoredUserProfile();
+    if (storedProfile?.nickname) {
+      setUserNickname(storedProfile.nickname);
+    }
+  }, []);
 
   // 监听输入框容器高度变化，动态更新 CSS 变量
   useEffect(() => {
@@ -997,7 +1007,9 @@ export function HomePage({ className }: HomePageProps) {
               isWelcomeFading ? "welcome-message--fading" : ""
             }`}
           >
-            <h1 className="welcome-message__greeting">你好，meiko</h1>
+            <h1 className="welcome-message__greeting">
+              {userNickname ? `你好，${userNickname}` : "你好"}
+            </h1>
             <p className="welcome-message__subtitle">
               今天需要我帮你做点什么吗？
             </p>
@@ -1074,7 +1086,8 @@ export function HomePage({ className }: HomePageProps) {
 
       {/* Input Area */}
       <div ref={inputContainerRef} className="input-container">
-        {!showRequirements && (
+        {/* 隐藏四个快捷按钮 */}
+        {false && !showRequirements && (
           <div style={{ margin: "15px 60px" }}>
             <Button
               className="HomePage-button"

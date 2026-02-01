@@ -155,10 +155,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         setIsLoading(false);
       }, 3000);
       message.success("项目执行完成");
-      // 跳转到交付页面（暂时禁用自动跳转）
-      // setTimeout(() => {
-      //   navigate("/delivery", { state: { executionRoundId: data.id || executionRoundId, projectId } });
-      // }, 1500);
+      // 跳转到交付页面
+      setTimeout(() => {
+        navigate("/delivery", { state: { executionRoundId: data.id || executionRoundId, projectId } });
+      }, 1500);
     },
     onFailed: (data) => {
       console.error("执行失败:", data);
