@@ -5,8 +5,11 @@
   padding: 0 !important;
 }
 
-.login-magic-card > div {
-  padding: 0 !important;
+/* 隐藏 MagicCard 的默认背景层，使用 Modal 的背景 */
+.login-magic-card .magic-card__bg {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .activate-container {
