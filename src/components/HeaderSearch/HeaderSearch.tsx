@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
-import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
+import { Input, Badge, Avatar as AvataAnt, notification, Button } from "antd";
 import {
   SearchOutlined,
   BellOutlined,
   ClockCircleOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
 import { Header, AnimatedThemeToggler, Avatar } from "../../components";
 import { useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "@/components";
-import { userApi } from "@/api";
+import { userApi, authApi } from "@/api";
+import LoginPage from "@/pages/LoginPage/LoginPage";
 import "./HeaderSearch.css"; // 自定义样式文件
 
 export interface HeaderSearchProps {}
@@ -22,14 +24,25 @@ export function HeaderSearch({}: HeaderSearchProps) {
     requirements?: Requirement[];
   };
 
+  // 登录状态和弹窗
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+
   // 获取用户头像和昵称
   const [avatarSrc, setAvatarSrc] = useState<string | undefined>(undefined);
   const [avatarFallback, setAvatarFallback] = useState("U");
+
   useEffect(() => {
-    const storedProfile = userApi.getStoredUserProfile();
-    if (storedProfile) {
-      setAvatarSrc(storedProfile.avatar || undefined);
-      setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+    // 检查登录状态
+    const authenticated = authApi.isAuthenticated();
+    setIsLoggedIn(authenticated);
+
+    if (authenticated) {
+      const storedProfile = userApi.getStoredUserProfile();
+      if (storedProfile) {
+        setAvatarSrc(storedProfile.avatar || undefined);
+        setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+      }
     }
   }, []);
 
@@ -118,13 +131,40 @@ export function HeaderSearch({}: HeaderSearchProps) {
                 onClick={openNotification}
               />
             </Badge>
-            <Avatar
-              src={avatarSrc}
-              fallback={avatarFallback}
-              onClick={() => console.log("Avatar clicked")}
-            />
+            {isLoggedIn ? (
+              <Avatar
+                src={avatarSrc}
+                fallback={avatarFallback}
+                onClick={() => console.log("Avatar clicked")}
+              />
+            ) : (
+              <Button
+                type="primary"
+                icon={<UserOutlined />}
+                onClick={() => setLoginModalOpen(true)}
+                className="header-login-btn"
+              >
+                登录
+              </Button>
+            )}
           </>
         }
+      />
+
+      {/* 登录弹窗 */}
+      <LoginPage
+        open={loginModalOpen}
+        onClose={() => setLoginModalOpen(false)}
+        onLoginSuccess={() => {
+          setLoginModalOpen(false);
+          setIsLoggedIn(true);
+          // 刷新用户信息
+          const storedProfile = userApi.getStoredUserProfile();
+          if (storedProfile) {
+            setAvatarSrc(storedProfile.avatar || undefined);
+            setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+          }
+        }}
       />
     </div>
   );

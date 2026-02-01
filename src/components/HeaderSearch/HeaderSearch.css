@@ -13,3 +13,11 @@
   transform: translateY(-100%);
   pointer-events: none;
 }
+
+/* 登录按钮样式 */
+.header-login-btn {
+  border-radius: 20px;
+  padding: 4px 16px;
+  height: 36px;
+  font-size: 14px;
+}
