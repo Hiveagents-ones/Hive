@@ -560,3 +560,46 @@
     gap: 30px;
   }
 }
+
+/* ========== 预览区域样式 ========== */
+.previewContent {
+  width: 100%;
+  height: calc(100% - 65px);
+  background-color: var(--v-work-bg-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.previewIframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background-color: #fff;
+}
+
+.previewLink {
+  font-size: 14px;
+  color: var(--v-primary-color, #1890ff);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.previewLink:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+/* 移动端预览区域调整 */
+@media (max-width: 768px) {
+  .previewLink {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .previewLink {
+    font-size: 12px;
+  }
+}

@@ -149,6 +149,7 @@ const Delivery = () => {
   const [fileItems, setFileItems] = useState<fileGroupProps[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const prevProjectIdRef = useRef<number | null>(null);
 
@@ -235,9 +236,25 @@ const Delivery = () => {
 
             const groupedFiles = groupArtifactsByType(artifactsData);
             setFileItems(groupedFiles);
+
+            // 查找 index.html 来构建预览 URL
+            const indexHtml = artifactsData.find(
+              (a) => a.file_path.endsWith("index.html")
+            );
+            if (indexHtml && indexHtml.s3_key) {
+              const cdnBaseUrl =
+                import.meta.env.VITE_CDN_BASE_URL ||
+                "https://d26rgfbarpilag.cloudfront.net";
+              const previewUrlValue = `${cdnBaseUrl}/${indexHtml.s3_key}`;
+              console.log("设置预览 URL:", previewUrlValue);
+              setPreviewUrl(previewUrlValue);
+            } else {
+              setPreviewUrl(null);
+            }
           } else {
             setTreeData([]);
             setFileItems([]);
+            setPreviewUrl(null);
           }
 
           setLoading(false);
@@ -555,7 +572,31 @@ const Delivery = () => {
                   <div className={styles.deliveryBodyHeader}>
                     <div className={styles.bodyHeaderItem}>
                       <div className={styles.headerItemTitle}>Preview</div>
+                      {previewUrl && (
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.previewLink}
+                        >
+                          在新窗口打开
+                        </a>
+                      )}
                     </div>
+                  </div>
+                  <div className={styles.previewContent}>
+                    {previewUrl ? (
+                      <iframe
+                        src={previewUrl}
+                        title="Preview"
+                        className={styles.previewIframe}
+                        sandbox="allow-scripts allow-same-origin"
+                      />
+                    ) : (
+                      <div className={styles.emptyState}>
+                        <Empty description="暂无预览" />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
