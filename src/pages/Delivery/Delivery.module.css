@@ -102,6 +102,20 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
+/* 构建中状态卡片 */
+.buildingCard {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.buildingCard .websiteAccessTitle {
+  color: #333;
+}
+
+.buildingCard .websiteAccessDesc {
+  color: #666;
+}
+
 /* 移动端网站访问入口 */
 @media (max-width: 768px) {
   .websiteAccessCard {

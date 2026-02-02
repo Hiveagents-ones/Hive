@@ -15,8 +15,9 @@ import {
   getExecutionRound,
   getExecutionArtifacts,
   getArtifactContent,
+  getExecutionPreview,
 } from "@/api/execution";
-import type { ExecutionArtifact } from "@/api/execution";
+import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
@@ -218,6 +219,9 @@ const Delivery = () => {
   const [websiteType, setWebsiteType] = useState<"static" | "dynamic" | null>(
     null
   );
+  const [previewSession, setPreviewSession] = useState<PreviewSession | null>(
+    null
+  );
 
   const prevProjectIdRef = useRef<number | null>(null);
 
@@ -318,19 +322,37 @@ const Delivery = () => {
         if (executionRoundId) {
           console.log("使用 executionRoundId 获取数据:", executionRoundId);
 
-          const [executionRoundData, artifactsData] = await Promise.all([
-            getExecutionRound(executionRoundId).catch((err) => {
-              console.warn("获取执行轮次失败:", err);
-              return null;
-            }),
-            getExecutionArtifacts(executionRoundId).catch((err) => {
-              console.warn("获取执行工件失败:", err);
-              return [];
-            }),
-          ]);
+          const [executionRoundData, artifactsData, previewData] =
+            await Promise.all([
+              getExecutionRound(executionRoundId).catch((err) => {
+                console.warn("获取执行轮次失败:", err);
+                return null;
+              }),
+              getExecutionArtifacts(executionRoundId).catch((err) => {
+                console.warn("获取执行工件失败:", err);
+                return [];
+              }),
+              getExecutionPreview(executionRoundId).catch((err) => {
+                console.warn("获取预览会话失败:", err);
+                return null;
+              }),
+            ]);
 
           console.log("执行轮次数据:", executionRoundData);
           console.log("执行工件:", artifactsData);
+          console.log("预览会话:", previewData);
+
+          // 设置预览会话
+          setPreviewSession(previewData);
+
+          // 优先使用后端提供的预览 URL
+          if (previewData?.preview_url && previewData.status === "running") {
+            console.log("使用后端预览 URL:", previewData.preview_url);
+            setWebsiteUrl(previewData.preview_url);
+            setWebsiteType(
+              previewData.preview_type === "static" ? "static" : "dynamic"
+            );
+          }
 
           // 转换执行数据为统计格式
           if (executionRoundData) {
@@ -360,19 +382,20 @@ const Delivery = () => {
             const indexHtml = artifactsData.find((a) =>
               a.file_path.endsWith("index.html")
             );
-            if (indexHtml && indexHtml.s3_key) {
-              // 计算网站根目录 URL（去掉 index.html）
+
+            // 如果没有后端预览 URL，使用 CloudFront 作为后备
+            if (!previewData?.preview_url && indexHtml && indexHtml.s3_key) {
               const s3KeyDir = indexHtml.s3_key.replace(/index\.html$/, "");
               const siteUrl = `${cdnBaseUrl}/${s3KeyDir}`;
-              console.log("静态网站 URL:", siteUrl);
+              console.log("使用 CloudFront 静态网站 URL:", siteUrl);
               setWebsiteUrl(siteUrl);
               setWebsiteType("static");
-              // 默认预览网站
+            }
+
+            // 默认预览 index.html 或第一个可预览的文件
+            if (indexHtml) {
               handleSelectArtifact(indexHtml);
             } else {
-              setWebsiteUrl(null);
-              setWebsiteType(null);
-              // 尝试找第一个可预览的文件
               const previewable = artifactsData.find(
                 (a) => getPreviewType(a.file_name) !== "none"
               );
@@ -387,8 +410,11 @@ const Delivery = () => {
             setPreviewUrl(null);
             setPreviewType("none");
             setSelectedArtifact(null);
-            setWebsiteUrl(null);
-            setWebsiteType(null);
+            // 如果没有 artifacts 也没有后端预览 URL，清空
+            if (!previewData?.preview_url) {
+              setWebsiteUrl(null);
+              setWebsiteType(null);
+            }
           }
 
           setLoading(false);
@@ -625,10 +651,18 @@ const Delivery = () => {
                       <div className={styles.websiteAccessTitle}>
                         {websiteType === "static"
                           ? "静态网站已就绪"
-                          : "应用已部署"}
+                          : previewSession?.preview_type === "frontend"
+                            ? "前端应用已部署"
+                            : previewSession?.preview_type === "backend"
+                              ? "后端服务已部署"
+                              : previewSession?.preview_type === "fullstack"
+                                ? "全栈应用已部署"
+                                : "应用已部署"}
                       </div>
                       <div className={styles.websiteAccessDesc}>
-                        点击下方按钮访问您的网站
+                        {previewSession?.expires_at
+                          ? `预览将于 ${new Date(previewSession.expires_at).toLocaleString()} 过期`
+                          : "点击下方按钮访问您的网站"}
                       </div>
                     </div>
                     <a
@@ -642,6 +676,29 @@ const Delivery = () => {
                   </div>
                 </div>
               )}
+
+              {/* 预览构建中状态 */}
+              {previewSession &&
+                previewSession.status === "building" &&
+                !websiteUrl && (
+                  <div
+                    className={`${styles.websiteAccessCard} ${styles.buildingCard}`}
+                  >
+                    <div className={styles.websiteAccessContent}>
+                      <div className={styles.websiteAccessIcon}>⏳</div>
+                      <div className={styles.websiteAccessInfo}>
+                        <div className={styles.websiteAccessTitle}>
+                          正在构建预览...
+                        </div>
+                        <div className={styles.websiteAccessDesc}>
+                          {previewSession.status_message ||
+                            "请稍候，预览正在准备中"}
+                        </div>
+                      </div>
+                      <Spin />
+                    </div>
+                  </div>
+                )}
 
               <div className={styles.deliveryBody}>
                 <div className={styles.treeBody}>
