@@ -6,8 +6,6 @@ import {
   UpOutlined,
   FilePdfFilled,
   FileExcelFilled,
-  FileOutlined,
-  FolderOutlined,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
@@ -15,18 +13,16 @@ import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
 import { getExecutionRound, getExecutionArtifacts } from "@/api/execution";
 import type { ExecutionArtifact } from "@/api/execution";
-import type {
-  ProjectStats,
-  Folder,
-  File as ApiFile,
-  ArtifactFolder,
-  ArtifactFile,
-} from "@/api";
+import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 import PageTransition from "@/components/PageTransition/PageTransition";
+import {
+  convertToTreeData,
+  convertArtifactsToTreeData,
+} from "@/utils/fileTreeUtils";
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -41,81 +37,6 @@ type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
 
-// 将 API 文件树转换为 antd TreeDataNode 格式
-function convertToTreeData(
-  folders: Folder[],
-  rootFiles: ApiFile[],
-  artifactFolders?: ArtifactFolder[],
-  artifactFiles?: ArtifactFile[]
-): TreeDataNode[] {
-  const result: TreeDataNode[] = [];
-
-  // 处理文件夹 (来自 File/Folder 模型)
-  folders.forEach((folder) => {
-    const folderNode: TreeDataNode = {
-      title: folder.name,
-      key: `folder-${folder.id}`,
-      children: [],
-    };
-
-    // 添加子文件夹
-    if (folder.children && folder.children.length > 0) {
-      const childNodes = convertToTreeData(folder.children, []);
-      folderNode.children = [...(folderNode.children || []), ...childNodes];
-    }
-
-    // 添加文件夹内的文件
-    if (folder.files && folder.files.length > 0) {
-      folder.files.forEach((file) => {
-        (folderNode.children as TreeDataNode[]).push({
-          title: file.name,
-          key: `file-${file.id}`,
-          isLeaf: true,
-        });
-      });
-    }
-
-    result.push(folderNode);
-  });
-
-  // 添加根目录文件 (来自 File 模型)
-  rootFiles.forEach((file) => {
-    result.push({
-      title: file.name,
-      key: `file-${file.id}`,
-      isLeaf: true,
-    });
-  });
-
-  // 处理 artifact 文件夹 (来自 ExecutionArtifact)
-  if (artifactFolders && artifactFolders.length > 0) {
-    artifactFolders.forEach((folder) => {
-      const folderNode: TreeDataNode = {
-        title: folder.name,
-        key: `artifact-folder-${folder.name}`,
-        children: folder.files.map((file) => ({
-          title: file.name,
-          key: `artifact-${file.id}`,
-          isLeaf: true,
-        })),
-      };
-      result.push(folderNode);
-    });
-  }
-
-  // 添加 artifact 根目录文件 (来自 ExecutionArtifact)
-  if (artifactFiles && artifactFiles.length > 0) {
-    artifactFiles.forEach((file) => {
-      result.push({
-        title: file.name,
-        key: `artifact-${file.id}`,
-        isLeaf: true,
-      });
-    });
-  }
-
-  return result;
-}
 
 // 根据文件扩展名判断类型
 function getFileTypeGroup(fileName: string): "pdf" | "excel" | "other" {
@@ -149,77 +70,6 @@ function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
   return Object.values(groups).filter((g) => g.files.length > 0);
 }
 
-// 将执行工件转换为树形数据
-function convertArtifactsToTreeData(
-  artifacts: ExecutionArtifact[]
-): TreeDataNode[] {
-  const root: Record<string, TreeDataNode> = {};
-
-  artifacts.forEach((artifact) => {
-    // 跳过没有 file_path 的工件
-    if (!artifact.file_path) {
-      console.warn("工件缺少 file_path:", artifact);
-      return;
-    }
-    const pathParts = artifact.file_path.split("/").filter(Boolean);
-    let currentLevel = root;
-
-    pathParts.forEach((part, index) => {
-      const isFile = index === pathParts.length - 1;
-      const key = pathParts.slice(0, index + 1).join("/");
-
-      if (!currentLevel[part]) {
-        if (isFile) {
-          currentLevel[part] = {
-            title: part,
-            key: `artifact-${artifact.id}`,
-            isLeaf: true,
-            icon: <FileOutlined />,
-          };
-        } else {
-          currentLevel[part] = {
-            title: part,
-            key: `folder-${key}`,
-            icon: <FolderOutlined />,
-            children: [],
-          };
-        }
-      }
-
-      if (!isFile && currentLevel[part].children) {
-        const children = currentLevel[part].children as TreeDataNode[];
-        const childMap: Record<string, TreeDataNode> = {};
-        children.forEach((child) => {
-          const childTitle = child.title as string;
-          childMap[childTitle] = child;
-        });
-        currentLevel = childMap as Record<string, TreeDataNode>;
-      }
-    });
-  });
-
-  // 将 map 转换为数组
-  const convertMapToArray = (
-    map: Record<string, TreeDataNode>
-  ): TreeDataNode[] => {
-    return Object.values(map).map((node) => {
-      if (node.children && Array.isArray(node.children)) {
-        const childMap: Record<string, TreeDataNode> = {};
-        (node.children as TreeDataNode[]).forEach((child) => {
-          const childTitle = child.title as string;
-          childMap[childTitle] = child;
-        });
-        return {
-          ...node,
-          children: convertMapToArray(childMap),
-        };
-      }
-      return node;
-    });
-  };
-
-  return convertMapToArray(root);
-}
 
 // 将执行工件按类型分组
 function groupArtifactsByType(
