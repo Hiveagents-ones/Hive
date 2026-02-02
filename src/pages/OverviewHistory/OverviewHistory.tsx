@@ -32,6 +32,7 @@ interface ProjectDisplay {
   runtime: string;
   credits: string;
   progress: number;
+  phase: 'conversation' | 'team_building' | 'working' | 'delivery';
 }
 
 // 配额数据类型
@@ -142,6 +143,7 @@ export function OverviewHistory() {
               runtime: stats.runTime,
               credits: stats.creditsUsage.toLocaleString(),
               progress: p.progress,
+              phase: p.phase,
             };
           }),
         );
@@ -266,12 +268,34 @@ export function OverviewHistory() {
     );
   }
   /**
-   * Navigate to monitoring page for a specific project
+   * Navigate to the appropriate page based on project phase
    * Uses URL parameter to ensure data survives page refresh
    */
   const handleOverview = (projectId: number) => {
-    navigate(`/delivery`);
-    console.log("projectId:", projectId);
+    const project = filteredProjects.find((p) => p.id === projectId);
+    if (!project) {
+      console.error("Project not found:", projectId);
+      return;
+    }
+
+    // Navigate based on project phase
+    switch (project.phase) {
+      case "working":
+        navigate(`/monitoring/${projectId}`);
+        break;
+      case "delivery":
+        navigate(`/delivery`, { state: { projectId } });
+        break;
+      case "team_building":
+        navigate(`/team`, { state: { projectId } });
+        break;
+      case "conversation":
+        navigate(`/login`, { state: { projectId } });
+        break;
+      default:
+        // Default to monitoring page
+        navigate(`/monitoring/${projectId}`);
+    }
   };
   // 更换头像
   const handleAvatarChange = () => {
