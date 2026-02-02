@@ -660,9 +660,11 @@ const Delivery = () => {
                                 : "应用已部署"}
                       </div>
                       <div className={styles.websiteAccessDesc}>
-                        {previewSession?.expires_at
-                          ? `预览将于 ${new Date(previewSession.expires_at).toLocaleString()} 过期`
-                          : "点击下方按钮访问您的网站"}
+                        {websiteType === "static"
+                          ? "静态网站，永久可访问"
+                          : previewSession?.expires_at
+                            ? `预览将于 ${new Date(previewSession.expires_at).toLocaleString()} 过期`
+                            : "点击下方按钮访问您的网站"}
                       </div>
                     </div>
                     <a
