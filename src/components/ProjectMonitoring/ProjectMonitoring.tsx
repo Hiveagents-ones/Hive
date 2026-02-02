@@ -352,7 +352,7 @@ ProjectMonitoringProps) {
 
     // 计算并更新经过时间
     const updateElapsedTime = () => {
-      const elapsed = calculateElapsedTime(startedAt, completedAt);
+      const elapsed = calculateElapsedTime(startedAt, completedAt ?? null);
       setElapsedTime(elapsed);
     };
 
