@@ -388,6 +388,23 @@
   color: var(--v-text-file-tree-color);
 }
 
+.deliveryDetail
+  :global(
+    :where(.css-dev-only-do-not-override-198drv2).ant-tree.ant-tree-directory
+      .ant-tree-treenode-selected
+  ) {
+  background: transparent !important;
+}
+
+.deliveryDetail
+  :global(
+    :where(.css-dev-only-do-not-override-198drv2).ant-tree.ant-tree-directory
+      .ant-tree-treenode-selected
+      .ant-tree-node-content-wrapper:before
+  ) {
+  background: transparent !important;
+}
+
 /* 添加悬停效果 */
 .deliveryDetail .customTree :global(.ant-tree-treenode:hover) {
   background-color: rgba(157, 194, 194, 0.3) !important;
