@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
-import { Statistic, Tree, Empty } from "antd";
+import { Statistic, Tree, Empty, Spin } from "antd";
 import {
   DownOutlined,
   UpOutlined,
@@ -11,7 +11,11 @@ import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
-import { getExecutionRound, getExecutionArtifacts } from "@/api/execution";
+import {
+  getExecutionRound,
+  getExecutionArtifacts,
+  getArtifactContent,
+} from "@/api/execution";
 import type { ExecutionArtifact } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
@@ -23,6 +27,56 @@ import {
   convertToTreeData,
   convertArtifactsToTreeData,
 } from "@/utils/fileTreeUtils";
+
+// 预览类型
+type PreviewType = "website" | "image" | "pdf" | "code" | "text" | "none";
+
+// 根据文件扩展名判断预览类型
+function getPreviewType(fileName: string): PreviewType {
+  const ext = fileName.split(".").pop()?.toLowerCase();
+  if (!ext) return "none";
+
+  // 图片
+  if (["png", "jpg", "jpeg", "gif", "svg", "webp", "ico"].includes(ext)) {
+    return "image";
+  }
+  // PDF
+  if (ext === "pdf") {
+    return "pdf";
+  }
+  // 代码文件
+  if (
+    [
+      "js",
+      "ts",
+      "tsx",
+      "jsx",
+      "py",
+      "css",
+      "scss",
+      "less",
+      "json",
+      "xml",
+      "yaml",
+      "yml",
+      "sh",
+      "bash",
+      "sql",
+    ].includes(ext)
+  ) {
+    return "code";
+  }
+  // HTML - 特殊处理，可以作为网站预览
+  if (ext === "html" || ext === "htm") {
+    return "website";
+  }
+  // 文本文件
+  if (["txt", "md", "log", "csv"].includes(ext)) {
+    return "text";
+  }
+  return "none";
+}
+
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -149,9 +203,67 @@ const Delivery = () => {
   const [fileItems, setFileItems] = useState<fileGroupProps[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
+
+  // 预览相关状态
+  const [artifacts, setArtifacts] = useState<ExecutionArtifact[]>([]);
+  const [selectedArtifact, setSelectedArtifact] =
+    useState<ExecutionArtifact | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewType, setPreviewType] = useState<PreviewType>("none");
+  const [previewContent, setPreviewContent] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const prevProjectIdRef = useRef<number | null>(null);
+
+  // CDN 基础 URL
+  const cdnBaseUrl =
+    import.meta.env.VITE_CDN_BASE_URL ||
+    "https://d26rgfbarpilag.cloudfront.net";
+
+  // 选择文件进行预览
+  const handleSelectArtifact = useCallback(
+    async (artifact: ExecutionArtifact) => {
+      setSelectedArtifact(artifact);
+      const type = getPreviewType(artifact.file_name);
+      setPreviewType(type);
+      setPreviewContent(null);
+
+      if (type === "none") {
+        setPreviewUrl(null);
+        return;
+      }
+
+      // 对于网站、图片、PDF，使用 CDN URL
+      if (
+        (type === "website" || type === "image" || type === "pdf") &&
+        artifact.s3_key
+      ) {
+        const url = `${cdnBaseUrl}/${artifact.s3_key}`;
+        console.log("设置预览 URL:", url);
+        setPreviewUrl(url);
+        return;
+      }
+
+      // 对于代码和文本，获取内容
+      if (type === "code" || type === "text") {
+        setPreviewLoading(true);
+        try {
+          const contentResponse = await getArtifactContent(artifact.id);
+          setPreviewContent(contentResponse.content);
+          setPreviewUrl(null);
+        } catch (err) {
+          console.error("获取文件内容失败:", err);
+          // 回退到 CDN URL
+          if (artifact.s3_key) {
+            setPreviewUrl(`${cdnBaseUrl}/${artifact.s3_key}`);
+          }
+        } finally {
+          setPreviewLoading(false);
+        }
+      }
+    },
+    [cdnBaseUrl]
+  );
 
   // 当 project 变化时更新 projectId，优先使用 state 传递的 projectId
   useEffect(() => {
@@ -231,30 +343,35 @@ const Delivery = () => {
 
           // 转换工件为树形数据
           if (artifactsData && artifactsData.length > 0) {
+            setArtifacts(artifactsData);
             const convertedTree = convertArtifactsToTreeData(artifactsData);
             setTreeData(convertedTree);
 
             const groupedFiles = groupArtifactsByType(artifactsData);
             setFileItems(groupedFiles);
 
-            // 查找 index.html 来构建预览 URL
-            const indexHtml = artifactsData.find(
-              (a) => a.file_path.endsWith("index.html")
+            // 默认选择 index.html 作为预览，如果没有则选择第一个可预览的文件
+            const indexHtml = artifactsData.find((a) =>
+              a.file_path.endsWith("index.html")
             );
-            if (indexHtml && indexHtml.s3_key) {
-              const cdnBaseUrl =
-                import.meta.env.VITE_CDN_BASE_URL ||
-                "https://d26rgfbarpilag.cloudfront.net";
-              const previewUrlValue = `${cdnBaseUrl}/${indexHtml.s3_key}`;
-              console.log("设置预览 URL:", previewUrlValue);
-              setPreviewUrl(previewUrlValue);
+            if (indexHtml) {
+              handleSelectArtifact(indexHtml);
             } else {
-              setPreviewUrl(null);
+              // 尝试找第一个可预览的文件
+              const previewable = artifactsData.find(
+                (a) => getPreviewType(a.file_name) !== "none"
+              );
+              if (previewable) {
+                handleSelectArtifact(previewable);
+              }
             }
           } else {
+            setArtifacts([]);
             setTreeData([]);
             setFileItems([]);
             setPreviewUrl(null);
+            setPreviewType("none");
+            setSelectedArtifact(null);
           }
 
           setLoading(false);
@@ -323,6 +440,20 @@ const Delivery = () => {
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);
+    // 从 key 中提取文件路径，查找对应的 artifact
+    if (keys.length > 0) {
+      const selectedKey = String(keys[0]);
+      // key 格式可能是 "artifact-{id}" 或文件路径
+      const artifact = artifacts.find(
+        (a) =>
+          a.id === selectedKey ||
+          a.file_path === selectedKey ||
+          `artifact-${a.id}` === selectedKey
+      );
+      if (artifact) {
+        handleSelectArtifact(artifact);
+      }
+    }
   };
 
   const onExpand: DirectoryTreeProps["onExpand"] = (keys, info) => {
@@ -571,7 +702,15 @@ const Delivery = () => {
                 <div className={styles.previewBody}>
                   <div className={styles.deliveryBodyHeader}>
                     <div className={styles.bodyHeaderItem}>
-                      <div className={styles.headerItemTitle}>Preview</div>
+                      <div className={styles.headerItemTitle}>
+                        Preview
+                        {selectedArtifact && (
+                          <span className={styles.previewFileName}>
+                            {" "}
+                            - {selectedArtifact.file_name}
+                          </span>
+                        )}
+                      </div>
                       {previewUrl && (
                         <a
                           href={previewUrl}
@@ -585,16 +724,47 @@ const Delivery = () => {
                     </div>
                   </div>
                   <div className={styles.previewContent}>
-                    {previewUrl ? (
+                    {previewLoading ? (
+                      <div className={styles.emptyState}>
+                        <Spin tip="加载中..." />
+                      </div>
+                    ) : previewType === "website" && previewUrl ? (
                       <iframe
                         src={previewUrl}
-                        title="Preview"
+                        title="Website Preview"
                         className={styles.previewIframe}
                         sandbox="allow-scripts allow-same-origin"
                       />
+                    ) : previewType === "image" && previewUrl ? (
+                      <div className={styles.imagePreview}>
+                        <img
+                          src={previewUrl}
+                          alt={selectedArtifact?.file_name || "Preview"}
+                          className={styles.previewImage}
+                        />
+                      </div>
+                    ) : previewType === "pdf" && previewUrl ? (
+                      <iframe
+                        src={previewUrl}
+                        title="PDF Preview"
+                        className={styles.previewIframe}
+                      />
+                    ) : (previewType === "code" || previewType === "text") &&
+                      previewContent ? (
+                      <div className={styles.codePreview}>
+                        <pre className={styles.codeContent}>
+                          <code>{previewContent}</code>
+                        </pre>
+                      </div>
                     ) : (
                       <div className={styles.emptyState}>
-                        <Empty description="暂无预览" />
+                        <Empty
+                          description={
+                            artifacts.length > 0
+                              ? "点击左侧文件进行预览"
+                              : "暂无文件"
+                          }
+                        />
                       </div>
                     )}
                   </div>
