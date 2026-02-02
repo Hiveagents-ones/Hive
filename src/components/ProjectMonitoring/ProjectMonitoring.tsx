@@ -72,6 +72,43 @@ const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
 
+/**
+ * 实时计时器格式化器 - 用于运行时间显示
+ * 使用较短的动画时长，适合每秒更新
+ */
+const timerFormatter: StatisticProps["formatter"] = (value) => (
+  <CountUp
+    end={value as number}
+    duration={0.3}
+    preserveValue={true}
+    useEasing={false}
+  />
+);
+
+/**
+ * 计算从开始时间到现在的经过时间
+ */
+function calculateElapsedTime(startedAt: string | null, completedAt: string | null): {
+  hours: number;
+  minutes: number;
+  seconds: number;
+} {
+  if (!startedAt) {
+    return { hours: 0, minutes: 0, seconds: 0 };
+  }
+
+  const startTime = new Date(startedAt).getTime();
+  const endTime = completedAt ? new Date(completedAt).getTime() : Date.now();
+  const elapsedMs = Math.max(0, endTime - startTime);
+
+  const totalSeconds = Math.floor(elapsedMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return { hours, minutes, seconds };
+}
+
 const twoColors: ProgressProps["strokeColor"] = {
   "0%": "#51ffff",
   "100%": "#44d187",
@@ -294,6 +331,41 @@ ProjectMonitoringProps) {
     ExecutionRound[]
   >([]);
   const [roundId, setRoundId] = useState<string | undefined>(undefined);
+
+  // 实时运行时间状态
+  const [elapsedTime, setElapsedTime] = useState<{
+    hours: number;
+    minutes: number;
+    seconds: number;
+  }>({ hours: 0, minutes: 0, seconds: 0 });
+
+  // 获取开始时间（优先使用 executionRoundData，它在初始化时就有）
+  const startedAt = executionRoundData?.started_at || sseExecutionData?.startedAt;
+  // 获取完成时间
+  const completedAt = executionRoundData?.completed_at || sseExecutionData?.completedAt;
+  // 是否已完成
+  const isExecutionDone = !!completedAt || sseStatus === "completed" || sseStatus === "failed";
+
+  // 实时计时器
+  useEffect(() => {
+    if (!startedAt) return;
+
+    // 计算并更新经过时间
+    const updateElapsedTime = () => {
+      const elapsed = calculateElapsedTime(startedAt, completedAt);
+      setElapsedTime(elapsed);
+    };
+
+    // 立即更新一次
+    updateElapsedTime();
+
+    // 如果执行已完成，不需要定时器
+    if (isExecutionDone) return;
+
+    // 每秒更新
+    const timer = setInterval(updateElapsedTime, 1000);
+    return () => clearInterval(timer);
+  }, [startedAt, completedAt, isExecutionDone]);
 
   // 当 project 变化时更新 projectId
   useEffect(() => {
@@ -544,26 +616,26 @@ ProjectMonitoringProps) {
       },
     });
   };
-  // 解析 runTime 字符串为显示格式
-  const parseRunTime = (runTime: string) => {
+  // 解析 runTime 字符串为显示格式（返回数字类型）
+  const parseRunTime = (runTime: string): { hours: number; minutes: number; seconds: number } => {
     // 新格式: "1h16m30s"
     const newMatch = runTime.match(/(\d+)h(\d+)m(\d+)s/);
     if (newMatch) {
-      return { hours: newMatch[1], minutes: newMatch[2], seconds: newMatch[3] };
+      return { hours: parseInt(newMatch[1], 10), minutes: parseInt(newMatch[2], 10), seconds: parseInt(newMatch[3], 10) };
     }
     // 旧格式: "1h16mins"
     const oldMatch = runTime.match(/(\d+)h(\d+)mins?/);
     if (oldMatch) {
-      return { hours: oldMatch[1], minutes: oldMatch[2], seconds: "0" };
+      return { hours: parseInt(oldMatch[1], 10), minutes: parseInt(oldMatch[2], 10), seconds: 0 };
     }
     // 尝试其他格式
     const hoursMatch = runTime.match(/(\d+)\s*h/);
     const minsMatch = runTime.match(/(\d+)\s*m/);
     const secsMatch = runTime.match(/(\d+)\s*s/);
     return {
-      hours: hoursMatch ? hoursMatch[1] : "0",
-      minutes: minsMatch ? minsMatch[1] : "0",
-      seconds: secsMatch ? secsMatch[1] : "0",
+      hours: hoursMatch ? parseInt(hoursMatch[1], 10) : 0,
+      minutes: minsMatch ? parseInt(minsMatch[1], 10) : 0,
+      seconds: secsMatch ? parseInt(secsMatch[1], 10) : 0,
     };
   };
 
@@ -600,9 +672,17 @@ ProjectMonitoringProps) {
     );
   }
 
-  const runTimeData = stats
+  // 运行时间：优先使用实时计时数据，否则回退到静态 API 数据
+  // 运行时间：有开始时间就用实时计时，否则回退到静态 API 数据
+  const runTimeData = startedAt
+    ? elapsedTime
+    : stats
     ? parseRunTime(stats.runTime)
-    : { hours: "0", minutes: "0", seconds: "0" };
+    : { hours: 0, minutes: 0, seconds: 0 };
+
+  // 是否使用实时计时（用于决定使用哪个 formatter）
+  // 是否使用实时计时（有开始时间就使用实时计时）
+  const isRealTimeTimer = !!startedAt;
 
   // 优先使用 SSE 实时进度数据
   const progressPercent =
@@ -848,7 +928,7 @@ ProjectMonitoringProps) {
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
                     }}
-                    formatter={formatter}
+                    formatter={isRealTimeTimer ? timerFormatter : formatter}
                   />
                   <span style={{ fontSize: "30px" }}>h</span>
                   <Statistic
@@ -857,7 +937,7 @@ ProjectMonitoringProps) {
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
                     }}
-                    formatter={formatter}
+                    formatter={isRealTimeTimer ? timerFormatter : formatter}
                   />
                   <span style={{ fontSize: "30px" }}>m</span>
                   <Statistic
@@ -866,7 +946,7 @@ ProjectMonitoringProps) {
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
                     }}
-                    formatter={formatter}
+                    formatter={isRealTimeTimer ? timerFormatter : formatter}
                   />
                   <span style={{ fontSize: "30px" }}>s</span>
                 </div>
