@@ -45,6 +45,113 @@
   margin: 60px auto;
 }
 
+/* ========== 网站访问入口 ========== */
+.websiteAccessCard {
+  width: 85%;
+  margin: 0 auto 30px;
+  padding: 20px 30px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+}
+
+.websiteAccessContent {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.websiteAccessIcon {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.websiteAccessInfo {
+  flex: 1;
+}
+
+.websiteAccessTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.websiteAccessDesc {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.websiteAccessButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 32px;
+  background: #fff;
+  color: #667eea;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.websiteAccessButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* 移动端网站访问入口 */
+@media (max-width: 768px) {
+  .websiteAccessCard {
+    width: 95%;
+    padding: 16px 20px;
+  }
+
+  .websiteAccessContent {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .websiteAccessIcon {
+    font-size: 36px;
+  }
+
+  .websiteAccessInfo {
+    flex: 1 1 60%;
+  }
+
+  .websiteAccessTitle {
+    font-size: 18px;
+  }
+
+  .websiteAccessDesc {
+    font-size: 13px;
+  }
+
+  .websiteAccessButton {
+    width: 100%;
+    padding: 10px 24px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .websiteAccessCard {
+    width: 98%;
+    padding: 14px 16px;
+  }
+
+  .websiteAccessIcon {
+    font-size: 32px;
+  }
+
+  .websiteAccessTitle {
+    font-size: 16px;
+  }
+}
+
 /* 大于1224px时保持水平排列 */
 @media (min-width: 1225px) {
   .deliveryHeader {

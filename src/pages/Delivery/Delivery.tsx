@@ -213,6 +213,12 @@ const Delivery = () => {
   const [previewContent, setPreviewContent] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
+  // 网站访问链接（静态网站或框架网站）
+  const [websiteUrl, setWebsiteUrl] = useState<string | null>(null);
+  const [websiteType, setWebsiteType] = useState<"static" | "dynamic" | null>(
+    null
+  );
+
   const prevProjectIdRef = useRef<number | null>(null);
 
   // CDN 基础 URL
@@ -350,13 +356,22 @@ const Delivery = () => {
             const groupedFiles = groupArtifactsByType(artifactsData);
             setFileItems(groupedFiles);
 
-            // 默认选择 index.html 作为预览，如果没有则选择第一个可预览的文件
+            // 检测是否是静态网站（有 index.html）
             const indexHtml = artifactsData.find((a) =>
               a.file_path.endsWith("index.html")
             );
-            if (indexHtml) {
+            if (indexHtml && indexHtml.s3_key) {
+              // 计算网站根目录 URL（去掉 index.html）
+              const s3KeyDir = indexHtml.s3_key.replace(/index\.html$/, "");
+              const siteUrl = `${cdnBaseUrl}/${s3KeyDir}`;
+              console.log("静态网站 URL:", siteUrl);
+              setWebsiteUrl(siteUrl);
+              setWebsiteType("static");
+              // 默认预览网站
               handleSelectArtifact(indexHtml);
             } else {
+              setWebsiteUrl(null);
+              setWebsiteType(null);
               // 尝试找第一个可预览的文件
               const previewable = artifactsData.find(
                 (a) => getPreviewType(a.file_name) !== "none"
@@ -372,6 +387,8 @@ const Delivery = () => {
             setPreviewUrl(null);
             setPreviewType("none");
             setSelectedArtifact(null);
+            setWebsiteUrl(null);
+            setWebsiteType(null);
           }
 
           setLoading(false);
@@ -596,6 +613,36 @@ const Delivery = () => {
                   <div className={styles.headerItemText}>Cost</div>
                 </div>
               </div>
+
+              {/* 网站访问入口 */}
+              {websiteUrl && (
+                <div className={styles.websiteAccessCard}>
+                  <div className={styles.websiteAccessContent}>
+                    <div className={styles.websiteAccessIcon}>
+                      {websiteType === "static" ? "🌐" : "🚀"}
+                    </div>
+                    <div className={styles.websiteAccessInfo}>
+                      <div className={styles.websiteAccessTitle}>
+                        {websiteType === "static"
+                          ? "静态网站已就绪"
+                          : "应用已部署"}
+                      </div>
+                      <div className={styles.websiteAccessDesc}>
+                        点击下方按钮访问您的网站
+                      </div>
+                    </div>
+                    <a
+                      href={websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.websiteAccessButton}
+                    >
+                      访问网站
+                    </a>
+                  </div>
+                </div>
+              )}
+
               <div className={styles.deliveryBody}>
                 <div className={styles.treeBody}>
                   <div className={styles.deliveryBodyHeader}>
