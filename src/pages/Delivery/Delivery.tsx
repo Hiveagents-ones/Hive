@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { Statistic, Tree, Empty, Spin } from "antd";
 import {
   DownOutlined,
@@ -184,18 +184,27 @@ function groupArtifactsByType(
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { project } = useAppContext();
 
-  // 从路由 state 获取 executionRoundId 和 projectId
-  const { executionRoundId, projectId: stateProjectId } = (location.state ||
-    {}) as {
+  // 从路由 state 或 URL 参数获取 executionRoundId 和 projectId
+  const stateData = (location.state || {}) as {
     executionRoundId?: string;
     projectId?: number;
   };
 
-  console.log("Delivery 页面 state:", {
+  // 优先使用 URL 参数，其次使用路由 state
+  const executionRoundId =
+    searchParams.get("executionRoundId") || stateData.executionRoundId;
+  const stateProjectId =
+    searchParams.get("projectId")
+      ? parseInt(searchParams.get("projectId")!, 10)
+      : stateData.projectId;
+
+  console.log("Delivery 页面参数:", {
     executionRoundId,
     projectId: stateProjectId,
+    source: searchParams.get("executionRoundId") ? "URL" : "state",
   });
 
   // API 数据状态
