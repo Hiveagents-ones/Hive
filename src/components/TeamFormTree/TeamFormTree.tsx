@@ -974,7 +974,7 @@ export function TeamForm({}: TeamFormTreeProps) {
               </div>
               <div>
                 {data.isMetaso ? (
-                  <div style={{ marginLeft: "-90px", color: "#C7FFFE" }}>
+                  <div style={{ marginLeft: "-40px", color: "#C7FFFE" }}>
                     <br />{" "}
                     <img
                       src={treeIcon}
