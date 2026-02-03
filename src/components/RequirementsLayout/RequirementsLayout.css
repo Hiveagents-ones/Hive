@@ -141,12 +141,18 @@
 }
 
 .requirements-layout__message {
-  max-width: 80%;
+  max-width: 85%;
+  min-width: 200px;
   padding: 16px 20px;
   border-radius: 16px;
   font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-body);
+}
+
+/* User messages can be wider to avoid unnecessary line breaks */
+.requirements-layout__message--user {
+  max-width: 90%;
 }
 
 .requirements-layout__message--user {
