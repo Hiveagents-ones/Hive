@@ -39,8 +39,3 @@ export {
   type FileType,
 } from "./FilePreviewDialog";
 export { DockIconButton, type DockIconButtonProps } from "./DockIconButton";
-export {
-  ClarificationQuestions,
-  type ClarificationQuestion,
-  type QuestionOption,
-} from "./ClarificationQuestions";

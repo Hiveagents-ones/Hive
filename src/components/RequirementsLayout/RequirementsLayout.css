@@ -167,36 +167,6 @@
   background: rgba(13, 61, 66, 0.8);
 }
 
-/* Message content wrapper - for assistant messages with clarification */
-.requirements-layout__message-content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 100%;
-}
-
-/* Clarification questions - inline with message bubble */
-.requirements-layout__clarification {
-  max-width: 500px;
-}
-
-.requirements-layout__clarification .clarification-questions {
-  margin: 0;
-  border-radius: 12px;
-  animation: fadeInUp 0.3s ease;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* ========================================
  * Markdown Styles in Messages
  * ======================================== */
