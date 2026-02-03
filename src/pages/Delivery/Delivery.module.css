@@ -38,7 +38,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 85%;
+  width: 90%;
   height: 120px;
   border: var(--v-border);
   border-radius: 30px;
@@ -768,7 +768,7 @@
 .codeContent {
   margin: 0;
   padding: 16px;
-  font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+  font-family: "Fira Code", "Monaco", "Consolas", monospace;
   font-size: 13px;
   line-height: 1.6;
   color: #d4d4d4;

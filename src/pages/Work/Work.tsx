@@ -78,7 +78,6 @@ const renderTreeNodes = (data: any[]) => {
   });
 };
 
-
 // 将 API 文件转换为文档列表格式
 function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   return files.map((file) => ({
@@ -97,7 +96,6 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-
 // 将执行产物转换为文档列表格式
 function convertArtifactsToDocItems(
   artifacts: ExecutionArtifact[]
@@ -105,7 +103,9 @@ function convertArtifactsToDocItems(
   return artifacts.map((artifact, index) => ({
     id: index + 1,
     name: artifact.file_name,
-    introduction: `类型: ${artifact.artifact_type}，大小: ${(artifact.size_bytes / 1024).toFixed(1)}KB，语言: ${artifact.language || "未知"}`,
+    introduction: `类型: ${artifact.artifact_type}，大小: ${(
+      artifact.size_bytes / 1024
+    ).toFixed(1)}KB，语言: ${artifact.language || "未知"}`,
     imgSrc: getArtifactThumbnail(artifact),
     checked: false,
     size: artifact.size_bytes,
@@ -116,7 +116,6 @@ function convertArtifactsToDocItems(
   }));
 }
 
-
 // 将 SSE ArtifactEvent 转换为文档列表格式（运行中的文件，无法下载）
 function convertSseArtifactsToDocItems(
   artifacts: ArtifactEvent[]
@@ -124,7 +123,9 @@ function convertSseArtifactsToDocItems(
   return artifacts.map((artifact, index) => ({
     id: -(index + 1), // 使用负数 ID 区分 SSE 文件
     name: artifact.fileName,
-    introduction: `🔄 生成中 | 类型: ${artifact.artifactType}，大小: ${(artifact.sizeBytes / 1024).toFixed(1)}KB，by ${artifact.generatedBy}`,
+    introduction: `🔄 生成中 | 类型: ${artifact.artifactType}，大小: ${(
+      artifact.sizeBytes / 1024
+    ).toFixed(1)}KB，by ${artifact.generatedBy}`,
     imgSrc: getSseArtifactThumbnail(artifact.fileName),
     checked: false,
     size: artifact.sizeBytes,
@@ -381,145 +382,148 @@ const Work: React.FC<WorkProps> = ({
             <div className={styles.sidebar} onClick={handleClose}>
               <DoubleLeftOutlined />
             </div>
-
-            {/* search */}
-            <div className={styles.search}>
-              <div className={styles.inputBody}>
-                <Input
-                  placeholder="输入搜索的内容"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  onPressEnter={() => onSearch(searchText)}
-                  disabled={searchLoading}
-                  suffix={
-                    searchLoading ? (
-                      <Spin
-                        size="small"
-                        indicator={
-                          <LoadingOutlined style={{ color: "#999" }} spin />
-                        }
-                      />
-                    ) : (
-                      <SearchOutlined style={{ color: "#999" }} />
-                    )
-                  }
-                  className={styles.customInput}
-                />
+            <div className={styles.workBox}>
+              {/* search */}
+              <div className={styles.search}>
+                <div className={styles.inputBody}>
+                  <Input
+                    placeholder="输入搜索的内容"
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    onPressEnter={() => onSearch(searchText)}
+                    disabled={searchLoading}
+                    suffix={
+                      searchLoading ? (
+                        <Spin
+                          size="small"
+                          indicator={
+                            <LoadingOutlined style={{ color: "#999" }} spin />
+                          }
+                        />
+                      ) : (
+                        <SearchOutlined style={{ color: "#999" }} />
+                      )
+                    }
+                    className={styles.customInput}
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* 主内容区域 - 在垂直布局时提供整体滚动 */}
-            <div className={styles.mainContent}>
-              <div className={styles.filesDocBody}>
-                {/* Files */}
-                <div className={styles.filesSection}>
-                  <div className={styles.filesHeader}>
-                    <div className={styles.title}>
-                      <div className={styles.name}>文件目录</div>
-                      <div className={styles.count}>{fileCount} files</div>
+              {/* 主内容区域 - 在垂直布局时提供整体滚动 */}
+              <div className={styles.mainContent}>
+                <div className={styles.filesDocBody}>
+                  {/* Files */}
+                  <div className={styles.filesSection}>
+                    <div className={styles.filesHeader}>
+                      <div className={styles.title}>
+                        <div className={styles.name}>文件目录</div>
+                        <div className={styles.count}>{fileCount} files</div>
+                      </div>
+                      <div className={styles.downAllBtn}>
+                        <DownLoadButton />
+                      </div>
                     </div>
-                    <div className={styles.downAllBtn}>
-                      <DownLoadButton />
+                    <div className={styles.filesListContainer}>
+                      {customTreeData.length === 0 ? (
+                        <div className={styles.filesList}>
+                          <div className={styles.filesListEmpty}>
+                            <Empty description="暂无数据" />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={styles.filesList}>
+                          <DirectoryTree
+                            multiple
+                            defaultExpandAll
+                            selectable={false}
+                            onExpand={onExpand}
+                            treeData={customTreeData}
+                            className={styles.customTree}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className={styles.filesListContainer}>
-                    {customTreeData.length === 0 ? (
-                      <div className={styles.filesList}>
-                        <div className={styles.filesListEmpty}>
-                          <Empty description="暂无数据" />
+
+                  {/* Doc */}
+                  <div className={styles.docSection}>
+                    <div className={styles.docHeader}>
+                      <div className={styles.docTitle}>
+                        <Checkbox
+                          onChange={onSelectAllDoc}
+                          checked={docAllDownload}
+                          disabled={docItems.length === 0}
+                          className={styles.docHeadCheckbox}
+                        />
+                        <div className={styles.name}>可预览的文件</div>
+                        <div className={styles.docCount}>
+                          {docItems.length} files
                         </div>
                       </div>
-                    ) : (
-                      <div className={styles.filesList}>
-                        <DirectoryTree
-                          multiple
-                          defaultExpandAll
-                          selectable={false}
-                          onExpand={onExpand}
-                          treeData={customTreeData}
-                          className={styles.customTree}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Doc */}
-                <div className={styles.docSection}>
-                  <div className={styles.docHeader}>
-                    <div className={styles.docTitle}>
-                      <Checkbox
-                        onChange={onSelectAllDoc}
-                        checked={docAllDownload}
-                        disabled={docItems.length === 0}
-                        className={styles.docHeadCheckbox}
-                      />
-                      <div className={styles.name}>可预览的文件</div>
-                      <div className={styles.docCount}>
-                        {docItems.length} files
-                      </div>
+                      <DownLoadButton />
                     </div>
-                    <DownLoadButton />
-                  </div>
 
-                  <div className={styles.docListContainer}>
-                    {docItems.length > 0 ? (
-                      <div className={styles.docList}>
-                        {docItems.map((item) => (
-                          <div className={styles.docItem} key={item.id}>
-                            <div className={styles.dcItemCheckboxBody}>
-                              <Checkbox
-                                onChange={onSelectDocItem(item.id)}
-                                checked={item.checked}
-                                className={styles.dcItemCheckbox}
-                              />
-                            </div>
-
-                            <div className={styles.docInfo}>
-                              <div className={styles.docImg}>
-                                <Image
-                                  width="100%"
-                                  src={item.imgSrc}
-                                  preview={{
-                                    visible: item.preview,
-                                    onVisibleChange: () =>
-                                      closeDocPreview(item.id),
-                                  }}
+                    <div className={styles.docListContainer}>
+                      {docItems.length > 0 ? (
+                        <div className={styles.docList}>
+                          {docItems.map((item) => (
+                            <div className={styles.docItem} key={item.id}>
+                              <div className={styles.dcItemCheckboxBody}>
+                                <Checkbox
+                                  onChange={onSelectDocItem(item.id)}
+                                  checked={item.checked}
+                                  className={styles.dcItemCheckbox}
                                 />
                               </div>
-                              <div className={styles.docName}>{item.name}</div>
-                            </div>
-                            <div className={styles.docDetailBody}>
-                              <div className={styles.docIntroduction}>
-                                <div className={styles.docIntroductionText}>
-                                  {item.introduction}
+
+                              <div className={styles.docInfo}>
+                                <div className={styles.docImg}>
+                                  <Image
+                                    width="100%"
+                                    src={item.imgSrc}
+                                    preview={{
+                                      visible: item.preview,
+                                      onVisibleChange: () =>
+                                        closeDocPreview(item.id),
+                                    }}
+                                  />
+                                </div>
+                                <div className={styles.docName}>
+                                  {item.name}
                                 </div>
                               </div>
-                              <div
-                                className={styles.docOptions}
-                                onClick={() => handleDownload(item)}
-                                style={{ cursor: "pointer" }}
-                              >
-                                <DownloadOutlined />
-                                Download
-                              </div>
-                              <div
-                                className={styles.docOptions}
-                                onClick={() => getDocPreview(item.id)}
-                                style={{ cursor: "pointer" }}
-                              >
-                                <EyeOutlined />
-                                preview
+                              <div className={styles.docDetailBody}>
+                                <div className={styles.docIntroduction}>
+                                  <div className={styles.docIntroductionText}>
+                                    {item.introduction}
+                                  </div>
+                                </div>
+                                <div
+                                  className={styles.docOptions}
+                                  onClick={() => handleDownload(item)}
+                                  style={{ cursor: "pointer" }}
+                                >
+                                  <DownloadOutlined />
+                                  Download
+                                </div>
+                                <div
+                                  className={styles.docOptions}
+                                  onClick={() => getDocPreview(item.id)}
+                                  style={{ cursor: "pointer" }}
+                                >
+                                  <EyeOutlined />
+                                  preview
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className={styles.docListEmpty}>
-                        <Empty description="暂无数据" />
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      ) : (
+                        <div className={styles.docListEmpty}>
+                          <Empty description="暂无数据" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
