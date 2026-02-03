@@ -21,17 +21,18 @@ import {
   validateImageFile,
   AVATAR_MAX_FILE_SIZE,
 } from "@/utils/imageProcessor";
+import { generateProjectCover } from "@/utils/projectCover";
 
 // 项目显示数据类型
 interface ProjectDisplay {
   id: number;
   title: string;
-  cover: string;
   agents: number;
   workingAgents: number;
   runtime: string;
   credits: string;
   progress: number;
+  phase: 'conversation' | 'team_building' | 'working' | 'delivery';
 }
 
 // 配额数据类型
@@ -136,12 +137,12 @@ export function OverviewHistory() {
             return {
               id: p.id,
               title: p.name,
-              cover: `https://picsum.photos/id/${p.id + 10}/300/200`,
               agents: stats.memberCount,
               workingAgents: workingCount || Math.floor(stats.memberCount / 2),
               runtime: stats.runTime,
               credits: stats.creditsUsage.toLocaleString(),
               progress: p.progress,
+              phase: p.phase,
             };
           }),
         );
@@ -266,12 +267,34 @@ export function OverviewHistory() {
     );
   }
   /**
-   * Navigate to monitoring page for a specific project
+   * Navigate to the appropriate page based on project phase
    * Uses URL parameter to ensure data survives page refresh
    */
   const handleOverview = (projectId: number) => {
-    navigate(`/delivery`);
-    console.log("projectId:", projectId);
+    const project = filteredProjects.find((p) => p.id === projectId);
+    if (!project) {
+      console.error("Project not found:", projectId);
+      return;
+    }
+
+    // Navigate based on project phase
+    switch (project.phase) {
+      case "working":
+        navigate(`/monitoring/${projectId}`);
+        break;
+      case "delivery":
+        navigate(`/delivery`, { state: { projectId } });
+        break;
+      case "team_building":
+        navigate(`/team`, { state: { projectId } });
+        break;
+      case "conversation":
+        navigate(`/login`, { state: { projectId } });
+        break;
+      default:
+        // Default to monitoring page
+        navigate(`/monitoring/${projectId}`);
+    }
   };
   // 更换头像
   const handleAvatarChange = () => {
@@ -540,17 +563,40 @@ export function OverviewHistory() {
         </div>
 
         <Row style={{ display: "flex", justifyContent: "space-between" }}>
-          {filteredProjects.map((project) => (
+          {filteredProjects.map((project) => {
+            const coverInfo = generateProjectCover(project.id, project.title);
+            return (
             <div
               key={project.id}
               className="overview-project-content"
               onClick={() => handleOverview(project.id)}
             >
-              <img
-                src={project.cover}
-                alt={project.title}
-                className="overview-project-img"
-              />
+              <div
+                className="overview-project-img overview-project-cover"
+                style={{
+                  background: coverInfo.gradient,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '20px',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '24px',
+                    fontWeight: 600,
+                    color: coverInfo.textColor,
+                    textShadow: '0 2px 4px rgba(0,0,0,0.15)',
+                    userSelect: 'none',
+                    textAlign: 'center',
+                    wordBreak: 'break-word',
+                    lineHeight: 1.4,
+                    maxWidth: '100%',
+                  }}
+                >
+                  {project.title}
+                </span>
+              </div>
               <div style={{ padding: "20px" }}>
                 <h4 className="overview-project-h4">{project.title}</h4>
                 <div className="overview-project-agents">
@@ -578,7 +624,8 @@ export function OverviewHistory() {
                 />
               </div>
             </div>
-          ))}
+          );
+          })}
         </Row>
       </div>
     </div>

@@ -45,6 +45,127 @@
   margin: 60px auto;
 }
 
+/* ========== 网站访问入口 ========== */
+.websiteAccessCard {
+  width: 85%;
+  margin: 0 auto 30px;
+  padding: 20px 30px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+}
+
+.websiteAccessContent {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.websiteAccessIcon {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.websiteAccessInfo {
+  flex: 1;
+}
+
+.websiteAccessTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.websiteAccessDesc {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.websiteAccessButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 32px;
+  background: #fff;
+  color: #667eea;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.websiteAccessButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* 构建中状态卡片 */
+.buildingCard {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.buildingCard .websiteAccessTitle {
+  color: #333;
+}
+
+.buildingCard .websiteAccessDesc {
+  color: #666;
+}
+
+/* 移动端网站访问入口 */
+@media (max-width: 768px) {
+  .websiteAccessCard {
+    width: 95%;
+    padding: 16px 20px;
+  }
+
+  .websiteAccessContent {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .websiteAccessIcon {
+    font-size: 36px;
+  }
+
+  .websiteAccessInfo {
+    flex: 1 1 60%;
+  }
+
+  .websiteAccessTitle {
+    font-size: 18px;
+  }
+
+  .websiteAccessDesc {
+    font-size: 13px;
+  }
+
+  .websiteAccessButton {
+    width: 100%;
+    padding: 10px 24px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .websiteAccessCard {
+    width: 98%;
+    padding: 14px 16px;
+  }
+
+  .websiteAccessIcon {
+    font-size: 32px;
+  }
+
+  .websiteAccessTitle {
+    font-size: 16px;
+  }
+}
+
 /* 大于1224px时保持水平排列 */
 @media (min-width: 1225px) {
   .deliveryHeader {
@@ -575,5 +696,114 @@
 
   .deliveryBody {
     gap: 30px;
+  }
+}
+
+/* ========== 预览区域样式 ========== */
+.previewContent {
+  width: 100%;
+  height: calc(100% - 65px);
+  background-color: var(--v-work-bg-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.previewIframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background-color: #fff;
+}
+
+.previewLink {
+  font-size: 14px;
+  color: var(--v-primary-color, #1890ff);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.previewLink:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+.previewFileName {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--v-content-color, #666);
+  margin-left: 8px;
+}
+
+/* 图片预览 */
+.imagePreview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: #f5f5f5;
+  overflow: auto;
+}
+
+.previewImage {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* 代码预览 */
+.codePreview {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: #1e1e1e;
+}
+
+.codeContent {
+  margin: 0;
+  padding: 16px;
+  font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d4d4d4;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  tab-size: 2;
+}
+
+.codeContent code {
+  font-family: inherit;
+}
+
+/* 移动端预览区域调整 */
+@media (max-width: 768px) {
+  .previewLink {
+    font-size: 13px;
+  }
+
+  .previewFileName {
+    display: none;
+  }
+
+  .codeContent {
+    font-size: 12px;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .previewLink {
+    font-size: 12px;
+  }
+
+  .codeContent {
+    font-size: 11px;
+    padding: 10px;
   }
 }
