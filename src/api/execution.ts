@@ -164,6 +164,19 @@ export interface ExecutionLog {
   timestamp: string;
 }
 
+export interface PreviewSession {
+  status: 'pending' | 'building' | 'running' | 'stopped' | 'error';
+  preview_type: 'static' | 'frontend' | 'backend' | 'fullstack';
+  preview_hash: string;
+  preview_url: string | null;
+  container_ip: string | null;
+  port: number | null;
+  expires_at: string | null;
+  is_expired: boolean;
+  started_at: string | null;
+  status_message: string;
+}
+
 // ============ SSE Event Types ============
 
 export type SSEEventType =
@@ -449,6 +462,55 @@ export async function getExecutionLogs(
   const response = await apiClient.get<ExecutionLog[]>(
     `/execution/rounds/${roundId}/logs/`,
     { params }
+  );
+  return response.data;
+}
+
+// ============ Preview API ============
+
+/**
+ * Get preview session status for an execution round
+ *
+ * Returns preview URL (ECS container or CloudFront) and status.
+ */
+export async function getExecutionPreview(roundId: string): Promise<PreviewSession | null> {
+  try {
+    const response = await apiClient.get<PreviewSession>(
+      `/execution/rounds/${roundId}/preview/`
+    );
+    return response.data;
+  } catch (err: unknown) {
+    // 404 means no preview session exists
+    if (err && typeof err === 'object' && 'response' in err) {
+      const axiosErr = err as { response?: { status?: number } };
+      if (axiosErr.response?.status === 404) {
+        return null;
+      }
+    }
+    throw err;
+  }
+}
+
+/**
+ * Stop preview session
+ */
+export async function stopExecutionPreview(roundId: string): Promise<{ status: string; message: string }> {
+  const response = await apiClient.post<{ status: string; message: string }>(
+    `/execution/rounds/${roundId}/preview/stop/`
+  );
+  return response.data;
+}
+
+/**
+ * Extend preview session expiration
+ */
+export async function extendExecutionPreview(
+  roundId: string,
+  hours?: number
+): Promise<{ status: string; new_expires_at: string }> {
+  const response = await apiClient.post<{ status: string; new_expires_at: string }>(
+    `/execution/rounds/${roundId}/preview/extend/`,
+    hours ? { hours } : undefined
   );
   return response.data;
 }

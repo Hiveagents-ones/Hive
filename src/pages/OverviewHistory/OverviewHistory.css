@@ -206,9 +206,33 @@
 }
 .overview-project-img {
   width: 100%;
-  height: 240;
+  height: 240px;
   border-radius: 8px 8px 0 0;
   object-fit: cover;
+}
+
+/* 项目渐变色封面样式 */
+.overview-project-cover {
+  position: relative;
+  overflow: hidden;
+}
+
+.overview-project-cover::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: inherit;
+  filter: brightness(0.95);
+  z-index: 0;
+}
+
+.overview-project-cover span {
+  position: relative;
+  z-index: 1;
+  letter-spacing: 2px;
 }
 
 .ant-progress .ant-progress-text {

@@ -23,9 +23,15 @@ import styles from "./Work.module.css";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
 import type { WorkProps, DocItemProps } from "@/type/work";
 import { fileApi, executionApi, getArtifactContent } from "@/api";
-import type { Folder, File as ApiFile, ExecutionArtifact, ArtifactEvent } from "@/api";
+import type { File as ApiFile, ExecutionArtifact, ArtifactEvent } from "@/api";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
+import {
+  convertToTreeData,
+  convertArtifactsToTreeData,
+  getArtifactThumbnail,
+  getSseArtifactThumbnail,
+} from "@/utils/fileTreeUtils";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -72,48 +78,6 @@ const renderTreeNodes = (data: any[]) => {
   });
 };
 
-// 将 API 文件树转换为 antd TreeDataNode 格式
-function convertToTreeData(
-  folders: Folder[],
-  rootFiles: ApiFile[]
-): TreeDataNode[] {
-  const result: TreeDataNode[] = [];
-
-  folders.forEach((folder) => {
-    const folderNode: TreeDataNode = {
-      title: folder.name,
-      key: `folder-${folder.id}`,
-      children: [],
-    };
-
-    if (folder.children && folder.children.length > 0) {
-      const childNodes = convertToTreeData(folder.children, []);
-      folderNode.children = [...(folderNode.children || []), ...childNodes];
-    }
-
-    if (folder.files && folder.files.length > 0) {
-      folder.files.forEach((file) => {
-        (folderNode.children as TreeDataNode[]).push({
-          title: file.name,
-          key: `file-${file.id}`,
-          isLeaf: true,
-        });
-      });
-    }
-
-    result.push(folderNode);
-  });
-
-  rootFiles.forEach((file) => {
-    result.push({
-      title: file.name,
-      key: `file-${file.id}`,
-      isLeaf: true,
-    });
-  });
-
-  return result;
-}
 
 // 将 API 文件转换为文档列表格式
 function convertToDocItems(files: ApiFile[]): DocItemProps[] {
@@ -133,156 +97,7 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
   }));
 }
 
-// 将执行产物转换为嵌套的树形数据
-function convertArtifactsToTreeData(
-  artifacts: ExecutionArtifact[]
-): TreeDataNode[] {
-  // 使用 Map 构建嵌套的文件夹结构
-  interface FolderNode {
-    name: string;
-    children: Map<string, FolderNode>;
-    files: ExecutionArtifact[];
-  }
 
-  const root: FolderNode = {
-    name: "",
-    children: new Map(),
-    files: [],
-  };
-
-  // 遍历所有文件，构建嵌套结构
-  artifacts.forEach((artifact) => {
-    const pathParts = artifact.file_path.split("/").filter(Boolean);
-    if (pathParts.length === 0) return;
-
-    if (pathParts.length === 1) {
-      // 根目录文件
-      root.files.push(artifact);
-    } else {
-      // 有目录结构，递归创建文件夹
-      let currentFolder = root;
-      const folderParts = pathParts.slice(0, -1); // 除最后一个（文件名）外的所有部分
-
-      folderParts.forEach((folderName) => {
-        if (!currentFolder.children.has(folderName)) {
-          currentFolder.children.set(folderName, {
-            name: folderName,
-            children: new Map(),
-            files: [],
-          });
-        }
-        currentFolder = currentFolder.children.get(folderName)!;
-      });
-
-      // 将文件添加到最深层文件夹
-      currentFolder.files.push(artifact);
-    }
-  });
-
-  // 递归转换为 TreeDataNode 格式
-  function folderToTreeNode(
-    folder: FolderNode,
-    parentPath: string
-  ): TreeDataNode[] {
-    const result: TreeDataNode[] = [];
-    const currentPath = parentPath
-      ? `${parentPath}/${folder.name}`
-      : folder.name;
-
-    // 先添加子文件夹
-    folder.children.forEach((childFolder, folderName) => {
-      const childPath = currentPath ? `${currentPath}/${folderName}` : folderName;
-      const childNodes = folderToTreeNode(childFolder, currentPath);
-
-      // 如果子文件夹有内容，创建文件夹节点
-      if (childNodes.length > 0 || childFolder.files.length > 0) {
-        const folderNode: TreeDataNode = {
-          title: folderName,
-          key: `folder-${childPath}`,
-          children: [
-            ...childNodes,
-            ...childFolder.files.map((file) => ({
-              title: file.file_name,
-              key: `artifact-${file.id}`,
-              isLeaf: true,
-            })),
-          ],
-        };
-        result.push(folderNode);
-      }
-    });
-
-    return result;
-  }
-
-  // 从根节点开始转换
-  const treeData: TreeDataNode[] = [];
-
-  // 添加根目录下的文件夹
-  root.children.forEach((childFolder, folderName) => {
-    const childNodes = folderToTreeNode(childFolder, "");
-    const folderFiles = childFolder.files.map((file) => ({
-      title: file.file_name,
-      key: `artifact-${file.id}`,
-      isLeaf: true,
-    }));
-
-    if (childNodes.length > 0 || folderFiles.length > 0) {
-      treeData.push({
-        title: folderName,
-        key: `folder-${folderName}`,
-        children: [...childNodes, ...folderFiles],
-      });
-    }
-  });
-
-  // 添加根目录文件
-  root.files.forEach((artifact) => {
-    treeData.push({
-      title: artifact.file_name,
-      key: `artifact-${artifact.id}`,
-      isLeaf: true,
-    });
-  });
-
-  return treeData;
-}
-
-// 根据文件扩展名获取缩略图
-function getArtifactThumbnail(artifact: ExecutionArtifact): string {
-  const ext = artifact.file_name.split(".").pop()?.toLowerCase() || "";
-
-  // 图片文件：如果有 download_url，直接使用作为预览
-  const imageExtensions = ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico"];
-  if (imageExtensions.includes(ext) && artifact.download_url) {
-    return artifact.download_url;
-  }
-
-  // 其他文件类型使用 SVG data URL 图标
-  const fileTypeIcons: Record<string, string> = {
-    // 代码文件 - 蓝色代码图标
-    py: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233776ab'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3EPY%3C/text%3E%3C/svg%3E",
-    js: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f7df1e'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='%23323330' text-anchor='middle'%3EJS%3C/text%3E%3C/svg%3E",
-    ts: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233178c6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3ETS%3C/text%3E%3C/svg%3E",
-    tsx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2361dafb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='%23282c34' text-anchor='middle'%3ETSX%3C/text%3E%3C/svg%3E",
-    jsx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2361dafb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='%23282c34' text-anchor='middle'%3EJSX%3C/text%3E%3C/svg%3E",
-    html: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23e34f26'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='white' text-anchor='middle'%3EHTML%3C/text%3E%3C/svg%3E",
-    css: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231572b6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ECSS%3C/text%3E%3C/svg%3E",
-    json: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23292929'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='%23f5f5f5' text-anchor='middle'%3EJSON%3C/text%3E%3C/svg%3E",
-    md: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23083fa1'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='white' text-anchor='middle'%3EMD%3C/text%3E%3C/svg%3E",
-    // 文档文件
-    pdf: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23ff0000'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E",
-    doc: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%232b579a'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EDOC%3C/text%3E%3C/svg%3E",
-    docx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%232b579a'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='white' text-anchor='middle'%3EDOCX%3C/text%3E%3C/svg%3E",
-    txt: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%236c757d'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ETXT%3C/text%3E%3C/svg%3E",
-  };
-
-  // 返回对应的图标，或默认文件图标
-  return (
-    fileTypeIcons[ext] ||
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2395a5a6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EFILE%3C/text%3E%3C/svg%3E"
-  );
-}
 
 // 将执行产物转换为文档列表格式
 function convertArtifactsToDocItems(
@@ -302,28 +117,6 @@ function convertArtifactsToDocItems(
   }));
 }
 
-// 根据文件名获取缩略图（用于 SSE 实时推送的文件）
-function getSseArtifactThumbnail(fileName: string): string {
-  const ext = fileName.split(".").pop()?.toLowerCase() || "";
-
-  const fileTypeIcons: Record<string, string> = {
-    py: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233776ab'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3EPY%3C/text%3E%3C/svg%3E",
-    js: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23f7df1e'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='%23323330' text-anchor='middle'%3EJS%3C/text%3E%3C/svg%3E",
-    ts: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%233178c6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='20' fill='white' text-anchor='middle'%3ETS%3C/text%3E%3C/svg%3E",
-    tsx: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2361dafb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='%23282c34' text-anchor='middle'%3ETSX%3C/text%3E%3C/svg%3E",
-    html: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23e34f26'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='white' text-anchor='middle'%3EHTML%3C/text%3E%3C/svg%3E",
-    css: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231572b6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ECSS%3C/text%3E%3C/svg%3E",
-    json: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23292929'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='14' fill='%23f5f5f5' text-anchor='middle'%3EJSON%3C/text%3E%3C/svg%3E",
-    md: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23083fa1'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='18' fill='white' text-anchor='middle'%3EMD%3C/text%3E%3C/svg%3E",
-    pdf: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23ff0000'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3C/svg%3E",
-    txt: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%236c757d'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3ETXT%3C/text%3E%3C/svg%3E",
-  };
-
-  return (
-    fileTypeIcons[ext] ||
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2395a5a6'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='16' fill='white' text-anchor='middle'%3EFILE%3C/text%3E%3C/svg%3E"
-  );
-}
 
 // 将 SSE ArtifactEvent 转换为文档列表格式（运行中的文件，无法下载）
 function convertSseArtifactsToDocItems(

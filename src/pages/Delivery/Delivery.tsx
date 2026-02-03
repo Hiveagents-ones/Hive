@@ -1,32 +1,83 @@
-import { useState, useRef, useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { Statistic, Tree, Empty } from "antd";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { Statistic, Tree, Empty, Spin } from "antd";
 import {
   DownOutlined,
   UpOutlined,
   FilePdfFilled,
   FileExcelFilled,
-  FileOutlined,
-  FolderOutlined,
 } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
 import styles from "./Delivery.module.css";
 import { projectApi, fileApi } from "@/api";
-import { getExecutionRound, getExecutionArtifacts } from "@/api/execution";
-import type { ExecutionArtifact } from "@/api/execution";
-import type {
-  ProjectStats,
-  Folder,
-  File as ApiFile,
-  ArtifactFolder,
-  ArtifactFile,
-} from "@/api";
+import {
+  getExecutionRound,
+  getExecutionArtifacts,
+  getArtifactContent,
+  getExecutionPreview,
+} from "@/api/execution";
+import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
+import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 import PageTransition from "@/components/PageTransition/PageTransition";
+import {
+  convertToTreeData,
+  convertArtifactsToTreeData,
+} from "@/utils/fileTreeUtils";
+
+// 预览类型
+type PreviewType = "website" | "image" | "pdf" | "code" | "text" | "none";
+
+// 根据文件扩展名判断预览类型
+function getPreviewType(fileName: string): PreviewType {
+  const ext = fileName.split(".").pop()?.toLowerCase();
+  if (!ext) return "none";
+
+  // 图片
+  if (["png", "jpg", "jpeg", "gif", "svg", "webp", "ico"].includes(ext)) {
+    return "image";
+  }
+  // PDF
+  if (ext === "pdf") {
+    return "pdf";
+  }
+  // 代码文件
+  if (
+    [
+      "js",
+      "ts",
+      "tsx",
+      "jsx",
+      "py",
+      "css",
+      "scss",
+      "less",
+      "json",
+      "xml",
+      "yaml",
+      "yml",
+      "sh",
+      "bash",
+      "sql",
+    ].includes(ext)
+  ) {
+    return "code";
+  }
+  // HTML - 特殊处理，可以作为网站预览
+  if (ext === "html" || ext === "htm") {
+    return "website";
+  }
+  // 文本文件
+  if (["txt", "md", "log", "csv"].includes(ext)) {
+    return "text";
+  }
+  return "none";
+}
+
 
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
@@ -41,81 +92,6 @@ type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
 
-// 将 API 文件树转换为 antd TreeDataNode 格式
-function convertToTreeData(
-  folders: Folder[],
-  rootFiles: ApiFile[],
-  artifactFolders?: ArtifactFolder[],
-  artifactFiles?: ArtifactFile[]
-): TreeDataNode[] {
-  const result: TreeDataNode[] = [];
-
-  // 处理文件夹 (来自 File/Folder 模型)
-  folders.forEach((folder) => {
-    const folderNode: TreeDataNode = {
-      title: folder.name,
-      key: `folder-${folder.id}`,
-      children: [],
-    };
-
-    // 添加子文件夹
-    if (folder.children && folder.children.length > 0) {
-      const childNodes = convertToTreeData(folder.children, []);
-      folderNode.children = [...(folderNode.children || []), ...childNodes];
-    }
-
-    // 添加文件夹内的文件
-    if (folder.files && folder.files.length > 0) {
-      folder.files.forEach((file) => {
-        (folderNode.children as TreeDataNode[]).push({
-          title: file.name,
-          key: `file-${file.id}`,
-          isLeaf: true,
-        });
-      });
-    }
-
-    result.push(folderNode);
-  });
-
-  // 添加根目录文件 (来自 File 模型)
-  rootFiles.forEach((file) => {
-    result.push({
-      title: file.name,
-      key: `file-${file.id}`,
-      isLeaf: true,
-    });
-  });
-
-  // 处理 artifact 文件夹 (来自 ExecutionArtifact)
-  if (artifactFolders && artifactFolders.length > 0) {
-    artifactFolders.forEach((folder) => {
-      const folderNode: TreeDataNode = {
-        title: folder.name,
-        key: `artifact-folder-${folder.name}`,
-        children: folder.files.map((file) => ({
-          title: file.name,
-          key: `artifact-${file.id}`,
-          isLeaf: true,
-        })),
-      };
-      result.push(folderNode);
-    });
-  }
-
-  // 添加 artifact 根目录文件 (来自 ExecutionArtifact)
-  if (artifactFiles && artifactFiles.length > 0) {
-    artifactFiles.forEach((file) => {
-      result.push({
-        title: file.name,
-        key: `artifact-${file.id}`,
-        isLeaf: true,
-      });
-    });
-  }
-
-  return result;
-}
 
 // 根据文件扩展名判断类型
 function getFileTypeGroup(fileName: string): "pdf" | "excel" | "other" {
@@ -149,77 +125,6 @@ function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
   return Object.values(groups).filter((g) => g.files.length > 0);
 }
 
-// 将执行工件转换为树形数据
-function convertArtifactsToTreeData(
-  artifacts: ExecutionArtifact[]
-): TreeDataNode[] {
-  const root: Record<string, TreeDataNode> = {};
-
-  artifacts.forEach((artifact) => {
-    // 跳过没有 file_path 的工件
-    if (!artifact.file_path) {
-      console.warn("工件缺少 file_path:", artifact);
-      return;
-    }
-    const pathParts = artifact.file_path.split("/").filter(Boolean);
-    let currentLevel = root;
-
-    pathParts.forEach((part, index) => {
-      const isFile = index === pathParts.length - 1;
-      const key = pathParts.slice(0, index + 1).join("/");
-
-      if (!currentLevel[part]) {
-        if (isFile) {
-          currentLevel[part] = {
-            title: part,
-            key: `artifact-${artifact.id}`,
-            isLeaf: true,
-            icon: <FileOutlined />,
-          };
-        } else {
-          currentLevel[part] = {
-            title: part,
-            key: `folder-${key}`,
-            icon: <FolderOutlined />,
-            children: [],
-          };
-        }
-      }
-
-      if (!isFile && currentLevel[part].children) {
-        const children = currentLevel[part].children as TreeDataNode[];
-        const childMap: Record<string, TreeDataNode> = {};
-        children.forEach((child) => {
-          const childTitle = child.title as string;
-          childMap[childTitle] = child;
-        });
-        currentLevel = childMap as Record<string, TreeDataNode>;
-      }
-    });
-  });
-
-  // 将 map 转换为数组
-  const convertMapToArray = (
-    map: Record<string, TreeDataNode>
-  ): TreeDataNode[] => {
-    return Object.values(map).map((node) => {
-      if (node.children && Array.isArray(node.children)) {
-        const childMap: Record<string, TreeDataNode> = {};
-        (node.children as TreeDataNode[]).forEach((child) => {
-          const childTitle = child.title as string;
-          childMap[childTitle] = child;
-        });
-        return {
-          ...node,
-          children: convertMapToArray(childMap),
-        };
-      }
-      return node;
-    });
-  };
-
-  return convertMapToArray(root);
-}
 
 // 将执行工件按类型分组
 function groupArtifactsByType(
@@ -279,18 +184,27 @@ function groupArtifactsByType(
 const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { project } = useAppContext();
 
-  // 从路由 state 获取 executionRoundId 和 projectId
-  const { executionRoundId, projectId: stateProjectId } = (location.state ||
-    {}) as {
+  // 从路由 state 或 URL 参数获取 executionRoundId 和 projectId
+  const stateData = (location.state || {}) as {
     executionRoundId?: string;
     projectId?: number;
   };
 
-  console.log("Delivery 页面 state:", {
+  // 优先使用 URL 参数，其次使用路由 state
+  const executionRoundId =
+    searchParams.get("executionRoundId") || stateData.executionRoundId;
+  const stateProjectId =
+    searchParams.get("projectId")
+      ? parseInt(searchParams.get("projectId")!, 10)
+      : stateData.projectId;
+
+  console.log("Delivery 页面参数:", {
     executionRoundId,
     projectId: stateProjectId,
+    source: searchParams.get("executionRoundId") ? "URL" : "state",
   });
 
   // API 数据状态
@@ -300,7 +214,75 @@ const Delivery = () => {
   const [loading, setLoading] = useState(true);
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
+  // 预览相关状态
+  const [artifacts, setArtifacts] = useState<ExecutionArtifact[]>([]);
+  const [selectedArtifact, setSelectedArtifact] =
+    useState<ExecutionArtifact | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewType, setPreviewType] = useState<PreviewType>("none");
+  const [previewContent, setPreviewContent] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  // 网站访问链接（静态网站或框架网站）
+  const [websiteUrl, setWebsiteUrl] = useState<string | null>(null);
+  const [websiteType, setWebsiteType] = useState<"static" | "dynamic" | null>(
+    null
+  );
+  const [previewSession, setPreviewSession] = useState<PreviewSession | null>(
+    null
+  );
+
   const prevProjectIdRef = useRef<number | null>(null);
+
+  // CDN 基础 URL
+  const cdnBaseUrl =
+    import.meta.env.VITE_CDN_BASE_URL ||
+    "https://d26rgfbarpilag.cloudfront.net";
+
+  // 选择文件进行预览
+  const handleSelectArtifact = useCallback(
+    async (artifact: ExecutionArtifact) => {
+      setSelectedArtifact(artifact);
+      const type = getPreviewType(artifact.file_name);
+      setPreviewType(type);
+      setPreviewContent(null);
+
+      if (type === "none") {
+        setPreviewUrl(null);
+        return;
+      }
+
+      // 对于网站、图片、PDF，使用 CDN URL
+      if (
+        (type === "website" || type === "image" || type === "pdf") &&
+        artifact.s3_key
+      ) {
+        const url = `${cdnBaseUrl}/${artifact.s3_key}`;
+        console.log("设置预览 URL:", url);
+        setPreviewUrl(url);
+        return;
+      }
+
+      // 对于代码和文本，获取内容
+      if (type === "code" || type === "text") {
+        setPreviewLoading(true);
+        try {
+          const contentResponse = await getArtifactContent(artifact.id);
+          setPreviewContent(contentResponse.content);
+          setPreviewUrl(null);
+        } catch (err) {
+          console.error("获取文件内容失败:", err);
+          // 回退到 CDN URL
+          if (artifact.s3_key) {
+            setPreviewUrl(`${cdnBaseUrl}/${artifact.s3_key}`);
+          }
+        } finally {
+          setPreviewLoading(false);
+        }
+      }
+    },
+    [cdnBaseUrl]
+  );
 
   // 当 project 变化时更新 projectId，优先使用 state 传递的 projectId
   useEffect(() => {
@@ -349,19 +331,37 @@ const Delivery = () => {
         if (executionRoundId) {
           console.log("使用 executionRoundId 获取数据:", executionRoundId);
 
-          const [executionRoundData, artifactsData] = await Promise.all([
-            getExecutionRound(executionRoundId).catch((err) => {
-              console.warn("获取执行轮次失败:", err);
-              return null;
-            }),
-            getExecutionArtifacts(executionRoundId).catch((err) => {
-              console.warn("获取执行工件失败:", err);
-              return [];
-            }),
-          ]);
+          const [executionRoundData, artifactsData, previewData] =
+            await Promise.all([
+              getExecutionRound(executionRoundId).catch((err) => {
+                console.warn("获取执行轮次失败:", err);
+                return null;
+              }),
+              getExecutionArtifacts(executionRoundId).catch((err) => {
+                console.warn("获取执行工件失败:", err);
+                return [];
+              }),
+              getExecutionPreview(executionRoundId).catch((err) => {
+                console.warn("获取预览会话失败:", err);
+                return null;
+              }),
+            ]);
 
           console.log("执行轮次数据:", executionRoundData);
           console.log("执行工件:", artifactsData);
+          console.log("预览会话:", previewData);
+
+          // 设置预览会话
+          setPreviewSession(previewData);
+
+          // 优先使用后端提供的预览 URL
+          if (previewData?.preview_url && previewData.status === "running") {
+            console.log("使用后端预览 URL:", previewData.preview_url);
+            setWebsiteUrl(previewData.preview_url);
+            setWebsiteType(
+              previewData.preview_type === "static" ? "static" : "dynamic"
+            );
+          }
 
           // 转换执行数据为统计格式
           if (executionRoundData) {
@@ -380,14 +380,50 @@ const Delivery = () => {
 
           // 转换工件为树形数据
           if (artifactsData && artifactsData.length > 0) {
+            setArtifacts(artifactsData);
             const convertedTree = convertArtifactsToTreeData(artifactsData);
             setTreeData(convertedTree);
 
             const groupedFiles = groupArtifactsByType(artifactsData);
             setFileItems(groupedFiles);
+
+            // 检测是否是静态网站（有 index.html）
+            const indexHtml = artifactsData.find((a) =>
+              a.file_path.endsWith("index.html")
+            );
+
+            // 如果没有后端预览 URL，使用 CloudFront 作为后备
+            if (!previewData?.preview_url && indexHtml && indexHtml.s3_key) {
+              const s3KeyDir = indexHtml.s3_key.replace(/index\.html$/, "");
+              const siteUrl = `${cdnBaseUrl}/${s3KeyDir}`;
+              console.log("使用 CloudFront 静态网站 URL:", siteUrl);
+              setWebsiteUrl(siteUrl);
+              setWebsiteType("static");
+            }
+
+            // 默认预览 index.html 或第一个可预览的文件
+            if (indexHtml) {
+              handleSelectArtifact(indexHtml);
+            } else {
+              const previewable = artifactsData.find(
+                (a) => getPreviewType(a.file_name) !== "none"
+              );
+              if (previewable) {
+                handleSelectArtifact(previewable);
+              }
+            }
           } else {
+            setArtifacts([]);
             setTreeData([]);
             setFileItems([]);
+            setPreviewUrl(null);
+            setPreviewType("none");
+            setSelectedArtifact(null);
+            // 如果没有 artifacts 也没有后端预览 URL，清空
+            if (!previewData?.preview_url) {
+              setWebsiteUrl(null);
+              setWebsiteType(null);
+            }
           }
 
           setLoading(false);
@@ -456,6 +492,20 @@ const Delivery = () => {
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);
+    // 从 key 中提取文件路径，查找对应的 artifact
+    if (keys.length > 0) {
+      const selectedKey = String(keys[0]);
+      // key 格式可能是 "artifact-{id}" 或文件路径
+      const artifact = artifacts.find(
+        (a) =>
+          a.id === selectedKey ||
+          a.file_path === selectedKey ||
+          `artifact-${a.id}` === selectedKey
+      );
+      if (artifact) {
+        handleSelectArtifact(artifact);
+      }
+    }
   };
 
   const onExpand: DirectoryTreeProps["onExpand"] = (keys, info) => {
@@ -598,6 +648,69 @@ const Delivery = () => {
                   <div className={styles.headerItemText}>Cost</div>
                 </div>
               </div>
+
+              {/* 网站访问入口 */}
+              {websiteUrl && (
+                <div className={styles.websiteAccessCard}>
+                  <div className={styles.websiteAccessContent}>
+                    <div className={styles.websiteAccessIcon}>
+                      {websiteType === "static" ? "🌐" : "🚀"}
+                    </div>
+                    <div className={styles.websiteAccessInfo}>
+                      <div className={styles.websiteAccessTitle}>
+                        {websiteType === "static"
+                          ? "静态网站已就绪"
+                          : previewSession?.preview_type === "frontend"
+                            ? "前端应用已部署"
+                            : previewSession?.preview_type === "backend"
+                              ? "后端服务已部署"
+                              : previewSession?.preview_type === "fullstack"
+                                ? "全栈应用已部署"
+                                : "应用已部署"}
+                      </div>
+                      <div className={styles.websiteAccessDesc}>
+                        {websiteType === "static"
+                          ? "静态网站，永久可访问"
+                          : previewSession?.expires_at
+                            ? `预览将于 ${new Date(previewSession.expires_at).toLocaleString()} 过期`
+                            : "点击下方按钮访问您的网站"}
+                      </div>
+                    </div>
+                    <a
+                      href={websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.websiteAccessButton}
+                    >
+                      访问网站
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* 预览构建中状态 */}
+              {previewSession &&
+                previewSession.status === "building" &&
+                !websiteUrl && (
+                  <div
+                    className={`${styles.websiteAccessCard} ${styles.buildingCard}`}
+                  >
+                    <div className={styles.websiteAccessContent}>
+                      <div className={styles.websiteAccessIcon}>⏳</div>
+                      <div className={styles.websiteAccessInfo}>
+                        <div className={styles.websiteAccessTitle}>
+                          正在构建预览...
+                        </div>
+                        <div className={styles.websiteAccessDesc}>
+                          {previewSession.status_message ||
+                            "请稍候，预览正在准备中"}
+                        </div>
+                      </div>
+                      <Spin />
+                    </div>
+                  </div>
+                )}
+
               <div className={styles.deliveryBody}>
                 <div className={styles.treeBody}>
                   <div className={styles.deliveryBodyHeader}>
@@ -704,8 +817,71 @@ const Delivery = () => {
                 <div className={styles.previewBody}>
                   <div className={styles.deliveryBodyHeader}>
                     <div className={styles.bodyHeaderItem}>
-                      <div className={styles.headerItemTitle}>Preview</div>
+                      <div className={styles.headerItemTitle}>
+                        Preview
+                        {selectedArtifact && (
+                          <span className={styles.previewFileName}>
+                            {" "}
+                            - {selectedArtifact.file_name}
+                          </span>
+                        )}
+                      </div>
+                      {previewUrl && (
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.previewLink}
+                        >
+                          在新窗口打开
+                        </a>
+                      )}
                     </div>
+                  </div>
+                  <div className={styles.previewContent}>
+                    {previewLoading ? (
+                      <div className={styles.emptyState}>
+                        <Spin tip="加载中..." />
+                      </div>
+                    ) : previewType === "website" && previewUrl ? (
+                      <iframe
+                        src={previewUrl}
+                        title="Website Preview"
+                        className={styles.previewIframe}
+                        sandbox="allow-scripts allow-same-origin"
+                      />
+                    ) : previewType === "image" && previewUrl ? (
+                      <div className={styles.imagePreview}>
+                        <img
+                          src={previewUrl}
+                          alt={selectedArtifact?.file_name || "Preview"}
+                          className={styles.previewImage}
+                        />
+                      </div>
+                    ) : previewType === "pdf" && previewUrl ? (
+                      <iframe
+                        src={previewUrl}
+                        title="PDF Preview"
+                        className={styles.previewIframe}
+                      />
+                    ) : (previewType === "code" || previewType === "text") &&
+                      previewContent ? (
+                      <div className={styles.codePreview}>
+                        <pre className={styles.codeContent}>
+                          <code>{previewContent}</code>
+                        </pre>
+                      </div>
+                    ) : (
+                      <div className={styles.emptyState}>
+                        <Empty
+                          description={
+                            artifacts.length > 0
+                              ? "点击左侧文件进行预览"
+                              : "暂无文件"
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
