@@ -779,6 +779,47 @@ export function HomePage({ className }: HomePageProps) {
           }
         },
 
+        // 新架构：功能决策事件 - 前端可预判并准备 UI
+        onFeatureDecisions: (data) => {
+          console.log("[feature_decisions]", data.decisions);
+          // 前端可以根据决策预先准备 UI
+          // 例如：如果 generatePrototype=true，可以提前显示设计画布占位区域
+          if (data.decisions.generatePrototype) {
+            console.log(
+              "[feature_decisions] Prototype generation triggered:",
+              data.decisions.prototypeAction
+            );
+            // TODO: 可以在这里添加设计画布的预加载逻辑
+          }
+        },
+
+        // 设计开始事件
+        onDesignStart: (data) => {
+          console.log("[design_start]", data);
+          // TODO: 可以显示设计进度指示器
+        },
+
+        // 设计操作事件（流式）
+        onDesignOperation: (data) => {
+          console.log("[design_operation]", data.operation);
+          // TODO: 可以实时渲染设计元素
+        },
+
+        // 设计完成事件
+        onDesignDone: (data) => {
+          console.log("[design_done]", data);
+          // TODO: 显示设计结果，可能需要打开设计预览
+          if (data.epgzUrl) {
+            console.log("[design_done] EPGZ URL:", data.epgzUrl);
+          }
+        },
+
+        // 设计错误事件
+        onDesignError: (data) => {
+          console.error("[design_error]", data.error);
+          antMessage.error(`设计生成失败: ${data.error}`);
+        },
+
         onDone: (data) => {
           // 转换消息格式
           const userMsg: Message = {
