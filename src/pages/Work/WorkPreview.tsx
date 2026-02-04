@@ -392,11 +392,47 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
     );
   }, [observabilityData.timelineEvents]);
 
+  // 合并历史 Tool 事件
+  const historicalToolEvents = useMemo(() => {
+    if (
+      !observabilityData.timelineEvents ||
+      !observabilityData.timelineEvents.length
+    )
+      return [];
+    return observabilityApi.timelineToToolEvents(
+      observabilityData.timelineEvents
+    );
+  }, [observabilityData.timelineEvents]);
+
+  // 合并历史 TaskBoard 事件
+  const historicalTaskBoardEvents = useMemo(() => {
+    if (
+      !observabilityData.timelineEvents ||
+      !observabilityData.timelineEvents.length
+    )
+      return [];
+    return observabilityApi.timelineToTaskBoardEvents(
+      observabilityData.timelineEvents
+    );
+  }, [observabilityData.timelineEvents]);
+
   // 合并所有Agent事件（历史 + 实时）
   const allAgentEvents = useMemo(() => {
     const sseEvents = Array.isArray(sseAgentEvents) ? sseAgentEvents : [];
     return [...historicalAgentEvents, ...sseEvents];
   }, [historicalAgentEvents, sseAgentEvents]);
+
+  // 合并所有Tool事件（历史 + 实时）
+  const allToolEvents = useMemo(() => {
+    const sseEvents = Array.isArray(sseToolEvents) ? sseToolEvents : [];
+    return [...historicalToolEvents, ...sseEvents];
+  }, [historicalToolEvents, sseToolEvents]);
+
+  // 合并所有TaskBoard事件（历史 + 实时）
+  const allTaskBoardEvents = useMemo(() => {
+    const sseEvents = Array.isArray(sseTaskBoardEvents) ? sseTaskBoardEvents : [];
+    return [...historicalTaskBoardEvents, ...sseEvents];
+  }, [historicalTaskBoardEvents, sseTaskBoardEvents]);
 
   // 监听 SSE Agent 事件，更新状态
   useEffect(() => {
@@ -499,8 +535,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         <PreviewContainer
           sseProgress={sseProgress}
           sseAgentEvents={allAgentEvents}
-          sseToolEvents={sseToolEvents}
-          sseTaskBoardEvents={sseTaskBoardEvents}
+          sseToolEvents={allToolEvents}
+          sseTaskBoardEvents={allTaskBoardEvents}
           agentName={item.label}
         />
       ),
@@ -612,8 +648,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                       <PreviewContainer
                         sseProgress={sseProgress}
                         sseAgentEvents={allAgentEvents}
-                        sseToolEvents={sseToolEvents}
-                        sseTaskBoardEvents={sseTaskBoardEvents}
+                        sseToolEvents={allToolEvents}
+                        sseTaskBoardEvents={allTaskBoardEvents}
                         agentName={item.label}
                       />
                     </div>
