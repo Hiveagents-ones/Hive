@@ -22,6 +22,7 @@ import {
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
+import type { Requirement as ApiRequirement } from "@/api/types";
 import { conversationApi, userApi } from "@/api";
 import { uploadFile } from "@/api/file";
 import {
@@ -800,24 +801,50 @@ export function HomePage({ className }: HomePageProps) {
             return [...filtered, userMsg, assistantMsg];
           });
 
-          // 处理最终需求
-          const newRequirements = data.requirementsCreated || [];
-          if (newRequirements.length > 0) {
-            // 用最终需求替换所有现有需求
-            const formattedRequirements: Requirement[] = newRequirements.map(
-              (req, _idx) => ({
-                id: req.id.toString(),
-                content: req.content,
-                type: req.type === "requirement" ? "需求" : "交付标准",
-                deliveryStandards:
-                  req.deliveryStandards?.map((ds) =>
-                    typeof ds === "string" ? ds : ds.content
-                  ) || [],
-                isStreaming: false,
-              })
-            );
+          // 处理最终需求 - 增量更新
+          const createdRequirements = data.requirementsCreated || [];
+          const updatedRequirements = data.requirementsUpdated || [];
 
-            setRequirements(formattedRequirements);
+          // 格式化需求的辅助函数（将 API 返回的类型转换为组件使用的类型）
+          const formatRequirement = (req: ApiRequirement): Requirement => ({
+            id: req.id.toString(),
+            content: req.content,
+            type: req.type === "requirement" ? "需求" : "交付标准",
+            deliveryStandards:
+              req.deliveryStandards?.map((ds) =>
+                typeof ds === "string" ? ds : ds.content
+              ) || [],
+            isStreaming: false,
+          });
+
+          if (createdRequirements.length > 0 || updatedRequirements.length > 0) {
+            // 增量更新需求列表
+            setRequirements((prev) => {
+              // 创建一个 Map 来存储需求，以 ID 为键
+              const reqMap = new Map<string, Requirement>();
+
+              // 先添加所有现有需求
+              prev.forEach((req) => {
+                reqMap.set(req.id, { ...req, isStreaming: false });
+              });
+
+              // 更新已有需求
+              updatedRequirements.forEach((req) => {
+                const formatted = formatRequirement(req);
+                reqMap.set(formatted.id, formatted);
+              });
+
+              // 添加新需求
+              createdRequirements.forEach((req) => {
+                const formatted = formatRequirement(req);
+                reqMap.set(formatted.id, formatted);
+              });
+
+              // 转换回数组并按 ID 排序
+              return Array.from(reqMap.values()).sort(
+                (a, b) => parseInt(a.id) - parseInt(b.id)
+              );
+            });
           } else {
             // 如果没有最终需求，确保所有需求都标记为完成
             requirementMap.forEach((req, key) => {

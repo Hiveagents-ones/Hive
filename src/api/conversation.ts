@@ -245,6 +245,7 @@ export interface ChatStreamDoneEvent {
   userMessage: Message;
   assistantMessage: Message;
   requirementsCreated: Requirement[];
+  requirementsUpdated: Requirement[];
 }
 
 export interface ChatStreamErrorEvent {
@@ -420,6 +421,7 @@ export async function chatStream(
                 userMessage: keysToCamelCase(data.user_message),
                 assistantMessage: keysToCamelCase(data.assistant_message),
                 requirementsCreated: keysToCamelCase(data.requirements_created),
+                requirementsUpdated: keysToCamelCase(data.requirements_updated) || [],
               });
             } else if (eventType === "error") {
               callbacks.onError?.(data.error);
