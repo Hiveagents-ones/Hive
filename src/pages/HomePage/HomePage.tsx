@@ -816,10 +816,14 @@ export function HomePage({ className }: HomePageProps) {
 
         // 设计完成事件
         onDesignDone: (data) => {
-          console.log("[design_done]", data);
+          console.log("[design_done] full data:", JSON.stringify(data));
+          console.log("[design_done] sessionId:", data.sessionId, "type:", typeof data.sessionId);
           setIsDesignGenerating(false);
           if (data.sessionId) {
+            console.log("[design_done] Setting designSessionId to:", data.sessionId);
             setDesignSessionId(data.sessionId);
+          } else {
+            console.warn("[design_done] sessionId is empty or undefined!");
           }
           if (data.epgzUrl) {
             setDesignEpgzUrl(data.epgzUrl);

@@ -253,14 +253,14 @@ const Delivery = () => {
       }
 
       // 对于网站、图片、PDF，使用 CDN URL
-      if (
-        (type === "website" || type === "image" || type === "pdf") &&
-        artifact.s3_key
-      ) {
-        const url = `${cdnBaseUrl}/${artifact.s3_key}`;
-        console.log("设置预览 URL:", url);
-        setPreviewUrl(url);
-        return;
+      if (type === "website" || type === "image" || type === "pdf") {
+        // 优先使用 download_url（API 返回的完整 URL），其次使用 s3_key 构建 URL
+        const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+        if (url) {
+          console.log("设置预览 URL:", url);
+          setPreviewUrl(url);
+          return;
+        }
       }
 
       // 对于代码和文本，获取内容
@@ -273,8 +273,9 @@ const Delivery = () => {
         } catch (err) {
           console.error("获取文件内容失败:", err);
           // 回退到 CDN URL
-          if (artifact.s3_key) {
-            setPreviewUrl(`${cdnBaseUrl}/${artifact.s3_key}`);
+          const fallbackUrl = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+          if (fallbackUrl) {
+            setPreviewUrl(fallbackUrl);
           }
         } finally {
           setPreviewLoading(false);
@@ -393,12 +394,21 @@ const Delivery = () => {
             );
 
             // 如果没有后端预览 URL，使用 CloudFront 作为后备
-            if (!previewData?.preview_url && indexHtml && indexHtml.s3_key) {
-              const s3KeyDir = indexHtml.s3_key.replace(/index\.html$/, "");
-              const siteUrl = `${cdnBaseUrl}/${s3KeyDir}`;
-              console.log("使用 CloudFront 静态网站 URL:", siteUrl);
-              setWebsiteUrl(siteUrl);
-              setWebsiteType("static");
+            if (!previewData?.preview_url && indexHtml) {
+              // 优先使用 download_url，其次使用 s3_key 构建 URL
+              let siteUrl: string | null = null;
+              if (indexHtml.download_url) {
+                // download_url 是完整 URL，去掉 index.html 得到目录
+                siteUrl = indexHtml.download_url.replace(/index\.html$/, "");
+              } else if (indexHtml.s3_key) {
+                const s3KeyDir = indexHtml.s3_key.replace(/index\.html$/, "");
+                siteUrl = `${cdnBaseUrl}/${s3KeyDir}`;
+              }
+              if (siteUrl) {
+                console.log("使用 CloudFront 静态网站 URL:", siteUrl);
+                setWebsiteUrl(siteUrl);
+                setWebsiteType("static");
+              }
             }
 
             // 默认预览 index.html 或第一个可预览的文件
