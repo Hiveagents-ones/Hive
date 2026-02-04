@@ -373,7 +373,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
                     placeholder="请输入手机号"
                     onChange={(e) => setPhone(e.target.value)}
                     className="login-input"
-                    value={phone}
+                    defaultValue={phone}
                   />
                 </Form.Item>
               ) : (
