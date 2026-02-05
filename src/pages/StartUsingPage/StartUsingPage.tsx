@@ -50,6 +50,7 @@ const PHONE_NUMBER = "phone_number";
  */
 export interface StartUsingPageProps {}
 export function StartUsingPage({}: StartUsingPageProps) {
+  const [form] = Form.useForm();
   const [messageApi, contextHolder] = messageAnt.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -66,14 +67,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [, setCountdown] = useState<number>(60); // 1分钟
   const timerRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
-
+const [codeCountdown, setCodeCountdown] = useState(0);
   const phoneReg = /^1[3-9]\d{9}$/;
   const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const [email, setEmail] = useState("");
   const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
-
+ const codeTimerRef = useRef<number | null>(null);
   // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
   const [hoverIndex, setHoverIndex] = useState<number>(2);
   const [activeIndex, setActiveIndex] = useState<number>(2);
@@ -169,7 +170,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => {
-        setLoginIcon(false), setMore(false);
+        (setLoginIcon(false), setMore(false));
       },
       // onClick: () => {
       //   setMore(true), setLoginIcon(false);
@@ -194,6 +195,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
       triangle.style.left = `${iconLeft}px`;
     }
   }, [hoverIndex, activeIndex]);
+    // 清理验证码倒计时定时器
+  useEffect(() => {
+    return () => {
+      if (codeTimerRef.current) {
+        clearInterval(codeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const updateTheme = () => {
@@ -222,6 +231,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
     setActiveKey(item.key);
     item.onClick();
   };
+  const handleSwitchLogin = (value: string) => {
+    setLoginMode(value as "phone" | "email");
+    setTooltip(false);
+    form.resetFields()
+  };
   const onFinish = async (values: any) => {
     const verificationCode = values.verificationCode;
     const invitationCode = values.invitationCode || "";
@@ -247,7 +261,25 @@ export function StartUsingPage({}: StartUsingPageProps) {
     }
     setLoading(false);
   };
-
+  // 启动验证码倒计时
+  const startCodeCountdown = () => {
+    setCodeCountdown(60);
+    if (codeTimerRef.current) {
+      clearInterval(codeTimerRef.current);
+    }
+    codeTimerRef.current = window.setInterval(() => {
+      setCodeCountdown((prev) => {
+        if (prev <= 1) {
+          if (codeTimerRef.current) {
+            clearInterval(codeTimerRef.current);
+            codeTimerRef.current = null;
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
   // 获取验证码
   const handleGetCode = async () => {
     if (loginMode === "phone") {
@@ -263,6 +295,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       try {
         const response = await sendVerificationCode(phone);
         messageApi.success(response.message);
+         startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -283,6 +316,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       try {
         const response = await sendEmailVerificationCode(email);
         messageApi.success(response.message);
+         startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -360,6 +394,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
             </div>
 
             <Form
+            form={form} // 绑定表单实例
               {...layout}
               name="nest-messages"
               onFinish={onFinish}
@@ -404,8 +439,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
                     prefix={<LockOutlined className="login-card-input" />}
                     placeholder="请输入验证码"
                   />{" "}
-                  <Button onClick={handleGetCode} className="code-btn">
-                    获取验证码
+                  <Button onClick={handleGetCode} className="code-btn" disabled={codeCountdown > 0}>
+                     {codeCountdown > 0 ? `${codeCountdown}s` : "获取验证码"}
                   </Button>
                 </div>
               </Form.Item>

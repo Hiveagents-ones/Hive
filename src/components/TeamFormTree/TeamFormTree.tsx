@@ -138,7 +138,6 @@ const DeliveryTooltip: React.FC<{
           <>
             {" "}
             <li style={{ marginBottom: 8 }}>{activeNode.data.label}</li>
-            <li style={{ marginBottom: 8 }}>{activeNode.data.label}</li>
           </>
         ) : (
           <li>暂无交付标准</li>
