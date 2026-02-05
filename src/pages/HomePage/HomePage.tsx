@@ -9,7 +9,6 @@ import {
   HeaderSearch,
   HeaderDock,
 } from "../../components";
-import { DesignStreamViewer } from "@/components/DesignStreamViewer/DesignStreamViewer";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
   Button,
@@ -18,7 +17,6 @@ import {
   Card,
   Typography,
   Popover,
-  Drawer,
   message as antMessage,
 } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
@@ -196,6 +194,8 @@ export function HomePage({ className }: HomePageProps) {
   const [designEpgzUrl, setDesignEpgzUrl] = useState<string | null>(null);
   const [showDesignPreview, setShowDesignPreview] = useState(false);
   const [isDesignGenerating, setIsDesignGenerating] = useState(false);
+  // 用于强制 DesignStreamViewer 重新挂载的 key
+  const [designViewerKey, setDesignViewerKey] = useState(0);
 
   // 监听消息容器的滚动事件
   useEffect(() => {
@@ -822,6 +822,8 @@ export function HomePage({ className }: HomePageProps) {
           if (data.sessionId) {
             console.log("[design_done] Setting designSessionId to:", data.sessionId);
             setDesignSessionId(data.sessionId);
+            // 强制 DesignStreamViewer 重新挂载以建立新的 SSE 连接
+            setDesignViewerKey(prev => prev + 1);
           } else {
             console.warn("[design_done] sessionId is empty or undefined!");
           }
@@ -1076,6 +1078,20 @@ export function HomePage({ className }: HomePageProps) {
               requirements={requirements}
               streamingRequirementIndex={streamingRequirementIndex}
               externalMessagesRef={messagesContainerRef}
+              // V2 Props - 原型预览和内嵌输入框
+              showPrototypePreview={showDesignPreview || isDesignGenerating}
+              designSessionId={designSessionId}
+              isDesignGenerating={isDesignGenerating}
+              designEpgzUrl={designEpgzUrl}
+              designViewerKey={designViewerKey}
+              inputValue={inputValue}
+              onInputChange={setInputValue}
+              onSendMessage={handleSendMessage}
+              isSending={isSending}
+              fileList={fileList}
+              onFileChange={handleChange}
+              onNewConversation={handleNewConversation}
+              isUploading={isUploading}
             />
           </div>
         </>
@@ -1091,8 +1107,8 @@ export function HomePage({ className }: HomePageProps) {
           </button>
         </div>
       )}
-      {/* Confirm Button - appears above input when requirements are shown */}
-      {showRequirements && (
+      {/* Confirm Button - 只在有需求列表时显示 */}
+      {showRequirements && requirements.length > 0 && (
         <div
           className={`confirm-button-container ${
             requirementsVisible ? "confirm-button-container--visible" : ""
@@ -1111,7 +1127,8 @@ export function HomePage({ className }: HomePageProps) {
         </div>
       )}
 
-      {/* Input Area */}
+      {/* Input Area - 需求模式下隐藏（输入框内嵌到对话面板），欢迎页显示 */}
+      {!showRequirements && (
       <div ref={inputContainerRef} className="input-container">
         {/* 隐藏四个快捷按钮 */}
         {false && !showRequirements && (
@@ -1330,48 +1347,7 @@ export function HomePage({ className }: HomePageProps) {
           )}
         </div>
       </div>
-
-      {/* 设计预览 Drawer */}
-      <Drawer
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span>设计预览</span>
-            {designEpgzUrl && (
-              <a
-                href={designEpgzUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ fontSize: '14px', fontWeight: 'normal' }}
-              >
-                下载 EPGZ 文件
-              </a>
-            )}
-          </div>
-        }
-        placement="right"
-        width={800}
-        open={showDesignPreview}
-        onClose={() => setShowDesignPreview(false)}
-        styles={{ body: { padding: 0, height: '100%', overflow: 'hidden' } }}
-      >
-        {isDesignGenerating && !designSessionId ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '16px' }}>
-            <Loader2 size={48} className="animate-spin" style={{ color: 'var(--color-brand-primary)' }} />
-            <span style={{ color: 'var(--color-text-secondary)' }}>正在生成设计...</span>
-          </div>
-        ) : designSessionId ? (
-          <DesignStreamViewer
-            sessionId={designSessionId}
-            showControls={true}
-            showPageNav={true}
-            className="design-preview-viewer"
-          />
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--color-text-secondary)' }}>
-            暂无设计内容
-          </div>
-        )}
-      </Drawer>
+      )}
     </main>
   );
 }
