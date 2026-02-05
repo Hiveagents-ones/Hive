@@ -1,4 +1,11 @@
-import { Button, Input, message as messageAnt, Spin, Form, Segmented } from "antd";
+import {
+  Button,
+  Input,
+  message as messageAnt,
+  Spin,
+  Form,
+  Segmented,
+} from "antd";
 import { useState, useEffect, useRef } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
@@ -28,7 +35,7 @@ import {
   sendEmailVerificationCode,
   // type OAuthProvider,
 } from "../../api/auth";
-import  CustomAlert  from  "@/components/CustomAlert/CustomAlert";
+import CustomAlert from "@/components/CustomAlert/CustomAlert";
 import "./StartUsingPage.css"; // 样式文件
 const layout = {
   labelCol: { span: 8 },
@@ -39,6 +46,7 @@ const layout = {
  */
 export interface StartUsingPageProps {}
 export function StartUsingPage({}: StartUsingPageProps) {
+  const [form] = Form.useForm();
   const [messageApi, contextHolder] = messageAnt.useMessage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -55,14 +63,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [, setCountdown] = useState<number>(60); // 1分钟
   const timerRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
-
+const [codeCountdown, setCodeCountdown] = useState(0);
   const phoneReg = /^1[3-9]\d{9}$/;
   const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const [email, setEmail] = useState("");
   const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
-
+ const codeTimerRef = useRef<number | null>(null);
   // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
   const [hoverIndex, setHoverIndex] = useState<number>(2);
   const [activeIndex, setActiveIndex] = useState<number>(2);
@@ -94,7 +102,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
 
   // OAuth 登录处理
   // const handleOAuthLogin = async (provider: OAuthProvider) => {
-    
+
   //   try {
   //     await initiateOAuthLogin(provider);
   //   } catch (error) {
@@ -111,7 +119,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       name: "微信",
       // onClick: () => handleWeiQq("weixin"),
       onClick: () => {
-        setLoginIcon(false), setTooltip(true),setMore(false);
+        (setLoginIcon(false), setTooltip(true), setMore(false));
       },
     },
     {
@@ -120,7 +128,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       icon: <QqOutlined className="third-icon-page" />,
       // onClick: () => handleWeiQq("qq"),
       onClick: () => {
-        setLoginIcon(false), setTooltip(true),setMore(false);
+        (setLoginIcon(false), setTooltip(true), setMore(false));
       },
       name: "QQ",
     },
@@ -129,12 +137,12 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "img",
       icon: <img src={loginIcon1} />,
       onClick: () => {
-        console.log("loginMode",loginMode);
-        
-        if(loginMode ==="email"){
-        setLoginIcon(false), setTooltip(false),setMore(false);
-        }else{
-          setLoginIcon(false), setTooltip(true),setMore(false);
+        console.log("loginMode", loginMode);
+
+        if (loginMode === "email") {
+          (setLoginIcon(false), setTooltip(false), setMore(false));
+        } else {
+          (setLoginIcon(false), setTooltip(true), setMore(false));
         }
       },
       name: "GitHub",
@@ -146,7 +154,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       name: "GitHub",
       // onClick: () => handleOAuthLogin("github"),
       onClick: () => {
-       setLoginIcon(false), setTooltip(true),setMore(false);
+        (setLoginIcon(false), setTooltip(true), setMore(false));
       },
     },
 
@@ -156,7 +164,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => {
-        setLoginIcon(false), setMore(false);
+        (setLoginIcon(false), setMore(false));
       },
       // onClick: () => {
       //   setMore(true), setLoginIcon(false);
@@ -181,6 +189,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
       triangle.style.left = `${iconLeft}px`;
     }
   }, [hoverIndex, activeIndex]);
+    // 清理验证码倒计时定时器
+  useEffect(() => {
+    return () => {
+      if (codeTimerRef.current) {
+        clearInterval(codeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const updateTheme = () => {
@@ -209,6 +225,11 @@ export function StartUsingPage({}: StartUsingPageProps) {
     setActiveKey(item.key);
     item.onClick();
   };
+  const handleSwitchLogin = (value: string) => {
+    setLoginMode(value as "phone" | "email");
+    setTooltip(false);
+    form.resetFields()
+  };
   const onFinish = async (values: any) => {
     const verificationCode = values.verificationCode;
     const invitationCode = values.invitationCode || "";
@@ -233,7 +254,25 @@ export function StartUsingPage({}: StartUsingPageProps) {
     }
     setLoading(false);
   };
-
+  // 启动验证码倒计时
+  const startCodeCountdown = () => {
+    setCodeCountdown(60);
+    if (codeTimerRef.current) {
+      clearInterval(codeTimerRef.current);
+    }
+    codeTimerRef.current = window.setInterval(() => {
+      setCodeCountdown((prev) => {
+        if (prev <= 1) {
+          if (codeTimerRef.current) {
+            clearInterval(codeTimerRef.current);
+            codeTimerRef.current = null;
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
   // 获取验证码
   const handleGetCode = async () => {
     if (loginMode === "phone") {
@@ -249,6 +288,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       try {
         const response = await sendVerificationCode(phone);
         messageApi.success(response.message);
+         startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -269,6 +309,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       try {
         const response = await sendEmailVerificationCode(email);
         messageApi.success(response.message);
+         startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -299,7 +340,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       </div>
       {/* 右侧区域 */}
       <div className="right-section">
-       {tooltip && <CustomAlert/>}
+        {tooltip && <CustomAlert />}
         {isModalOpen && !loginIcon && !more ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
@@ -311,14 +352,12 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   { label: "邮箱登录", value: "email", icon: <MailOutlined /> },
                 ]}
                 value={loginMode}
-                onChange={(value) => {
-                  setLoginMode(value as "phone" | "email")
-                  setTooltip(false)
-                }}
+                onChange={(value) => handleSwitchLogin(value)}
               />
             </div>
 
             <Form
+            form={form} // 绑定表单实例
               {...layout}
               name="nest-messages"
               onFinish={onFinish}
@@ -326,10 +365,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
               autoComplete="off"
             >
               {loginMode === "phone" ? (
-                <Form.Item
-                  name={["phone"]}
-                  label=""
-                >
+                <Form.Item name={["phone"]} label="">
                   <Input
                     prefix={<UserOutlined className="login-card-input" />}
                     placeholder="请输入手机号"
@@ -338,10 +374,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   />
                 </Form.Item>
               ) : (
-                <Form.Item
-                  name={["email"]}
-                  label=""
-                >
+                <Form.Item name={["email"]} label="">
                   <Input
                     prefix={<MailOutlined className="login-card-input" />}
                     placeholder="请输入邮箱"
@@ -368,8 +401,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
                     prefix={<LockOutlined className="login-card-input" />}
                     placeholder="请输入验证码"
                   />{" "}
-                  <Button onClick={handleGetCode} className="code-btn">
-                    获取验证码
+                  <Button onClick={handleGetCode} className="code-btn" disabled={codeCountdown > 0}>
+                     {codeCountdown > 0 ? `${codeCountdown}s` : "获取验证码"}
                   </Button>
                 </div>
               </Form.Item>
