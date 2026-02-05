@@ -260,6 +260,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     useState<ToolModelType>("view");
   // 0: 开始, 1: 切换到编辑, 2: 切换回浏览
   const [guideAnimationStage, setGuideAnimationStage] = useState<number>(0);
+  const [isPositionReady, setIsPositionReady] = useState(false);
 
   // 监听节点点击事件
   useEffect(() => {
@@ -372,7 +373,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             {
               isEditMode,
               onBrowseModeClick: handleBrowseModeClick,
-            },
+            }
           );
           // 增量添加节点和边
           setNodeList((prev) => {
@@ -769,7 +770,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           },
           level: 6,
           // 居中核心：使用预计算的坐标
-          position: { x: childXPositions[i], y: parentY + childYOffset +200 },
+          position: { x: childXPositions[i], y: parentY + childYOffset + 200 },
           originalPosition: {
             x: childXPositions[i],
             y: parentY + childYOffset,
@@ -1093,17 +1094,17 @@ export function TeamForm({}: TeamFormTreeProps) {
           if (nodeRef.current) {
             const rect = nodeRef.current.getBoundingClientRect();
             reactFlowInstance.setNodes((nodes) =>
-              nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n)),
+              nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n))
             );
             window.dispatchEvent(
               new CustomEvent("node-click", {
                 detail: { id, rect },
-              }),
+              })
             );
           }
         }
       },
-      [id, reactFlowInstance, isEditMode, onBrowseModeClick],
+      [id, reactFlowInstance, isEditMode, onBrowseModeClick]
     );
 
     return (
@@ -1313,7 +1314,6 @@ export function TeamForm({}: TeamFormTreeProps) {
     unhoverTimerRef.current = setTimeout(() => {
       setHighlightedNodeId(null);
     }, 500);
-   
   }, []);
 
   // 清理悬浮定时器
@@ -1399,7 +1399,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   }, [navigate, messages, requirements]);
 
   const handleResetCanvas = useCallback(() => {
-     setActiveNode(null) //气泡框消失
+    setActiveNode(null); //气泡框消失
     if (initialNodes.length === 0) {
       antMessage.warning("没有初始状态可重置");
       return;
@@ -1496,23 +1496,23 @@ export function TeamForm({}: TeamFormTreeProps) {
   };
 
   // 获取模式切换按钮的位置
-  const getModelSwitchPosition = () => {
-    // console.log("getModelSwitchPosition bottomToolbarRef", bottomToolbarRef);
-    setTimeout(() => {
-      if (bottomToolbarRef.current) {
-        const rect = bottomToolbarRef.current.getModelSwitchRect();
-        if (rect) {
-          setModelSwitchPosition({
-            top: rect.top,
-            left: rect.left,
-            width: rect.width,
-            height: rect.height,
-          });
-          // console.log("rect:", rect);
-        }
+  const getModelSwitchPosition = useCallback(() => {
+    if (!bottomToolbarRef.current || !isMaskVisible) return;
+
+    const rect = bottomToolbarRef.current.getModelSwitchRect();
+    if (rect) {
+      // 添加一些容错判断
+      if (rect.width > 0 && rect.height > 0) {
+        setModelSwitchPosition({
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+        });
+        setIsPositionReady(true);
       }
-    }, 100);
-  };
+    }
+  }, [isMaskVisible]);
 
   const startGuideAnimation = useCallback(() => {
     if (!isMaskVisible || isEditMode || isAnimating) return;
@@ -1586,24 +1586,48 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   useEffect(() => {
     const updatePosition = () => {
-      if (isMaskVisible && bottomToolbarRef.current) {
-        // console.log("bottomToolbarRef:", bottomToolbarRef);
-        const rect = bottomToolbarRef.current.getModelSwitchRect();
-        if (rect) {
-          setModelSwitchPosition({
-            top: rect.top,
-            left: rect.left,
-            width: rect.width,
-            height: rect.height,
-          });
-          // console.log("rect:", rect);
-        }
+      if (isMaskVisible) {
+        getModelSwitchPosition();
       }
     };
 
     window.addEventListener("resize", updatePosition);
-    return () => window.removeEventListener("resize", updatePosition);
-  }, [isMaskVisible]);
+    window.addEventListener("orientationchange", updatePosition);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("orientationchange", updatePosition);
+    };
+  }, [isMaskVisible, getModelSwitchPosition]);
+
+  useEffect(() => {
+    if (!bottomToolbarRef.current || !isMaskVisible) return;
+
+    const toolbarElement = document.querySelector(".bottom-toolbar-container");
+    if (!toolbarElement) return;
+
+    const resizeObserver = new ResizeObserver(() => {
+      // 延迟一点时间确保DOM完全渲染
+      setTimeout(getModelSwitchPosition, 50);
+    });
+
+    resizeObserver.observe(toolbarElement);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [isMaskVisible, getModelSwitchPosition]);
+
+  useEffect(() => {
+    if (isMaskVisible) {
+      // 延迟获取位置，确保DOM已经渲染
+      const timer = setTimeout(() => {
+        getModelSwitchPosition();
+      }, 100);
+
+      return () => clearTimeout(timer);
+    }
+  }, [isMaskVisible, getModelSwitchPosition]);
 
   useEffect(() => {
     getModelSwitchPosition();
@@ -1646,7 +1670,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         return newCount;
       });
     },
-    [isEditMode, browseClickCount],
+    [isEditMode, browseClickCount]
   );
 
   // 处理"换一个Agent"点击 - 展开子槽位
@@ -1691,7 +1715,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             if (!node.id.includes("-child-")) return true;
             const nodeData = node.data as SlotNodeData | undefined;
             return nodeData?.groupId === groupId;
-          }),
+          })
       );
 
       // 移除其他组的子槽位边
@@ -1699,7 +1723,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         prev.filter((edge) => {
           if (!edge.target.includes("-child-")) return true;
           return edge.target.includes(slotId);
-        }),
+        })
       );
 
       // 3. 标记当前槽位为展开状态
@@ -1714,8 +1738,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                   slotState: "unlocked",
                 },
               }
-            : node,
-        ),
+            : node
+        )
       );
 
       // 4. 计算子槽位位置
@@ -1741,7 +1765,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalScore?: number;
           detail?: string;
           duty?: string;
-        }>,
+        }>
       ) => {
         const childSlots: CustomFlowNode[] = [0, 1, 2].map((i) => {
           const candidate = candidates?.[i];
@@ -1859,7 +1883,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         createChildSlots();
       }
     },
-    [nodes, setNodeList, setEdges, projectId],
+    [nodes, setNodeList, setEdges, projectId]
   );
 
   //使用说明关闭
@@ -2161,45 +2185,53 @@ export function TeamForm({}: TeamFormTreeProps) {
             />
 
             {/* 悬浮的模式切换按钮 - 在遮罩层之上 */}
-            {showFloatingModelSwitch && modelSwitchPosition && (
-              <div
-                ref={floatingModelSwitchRef}
-                style={{
-                  position: "fixed",
-                  top: `${modelSwitchPosition.top}px`,
-                  left: `${modelSwitchPosition.left}px`,
-                  width: `${modelSwitchPosition.width}px`,
-                  height: `${modelSwitchPosition.height}px`,
-                  zIndex: 10001,
-                  pointerEvents: isAnimating ? "none" : "auto",
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  // 添加引导动画的整体容器动画
-                  animation: showGuideAnimation
-                    ? guideAnimationStage === 1
-                      ? "pulse-to-edit 1s ease-in-out forwards"
-                      : guideAnimationStage === 2
-                      ? "pulse-to-view 1s ease-in-out forwards"
-                      : "none"
-                    : "none",
-                }}
-              >
-                <ModelSwitch
-                  model={guideCurrentModel} // 关键修改：使用guideCurrentModel而不是isEditMode
-                  onModelChange={changeModel}
-                  animationStage={guideAnimationStage} // 传递动画阶段给ModelSwitch组件
+            {showFloatingModelSwitch &&
+              modelSwitchPosition &&
+              isPositionReady && (
+                <div
+                  ref={floatingModelSwitchRef}
                   style={{
-                    position: "relative",
-                    zIndex: 1,
-                    width: "100%",
-                    height: "100%",
-                    opacity: isAnimating ? 0.95 : 1,
-                    transition: "all 0.3s ease",
+                    position: "fixed",
+                    top: `${modelSwitchPosition.top}px`,
+                    left: `${modelSwitchPosition.left}px`,
+                    width: `${modelSwitchPosition.width}px`,
+                    height: `${modelSwitchPosition.height}px`,
+                    zIndex: 10001,
+                    pointerEvents: isAnimating ? "none" : "auto",
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    // 添加引导动画的整体容器动画
+                    animation: showGuideAnimation
+                      ? guideAnimationStage === 1
+                        ? "pulse-to-edit 1s ease-in-out forwards"
+                        : guideAnimationStage === 2
+                        ? "pulse-to-view 1s ease-in-out forwards"
+                        : "none"
+                      : "none",
+                    // 添加回退位置
+                    ...(modelSwitchPosition.top <= 0 && {
+                      top: "calc(100vh - 120px)",
+                      left: "50%",
+                      transform: "translateX(-50%)",
+                    }),
                   }}
-                />
-              </div>
-            )}
+                >
+                  <ModelSwitch
+                    model={guideCurrentModel} // 关键修改：使用guideCurrentModel而不是isEditMode
+                    onModelChange={changeModel}
+                    animationStage={guideAnimationStage} // 传递动画阶段给ModelSwitch组件
+                    style={{
+                      position: "relative",
+                      zIndex: 1,
+                      width: "100%",
+                      height: "100%",
+                      opacity: isAnimating ? 0.95 : 1,
+                      transition: "all 0.3s ease",
+                    }}
+                  />
+                </div>
+              )}
           </>
         )}
 
