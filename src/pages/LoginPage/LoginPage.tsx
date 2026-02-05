@@ -52,8 +52,7 @@ export interface LoginPageProps {
 }
 export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [messageApi, contextHolder] = messageAnt.useMessage();
-  // const navigate = useNavigate();
-  // const location = useLocation();
+  const [form] = Form.useForm();
   const [, setIsDark] = useState(false);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -109,7 +108,8 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       // 计算图标中心相对于split-line的位置
       const iconRect = targetIcon.getBoundingClientRect();
       const splitLineRect = splitLine.getBoundingClientRect();
-      const iconCenter = iconRect.left + iconRect.width / 2 - splitLineRect.left;
+      const iconCenter =
+        iconRect.left + iconRect.width / 2 - splitLineRect.left;
       triangle.style.left = `${iconCenter}px`;
     }
   }, [hoverIndex, activeIndex]);
@@ -337,7 +337,11 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
       }
     }
   };
-
+  const handleSwitchLogin = (value: string) => {
+    setLoginMode(value as "phone" | "email");
+    setTooltip(false);
+    form.resetFields();
+  };
   const handleOk = () => {
     setIsModalOpen(false);
     onClose?.();
@@ -384,18 +388,24 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
                 <Segmented
                   className="login-segmented"
                   options={[
-                    { label: "手机登录", value: "phone", icon: <UserOutlined /> },
-                    { label: "邮箱登录", value: "email", icon: <MailOutlined /> },
+                    {
+                      label: "手机登录",
+                      value: "phone",
+                      icon: <UserOutlined />,
+                    },
+                    {
+                      label: "邮箱登录",
+                      value: "email",
+                      icon: <MailOutlined />,
+                    },
                   ]}
                   value={loginMode}
-                  onChange={(value) => {
-                    setLoginMode(value as "phone" | "email");
-                    setTooltip(false);
-                  }}
+                  onChange={(value) => handleSwitchLogin(value)}
                 />
               </div>
               <Form
                 name="nest-messages"
+                form={form} // 绑定表单实例
                 onFinish={onFinish}
                 style={{ width: "100%" }}
                 autoComplete="off"
