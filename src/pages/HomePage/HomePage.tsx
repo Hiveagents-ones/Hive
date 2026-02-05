@@ -9,6 +9,7 @@ import {
   HeaderSearch,
   HeaderDock,
 } from "../../components";
+import { DesignStreamViewer } from "@/components/DesignStreamViewer/DesignStreamViewer";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
   Button,
@@ -17,6 +18,7 @@ import {
   Card,
   Typography,
   Popover,
+  Drawer,
   message as antMessage,
 } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
@@ -188,6 +190,12 @@ export function HomePage({ className }: HomePageProps) {
   const autoScrollTimerRef = useRef<NodeJS.Timeout | null>(null);
   // 用户昵称
   const [userNickname, setUserNickname] = useState<string | null>(null);
+
+  // 设计预览相关状态
+  const [designSessionId, setDesignSessionId] = useState<string | null>(null);
+  const [designEpgzUrl, setDesignEpgzUrl] = useState<string | null>(null);
+  const [showDesignPreview, setShowDesignPreview] = useState(false);
+  const [isDesignGenerating, setIsDesignGenerating] = useState(false);
 
   // 监听消息容器的滚动事件
   useEffect(() => {
@@ -779,6 +787,55 @@ export function HomePage({ className }: HomePageProps) {
           }
         },
 
+        // 新架构：功能决策事件 - 前端可预判并准备 UI
+        onFeatureDecisions: (data) => {
+          console.log("[feature_decisions]", data.decisions);
+          // 前端可以根据决策预先准备 UI
+          if (data.decisions.generatePrototype) {
+            console.log(
+              "[feature_decisions] Prototype generation triggered:",
+              data.decisions.prototypeAction
+            );
+            // 预先显示设计预览 Drawer（加载状态）
+            setIsDesignGenerating(true);
+            setShowDesignPreview(true);
+          }
+        },
+
+        // 设计开始事件
+        onDesignStart: (data) => {
+          console.log("[design_start]", data);
+          setIsDesignGenerating(true);
+        },
+
+        // 设计操作事件（流式）
+        onDesignOperation: (data) => {
+          console.log("[design_operation]", data.operation);
+          // DesignStreamViewer 会通过 SSE 自动处理
+        },
+
+        // 设计完成事件
+        onDesignDone: (data) => {
+          console.log("[design_done]", data);
+          setIsDesignGenerating(false);
+          if (data.sessionId) {
+            setDesignSessionId(data.sessionId);
+          }
+          if (data.epgzUrl) {
+            setDesignEpgzUrl(data.epgzUrl);
+            console.log("[design_done] EPGZ URL:", data.epgzUrl);
+          }
+          // 确保设计预览可见
+          setShowDesignPreview(true);
+        },
+
+        // 设计错误事件
+        onDesignError: (data) => {
+          console.error("[design_error]", data.error);
+          setIsDesignGenerating(false);
+          antMessage.error(`设计生成失败: ${data.error}`);
+        },
+
         onDone: (data) => {
           // 转换消息格式
           const userMsg: Message = {
@@ -1269,6 +1326,48 @@ export function HomePage({ className }: HomePageProps) {
           )}
         </div>
       </div>
+
+      {/* 设计预览 Drawer */}
+      <Drawer
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>设计预览</span>
+            {designEpgzUrl && (
+              <a
+                href={designEpgzUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '14px', fontWeight: 'normal' }}
+              >
+                下载 EPGZ 文件
+              </a>
+            )}
+          </div>
+        }
+        placement="right"
+        width={800}
+        open={showDesignPreview}
+        onClose={() => setShowDesignPreview(false)}
+        styles={{ body: { padding: 0, height: '100%', overflow: 'hidden' } }}
+      >
+        {isDesignGenerating && !designSessionId ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '16px' }}>
+            <Loader2 size={48} className="animate-spin" style={{ color: 'var(--color-brand-primary)' }} />
+            <span style={{ color: 'var(--color-text-secondary)' }}>正在生成设计...</span>
+          </div>
+        ) : designSessionId ? (
+          <DesignStreamViewer
+            sessionId={designSessionId}
+            showControls={true}
+            showPageNav={true}
+            className="design-preview-viewer"
+          />
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--color-text-secondary)' }}>
+            暂无设计内容
+          </div>
+        )}
+      </Drawer>
     </main>
   );
 }

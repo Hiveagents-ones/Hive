@@ -41,11 +41,13 @@ export interface TimelineEvent {
     | 'acceptance_check'
     // 思考与推理
     | 'thinking'
+    | 'tool_call'
     | 'tool_call_start'
     | 'tool_call_end'
     // 任务图
     | 'task_graph_built'
     | 'node_status_change'
+    | 'task_board'
     // 协作
     | 'collaboration_message'
     | 'artifact_shared'
@@ -168,4 +170,92 @@ export function timelineToAgentEvents(timelineEvents: TimelineEvent[]): Array<{
       message: e.message || e.metadata?.agent_name as string || '',
       timestamp: e.timestamp
     }));
+}
+
+/**
+ * Convert Timeline events to Tool events for WorkPreview
+ * Extracts tool_call events from timeline
+ *
+ * 后端记录格式：event_type='tool_call'，通过 metadata.subtype 区分 'tool_call'/'tool_result'
+ */
+export function timelineToToolEvents(timelineEvents: TimelineEvent[]): Array<{
+  executionRoundId: string;
+  toolName: string;
+  agentId: string;
+  agentName: string;
+  toolInput: Record<string, unknown>;
+  toolOutput: string;
+  success: boolean;
+  durationMs: number;
+  description: string;
+  subtype: 'tool_call' | 'tool_result';
+  timestamp?: string;
+}> {
+  return timelineEvents
+    // 后端使用 'tool_call' 作为 event_type，同时支持旧格式 'tool_call_start'/'tool_call_end'
+    .filter(e => e.event_type === 'tool_call' || e.event_type === 'tool_call_start' || e.event_type === 'tool_call_end')
+    .map(e => ({
+      executionRoundId: e.agentscope_project_id,
+      toolName: e.metadata?.tool_name as string || 'Unknown',
+      agentId: e.agentscope_agent_id || '',
+      agentName: e.metadata?.agent_name as string || e.agentscope_agent_id || 'Unknown',
+      toolInput: e.metadata?.tool_input as Record<string, unknown> || {},
+      toolOutput: e.metadata?.tool_output as string || '',
+      success: e.metadata?.success !== false,
+      durationMs: e.metadata?.duration_ms as number || 0,
+      description: e.message || e.metadata?.description as string || '',
+      // 优先使用 metadata.subtype，否则根据 event_type 推断
+      subtype: (e.metadata?.subtype as 'tool_call' | 'tool_result') ||
+               (e.event_type === 'tool_call_start' ? 'tool_call' : 'tool_result'),
+      timestamp: e.timestamp,
+    }));
+}
+
+/**
+ * Convert Timeline events to TaskBoard events for WorkPreview
+ * Extracts task_board events from timeline
+ *
+ * 后端记录格式：event_type='task_board'，metadata 中包含 tasks 数组
+ */
+export function timelineToTaskBoardEvents(timelineEvents: TimelineEvent[]): Array<{
+  executionRoundId: string;
+  projectId: string;
+  agentId: string;
+  agentName: string;
+  agentStatus: 'idle' | 'working' | 'blocked' | 'completed';
+  currentTaskId?: string;
+  tasks: Array<{
+    taskId: string;
+    description: string;
+    status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'blocked';
+    assignedTo?: string;
+  }>;
+  taskCount: number;
+  completedCount: number;
+  inProgressCount: number;
+  timestamp?: string;
+}> {
+  return timelineEvents
+    .filter(e => e.event_type === 'task_board')
+    .map(e => {
+      const tasks = (e.metadata?.tasks as Array<Record<string, unknown>>) || [];
+      return {
+        executionRoundId: e.metadata?.execution_round_id as string || '',
+        projectId: e.agentscope_project_id,
+        agentId: e.agentscope_agent_id || '',
+        agentName: e.metadata?.agent_name as string || e.agentscope_agent_id || 'Unknown',
+        agentStatus: (e.metadata?.agent_status as 'idle' | 'working' | 'blocked' | 'completed') || 'idle',
+        currentTaskId: e.metadata?.current_task_id as string | undefined,
+        tasks: tasks.map(t => ({
+          taskId: String(t.task_id || ''),
+          description: String(t.description || ''),
+          status: (t.status as 'pending' | 'in_progress' | 'completed' | 'failed' | 'blocked') || 'pending',
+          assignedTo: t.assigned_to as string | undefined,
+        })),
+        taskCount: e.metadata?.task_count as number || tasks.length,
+        completedCount: e.metadata?.completed_count as number || 0,
+        inProgressCount: e.metadata?.in_progress_count as number || 0,
+        timestamp: e.timestamp,
+      };
+    });
 }

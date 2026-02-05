@@ -298,6 +298,38 @@ export interface ChatStreamRequirementEndEvent {
   index: number;
 }
 
+// Feature decisions event (新架构)
+export interface FeatureDecisions {
+  generatePrototype: boolean;
+  prototypeAction?: "create" | "modify";
+  generateImage?: boolean;
+  triggerReason?: string;
+}
+
+export interface ChatStreamFeatureDecisionsEvent {
+  decisions: FeatureDecisions;
+}
+
+// Design events
+export interface ChatStreamDesignStartEvent {
+  action: "create" | "modify";
+  instructions: string;
+}
+
+export interface ChatStreamDesignOperationEvent {
+  operation: string;
+}
+
+export interface ChatStreamDesignDoneEvent {
+  content: string;
+  sessionId?: string;
+  epgzUrl?: string;
+}
+
+export interface ChatStreamDesignErrorEvent {
+  error: string;
+}
+
 export async function chatStream(
   conversationId: number,
   content: string,
@@ -308,6 +340,13 @@ export async function chatStream(
     onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
     onRequirement?: (data: ChatStreamRequirementEvent) => void;
     onRequirements?: (data: ChatStreamRequirementsEvent) => void;
+    // 新架构：功能决策事件
+    onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
+    // 设计相关事件
+    onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
+    onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
+    onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
+    onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
     onDone?: (data: ChatStreamDoneEvent) => void;
     onError?: (error: string) => void;
   },
@@ -415,6 +454,35 @@ export async function chatStream(
                 deliveryStandards: req.delivery_standards || [],
               })) || [];
               callbacks.onRequirements?.({ requirements });
+            } else if (eventType === "feature_decisions") {
+              // 新架构：功能决策事件
+              callbacks.onFeatureDecisions?.({
+                decisions: {
+                  generatePrototype: data.decisions?.generate_prototype ?? false,
+                  prototypeAction: data.decisions?.prototype_action,
+                  generateImage: data.decisions?.generate_image,
+                  triggerReason: data.decisions?.trigger_reason,
+                },
+              });
+            } else if (eventType === "design_start") {
+              callbacks.onDesignStart?.({
+                action: data.action,
+                instructions: data.instructions,
+              });
+            } else if (eventType === "design_operation") {
+              callbacks.onDesignOperation?.({
+                operation: data.operation,
+              });
+            } else if (eventType === "design_done") {
+              callbacks.onDesignDone?.({
+                content: data.content,
+                sessionId: data.session_id,
+                epgzUrl: data.epgz_url,
+              });
+            } else if (eventType === "design_error") {
+              callbacks.onDesignError?.({
+                error: data.error,
+              });
             } else if (eventType === "done") {
               callbacks.onDone?.({
                 type: "done",
