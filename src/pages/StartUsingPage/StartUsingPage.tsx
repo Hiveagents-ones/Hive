@@ -1,10 +1,19 @@
-import { Button, Input, message as messageAnt, Spin, Form, Segmented } from "antd";
+import {
+  Button,
+  Input,
+  message as messageAnt,
+  Spin,
+  Form,
+  Segmented,
+  Checkbox,
+} from "antd";
 import { useState, useEffect, useRef } from "react";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
+import type { CheckboxProps } from "antd";
 import { AnimatedThemeToggler } from "../../components";
 import {
   UserOutlined,
@@ -28,12 +37,14 @@ import {
   sendEmailVerificationCode,
   // type OAuthProvider,
 } from "../../api/auth";
-import  CustomAlert  from  "@/components/CustomAlert/CustomAlert";
+import CustomAlert from "@/components/CustomAlert/CustomAlert";
 import "./StartUsingPage.css"; // 样式文件
 const layout = {
   labelCol: { span: 8 },
   wrapperCol: { span: 16 },
 };
+const REMEMBER = "remember";
+const PHONE_NUMBER = "phone_number";
 /**
  * StartUsingPage - 首页
  */
@@ -69,6 +80,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
   // 2. Ref引用：存储图标DOM节点、三角形DOM节点
   const iconRefs = useRef<(HTMLDivElement | null)[]>([]);
   const triangleRef = useRef<HTMLDivElement>(null);
+
+  const [rememberStatus, setRememberStatus] = useState<boolean>(false);
   // 生成新二维码并重置计时
   const generateQrCode = () => {
     // 清除旧定时器
@@ -94,7 +107,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
 
   // OAuth 登录处理
   // const handleOAuthLogin = async (provider: OAuthProvider) => {
-    
+
   //   try {
   //     await initiateOAuthLogin(provider);
   //   } catch (error) {
@@ -111,7 +124,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       name: "微信",
       // onClick: () => handleWeiQq("weixin"),
       onClick: () => {
-        setLoginIcon(false), setTooltip(true),setMore(false);
+        setLoginIcon(false), setTooltip(true), setMore(false);
       },
     },
     {
@@ -120,7 +133,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       icon: <QqOutlined className="third-icon-page" />,
       // onClick: () => handleWeiQq("qq"),
       onClick: () => {
-        setLoginIcon(false), setTooltip(true),setMore(false);
+        setLoginIcon(false), setTooltip(true), setMore(false);
       },
       name: "QQ",
     },
@@ -129,12 +142,12 @@ export function StartUsingPage({}: StartUsingPageProps) {
       key: "img",
       icon: <img src={loginIcon1} />,
       onClick: () => {
-        console.log("loginMode",loginMode);
-        
-        if(loginMode ==="email"){
-        setLoginIcon(false), setTooltip(false),setMore(false);
-        }else{
-          setLoginIcon(false), setTooltip(true),setMore(false);
+        console.log("loginMode", loginMode);
+
+        if (loginMode === "email") {
+          setLoginIcon(false), setTooltip(false), setMore(false);
+        } else {
+          setLoginIcon(false), setTooltip(true), setMore(false);
         }
       },
       name: "GitHub",
@@ -146,7 +159,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       name: "GitHub",
       // onClick: () => handleOAuthLogin("github"),
       onClick: () => {
-       setLoginIcon(false), setTooltip(true),setMore(false);
+        setLoginIcon(false), setTooltip(true), setMore(false);
       },
     },
 
@@ -223,6 +236,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
         await emailLogin(emailValue, verificationCode, invitationCode);
       }
       messageApi.success("登录成功！");
+      handleLoginSuccess();
       setLoading(false);
       navigate("/", {
         state: { messages, requirements },
@@ -281,6 +295,33 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const showModal = () => {
     setIsModalOpen(true);
   };
+
+  const onChangeRememberStatus: CheckboxProps["onChange"] = (e) => {
+    const checked = e.target.checked;
+    setRememberStatus(checked);
+
+    if (!checked) {
+      // 取消记住我时，清空localStorage中的手机号
+      localStorage.removeItem(PHONE_NUMBER);
+      localStorage.removeItem(REMEMBER);
+    }
+  };
+
+  const handleLoginSuccess = () => {
+    if (rememberStatus) {
+      localStorage.setItem(REMEMBER, "true");
+      localStorage.setItem(PHONE_NUMBER, phone);
+    } else {
+      localStorage.setItem(REMEMBER, "false");
+    }
+  };
+
+  useEffect(() => {
+    if (localStorage.getItem(REMEMBER) === "true") {
+      setPhone(localStorage.getItem(PHONE_NUMBER) || "");
+      setRememberStatus(true);
+    }
+  }, []);
   return (
     <div className="page-container">
       {contextHolder}
@@ -299,7 +340,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
       </div>
       {/* 右侧区域 */}
       <div className="right-section">
-       {tooltip && <CustomAlert/>}
+        {tooltip && <CustomAlert />}
         {isModalOpen && !loginIcon && !more ? (
           <div className="content-wrapper">
             <div className="login-title">欢迎回来</div>
@@ -312,8 +353,8 @@ export function StartUsingPage({}: StartUsingPageProps) {
                 ]}
                 value={loginMode}
                 onChange={(value) => {
-                  setLoginMode(value as "phone" | "email")
-                  setTooltip(false)
+                  setLoginMode(value as "phone" | "email");
+                  setTooltip(false);
                 }}
               />
             </div>
@@ -326,22 +367,17 @@ export function StartUsingPage({}: StartUsingPageProps) {
               autoComplete="off"
             >
               {loginMode === "phone" ? (
-                <Form.Item
-                  name={["phone"]}
-                  label=""
-                >
+                <Form.Item name={["phone"]} label="">
                   <Input
                     prefix={<UserOutlined className="login-card-input" />}
                     placeholder="请输入手机号"
                     onChange={(e) => setPhone(e.target.value)}
                     className="login-input"
+                    defaultValue={phone}
                   />
                 </Form.Item>
               ) : (
-                <Form.Item
-                  name={["email"]}
-                  label=""
-                >
+                <Form.Item name={["email"]} label="">
                   <Input
                     prefix={<MailOutlined className="login-card-input" />}
                     placeholder="请输入邮箱"
@@ -390,6 +426,17 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   className="login-input"
                 />
               </Form.Item>
+              {loginMode === "phone" && (
+                <Form.Item label={null} wrapperCol={{ span: 24 }}>
+                  <Checkbox
+                    style={{ color: "var(--color-btn-primary-bg)" }}
+                    checked={rememberStatus}
+                    onChange={onChangeRememberStatus}
+                  >
+                    记住我
+                  </Checkbox>
+                </Form.Item>
+              )}
 
               <Form.Item label={null}>
                 <Button
