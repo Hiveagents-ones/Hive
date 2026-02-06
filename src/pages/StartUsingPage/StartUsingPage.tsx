@@ -231,6 +231,12 @@ export function StartUsingPage({}: StartUsingPageProps) {
     setActiveKey(item.key);
     item.onClick();
   };
+  const handleSwitchLogin = (value: string) => {
+    setLoginMode(value as "phone" | "email");
+    setTooltip(false);
+    setCodeCountdown(0)
+    form.resetFields()
+  };
   const onFinish = async (values: any) => {
     const verificationCode = values.verificationCode;
     const invitationCode = values.invitationCode || "";
@@ -381,10 +387,7 @@ export function StartUsingPage({}: StartUsingPageProps) {
                   { label: "邮箱登录", value: "email", icon: <MailOutlined /> },
                 ]}
                 value={loginMode}
-                onChange={(value) => {
-                  setLoginMode(value as "phone" | "email");
-                  setTooltip(false);
-                }}
+                onChange={(value) => handleSwitchLogin(value)}
               />
             </div>
 

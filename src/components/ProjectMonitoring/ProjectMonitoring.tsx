@@ -11,6 +11,9 @@ import {
   Statistic,
   Badge,
   notification,
+  Collapse,
+  Col,
+  Image,
 } from "antd";
 import {
   RightOutlined,
@@ -18,7 +21,9 @@ import {
   DownOutlined,
   UpOutlined,
   BellOutlined,
+  DoubleRightOutlined,
 } from "@ant-design/icons";
+
 import CountUp from "react-countup";
 import { cn, normalizeAvatarUrl } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
@@ -58,6 +63,7 @@ import { useAppContext } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
 import demandItemIcon from "@/assets/demand-item-icon.png";
 import demandBg from "@/assets/demand-bg.png";
+import ReactMarkdown from "react-markdown";
 import {
   projectDemandList,
   // projectDemandTabList,
@@ -66,8 +72,7 @@ import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
 import PageTransition from "@/components/PageTransition/PageTransition";
 
-const { Text } = Typography;
-
+const { Text, Title } = Typography;
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
@@ -88,7 +93,10 @@ const timerFormatter: StatisticProps["formatter"] = (value) => (
 /**
  * 计算从开始时间到现在的经过时间
  */
-function calculateElapsedTime(startedAt: string | null, completedAt: string | null): {
+function calculateElapsedTime(
+  startedAt: string | null,
+  completedAt: string | null,
+): {
   hours: number;
   minutes: number;
   seconds: number;
@@ -118,7 +126,7 @@ const twoColors: ProgressProps["strokeColor"] = {
  * 检测 acceptance_map 是否为整体验收结果格式
  */
 function isOverallAcceptanceFormat(
-  acceptanceMap: AcceptanceMap | null
+  acceptanceMap: AcceptanceMap | null,
 ): boolean {
   if (!acceptanceMap) return false;
   return (
@@ -135,7 +143,7 @@ function isOverallAcceptanceFormat(
 function buildRequirementStatusList(
   requirements: ApiRequirement[],
   acceptanceMap: AcceptanceMap | null,
-  currentRequirementId?: string
+  currentRequirementId?: string,
 ): RequirementStatusItem[] {
   if (!requirements || requirements.length === 0) {
     return [];
@@ -176,8 +184,8 @@ function buildRequirementStatusList(
           criteriaStatus = overallPassed
             ? "passed"
             : overallScore > 0.5
-            ? "pending"
-            : "failed";
+              ? "pending"
+              : "failed";
           const checks = overallResult.checks || [];
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const failedCheck = checks.find((c: any) => !c.passed && c.error);
@@ -317,7 +325,6 @@ ProjectMonitoringProps) {
     useState<ProjectDemandItemProps[]>(projectDemandList);
   // const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
   const prevProjectIdRef = useRef<number | null>(null);
-
   // 真实需求数据状态
   const [projectRequirements, setProjectRequirements] = useState<
     ApiRequirement[]
@@ -340,11 +347,14 @@ ProjectMonitoringProps) {
   }>({ hours: 0, minutes: 0, seconds: 0 });
 
   // 获取开始时间（优先使用 executionRoundData，它在初始化时就有）
-  const startedAt = executionRoundData?.started_at || sseExecutionData?.startedAt;
+  const startedAt =
+    executionRoundData?.started_at || sseExecutionData?.startedAt;
   // 获取完成时间
-  const completedAt = executionRoundData?.completed_at || sseExecutionData?.completedAt;
+  const completedAt =
+    executionRoundData?.completed_at || sseExecutionData?.completedAt;
   // 是否已完成
-  const isExecutionDone = !!completedAt || sseStatus === "completed" || sseStatus === "failed";
+  const isExecutionDone =
+    !!completedAt || sseStatus === "completed" || sseStatus === "failed";
 
   // 实时计时器
   useEffect(() => {
@@ -393,13 +403,13 @@ ProjectMonitoringProps) {
           projectApi.getProjectTeam(currentProjectId).catch((err) => {
             console.warn("获取团队成员失败:", err);
             return []; // 返回空数组作为fallback
-          })
+          }),
         );
         promises.push(
           projectApi.getProjectStats(currentProjectId).catch((err) => {
             console.warn("获取项目统计失败:", err);
             return null; // 返回null作为fallback
-          })
+          }),
         );
         // 获取项目需求列表（从 main_conversation）
         if (project?.mainConversation) {
@@ -408,16 +418,15 @@ ProjectMonitoringProps) {
               (err) => {
                 console.warn("获取需求列表失败:", err);
                 return [];
-              }
-            )
+              },
+            ),
           );
         } else {
           promises.push(Promise.resolve([]));
         }
 
-        const [teamData, statsData, requirementsData] = await Promise.all(
-          promises
-        );
+        const [teamData, statsData, requirementsData] =
+          await Promise.all(promises);
         setTeamMembers(teamData as TeamMember[]);
         // console.log("statsData:", statsData);
 
@@ -493,7 +502,7 @@ ProjectMonitoringProps) {
           const statusList = buildRequirementStatusList(
             projectRequirements,
             roundData.acceptance_map,
-            sseProgress?.currentRequirementId
+            sseProgress?.currentRequirementId,
           );
           setRequirementStatusList(statusList);
         }
@@ -510,7 +519,7 @@ ProjectMonitoringProps) {
     const statusList = buildRequirementStatusList(
       projectRequirements,
       executionRoundData?.acceptance_map || null,
-      sseProgress?.currentRequirementId
+      sseProgress?.currentRequirementId,
     );
     setRequirementStatusList(statusList);
   }, [
@@ -617,16 +626,26 @@ ProjectMonitoringProps) {
     });
   };
   // 解析 runTime 字符串为显示格式（返回数字类型）
-  const parseRunTime = (runTime: string): { hours: number; minutes: number; seconds: number } => {
+  const parseRunTime = (
+    runTime: string,
+  ): { hours: number; minutes: number; seconds: number } => {
     // 新格式: "1h16m30s"
     const newMatch = runTime.match(/(\d+)h(\d+)m(\d+)s/);
     if (newMatch) {
-      return { hours: parseInt(newMatch[1], 10), minutes: parseInt(newMatch[2], 10), seconds: parseInt(newMatch[3], 10) };
+      return {
+        hours: parseInt(newMatch[1], 10),
+        minutes: parseInt(newMatch[2], 10),
+        seconds: parseInt(newMatch[3], 10),
+      };
     }
     // 旧格式: "1h16mins"
     const oldMatch = runTime.match(/(\d+)h(\d+)mins?/);
     if (oldMatch) {
-      return { hours: parseInt(oldMatch[1], 10), minutes: parseInt(oldMatch[2], 10), seconds: 0 };
+      return {
+        hours: parseInt(oldMatch[1], 10),
+        minutes: parseInt(oldMatch[2], 10),
+        seconds: 0,
+      };
     }
     // 尝试其他格式
     const hoursMatch = runTime.match(/(\d+)\s*h/);
@@ -677,8 +696,8 @@ ProjectMonitoringProps) {
   const runTimeData = startedAt
     ? elapsedTime
     : stats
-    ? parseRunTime(stats.runTime)
-    : { hours: 0, minutes: 0, seconds: 0 };
+      ? parseRunTime(stats.runTime)
+      : { hours: 0, minutes: 0, seconds: 0 };
 
   // 是否使用实时计时（用于决定使用哪个 formatter）
   // 是否使用实时计时（有开始时间就使用实时计时）
@@ -827,20 +846,168 @@ ProjectMonitoringProps) {
   //   return { progress: member.progress, total: member.progressTotal };
   // };
 
+  
+  const getItems = () => [
+    {
+      key: "1",
+      label: "",
+      children: (
+        <div className={cn("project-pull-down")}>
+          <div
+            className={cn(
+              "project-progress-shadow-container",
+              isDarkMode ? "project-progress-shadow-body" : "",
+            )}
+            style={{ width: `${progressBarPercent}%` }}
+          />
+          {isDarkMode && (
+            <img src={demandBg} className={cn("project-demand-bg")} />
+          )}
+
+          <div className={cn("project-tab-value-container")}>
+            <div className={cn("project-tab-value-title")}>需求完善情况：</div>
+            <div className={cn("project-tab-demand-list")}>
+              {requirementStatusList.length > 0
+                ? requirementStatusList.map((item, index) => (
+                    <div
+                      className={cn(
+                        "project-tab-demand-item",
+                        `requirement-status--${item.status}`,
+                        item.isCurrentExecuting && "requirement-item--current",
+                      )}
+                      key={item.id}
+                    >
+                      <div className={cn("project-tab-demand-item-header")}>
+                        <div className={cn("project-tab-demand-item-title")}>
+                          <div className={cn("requirement-status-icon")}>
+                            {getStatusIcon(item.status)}
+                          </div>
+                          <div className={cn("requirement-status-label")}>
+                            [{getStatusLabel(item.status)}]
+                          </div>
+                          <div
+                            className={cn("project-tab-demand-item-title-text")}
+                          >
+                            {item.title}
+                          </div>
+                        </div>
+                        <div
+                          className={cn("project-tab-demand-item-status")}
+                          onClick={() => {
+                            setRequirementStatusList((prev) =>
+                              prev.map((r, i) =>
+                                i === index
+                                  ? {
+                                      ...r,
+                                      showMore: !r.showMore,
+                                    }
+                                  : r,
+                              ),
+                            );
+                          }}
+                        >
+                          {item.showMore ? <UpOutlined /> : <DownOutlined />}
+                        </div>
+                      </div>
+                      {item.showMore && (
+                        <div className={cn("project-tab-demand-detail-list")}>
+                          {item.list.map((standard, k) => (
+                            <div
+                              className={cn(
+                                "project-tab-demand-detail-item",
+                                `delivery-status--${standard.status}`,
+                              )}
+                              key={k}
+                            >
+                              <span
+                                className={cn(
+                                  `delivery-status-icon--${standard.status}`,
+                                )}
+                              >
+                                {standard.status === "passed"
+                                  ? "✓"
+                                  : standard.status === "failed"
+                                    ? "✗"
+                                    : "○"}
+                              </span>
+                              <span>{standard.content}</span>
+                              {standard.reason && (
+                                <span className={cn("delivery-reason")}>
+                                  ({standard.reason})
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                : demandList.map((item, index) => {
+                    return (
+                      <div
+                        className={cn("project-tab-demand-item")}
+                        key={index}
+                      >
+                        <div className={cn("project-tab-demand-item-header")}>
+                          <div className={cn("project-tab-demand-item-title")}>
+                            <div
+                              className={cn("project-tab-demand-item-dot")}
+                            />
+                            <span>{item.title}</span>
+                          </div>
+                          <div
+                            className={cn("project-tab-demand-item-status")}
+                            onClick={() => showDemandDetail(item.id)}
+                          >
+                            {item.showMore ? <UpOutlined /> : <DownOutlined />}
+                          </div>
+                        </div>
+                        {item.showMore && (
+                          <div className={cn("project-tab-demand-detail-list")}>
+                            {item.list.map((demand, k) => {
+                              return (
+                                <div
+                                  className={cn(
+                                    "project-tab-demand-detail-item",
+                                  )}
+                                  key={k}
+                                >
+                                  <img
+                                    src={demandItemIcon}
+                                    className={cn(
+                                      "project-tab-demand-detail-item-icon",
+                                    )}
+                                  />
+                                  <span>{demand}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+            </div>
+          </div>
+        </div>
+      ),
+      // style: panelStyle,
+    },
+  ];
   return (
     <PageTransition>
       {contextHolder}
       <div
         className={cn(
           "project-linear",
-          isWorkOpen || isWorkPreviewOpen ? "blur-active" : ""
+          isWorkOpen || isWorkPreviewOpen ? "blur-active" : "",
         )}
       >
         {/* 笔记本部分 */}
         <div
           className={cn(
             "project-notebook-body",
-            isRightHovered ? "notebook-hover" : ""
+            isRightHovered ? "notebook-hover" : "",
           )}
           onMouseEnter={handleRightMouseEnter}
           onMouseLeave={handleRightMouseLeave}
@@ -858,7 +1025,7 @@ ProjectMonitoringProps) {
               src={pen}
               className={cn(
                 "project-notebook-pen",
-                isRightHovered ? "pen-writing" : ""
+                isRightHovered ? "pen-writing" : "",
               )}
               alt="pen"
             />
@@ -870,7 +1037,7 @@ ProjectMonitoringProps) {
             className={cn(
               "project-folder-body",
               isFolderHovered ? "folder-hovered" : "",
-              isFolderClicked ? "folder-clicked" : ""
+              isFolderClicked ? "folder-clicked" : "",
             )}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
@@ -1019,7 +1186,7 @@ ProjectMonitoringProps) {
               className={cn(
                 "project-detail-item",
                 "project-tab-container",
-                !isDarkMode && "shadow"
+                !isDarkMode && "shadow",
               )}
             >
               <div className={cn("project-tab-body")}>
@@ -1029,7 +1196,7 @@ ProjectMonitoringProps) {
                       <div
                         className={cn(
                           "project-tab-item",
-                          roundId === tab.id && "project-active-tab-item"
+                          roundId === tab.id && "project-active-tab-item",
                         )}
                         key={index}
                         onClick={() => changeActiveTab(tab.id)}
@@ -1064,162 +1231,217 @@ ProjectMonitoringProps) {
                       trailColor="var(--v-work-demand-progress-trail-color)"
                     />
                   </div>
-                  <div className={cn("project-demand-container")}>
-                    <div className={cn("project-tab-value")}>
+                  {/* 第一轮结束报告显示 */}
+                  {sseExecutionData?.roundNumber !== 1 ? (
+                    <div className="project-pull-Title"
+                    style={{
+                      margin: "24px auto",
+                      borderRadius: "8px",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                      position: "relative",
+                      padding: "15px",
+                      border:'1.5px solid var(--v-work-demand-border-color)',
+                      height: "89%",
+                      borderTop:'none'
+                    }}
+                    >
+                      <div style={{ padding: "24px" }}>
+                        <Title
+                          level={3}
+                          style={{
+                            marginBottom: "16px",
+                            color: "#4D9696",
+                            fontSize: "16px",
+                          }}
+                        >
+                          
+                          第一轮报告
+                        </Title>
+                        <Text
+                          style={{
+                            fontSize: "16px",
+                            lineHeight: "1.6",
+                            color: "#4D9696",
+                            display: "block",
+                            marginBottom: "12px",
+                            textIndent: "2em",
+                          }}
+                        >
+                       <ReactMarkdown>{sseExecutionData?.progress?.currentPhase}</ReactMarkdown> {/*  假设第一轮报告内容 */}
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: "16px",
+                            lineHeight: "1.6",
+                            color: "#4D9696",
+                            display: "block",
+                            textIndent: "2em",
+                            marginBottom: "24px",
+                          }}
+                        >
+                          第一轮报告内容第一轮报告内容第一轮报告内容
+                        </Text>
+                        <Row
+                          gutter={48}
+                          style={{
+                            display: "flex",
+                            justifyContent: "center",
+                            marginTop: "50px",
+                          }}
+                        >
+                          <Col span={10}>
+                            <Image
+                              preview={false}
+                              style={{
+                                width: "300px",
+                                height: "200px",
+                                borderRadius: "4px",
+                                marginBottom: "8px",
+                              }}
+                              src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
+                            />
+                            <Text
+                              style={{
+                                display: "block",
+                                textAlign: "center",
+                                color: "#4D9696",
+                                fontSize: "14px",
+                              }}
+                            >
+                              xxx.jpg
+                            </Text>
+                          </Col>
+                          <Col span={10}>
+                            <Image
+                              preview={false}
+                              style={{
+                                width: "300px",
+                                height: "200px",
+                                borderRadius: "4px",
+                                marginBottom: "8px",
+                              }}
+                              src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
+                            />
+                            <Text
+                              style={{
+                                display: "block",
+                                textAlign: "center",
+                                color: "#4D9696",
+                                fontSize: "14px",
+                              }}
+                            >
+                              xxx.jpg
+                            </Text>
+                          </Col>
+                        </Row>
+                      </div>
                       <div
-                        className={cn(
-                          "project-progress-shadow-container",
-                          isDarkMode ? "project-progress-shadow-body" : ""
-                        )}
-                        style={{ width: `${progressBarPercent}%` }}
-                      />
-                      {isDarkMode && (
-                        <img
-                          src={demandBg}
-                          className={cn("project-demand-bg")}
+                        style={{
+                          position: "absolute",
+                          top: "-23px",
+                          width: "95%",
+                          left: "20px",
+                        }}
+                      >
+                        {" "}
+                        <Collapse
+                          bordered={false}
+                          defaultActiveKey={[]}
+                          expandIcon={({ isActive }) => (
+                            <DoubleRightOutlined
+                              style={{
+                                color: "var(--v-work-agent-status-color)",
+                              }}
+                              rotate={isActive ? 270 : 90}
+                            />
+                          )}
+                          style={{ background: "var(--color-bg-card)" }}
+                          items={getItems()}
+                          className="collapse-icon-position-center" // 绑定居中样式
                         />
-                      )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={cn("project-demand-container")}>
+                      <div className={cn("project-tab-value")}>
+                        <div
+                          className={cn(
+                            "project-progress-shadow-container",
+                            isDarkMode ? "project-progress-shadow-body" : "",
+                          )}
+                          style={{ width: `${progressBarPercent}%` }}
+                        />
+                        {isDarkMode && (
+                          <img
+                            src={demandBg}
+                            className={cn("project-demand-bg")}
+                          />
+                        )}
 
-                      <div className={cn("project-tab-value-container")}>
-                        <div className={cn("project-tab-value-title")}>
-                          需求完善情况：
-                        </div>
-                        <div className={cn("project-tab-demand-list")}>
-                          {/* 优先使用真实需求数据，否则回退到 mock 数据 */}
-                          {requirementStatusList.length > 0
-                            ? requirementStatusList.map((item, index) => (
-                                <div
-                                  className={cn(
-                                    "project-tab-demand-item",
-                                    `requirement-status--${item.status}`,
-                                    item.isCurrentExecuting &&
-                                      "requirement-item--current"
-                                  )}
-                                  key={item.id}
-                                >
+                        <div className={cn("project-tab-value-container")}>
+                          <div className={cn("project-tab-value-title")}>
+                            需求完善情况：
+                          </div>
+                          <div className={cn("project-tab-demand-list")}>
+                            {requirementStatusList.length > 0
+                              ? requirementStatusList.map((item, index) => (
                                   <div
                                     className={cn(
-                                      "project-tab-demand-item-header"
+                                      "project-tab-demand-item",
+                                      `requirement-status--${item.status}`,
+                                      item.isCurrentExecuting &&
+                                        "requirement-item--current",
                                     )}
+                                    key={item.id}
                                   >
                                     <div
                                       className={cn(
-                                        "project-tab-demand-item-title"
+                                        "project-tab-demand-item-header",
                                       )}
                                     >
                                       <div
                                         className={cn(
-                                          "requirement-status-icon"
+                                          "project-tab-demand-item-title",
                                         )}
                                       >
-                                        {getStatusIcon(item.status)}
-                                      </div>
-                                      <div
-                                        className={cn(
-                                          "requirement-status-label"
-                                        )}
-                                      >
-                                        [{getStatusLabel(item.status)}]
-                                      </div>
-                                      <div
-                                        className={cn(
-                                          "project-tab-demand-item-title-text"
-                                        )}
-                                      >
-                                        {item.title}
-                                      </div>
-                                    </div>
-                                    <div
-                                      className={cn(
-                                        "project-tab-demand-item-status"
-                                      )}
-                                      onClick={() => {
-                                        setRequirementStatusList((prev) =>
-                                          prev.map((r, i) =>
-                                            i === index
-                                              ? { ...r, showMore: !r.showMore }
-                                              : r
-                                          )
-                                        );
-                                      }}
-                                    >
-                                      {item.showMore ? (
-                                        <UpOutlined />
-                                      ) : (
-                                        <DownOutlined />
-                                      )}
-                                    </div>
-                                  </div>
-                                  {item.showMore && (
-                                    <div
-                                      className={cn(
-                                        "project-tab-demand-detail-list"
-                                      )}
-                                    >
-                                      {item.list.map((standard, k) => (
                                         <div
                                           className={cn(
-                                            "project-tab-demand-detail-item",
-                                            `delivery-status--${standard.status}`
+                                            "requirement-status-icon",
                                           )}
-                                          key={k}
                                         >
-                                          <span
-                                            className={cn(
-                                              `delivery-status-icon--${standard.status}`
-                                            )}
-                                          >
-                                            {standard.status === "passed"
-                                              ? "✓"
-                                              : standard.status === "failed"
-                                              ? "✗"
-                                              : "○"}
-                                          </span>
-                                          <span>{standard.content}</span>
-                                          {standard.reason && (
-                                            <span
-                                              className={cn("delivery-reason")}
-                                            >
-                                              ({standard.reason})
-                                            </span>
-                                          )}
+                                          {getStatusIcon(item.status)}
                                         </div>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              ))
-                            : /* 回退到 mock 数据 */
-                              demandList.map((item, index) => {
-                                return (
-                                  <div
-                                    className={cn("project-tab-demand-item")}
-                                    key={index}
-                                  >
-                                    <div
-                                      className={cn(
-                                        "project-tab-demand-item-header"
-                                      )}
-                                    >
-                                      <div
-                                        className={cn(
-                                          "project-tab-demand-item-title"
-                                        )}
-                                      >
                                         <div
                                           className={cn(
-                                            "project-tab-demand-item-dot"
+                                            "requirement-status-label",
                                           )}
-                                        />
-                                        <span>{item.title}</span>
+                                        >
+                                          [{getStatusLabel(item.status)}]
+                                        </div>
+                                        <div
+                                          className={cn(
+                                            "project-tab-demand-item-title-text",
+                                          )}
+                                        >
+                                          {item.title}
+                                        </div>
                                       </div>
                                       <div
                                         className={cn(
-                                          "project-tab-demand-item-status"
+                                          "project-tab-demand-item-status",
                                         )}
-                                        onClick={() =>
-                                          showDemandDetail(item.id)
-                                        }
+                                        onClick={() => {
+                                          setRequirementStatusList((prev) =>
+                                            prev.map((r, i) =>
+                                              i === index
+                                                ? {
+                                                    ...r,
+                                                    showMore: !r.showMore,
+                                                  }
+                                                : r,
+                                            ),
+                                          );
+                                        }}
                                       >
                                         {item.showMore ? (
                                           <UpOutlined />
@@ -1231,36 +1453,116 @@ ProjectMonitoringProps) {
                                     {item.showMore && (
                                       <div
                                         className={cn(
-                                          "project-tab-demand-detail-list"
+                                          "project-tab-demand-detail-list",
                                         )}
                                       >
-                                        {item.list.map((demand, k) => {
-                                          return (
-                                            <div
+                                        {item.list.map((standard, k) => (
+                                          <div
+                                            className={cn(
+                                              "project-tab-demand-detail-item",
+                                              `delivery-status--${standard.status}`,
+                                            )}
+                                            key={k}
+                                          >
+                                            <span
                                               className={cn(
-                                                "project-tab-demand-detail-item"
+                                                `delivery-status-icon--${standard.status}`,
                                               )}
-                                              key={k}
                                             >
-                                              <img
-                                                src={demandItemIcon}
+                                              {standard.status === "passed"
+                                                ? "✓"
+                                                : standard.status === "failed"
+                                                  ? "✗"
+                                                  : "○"}
+                                            </span>
+                                            <span>{standard.content}</span>
+                                            {standard.reason && (
+                                              <span
                                                 className={cn(
-                                                  "project-tab-demand-detail-item-icon"
+                                                  "delivery-reason",
                                                 )}
-                                              />
-                                              <span>{demand}</span>
-                                            </div>
-                                          );
-                                        })}
+                                              >
+                                                ({standard.reason})
+                                              </span>
+                                            )}
+                                          </div>
+                                        ))}
                                       </div>
                                     )}
                                   </div>
-                                );
-                              })}
+                                ))
+                              : demandList.map((item, index) => {
+                                  return (
+                                    <div
+                                      className={cn("project-tab-demand-item")}
+                                      key={index}
+                                    >
+                                      <div
+                                        className={cn(
+                                          "project-tab-demand-item-header",
+                                        )}
+                                      >
+                                        <div
+                                          className={cn(
+                                            "project-tab-demand-item-title",
+                                          )}
+                                        >
+                                          <div
+                                            className={cn(
+                                              "project-tab-demand-item-dot",
+                                            )}
+                                          />
+                                          <span>{item.title}</span>
+                                        </div>
+                                        <div
+                                          className={cn(
+                                            "project-tab-demand-item-status",
+                                          )}
+                                          onClick={() =>
+                                            showDemandDetail(item.id)
+                                          }
+                                        >
+                                          {item.showMore ? (
+                                            <UpOutlined />
+                                          ) : (
+                                            <DownOutlined />
+                                          )}
+                                        </div>
+                                      </div>
+                                      {item.showMore && (
+                                        <div
+                                          className={cn(
+                                            "project-tab-demand-detail-list",
+                                          )}
+                                        >
+                                          {item.list.map((demand, k) => {
+                                            return (
+                                              <div
+                                                className={cn(
+                                                  "project-tab-demand-detail-item",
+                                                )}
+                                                key={k}
+                                              >
+                                                <img
+                                                  src={demandItemIcon}
+                                                  className={cn(
+                                                    "project-tab-demand-detail-item-icon",
+                                                  )}
+                                                />
+                                                <span>{demand}</span>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1284,10 +1586,10 @@ ProjectMonitoringProps) {
                           member.status === "Complete"
                             ? "project-linear-progress-complete"
                             : member.status === "Error"
-                            ? "project-linear-progress-error"
-                            : member.status === "Working"
-                            ? "project-linear-progress-working"
-                            : "project-linear-progress-await"
+                              ? "project-linear-progress-error"
+                              : member.status === "Working"
+                                ? "project-linear-progress-working"
+                                : "project-linear-progress-await",
                         )}
                         onClick={() => handleRightNote(member.id)}
                       >
@@ -1303,10 +1605,10 @@ ProjectMonitoringProps) {
                           {member.status === "Complete"
                             ? "已完成"
                             : member.status === "Error"
-                            ? "报错"
-                            : member.status === "Working"
-                            ? "工作中"
-                            : "等待中"}
+                              ? "报错"
+                              : member.status === "Working"
+                                ? "工作中"
+                                : "等待中"}
                         </span>
                         <RightOutlined style={{ color: "#000001" }} />
                       </div>
