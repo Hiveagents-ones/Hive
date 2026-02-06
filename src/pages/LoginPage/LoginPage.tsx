@@ -340,6 +340,7 @@ export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const handleSwitchLogin = (value: string) => {
     setLoginMode(value as "phone" | "email");
     setTooltip(false);
+    setCodeCountdown(0)
     form.resetFields();
   };
   const handleOk = () => {
