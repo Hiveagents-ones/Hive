@@ -67,14 +67,14 @@ export function StartUsingPage({}: StartUsingPageProps) {
   const [, setCountdown] = useState<number>(60); // 1分钟
   const timerRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
-const [codeCountdown, setCodeCountdown] = useState(0);
+  const [codeCountdown, setCodeCountdown] = useState(0);
   const phoneReg = /^1[3-9]\d{9}$/;
   const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const [email, setEmail] = useState("");
   const [loginMode, setLoginMode] = useState<"phone" | "email">("phone");
   const [, setActiveKey] = useState<string>("qq");
   const defaultLogo = isDark ? logoNight : logoDay;
- const codeTimerRef = useRef<number | null>(null);
+  const codeTimerRef = useRef<number | null>(null);
   // 1. 状态管理：悬浮索引、选中索引（默认选中第二个图标，对应QQ）
   const [hoverIndex, setHoverIndex] = useState<number>(2);
   const [activeIndex, setActiveIndex] = useState<number>(2);
@@ -170,7 +170,7 @@ const [codeCountdown, setCodeCountdown] = useState(0);
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => {
-        (setLoginIcon(false), setMore(false));
+        setLoginIcon(false), setMore(false);
       },
       // onClick: () => {
       //   setMore(true), setLoginIcon(false);
@@ -195,7 +195,7 @@ const [codeCountdown, setCodeCountdown] = useState(0);
       triangle.style.left = `${iconLeft}px`;
     }
   }, [hoverIndex, activeIndex]);
-    // 清理验证码倒计时定时器
+  // 清理验证码倒计时定时器
   useEffect(() => {
     return () => {
       if (codeTimerRef.current) {
@@ -290,7 +290,7 @@ const [codeCountdown, setCodeCountdown] = useState(0);
       try {
         const response = await sendVerificationCode(phone);
         messageApi.success(response.message);
-         startCodeCountdown(); // 发送成功后启动倒计时
+        startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -311,7 +311,7 @@ const [codeCountdown, setCodeCountdown] = useState(0);
       try {
         const response = await sendEmailVerificationCode(email);
         messageApi.success(response.message);
-         startCodeCountdown(); // 发送成功后启动倒计时
+        startCodeCountdown(); // 发送成功后启动倒计时
         if (response.hint) {
           messageApi.info(response.hint, 5);
         }
@@ -389,7 +389,7 @@ const [codeCountdown, setCodeCountdown] = useState(0);
             </div>
 
             <Form
-            form={form} // 绑定表单实例
+              form={form} // 绑定表单实例
               {...layout}
               name="nest-messages"
               onFinish={onFinish}
@@ -434,8 +434,12 @@ const [codeCountdown, setCodeCountdown] = useState(0);
                     prefix={<LockOutlined className="login-card-input" />}
                     placeholder="请输入验证码"
                   />{" "}
-                  <Button onClick={handleGetCode} className="code-btn" disabled={codeCountdown > 0}>
-                     {codeCountdown > 0 ? `${codeCountdown}s` : "获取验证码"}
+                  <Button
+                    onClick={handleGetCode}
+                    className="code-btn"
+                    disabled={codeCountdown > 0}
+                  >
+                    {codeCountdown > 0 ? `${codeCountdown}s` : "获取验证码"}
                   </Button>
                 </div>
               </Form.Item>

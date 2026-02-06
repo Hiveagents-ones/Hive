@@ -22,6 +22,8 @@ import "./App.css";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
+import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
+import WorkTree from "@/pages/Work/components/WorkTree";
 
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -105,6 +107,8 @@ function AppContent() {
         {/* 社区页面 */}
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/communityProject" element={<CommunityProject />} />
+        <Route path="/workTree" element={<AgentWorkTree />} />
+        <Route path="/work" element={<WorkTree />} />
         {/* OAuth 回调 */}
         <Route
           path="/oauth/callback/:provider"

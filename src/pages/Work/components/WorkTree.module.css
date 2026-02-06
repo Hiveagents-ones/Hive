@@ -1,0 +1,192 @@
+.titleNodeContainer {
+  background-color: rgba(120, 202, 126, 0.6);
+  border-radius: 20px;
+  padding: 8px 30px;
+  text-align: center;
+}
+
+.nodeTitle {
+  color: #fff;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.thinkHistoryContainer {
+  width: 300px;
+  padding: 8px;
+  border-radius: 20px;
+  background-color: rgba(254, 243, 199, 0.6);
+}
+
+.thinkHistoryTitle {
+  color: #92400e;
+  font-weight: bold;
+  font-size: 14px;
+  padding-left: 12px;
+}
+
+.thinkHistoryBorder {
+  position: relative;
+  padding-top: 5px; /* 为渐变线条留出空间 */
+}
+
+.thinkHistoryBorder::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px; /* 与标题对齐 */
+  right: 12px;
+  height: 1px; /* 渐变线条高度 */
+  background: linear-gradient(to right, #a88763, #8b6c57);
+  border-radius: 1px;
+}
+
+.nodeList {
+  margin-top: 10px;
+  /* border-top: 1px solid #b6d2c5; */
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+.nodeItem:first-child {
+  margin-top: 5px;
+}
+
+.nodeItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.nodeItemDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #22211c;
+  flex-shrink: 0;
+  margin-top: 7px;
+}
+
+.nodeItemContent {
+  flex: 1;
+  font-size: 12px;
+  color: #22211c;
+}
+
+.operationHistoryContainer {
+  width: 300px;
+  padding: 8px;
+  border-radius: 20px;
+  background-color: rgba(186, 230, 253, 0.6);
+}
+
+.operationHistoryTitle {
+  color: #207a92;
+  font-weight: bold;
+  font-size: 14px;
+  padding-left: 12px;
+}
+
+.operationHistoryBorder {
+  position: relative;
+  padding-top: 5px;
+}
+
+.operationHistoryBorder::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: linear-gradient(to right, #a3ced6, #91cfd6);
+  border-radius: 1px;
+}
+
+.collaborationHistoryContainer {
+  width: 300px;
+  padding: 8px;
+  border-radius: 20px;
+  background-color: rgba(221, 214, 254, 0.6);
+}
+
+.collaborationHistoryHeader {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.collaborationHistoryTitle {
+  color: #311383;
+  font-weight: bold;
+  font-size: 14px;
+  padding-left: 12px;
+}
+
+.collaborationHistoryAvatarList {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.5) transparent;
+}
+
+.collaborationHistoryBorder {
+  position: relative;
+  padding-top: 5px;
+}
+
+.collaborationHistoryBorder ::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: linear-gradient(to right, #cac7de, #aa9bdc);
+  border-radius: 1px;
+}
+
+/* 侧边节点入场动画 */
+@keyframes slideInFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.collaborationSideContainer {
+  animation-duration: 0.3s;
+  animation-timing-function: ease-out;
+}
+
+.collaborationSideContainer[data-id^="left"] {
+  animation-name: slideInFromLeft;
+}
+
+.collaborationSideContainer[data-id^="right"] {
+  animation-name: slideInFromRight;
+}
