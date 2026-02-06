@@ -538,7 +538,7 @@ const getEdges = (showSideNodes: boolean = false) => {
 };
 
 // ========== 内部组件 ==========
-const WorkTreeContent = () => {
+const WorkTreeContent: React.FC = ({}) => {
   const [isSideNodesVisible, setIsSideNodesVisible] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState(
     getInitialNodes(false)
@@ -627,13 +627,13 @@ const WorkTreeContent = () => {
         zoomOnScroll={true}
         zoomOnDoubleClick={false}
         preventScrolling={true}
-      ></ReactFlow>
+      />
     </div>
   );
 };
 
 // ========== 主组件 ==========
-const WorkTree = () => {
+const WorkTree: React.FC = ({}) => {
   return (
     <ReactFlowProvider>
       <WorkTreeContent />
