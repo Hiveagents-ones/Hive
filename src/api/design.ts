@@ -346,7 +346,8 @@ export function subscribeToDesignSession(
   const token = localStorage.getItem('auth_token');
   const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
 
-  let url = `${baseUrl}/api/v1/design/sessions/${sessionId}/stream/`;
+  // baseUrl 已经包含 /api/v1，所以不需要再添加
+  let url = `${baseUrl}/design/sessions/${sessionId}/stream/`;
   if (token) {
     url += `?token=${encodeURIComponent(token)}`;
   }

@@ -103,14 +103,18 @@
   transform: translateY(0);
 }
 
-/* Confirm Button */
+/* Confirm Button - 固定在需求面板底部 */
 .confirm-button-container {
-  position: relative;
-  z-index: 10;
+  position: fixed;
+  z-index: 20;
+  bottom: 24px;
+  /* 定位到右侧需求面板下方 */
+  right: 24px;
+  /* 宽度匹配需求面板 (V1: ~33%, V2: min 300px max 450px) */
+  width: min(450px, max(300px, calc(33.33vw - 32px)));
   display: flex;
   justify-content: center;
-  flex-shrink: 0;
-  padding: 16px 0;
+  padding: 0;
   opacity: 0;
   transform: translateY(10px);
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -660,4 +664,21 @@
     transform: scale(0.95);
     opacity: 0;
   }
+}
+
+/* ========================================
+ * V2 布局模式下的样式调整
+ * 当设计预览启用时，输入框内嵌到对话面板
+ * ======================================== */
+
+/* V2 布局下确认按钮样式调整（如有需要） */
+.home-page:has(.requirements-layout-v2) .confirm-button-container--visible {
+  transform: translateY(0);
+}
+
+/* V2 布局下需求容器需要占满高度 */
+.home-page:has(.requirements-layout-v2) .requirements-container {
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 80px);
 }

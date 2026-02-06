@@ -5,7 +5,7 @@
 import axios from 'axios';
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { emitAuthRequired } from '../contexts/AppContext';
-import { clearTokens } from './auth';
+import { clearTokens, getRefreshToken, storeTokens } from './auth';
 
 // API base URL - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
@@ -28,7 +28,41 @@ const PUBLIC_URLS = [
   '/auth/oauth/github/',
   '/auth/oauth/wechat/',
   '/auth/oauth/qq/',
+  '/auth/token/refresh/',
 ];
+
+// Token refresh state
+let isRefreshing = false;
+let refreshSubscribers: Array<(token: string) => void> = [];
+
+function subscribeTokenRefresh(callback: (token: string) => void): void {
+  refreshSubscribers.push(callback);
+}
+
+function onTokenRefreshed(newToken: string): void {
+  refreshSubscribers.forEach((callback) => callback(newToken));
+  refreshSubscribers = [];
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    return null;
+  }
+
+  try {
+    const response = await axios.post(
+      `${API_BASE_URL}/auth/token/refresh/`,
+      { refresh: refreshToken },
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+    const { access, refresh } = response.data;
+    storeTokens(access, refresh || refreshToken);
+    return access;
+  } catch {
+    return null;
+  }
+}
 
 // Request interceptor
 apiClient.interceptors.request.use(
@@ -56,16 +90,56 @@ apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     return response;
   },
-  (error: AxiosError) => {
-    // Handle common errors
+  async (error: AxiosError) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+    // Handle 401 - try to refresh token first
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+      // Skip refresh for public URLs
+      const isPublicUrl = PUBLIC_URLS.some(url => originalRequest.url?.includes(url));
+      if (isPublicUrl) {
+        return Promise.reject(error);
+      }
+
+      if (isRefreshing) {
+        // Wait for token refresh to complete
+        return new Promise((resolve, reject) => {
+          subscribeTokenRefresh((newToken: string) => {
+            originalRequest.headers.Authorization = `Bearer ${newToken}`;
+            resolve(apiClient(originalRequest));
+          });
+          // If refresh fails, this promise will be rejected by the main refresh flow
+          setTimeout(() => reject(error), 10000); // 10s timeout
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          onTokenRefreshed(newToken);
+          isRefreshing = false;
+          return apiClient(originalRequest);
+        }
+      } catch {
+        // Refresh failed
+      }
+
+      // Refresh failed - clear tokens and show login
+      isRefreshing = false;
+      refreshSubscribers = [];
+      console.error('Token refresh failed - clearing tokens and triggering login modal');
+      clearTokens();
+      emitAuthRequired();
+      return Promise.reject(error);
+    }
+
+    // Handle other errors
     if (error.response) {
       switch (error.response.status) {
-        case 401:
-          // Unauthorized - 清除过期 token 并触发登录弹窗
-          console.error('Unauthorized access - clearing tokens and triggering login modal');
-          clearTokens();
-          emitAuthRequired();
-          break;
         case 403:
           console.error('Forbidden');
           break;

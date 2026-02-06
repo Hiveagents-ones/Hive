@@ -231,11 +231,6 @@ export function StartUsingPage({}: StartUsingPageProps) {
     setActiveKey(item.key);
     item.onClick();
   };
-  // const handleSwitchLogin = (value: string) => {
-  //   setLoginMode(value as "phone" | "email");
-  //   setTooltip(false);
-  //   form.resetFields()
-  // };
   const onFinish = async (values: any) => {
     const verificationCode = values.verificationCode;
     const invitationCode = values.invitationCode || "";

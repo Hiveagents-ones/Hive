@@ -4,10 +4,19 @@ import {
   ChevronDown,
   ChevronsUpDown,
   ChevronsDownUp,
+  Send,
+  Loader2,
+  Plus,
+  MessageSquarePlus,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Upload } from "antd";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
+import { DesignStreamViewer } from "../DesignStreamViewer/DesignStreamViewer";
+import { MagicCard } from "../MagicCard/MagicCard";
+import { RainbowButton } from "../RainbowButton/RainbowButton";
+import type { UploadFile, UploadProps } from "antd";
 import "./RequirementsLayout.css";
 
 // Types
@@ -32,11 +41,30 @@ export interface RequirementsLayoutProps {
   streamingRequirementIndex?: number | null; // Index of requirement currently being streamed
   className?: string;
   externalMessagesRef?: React.RefObject<HTMLDivElement | null>;
+
+  // V2 Props - 原型预览和内嵌输入框
+  showPrototypePreview?: boolean; // 是否显示原型预览
+  designSessionId?: string | null; // 设计会话 ID
+  isDesignGenerating?: boolean; // 是否正在生成设计
+  designEpgzUrl?: string | null; // EPGZ 下载链接
+  designViewerKey?: number; // 强制重新渲染 DesignStreamViewer 的 key
+  inputValue?: string; // 输入框值
+  onInputChange?: (value: string) => void; // 输入框变化
+  onSendMessage?: () => void; // 发送消息
+  isSending?: boolean; // 发送中状态
+  fileList?: UploadFile[]; // 上传文件列表
+  onFileChange?: UploadProps["onChange"]; // 文件变化回调
+  onNewConversation?: () => void; // 新建对话回调
+  isUploading?: boolean; // 是否正在上传文件
 }
 
 /**
  * RequirementsLayout - 需求展示页面布局组件
- * 左侧为聊天区域，右侧为需求列表（可展开查看交付标准）
+ *
+ * V2 布局:
+ * - 左侧：原型预览（上，约70%）+ 对话面板（下，约30%，可收起）
+ * - 右侧：需求面板（保持不变）
+ * - 移除 Drawer，原型预览直接嵌入左侧
  */
 export function RequirementsLayout({
   messages,
@@ -44,11 +72,31 @@ export function RequirementsLayout({
   streamingRequirementIndex,
   className,
   externalMessagesRef: propsExternalMessagesRef,
+  // V2 Props
+  showPrototypePreview = false,
+  designSessionId,
+  isDesignGenerating,
+  designEpgzUrl,
+  designViewerKey,
+  inputValue,
+  onInputChange,
+  onSendMessage,
+  isSending,
+  fileList,
+  onFileChange,
+  onNewConversation,
+  isUploading,
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
     [propsExternalMessagesRef]
   );
+
+  // V2: 对话面板收起状态
+  const [isChatCollapsed, setIsChatCollapsed] = useState(false);
+  // V2: 未读消息计数（收起时累计）
+  const [unreadCount, setUnreadCount] = useState(0);
+  const prevMessagesLengthRef = useRef(messages.length);
 
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
@@ -86,6 +134,33 @@ export function RequirementsLayout({
   //   () => requirements.some((req) => req.isStreaming === true),
   //   [requirements]
   // );
+
+  // V2: 追踪未读消息（对话收起时）
+  useEffect(() => {
+    if (isChatCollapsed && messages.length > prevMessagesLengthRef.current) {
+      // 收起状态下有新消息，增加未读计数
+      setUnreadCount((prev) => prev + (messages.length - prevMessagesLengthRef.current));
+    }
+    prevMessagesLengthRef.current = messages.length;
+  }, [messages.length, isChatCollapsed]);
+
+  // V2: 展开对话时清空未读
+  useEffect(() => {
+    if (!isChatCollapsed) {
+      setUnreadCount(0);
+    }
+  }, [isChatCollapsed]);
+
+  // V2: 处理输入框键盘事件
+  const handleInputKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        onSendMessage?.();
+      }
+    },
+    [onSendMessage]
+  );
 
   // 同步 ref 到外部
   useEffect(() => {
@@ -150,15 +225,18 @@ export function RequirementsLayout({
   // Auto-expand panel when any requirement is expanded
   // const isExpanded = expandedRequirements.size > 0;
 
+  // V2: 判断是否使用新布局
+  const useV2Layout = showPrototypePreview || isDesignGenerating;
+
   // 计算CSS类名
   const layoutClassNames = cn(
-    "requirements-layout",
-    // 有需求时保持面板展开
-    shouldKeepPanelExpanded && "requirements-layout--has-requirements",
-    // 有展开的需求时（可选）
-    hasExpanded && "requirements-layout--has-expanded",
-    // 没有需求时只显示聊天
-    !hasRequirements && "requirements-layout--chat-only",
+    useV2Layout ? "requirements-layout-v2" : "requirements-layout",
+    // V1: 有需求时保持面板展开
+    !useV2Layout && shouldKeepPanelExpanded && "requirements-layout--has-requirements",
+    // V1: 有展开的需求时（可选）
+    !useV2Layout && hasExpanded && "requirements-layout--has-expanded",
+    // V1: 没有需求时只显示聊天
+    !useV2Layout && !hasRequirements && "requirements-layout--chat-only",
     className
   );
 
@@ -308,6 +386,280 @@ export function RequirementsLayout({
     expandableIds.length > 0 &&
     expandableIds.every((id) => expandedRequirements.has(id));
 
+  // V2 布局：包含原型预览和可收起的对话面板
+  if (useV2Layout) {
+    return (
+      <div ref={containerRef} className={layoutClassNames}>
+        {/* 左侧主区域 */}
+        <div className="requirements-layout-v2__left">
+          {/* 原型预览区域 */}
+          <div className="requirements-layout-v2__preview">
+            <div className="requirements-layout-v2__preview-header">
+              <h3 className="requirements-layout-v2__preview-title">设计预览</h3>
+              <div className="requirements-layout-v2__preview-actions">
+                {designEpgzUrl && (
+                  <a
+                    href={designEpgzUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="requirements-layout-v2__download-link"
+                  >
+                    下载 EPGZ
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="requirements-layout-v2__preview-content">
+              {isDesignGenerating && !designSessionId ? (
+                <div className="requirements-layout-v2__preview-loading">
+                  <Loader2 size={48} className="animate-spin" />
+                  <span>正在生成设计...</span>
+                </div>
+              ) : designSessionId ? (
+                <DesignStreamViewer
+                  key={designViewerKey}
+                  sessionId={designSessionId}
+                  showControls={true}
+                  showPageNav={true}
+                />
+              ) : (
+                <div className="requirements-layout-v2__preview-empty">
+                  等待设计生成...
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 对话面板（可收起） */}
+          <div
+            className={cn(
+              "requirements-layout-v2__chat",
+              !isChatCollapsed && "requirements-layout-v2__chat--expanded"
+            )}
+          >
+            {/* 标题栏 - 点击切换 */}
+            <div
+              className="requirements-layout-v2__chat-header"
+              onClick={() => setIsChatCollapsed(!isChatCollapsed)}
+            >
+              <div className="requirements-layout-v2__chat-header-left">
+                <h3 className="requirements-layout-v2__chat-title">Chat</h3>
+                {isChatCollapsed && unreadCount > 0 && (
+                  <span className="requirements-layout-v2__unread-badge">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </div>
+              <ChevronDown
+                size={20}
+                className={cn(
+                  "requirements-layout-v2__collapse-icon",
+                  isChatCollapsed && "requirements-layout-v2__collapse-icon--collapsed"
+                )}
+              />
+            </div>
+
+            {/* 对话内容区域 */}
+            {!isChatCollapsed && (
+              <div className="requirements-layout-v2__chat-body">
+                {/* 消息列表 */}
+                <div ref={internalMessagesRef} className="requirements-layout-v2__messages">
+                  {messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={cn(
+                        "requirements-layout-v2__message-wrapper",
+                        message.type === "user"
+                          ? "requirements-layout-v2__message-wrapper--user"
+                          : "requirements-layout-v2__message-wrapper--assistant"
+                      )}
+                    >
+                      {message.type === "assistant" && (
+                        <Avatar
+                          fallback="AI"
+                          className="requirements-layout-v2__message-avatar"
+                        />
+                      )}
+                      <div
+                        className={cn(
+                          "requirements-layout-v2__message",
+                          message.type === "user"
+                            ? "requirements-layout-v2__message--user"
+                            : "requirements-layout-v2__message--assistant"
+                        )}
+                      >
+                        <ReactMarkdown>{message.content}</ReactMarkdown>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* V2 内嵌输入框 - 与 V1 保持一致的设计 */}
+                <div className="requirements-layout-v2__input">
+                  <MagicCard
+                    className="requirements-layout-v2__input-card"
+                    gradientSize={200}
+                    gradientColor="#37D4CF"
+                    gradientOpacity={0.15}
+                    gradientFrom="#14C9C9"
+                    gradientTo="#5EDFD6"
+                  >
+                    <div className="requirements-layout-v2__input-content">
+                      <textarea
+                        className="requirements-layout-v2__input-textarea"
+                        value={inputValue || ""}
+                        onChange={(e) => onInputChange?.(e.target.value)}
+                        onKeyDown={handleInputKeyDown}
+                        placeholder="输入消息..."
+                        rows={1}
+                      />
+                      <div className="requirements-layout-v2__input-actions">
+                        <Upload
+                          accept="image/*,.pdf,.doc,.docx,.txt,.md"
+                          beforeUpload={() => false}
+                          fileList={fileList}
+                          onChange={onFileChange}
+                          showUploadList={false}
+                          multiple
+                        >
+                          <button className="requirements-layout-v2__action-btn" type="button">
+                            <Plus size={18} />
+                          </button>
+                        </Upload>
+                        {onNewConversation && (
+                          <button
+                            className="requirements-layout-v2__action-btn"
+                            onClick={onNewConversation}
+                            title="新建对话"
+                            type="button"
+                          >
+                            <MessageSquarePlus size={18} />
+                          </button>
+                        )}
+                        <RainbowButton
+                          className="requirements-layout-v2__submit-btn"
+                          onClick={onSendMessage}
+                          disabled={isSending || isUploading || !inputValue?.trim()}
+                        >
+                          {isSending || isUploading ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <>
+                              send
+                              <Send size={16} />
+                            </>
+                          )}
+                        </RainbowButton>
+                      </div>
+                    </div>
+                  </MagicCard>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 右侧需求面板 */}
+        {hasRequirements && (
+          <div className="requirements-layout-v2__panel">
+            <div className="requirements-layout-v2__panel-header">
+              <h2 className="requirements-layout-v2__panel-title">Your Demands</h2>
+              {expandableIds.length > 0 && (
+                <div className="requirements-layout__toggle-buttons">
+                  <button
+                    className="requirements-layout__toggle-btn"
+                    onClick={() =>
+                      setExpandedRequirements(new Set<string>(expandableIds))
+                    }
+                    disabled={allExpanded}
+                    title="展开全部"
+                  >
+                    <ChevronsUpDown size={14} />
+                  </button>
+                  <button
+                    className="requirements-layout__toggle-btn"
+                    onClick={() => setExpandedRequirements(new Set<string>())}
+                    disabled={expandedRequirements.size === 0}
+                    title="收起全部"
+                  >
+                    <ChevronsDownUp size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div
+              ref={requirementsRef}
+              className={cn(
+                "requirements-layout-v2__requirements",
+                !requirementsAtBottom &&
+                  "requirements-layout__requirements--has-more-below",
+                !requirementsAtTop &&
+                  "requirements-layout__requirements--has-more-above"
+              )}
+            >
+              {requirements.map((req, index) => (
+                <div
+                  key={req.id}
+                  className="requirements-layout__requirement"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
+                  <div
+                    className="requirements-layout__requirement-header"
+                    onClick={() =>
+                      req.deliveryStandards && toggleRequirement(req.id)
+                    }
+                  >
+                    <span className="requirements-layout__requirement-icon">
+                      ◎
+                    </span>
+                    <span className="requirements-layout__requirement-content">
+                      {req.content || "处理中..."}
+                    </span>
+                    {req.deliveryStandards &&
+                      req.deliveryStandards.length > 0 && (
+                        <span className="requirements-layout__requirement-toggle">
+                          {expandedRequirements.has(req.id) ? (
+                            <ChevronDown size={16} />
+                          ) : (
+                            <ChevronRight size={16} />
+                          )}
+                        </span>
+                      )}
+                  </div>
+
+                  {/* Delivery Standards */}
+                  {expandedRequirements.has(req.id) &&
+                    req.deliveryStandards && (
+                      <div className="requirements-layout__delivery-standards">
+                        {req.deliveryStandards.map((standard, idx) => (
+                          <div
+                            key={idx}
+                            className="requirements-layout__delivery-standard"
+                          >
+                            <span className="requirements-layout__standard-bullet">
+                              •
+                            </span>
+                            {standard}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  {/* Separator line */}
+                  {index < requirements.length - 1 && (
+                    <div className="requirements-layout__requirement-separator" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // V1 原布局：左侧聊天，右侧需求面板
   return (
     <div ref={containerRef} className={layoutClassNames}>
       {/* Chat Section */}
@@ -352,6 +704,69 @@ export function RequirementsLayout({
             </div>
           ))}
         </div>
+
+        {/* V1 内嵌输入框 - 需求模式下显示，与欢迎页输入框设计保持一致 */}
+        {onSendMessage && (
+          <div className="requirements-layout__input">
+            <MagicCard
+              className="requirements-layout__input-card"
+              gradientSize={200}
+              gradientColor="#37D4CF"
+              gradientOpacity={0.15}
+              gradientFrom="#14C9C9"
+              gradientTo="#5EDFD6"
+            >
+              <div className="requirements-layout__input-content">
+                <textarea
+                  className="requirements-layout__input-textarea"
+                  value={inputValue || ""}
+                  onChange={(e) => onInputChange?.(e.target.value)}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="输入消息..."
+                  rows={1}
+                />
+                <div className="requirements-layout__input-actions">
+                  <Upload
+                    accept="image/*,.pdf,.doc,.docx,.txt,.md"
+                    beforeUpload={() => false}
+                    fileList={fileList}
+                    onChange={onFileChange}
+                    showUploadList={false}
+                    multiple
+                  >
+                    <button className="requirements-layout__action-btn" type="button">
+                      <Plus size={18} />
+                    </button>
+                  </Upload>
+                  {onNewConversation && (
+                    <button
+                      className="requirements-layout__action-btn"
+                      onClick={onNewConversation}
+                      title="新建对话"
+                      type="button"
+                    >
+                      <MessageSquarePlus size={18} />
+                    </button>
+                  )}
+                  <RainbowButton
+                    className="requirements-layout__submit-btn"
+                    onClick={onSendMessage}
+                    disabled={isSending || isUploading || !inputValue?.trim()}
+                  >
+                    {isSending || isUploading ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <>
+                        send
+                        <Send size={16} />
+                      </>
+                    )}
+                  </RainbowButton>
+                </div>
+              </div>
+            </MagicCard>
+          </div>
+        )}
       </div>
 
       {/* Divider */}
