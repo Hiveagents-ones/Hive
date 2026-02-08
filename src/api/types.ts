@@ -274,7 +274,7 @@ export interface MessageCreate {
 
 // ============ Requirement Types ============
 
-export type RequirementType = 'requirement' | 'delivery_standard';
+export type RequirementType = 'requirement' | 'delivery_standard' | 'constraint' | 'preference';
 
 export interface DeliveryStandard {
   id: number;
@@ -387,6 +387,7 @@ export interface RequirementItem {
   id: string;
   content: string;
   skills?: string[];
+  type?: RequirementType;
 }
 
 export interface SuggestAgentsRequest {
