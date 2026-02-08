@@ -471,6 +471,8 @@ export interface MetasoAgentSpec {
   assignedRequirements?: string[]; // 分配的需求ID列表
   priority?: string; // 优先级: high/medium/low
   searchQuery?: string; // 知识库搜索查询
+  mcpSearchQueries?: string[]; // LLM生成的MCP搜索关键词
+  mcpConfigs?: Record<string, unknown>[]; // MCP服务器配置（来自Smithery Registry）
 }
 
 /**
