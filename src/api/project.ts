@@ -347,6 +347,8 @@ export interface SSEAgentMatchedEvent {
       assigned_requirements: string[];
       priority: string;
       search_query: string;
+      mcp_search_queries?: string[];
+      mcp_configs?: Record<string, unknown>[];
     };
     libraryAgent: {
       agent_id: number;

@@ -27,7 +27,7 @@ export interface Message {
 export interface Requirement {
   id: string;
   content: string;
-  type: "需求" | "交付标准";
+  type: "需求" | "交付标准" | "约束" | "偏好";
   deliveryStandards?: string[];
 }
 

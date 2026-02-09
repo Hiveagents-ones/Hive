@@ -43,6 +43,14 @@ const getBase64 = (file: FileType): Promise<string> =>
 import "./HomePage.css";
 const { Text, Link } = Typography;
 
+const REQ_TYPE_MAP: Record<string, "需求" | "交付标准" | "约束" | "偏好"> = {
+  requirement: "需求",
+  delivery_standard: "交付标准",
+  constraint: "约束",
+  preference: "偏好",
+};
+const mapReqType = (t: string) => REQ_TYPE_MAP[t] || "需求";
+
 // 四个按钮对应的对话配置（硬编码）
 const CONVERSATION_CONFIG = {
   upload_doc: {
@@ -567,6 +575,7 @@ export function HomePage({ className }: HomePageProps) {
 
     // 重置需求数组
     setRequirements([]);
+    let chatDoneReceived = false;
 
     try {
       let currentConversationId = conversationId;
@@ -697,9 +706,7 @@ export function HomePage({ className }: HomePageProps) {
           const updatedRequirement: Requirement = {
             ...existingReq,
             content: parsed.content || existingReq.content,
-            type: (parsed.type === "requirement" ? "需求" : "交付标准") as
-              | "需求"
-              | "交付标准",
+            type: mapReqType(parsed.type),
             deliveryStandards:
               parsed.deliveryStandards.length > 0
                 ? parsed.deliveryStandards
@@ -740,8 +747,7 @@ export function HomePage({ className }: HomePageProps) {
             const updatedRequirement: Requirement = {
               ...existingReq,
               content: data.requirement.content || existingReq.content,
-              type:
-                data.requirement.type === "requirement" ? "需求" : "交付标准",
+              type: mapReqType(data.requirement.type),
               deliveryStandards:
                 data.requirement.deliveryStandards ||
                 existingReq.deliveryStandards,
@@ -754,8 +760,7 @@ export function HomePage({ className }: HomePageProps) {
             const newRequirement: Requirement = {
               id: `req-${Date.now()}-${data.index}`,
               content: data.requirement.content || "",
-              type:
-                data.requirement.type === "requirement" ? "需求" : "交付标准",
+              type: mapReqType(data.requirement.type),
               deliveryStandards: data.requirement.deliveryStandards || [],
               isStreaming: data.index === currentStreamingIndex,
             };
@@ -775,7 +780,7 @@ export function HomePage({ className }: HomePageProps) {
               const newRequirement: Requirement = {
                 id: `batch-req-${Date.now()}-${idx}`,
                 content: req.content || "",
-                type: req.type === "requirement" ? "需求" : "交付标准",
+                type: mapReqType(req.type),
                 deliveryStandards: req.deliveryStandards || [],
                 isStreaming: idx === currentStreamingIndex,
               };
@@ -806,6 +811,11 @@ export function HomePage({ className }: HomePageProps) {
         onDesignStart: (data) => {
           console.log("[design_start]", data);
           setIsDesignGenerating(true);
+          antMessage.loading({
+            content: data.action === "modify" ? "正在更新设计..." : "正在生成设计...",
+            key: "design_progress",
+            duration: 0,
+          });
         },
 
         // 设计操作事件（流式）
@@ -819,6 +829,11 @@ export function HomePage({ className }: HomePageProps) {
           console.log("[design_done] full data:", JSON.stringify(data));
           console.log("[design_done] sessionId:", data.sessionId, "type:", typeof data.sessionId);
           setIsDesignGenerating(false);
+          antMessage.success({
+            content: "设计已完成",
+            key: "design_progress",
+            duration: 3,
+          });
           if (data.sessionId) {
             console.log("[design_done] Setting designSessionId to:", data.sessionId);
             setDesignSessionId(data.sessionId);
@@ -843,6 +858,7 @@ export function HomePage({ className }: HomePageProps) {
         },
 
         onDone: (data) => {
+          chatDoneReceived = true;
           // 转换消息格式
           const userMsg: Message = {
             id: data.userMessage.id.toString(),
@@ -872,7 +888,7 @@ export function HomePage({ className }: HomePageProps) {
           const formatRequirement = (req: ApiRequirement): Requirement => ({
             id: req.id.toString(),
             content: req.content,
-            type: req.type === "requirement" ? "需求" : "交付标准",
+            type: mapReqType(req.type),
             deliveryStandards:
               req.deliveryStandards?.map((ds) =>
                 typeof ds === "string" ? ds : ds.content
@@ -944,15 +960,20 @@ export function HomePage({ className }: HomePageProps) {
       }, uploadedFileIds.length > 0 ? uploadedFileIds : undefined);
     } catch (err) {
       console.error("Failed to send message:", err);
-      antMessage.error("发送消息失败，请稍后重试");
 
-      setMessages((prev) => {
-        return prev.map((msg) =>
-          msg.id.startsWith("temp-assistant-")
-            ? { ...msg, content: "抱歉，发送消息时出现错误，请稍后重试。" }
-            : msg
-        );
-      });
+      // If the done event was already received, the core chat data is intact.
+      // Don't overwrite the successfully received messages.
+      if (!chatDoneReceived) {
+        antMessage.error("发送消息失败，请稍后重试");
+
+        setMessages((prev) => {
+          return prev.map((msg) =>
+            msg.id.startsWith("temp-assistant-")
+              ? { ...msg, content: "抱歉，发送消息时出现错误，请稍后重试。" }
+              : msg
+          );
+        });
+      }
 
       setLoading(false);
       setIsSending(false);
