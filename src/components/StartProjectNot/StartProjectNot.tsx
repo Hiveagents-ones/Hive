@@ -89,8 +89,11 @@ export function StartProjectNot({
         projectIdRef.current = project.id;
 
         // 2. 调用增强的 suggest-agents API
+        const actionableReqs = requirements.filter(
+          (r) => !r.type || r.type === "需求"
+        );
         const response = await projectApi.suggestAgentsEnhanced(project.id, {
-          requirements: requirements.map((req) => ({
+          requirements: actionableReqs.map((req) => ({
             id: String(req.id),
             content: req.content,
           })),
