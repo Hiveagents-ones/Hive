@@ -14,6 +14,7 @@ import {
   Collapse,
   Col,
   Image,
+  Spin,
 } from "antd";
 import {
   RightOutlined,
@@ -338,6 +339,9 @@ ProjectMonitoringProps) {
     ExecutionRound[]
   >([]);
   const [roundId, setRoundId] = useState<string | undefined>(undefined);
+  // 验收报告状态
+  const [acceptanceReportContent, setAcceptanceReportContent] = useState<string | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
 
   // 实时运行时间状态
   const [elapsedTime, setElapsedTime] = useState<{
@@ -506,12 +510,33 @@ ProjectMonitoringProps) {
           );
           setRequirementStatusList(statusList);
         }
+
+        // 如果轮次已完成且有验收报告 URL，获取 MD 内容
+        if (
+          roundData.acceptance_report_url &&
+          (roundData.status === "completed" || roundData.status === "failed")
+        ) {
+          setReportLoading(true);
+          try {
+            const resp = await fetch(roundData.acceptance_report_url);
+            if (resp.ok) {
+              const mdText = await resp.text();
+              setAcceptanceReportContent(mdText);
+            }
+          } catch (err) {
+            console.warn("[ProjectMonitoring] 获取验收报告失败:", err);
+          } finally {
+            setReportLoading(false);
+          }
+        } else {
+          setAcceptanceReportContent(null);
+        }
       } catch (err) {
         console.warn("[ProjectMonitoring] 获取执行轮次失败:", err);
       }
     }
     fetchExecutionRound();
-  }, [roundId, projectRequirements]);
+  }, [roundId, projectRequirements, sseStatus]);
 
   // 当 SSE 进度更新时，更新当前执行的需求高亮
   useEffect(() => {
@@ -1231,110 +1256,24 @@ ProjectMonitoringProps) {
                       trailColor="var(--v-work-demand-progress-trail-color)"
                     />
                   </div>
-                  {/* 第一轮结束报告显示 */}
-                  {sseExecutionData?.roundNumber !== 1 ? (
-                    <div className="project-pull-Title"
-                    style={{
-                      margin: "24px auto",
-                      borderRadius: "8px",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                      position: "relative",
-                      padding: "15px",
-                      border:'1.5px solid var(--v-work-demand-border-color)',
-                      height: "89%",
-                      borderTop:'none'
-                    }}
+                  {/* 验收报告 / 需求进度列表 */}
+                  {executionRoundData?.status === "completed" ||
+                  executionRoundData?.status === "failed" ? (
+                    <div
+                      className="project-pull-Title"
+                      style={{
+                        margin: "24px auto",
+                        borderRadius: "8px",
+                        boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                        position: "relative",
+                        padding: "15px",
+                        border:
+                          "1.5px solid var(--v-work-demand-border-color)",
+                        height: "89%",
+                        borderTop: "none",
+                      }}
                     >
-                      <div style={{ padding: "24px" }}>
-                        <Title
-                          level={3}
-                          style={{
-                            marginBottom: "16px",
-                            color: "#4D9696",
-                            fontSize: "16px",
-                          }}
-                        >
-                          
-                          第一轮报告
-                        </Title>
-                        <Text
-                          style={{
-                            fontSize: "16px",
-                            lineHeight: "1.6",
-                            color: "#4D9696",
-                            display: "block",
-                            marginBottom: "12px",
-                            textIndent: "2em",
-                          }}
-                        >
-                       <ReactMarkdown>{sseExecutionData?.progress?.currentPhase}</ReactMarkdown> {/*  假设第一轮报告内容 */}
-                        </Text>
-                        <Text
-                          style={{
-                            fontSize: "16px",
-                            lineHeight: "1.6",
-                            color: "#4D9696",
-                            display: "block",
-                            textIndent: "2em",
-                            marginBottom: "24px",
-                          }}
-                        >
-                          第一轮报告内容第一轮报告内容第一轮报告内容
-                        </Text>
-                        <Row
-                          gutter={48}
-                          style={{
-                            display: "flex",
-                            justifyContent: "center",
-                            marginTop: "50px",
-                          }}
-                        >
-                          <Col span={10}>
-                            <Image
-                              preview={false}
-                              style={{
-                                width: "300px",
-                                height: "200px",
-                                borderRadius: "4px",
-                                marginBottom: "8px",
-                              }}
-                              src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
-                            />
-                            <Text
-                              style={{
-                                display: "block",
-                                textAlign: "center",
-                                color: "#4D9696",
-                                fontSize: "14px",
-                              }}
-                            >
-                              xxx.jpg
-                            </Text>
-                          </Col>
-                          <Col span={10}>
-                            <Image
-                              preview={false}
-                              style={{
-                                width: "300px",
-                                height: "200px",
-                                borderRadius: "4px",
-                                marginBottom: "8px",
-                              }}
-                              src="https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png"
-                            />
-                            <Text
-                              style={{
-                                display: "block",
-                                textAlign: "center",
-                                color: "#4D9696",
-                                fontSize: "14px",
-                              }}
-                            >
-                              xxx.jpg
-                            </Text>
-                          </Col>
-                        </Row>
-                      </div>
+                      {/* 顶部可折叠的需求状态列表 */}
                       <div
                         style={{
                           position: "absolute",
@@ -1343,7 +1282,6 @@ ProjectMonitoringProps) {
                           left: "20px",
                         }}
                       >
-                        {" "}
                         <Collapse
                           bordered={false}
                           defaultActiveKey={[]}
@@ -1357,8 +1295,35 @@ ProjectMonitoringProps) {
                           )}
                           style={{ background: "var(--color-bg-card)" }}
                           items={getItems()}
-                          className="collapse-icon-position-center" // 绑定居中样式
+                          className="collapse-icon-position-center"
                         />
+                      </div>
+
+                      {/* 验收报告内容 */}
+                      <div style={{ padding: "24px", marginTop: "20px" }}>
+                        <Title
+                          level={3}
+                          style={{
+                            marginBottom: "16px",
+                            color: "#4D9696",
+                            fontSize: "16px",
+                          }}
+                        >
+                          验收报告
+                        </Title>
+                        {reportLoading ? (
+                          <div style={{ textAlign: "center", padding: "40px" }}>
+                            <Spin />
+                          </div>
+                        ) : acceptanceReportContent ? (
+                          <div className="acceptance-report-markdown">
+                            <ReactMarkdown>
+                              {acceptanceReportContent}
+                            </ReactMarkdown>
+                          </div>
+                        ) : (
+                          <Text type="secondary">暂无验收报告</Text>
+                        )}
                       </div>
                     </div>
                   ) : (

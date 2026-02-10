@@ -34,6 +34,7 @@ export interface ExecutionRound {
   total_requirements: number;
   passed_requirements: number;
   failed_requirements: number;
+  acceptance_report_url: string | null;
 }
 
 export interface ExecutionProgress {
