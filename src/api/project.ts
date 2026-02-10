@@ -213,7 +213,7 @@ export async function suggestAgentsEnhanced(
  * Used for displaying replacement options in team building
  *
  * @param projectId - The project ID
- * @param data - Role info, skills/domains filter, and pagination
+ * @param data - Role info, tags/domains filter, and pagination
  * @returns Ranked candidates with scores and pagination info
  */
 export async function rankAgents(
@@ -294,7 +294,7 @@ export interface SSERoleEndEvent {
       role: string;
       name: string;
       description: string;
-      skills: string[];
+      tags: string[];
       domains: string[];
       assigned_requirements?: string[];
       priority?: string;
@@ -312,7 +312,7 @@ export interface SSERoleParsedEvent {
       role: string;
       name: string;
       description: string;
-      skills: string[];
+      tags: string[];
       domains?: string[];
       assigned_requirements: number[];  // 1-based indices
       priority: string;
@@ -338,7 +338,6 @@ export interface SSEAgentMatchedEvent {
       agent_id: string;
       name: string;
       description: string;
-      skills: string[];
       domains: string[];
       tags: string[];
       parent_domain: string | null;

@@ -27,8 +27,8 @@ export interface SlotCardData {
   price?: string;
   /** 描述信息 */
   description?: string;
-  /** 技能列表 */
-  skills?: string[];
+  /** 标签列表 */
+  tags?: string[];
   /** 是否为 Metaso Agent */
   isMetaso: boolean;
   /** 按钮文本 */

@@ -89,6 +89,6 @@ export interface ParsedRequirement {
   type?: string;
   /** 验收标准列表 */
   acceptance_criteria?: string[];
-  /** 技能要求（可选） */
-  skills?: string[];
+  /** 标签（可选） */
+  tags?: string[];
 }

@@ -788,17 +788,17 @@ export const generateUnifiedNodes = (
       className: "custom-card-one",
     });
 
-    // level 4: 技能按钮
-    const skills = suggestion.metasoAgent.skills || [];
-    const skillNodeId = `${flowId}-skills-${sIdx}`;
+    // level 4: 标签按钮
+    const tags = suggestion.metasoAgent.tags || [];
+    const tagsNodeId = `${flowId}-tags-${sIdx}`;
     nodes.push({
-      id: skillNodeId,
+      id: tagsNodeId,
       type: "text",
       position: { x: roleX, y: baseY + 450 },
       data: {
         label: (
           <div className="container">
-            {skills.slice(0, 4).map((skill, kIdx) => (
+            {tags.slice(0, 4).map((skill, kIdx) => (
               <Button
                 key={kIdx}
                 className="custom-btn"
@@ -925,7 +925,7 @@ export const generateUnifiedEdges = (
   // 需求 → 角色 (n对n，基于 assignedRequirements)
   suggestions.forEach((suggestion, sIdx) => {
     const roleId = `${flowId}-role-${sIdx}`;
-    const skillNodeId = `${flowId}-skills-${sIdx}`;
+    const tagsNodeId = `${flowId}-tags-${sIdx}`;
     const cardId = `${flowId}-card-${sIdx}`;
     const assigned = suggestion.metasoAgent.assignedRequirements || [];
 
@@ -960,21 +960,21 @@ export const generateUnifiedEdges = (
       });
     }
 
-    // role → skills
+    // role → tags
     edges.push({
-      id: `${flowId}-role-${sIdx}-to-skills`,
+      id: `${flowId}-role-${sIdx}-to-tags`,
       source: roleId,
-      target: skillNodeId,
+      target: tagsNodeId,
       type: "custom",
       flowId,
       style: edgeStyle,
       markerEnd,
     });
 
-    // skills → card
+    // tags → card
     edges.push({
-      id: `${flowId}-skills-${sIdx}-to-card`,
-      source: skillNodeId,
+      id: `${flowId}-tags-${sIdx}-to-card`,
+      source: tagsNodeId,
       target: cardId,
       type: "custom",
       flowId,
@@ -1158,7 +1158,7 @@ export const generateRoleNodeGroup = (
   const edges: any[] = [];
 
   const roleId = `${flowId}-role-${roleIndex}`;
-  const skillNodeId = `${flowId}-skills-${roleIndex}`;
+  const tagsNodeId = `${flowId}-tags-${roleIndex}`;
   const cardId = `${flowId}-card-${roleIndex}`;
 
   // level 3: 角色名称节点（更新已有占位节点或新建）
@@ -1175,16 +1175,16 @@ export const generateRoleNodeGroup = (
     className: "custom-card-one",
   });
 
-  // level 4: 技能按钮
-  const skills = metasoAgent.skills || [];
+  // level 4: 标签按钮
+  const tags = metasoAgent.tags || [];
   nodes.push({
-    id: skillNodeId,
+    id: tagsNodeId,
     type: "text",
     position: { x: roleX, y: baseY + 450 },
     data: {
       label: (
         <div className="container">
-          {skills.slice(0, 4).map((skill, kIdx) => (
+          {tags.slice(0, 4).map((skill, kIdx) => (
             <Button
               key={kIdx}
               className="custom-btn"
@@ -1244,7 +1244,7 @@ export const generateRoleNodeGroup = (
     subtitle: isMetaso ? "Powered By META SOTA" : undefined,
     price: agentPrice,
     description: agentDescription,
-    skills: metasoAgent.skills || [],
+    tags: metasoAgent.tags || [],
     isMetaso,
     buttonText: "了解更多",
     _role: role,
@@ -1356,21 +1356,21 @@ export const generateRoleNodeGroup = (
     }
   }
 
-  // role → skills
+  // role → tags
   edges.push({
-    id: `${flowId}-role-${roleIndex}-to-skills`,
+    id: `${flowId}-role-${roleIndex}-to-tags`,
     source: roleId,
-    target: skillNodeId,
+    target: tagsNodeId,
     type: "custom",
     flowId,
     style: EDGE_STYLE,
     markerEnd: MARKER_END,
   });
 
-  // skills → card
+  // tags → card
   edges.push({
-    id: `${flowId}-skills-${roleIndex}-to-card`,
-    source: skillNodeId,
+    id: `${flowId}-tags-${roleIndex}-to-card`,
+    source: tagsNodeId,
     target: cardId,
     type: "custom",
     flowId,

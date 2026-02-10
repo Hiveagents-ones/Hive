@@ -336,7 +336,6 @@ export function TeamForm({}: TeamFormTreeProps) {
             agentId: metasoAgent.agent_id,
             name: metasoAgent.name,
             description: metasoAgent.description,
-            skills: metasoAgent.skills,
             domains: metasoAgent.domains,
             tags: metasoAgent.tags,
             parentDomain: metasoAgent.parent_domain,
@@ -411,7 +410,6 @@ export function TeamForm({}: TeamFormTreeProps) {
                 agentId: s.metaso_agent.agent_id,
                 name: s.metaso_agent.name,
                 description: s.metaso_agent.description,
-                skills: s.metaso_agent.skills,
                 domains: s.metaso_agent.domains,
                 tags: s.metaso_agent.tags,
                 parentDomain: s.metaso_agent.parent_domain,
@@ -798,7 +796,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         // 接口请求获取候选节点
         const response = await projectApi.rankAgents(projectId, {
           role,
-          skills: suggestion?.metasoAgent.skills,
+          tags: suggestion?.metasoAgent.tags,
           domains: suggestion?.metasoAgent.domains,
           metasoSpec: suggestion?.metasoAgent,
           limit: 3,
@@ -1035,7 +1033,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                     </Text>
                   ) : (
                     <div className="container-str">
-                      {(data._roleSuggestion?.metasoAgent?.skills || [])
+                      {(data._roleSuggestion?.metasoAgent?.tags || [])
                         .slice(0, 5)
                         .map((skill: string, idx: number) => (
                           <Button
@@ -1204,16 +1202,16 @@ export function TeamForm({}: TeamFormTreeProps) {
             // 找到该角色的下游节点（技能、卡片）
             const roleIndex = edge.target.match(/-role-(\d+)$/)?.[1];
             if (roleIndex !== undefined) {
-              const skillsId = `${hoveredNode.flowId}-skills-${roleIndex}`;
+              const tagsId = `${hoveredNode.flowId}-tags-${roleIndex}`;
               const cardId = `${hoveredNode.flowId}-card-${roleIndex}`;
-              relatedNodeIds.add(skillsId);
+              relatedNodeIds.add(tagsId);
               relatedNodeIds.add(cardId);
 
-              // 角色到技能、技能到卡片的边
+              // 角色到标签、标签到卡片的边
               edges.forEach((e) => {
                 if (
-                  (e.source === edge.target && e.target === skillsId) ||
-                  (e.source === skillsId && e.target === cardId)
+                  (e.source === edge.target && e.target === tagsId) ||
+                  (e.source === tagsId && e.target === cardId)
                 ) {
                   relatedEdgeIds.add(e.id);
                 }
@@ -1234,9 +1232,9 @@ export function TeamForm({}: TeamFormTreeProps) {
         // 找到角色的索引
         const roleIndex = hoveredNodeId.match(/-role-(\d+)$/)?.[1];
         if (roleIndex !== undefined) {
-          const skillsId = `${hoveredNode.flowId}-skills-${roleIndex}`;
+          const tagsId = `${hoveredNode.flowId}-tags-${roleIndex}`;
           const cardId = `${hoveredNode.flowId}-card-${roleIndex}`;
-          relatedNodeIds.add(skillsId);
+          relatedNodeIds.add(tagsId);
           relatedNodeIds.add(cardId);
 
           // 找到连接到该角色的需求节点
@@ -1256,12 +1254,12 @@ export function TeamForm({}: TeamFormTreeProps) {
                 }
               });
             }
-            // 角色 -> 技能
-            if (edge.source === hoveredNodeId && edge.target === skillsId) {
+            // 角色 -> 标签
+            if (edge.source === hoveredNodeId && edge.target === tagsId) {
               relatedEdgeIds.add(edge.id);
             }
-            // 技能 -> 卡片
-            if (edge.source === skillsId && edge.target === cardId) {
+            // 标签 -> 卡片
+            if (edge.source === tagsId && edge.target === cardId) {
               relatedEdgeIds.add(edge.id);
             }
           });
@@ -1871,7 +1869,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       try {
         const response = await projectApi.rankAgents(projectId, {
           role,
-          skills: suggestion?.metasoAgent.skills,
+          tags: suggestion?.metasoAgent.tags,
           domains: suggestion?.metasoAgent.domains,
           metasoSpec: suggestion?.metasoAgent,
           limit: 3,

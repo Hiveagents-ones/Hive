@@ -271,7 +271,7 @@ export const DraggableCard: React.FC<DraggableCardProps> = ({
                     </Text>
                   ) : (
                     <div className="container-str">
-                      {(cardData.skills || []).slice(0, 5).map((skill, idx) => (
+                      {(cardData.tags || []).slice(0, 5).map((skill, idx) => (
                         <Button
                           key={idx}
                           className={`btn-str ${

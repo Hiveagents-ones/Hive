@@ -222,7 +222,7 @@ export function StartProject({
       try {
         const response = await projectApi.rankAgents(projectId, {
           role,
-          skills: roleSuggestion.metasoAgent.skills,
+          tags: roleSuggestion.metasoAgent.tags,
           domains: roleSuggestion.metasoAgent.domains,
           metasoSpec: roleSuggestion.metasoAgent,
           offset,

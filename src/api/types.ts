@@ -386,7 +386,7 @@ export interface FolderCreate {
 export interface RequirementItem {
   id: string;
   content: string;
-  skills?: string[];
+  tags?: string[];
   type?: RequirementType;
 }
 
@@ -399,7 +399,6 @@ export interface AgentSuggestion {
   agentId: string;
   name: string;
   description: string;
-  skills: string[];
   domains: string[];
   tags: string[];
   parentDomain?: string | null;
@@ -462,7 +461,6 @@ export interface MetasoAgentSpec {
   agentId: string; // 临时ID，如 "metaso_frontend_xxx"
   name: string;
   description: string;
-  skills: string[];
   domains: string[];
   tags: string[];
   parentDomain?: string | null;
@@ -529,7 +527,7 @@ export interface RankedAgent {
  */
 export interface RankAgentsRequest {
   role: string;
-  skills?: string[];
+  tags?: string[];
   domains?: string[];
   metasoSpec?: MetasoAgentSpec; // 秘塔Agent规格（用于一起排名）
   offset?: number;
