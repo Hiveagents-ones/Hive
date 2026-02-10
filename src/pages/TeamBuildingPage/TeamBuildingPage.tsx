@@ -151,6 +151,7 @@ export function TeamBuildingPage({ className }: TeamBuildingPageProps) {
           roleSuggestions={roleSuggestions}
           projectId={projectId!}
           ProgressBarFun={handleStartProject}
+          isStarting={isCreatingProject}
         />
       ) : (
         <StartProjectNot
