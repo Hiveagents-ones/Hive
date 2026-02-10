@@ -47,7 +47,7 @@ import {
   type StreamingLayoutConfig,
 } from "./FlowData";
 import type { CustomFlowNode, Requirement } from "./FlowData";
-import { projectApi, executionApi, agentApi } from "@/api";
+import { projectApi, executionApi, agentApi, conversationApi } from "@/api";
 import type {
   RoleSuggestion,
   TeamBuildingSSEEvent,
@@ -468,13 +468,32 @@ export function TeamForm({}: TeamFormTreeProps) {
       setError(null);
       setLoadingPhase("正在创建项目...");
 
-      // 1. 创建项目
-      const project = await projectApi.createProject({
-        name: `项目 ${Date.now()}`,
-        description: requirements.map((r) => r.content).join("\n"),
-        phase: "team_building",
-      });
-      setProjectId(project.id);
+      // 1. 复用 conversation 已关联的 project，或创建新项目
+      let currentProjectId: number | null = null;
+      if (conversationId) {
+        try {
+          const conv = await conversationApi.getConversation(conversationId);
+          if (conv.project) {
+            currentProjectId = typeof conv.project === "number" ? conv.project : (conv.project as any).id;
+            // Update existing project phase
+            await projectApi.updateProject(currentProjectId!, {
+              phase: "team_building",
+              description: requirements.map((r) => r.content).join("\n"),
+            });
+          }
+        } catch {
+          // Fallback to creating new project
+        }
+      }
+      if (!currentProjectId) {
+        const project = await projectApi.createProject({
+          name: `项目 ${Date.now()}`,
+          description: requirements.map((r) => r.content).join("\n"),
+          phase: "team_building",
+        });
+        currentProjectId = project.id;
+      }
+      setProjectId(currentProjectId);
 
       // 2. 初始化布局配置
       const config: StreamingLayoutConfig = {
@@ -504,10 +523,10 @@ export function TeamForm({}: TeamFormTreeProps) {
       // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
       // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
-        (r) => !r.type || r.type === "需求"
+        (r) => (!r.type || r.type === "需求") && r.content
       );
       const controller = projectApi.suggestAgentsStream(
-        project.id,
+        currentProjectId!,
         {
           requirements: reqItems.map((req) => ({
             id: String(req.id),
@@ -565,10 +584,17 @@ export function TeamForm({}: TeamFormTreeProps) {
       }
 
       // 2. 更新项目阶段为工作阶段
-      await projectApi.updateProject(projectId, {
-        phase: "working",
-        mainConversation: conversationId || undefined,
-      });
+      try {
+        await projectApi.updateProject(projectId, {
+          phase: "working",
+          mainConversation: conversationId || undefined,
+        });
+      } catch {
+        // main_conversation may already be linked; update phase only
+        await projectApi.updateProject(projectId, {
+          phase: "working",
+        });
+      }
 
       // 3. 构建需求文本
       const requirementText = requirements.map((r) => r.content).join("\n");
