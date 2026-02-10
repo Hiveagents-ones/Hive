@@ -12,8 +12,6 @@ import {
   Badge,
   notification,
   Collapse,
-  Col,
-  Image,
   Spin,
 } from "antd";
 import {
