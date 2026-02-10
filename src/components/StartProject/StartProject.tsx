@@ -75,6 +75,7 @@ export interface StartProjectProps {
   projectId: number;
   className?: string;
   ProgressBarFun: () => void;
+  isStarting?: boolean;
 }
 
 // 默认头像列表
@@ -101,6 +102,7 @@ export function StartProject({
   projectId,
   className: _className,
   ProgressBarFun,
+  isStarting = false,
 }: StartProjectProps) {
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
     new Set()
@@ -780,8 +782,9 @@ export function StartProject({
           <Button
             className="StartProject-layout-Button"
             onClick={() => ProgressBarFun()}
+            disabled={isStarting}
           >
-            开始
+            {isStarting ? "启动中..." : "开始"}
           </Button>{" "}
           <span className="StartProject-layout-Button-span">≈$50/一轮</span>
         </div>
