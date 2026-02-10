@@ -902,9 +902,11 @@ export function HomePage({ className }: HomePageProps) {
               // 创建一个 Map 来存储需求，以 ID 为键
               const reqMap = new Map<string, Requirement>();
 
-              // 先添加所有现有需求
+              // 先添加所有现有需求（过滤掉空内容的占位符）
               prev.forEach((req) => {
-                reqMap.set(req.id, { ...req, isStreaming: false });
+                if (req.content) {
+                  reqMap.set(req.id, { ...req, isStreaming: false });
+                }
               });
 
               // 更新已有需求
