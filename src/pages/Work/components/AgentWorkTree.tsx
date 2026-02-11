@@ -413,6 +413,9 @@ const AgentWorkTree = () => {
         },
         connector: {
           name: "smooth",
+          args: {
+            direction: "horizontal",
+          },
         },
         attrs: {
           line: {
