@@ -32,6 +32,7 @@ import pen from "../../assets/pen.png";
 import file from "../../assets/file.png";
 import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
+// import WorkDetail from "@/pages/Work/WorkDetail";
 import { projectApi } from "@/api";
 import type { TeamMember, ProjectStats } from "@/api";
 import type { ProgressProps, StatisticProps } from "antd";
@@ -338,7 +339,9 @@ ProjectMonitoringProps) {
   >([]);
   const [roundId, setRoundId] = useState<string | undefined>(undefined);
   // 验收报告状态
-  const [acceptanceReportContent, setAcceptanceReportContent] = useState<string | null>(null);
+  const [acceptanceReportContent, setAcceptanceReportContent] = useState<
+    string | null
+  >(null);
   const [reportLoading, setReportLoading] = useState(false);
 
   // 实时运行时间状态
@@ -869,7 +872,6 @@ ProjectMonitoringProps) {
   //   return { progress: member.progress, total: member.progressTotal };
   // };
 
-  
   const getItems = () => [
     {
       key: "1",
@@ -1265,8 +1267,7 @@ ProjectMonitoringProps) {
                         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
                         position: "relative",
                         padding: "15px",
-                        border:
-                          "1.5px solid var(--v-work-demand-border-color)",
+                        border: "1.5px solid var(--v-work-demand-border-color)",
                         height: "89%",
                         borderTop: "none",
                       }}
@@ -1695,6 +1696,17 @@ ProjectMonitoringProps) {
             executionRoundId={roundId}
             sseTaskBoardEvents={sseTaskBoardEvents}
           />
+          {/* <WorkDetail
+            onClosePage={handleCloseWorkPreview}
+            projectId={project?.id}
+            agentId={agentId}
+            sseAgentEvents={sseAgentEvents}
+            sseToolEvents={sseToolEvents}
+            sseProgress={sseProgress}
+            sseExecutionData={sseExecutionData}
+            executionRoundId={roundId}
+            sseTaskBoardEvents={sseTaskBoardEvents}
+          /> */}
         </Drawer>
       </div>
     </PageTransition>

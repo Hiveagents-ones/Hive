@@ -7,21 +7,85 @@ import { UserOutlined } from "@ant-design/icons";
 import styles from "./AgentWorkTree.module.css";
 
 // ========== 节点组件定义 ==========
-// 通用节点基础组件
+// 通用节点基础组件 - 修复版
 const BaseNodeComponent = ({ node, children }: any) => {
   const nodeRef = useRef<HTMLDivElement>(null);
+  const measuredRef = useRef(false);
+  const { id } = node || {};
 
   useEffect(() => {
-    if (nodeRef.current && node?.id) {
-      const height = nodeRef.current.offsetHeight;
-      const event = new CustomEvent("nodeHeightReady", {
-        detail: { id: node.id, height },
-      });
-      window.dispatchEvent(event);
-    }
-  }, [node?.id]);
+    if (!nodeRef.current || !id || measuredRef.current) return;
 
-  return <div ref={nodeRef}>{children}</div>;
+    // 使用 requestAnimationFrame 确保 DOM 已渲染
+    const measureAndUpdate = () => {
+      if (!nodeRef.current) return;
+
+      const height = nodeRef.current.offsetHeight;
+      const width = nodeRef.current.offsetWidth;
+
+      if (height > 0 && width > 0) {
+        // 直接更新节点尺寸
+        if (node && node.setSize) {
+          node.setSize({ width, height });
+        }
+
+        // 触发事件通知父组件
+        const event = new CustomEvent("nodeSizeReady", {
+          detail: {
+            id,
+            height,
+            width,
+            // 添加额外信息帮助调试
+            timestamp: Date.now(),
+            nodeType: node?.shape,
+          },
+        });
+        window.dispatchEvent(event);
+
+        measuredRef.current = true;
+      }
+    };
+
+    // 初始测量
+    requestAnimationFrame(() => {
+      measureAndUpdate();
+    });
+
+    // 如果高度为0，可能是内容还未渲染，延迟重试
+    let attempts = 0;
+    const retryMeasure = () => {
+      requestAnimationFrame(() => {
+        if (!nodeRef.current) return;
+
+        const height = nodeRef.current.offsetHeight;
+        if (height === 0 && attempts < 10) {
+          attempts++;
+          setTimeout(retryMeasure, 50);
+        } else {
+          measureAndUpdate();
+        }
+      });
+    };
+
+    // 延迟重试
+    setTimeout(retryMeasure, 100);
+  }, [id, node]);
+
+  return (
+    <div
+      ref={nodeRef}
+      style={{
+        boxSizing: "border-box",
+        position: "relative",
+        width: "100%",
+        minHeight: "min-content",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {children}
+    </div>
+  );
 };
 
 // AG职位节点
@@ -30,7 +94,7 @@ const AgentTitleNode = ({ node }: any) => {
 
   return (
     <BaseNodeComponent node={node}>
-      <div className={styles.titleNodeContainer}>
+      <div className={styles.titleNodeContainer} style={{ height: "100%" }}>
         <div className={styles.nodeTitle}>{title}</div>
       </div>
     </BaseNodeComponent>
@@ -41,7 +105,7 @@ const AgentTitleNode = ({ node }: any) => {
 const ThinkHistoryNode = ({ node }: any) => {
   return (
     <BaseNodeComponent node={node}>
-      <div className={styles.thinkHistoryContainer}>
+      <div className={styles.thinkHistoryContainer} style={{ height: "100%" }}>
         <div className={styles.thinkHistoryTitle}>思考历史</div>
         <div className={`${styles.nodeList} ${styles.thinkHistoryBorder}`}>
           <div className={styles.nodeItem}>
@@ -60,7 +124,10 @@ const ThinkHistoryNode = ({ node }: any) => {
 const OperationHistoryNode = ({ node }: any) => {
   return (
     <BaseNodeComponent node={node}>
-      <div className={styles.operationHistoryContainer}>
+      <div
+        className={styles.operationHistoryContainer}
+        style={{ height: "100%" }}
+      >
         <div className={styles.operationHistoryTitle}>操作历史</div>
         <div className={`${styles.nodeList} ${styles.operationHistoryBorder}`}>
           <div className={styles.nodeItem}>
@@ -79,7 +146,10 @@ const OperationHistoryNode = ({ node }: any) => {
 const CollaborationHistoryNode = ({ node }: any) => {
   return (
     <BaseNodeComponent node={node}>
-      <div className={styles.collaborationHistoryContainer}>
+      <div
+        className={styles.collaborationHistoryContainer}
+        style={{ height: "100%" }}
+      >
         <div className={styles.collaborationHistoryHeader}>
           <div className={styles.collaborationHistoryTitle}>协作历史</div>
           <div className={styles.collaborationHistoryAvatarList}>
@@ -107,7 +177,10 @@ const CollaborationHistoryNode = ({ node }: any) => {
 const CollaborationSideNode = ({ node }: any) => {
   return (
     <BaseNodeComponent node={node}>
-      <div className={styles.collaborationHistoryContainer}>
+      <div
+        className={styles.collaborationHistoryContainer}
+        style={{ height: "100%" }}
+      >
         <div className={styles.collaborationHistoryHeader}>
           <div className={styles.collaborationHistoryTitle}>协作历史</div>
           <div className={styles.collaborationHistoryAvatarList}>
@@ -136,19 +209,33 @@ const AgentWorkTree = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
   const [isSideNodesVisible, setIsSideNodesVisible] = useState(false);
-  const [nodeHeights, setNodeHeights] = useState<Record<string, number>>({});
+  const [nodeSizes, setNodeSizes] = useState<
+    Record<string, { width: number; height: number }>
+  >({});
   const [graphReady, setGraphReady] = useState(false);
   const renderLockRef = useRef(false);
   const mountRef = useRef(true);
+  const nodeSizeCacheRef = useRef<
+    Record<string, { width: number; height: number }>
+  >({});
 
-  // 定义常量
-  const NODE_WIDTHS = useMemo(
+  // 添加防抖引用
+  const resizeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sizeUpdateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const sideNodesTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  // 定义常量 - 更新默认尺寸为更接近实际的值
+  const DEFAULT_NODE_SIZES = useMemo(
     () => ({
-      AgentTitleNode: 150,
-      ThinkHistoryNode: 300,
-      OperationHistoryNode: 300,
-      CollaborationHistoryNode: 300,
-      CollaborationSideNode: 300,
+      AgentTitleNode: { width: 150, height: 44 },
+      ThinkHistoryNode: { width: 300, height: 155 },
+      OperationHistoryNode: { width: 300, height: 109 },
+      CollaborationHistoryNode: { width: 300, height: 120 },
+      CollaborationSideNode: { width: 300, height: 120 },
     }),
     [],
   );
@@ -156,70 +243,112 @@ const AgentWorkTree = () => {
   const VERTICAL_SPACING = 60;
   const HORIZONTAL_SPACING = 80;
 
-  // 节点注册 - 在组件外部或只执行一次
+  // 节点注册 - 优化版，使用动态尺寸
   const registerNodes = useCallback(() => {
     try {
-      register({
-        shape: "agent-title-node",
-        width: NODE_WIDTHS.AgentTitleNode,
-        height: 44,
-        component: AgentTitleNode,
+      // 检查是否已经注册过（使用全局标记）
+      if ((window as any).__X6_NODES_REGISTERED__) {
+        return;
+      }
+
+      // 使用动态尺寸注册，后续会通过 setSize 调整
+      Object.entries({
+        "agent-title-node": {
+          component: AgentTitleNode,
+          ...DEFAULT_NODE_SIZES.AgentTitleNode,
+        },
+        "think-history-node": {
+          component: ThinkHistoryNode,
+          ...DEFAULT_NODE_SIZES.ThinkHistoryNode,
+        },
+        "operation-history-node": {
+          component: OperationHistoryNode,
+          ...DEFAULT_NODE_SIZES.OperationHistoryNode,
+        },
+        "collaboration-history-node": {
+          component: CollaborationHistoryNode,
+          ...DEFAULT_NODE_SIZES.CollaborationHistoryNode,
+        },
+        "collaboration-side-node": {
+          component: CollaborationSideNode,
+          ...DEFAULT_NODE_SIZES.CollaborationSideNode,
+        },
+      }).forEach(([shape, config]: any) => {
+        register({
+          shape,
+          width: config.width,
+          height: config.height,
+          component: config.component,
+          // 启用端口
+          ports: {
+            groups: {
+              top: { position: "top" },
+              bottom: { position: "bottom" },
+              left: { position: "left" },
+              right: { position: "right" },
+            },
+            items: [
+              { group: "top", id: "top" },
+              { group: "bottom", id: "bottom" },
+              { group: "left", id: "left" },
+              { group: "right", id: "right" },
+            ],
+          },
+        });
       });
 
-      register({
-        shape: "think-history-node",
-        width: NODE_WIDTHS.ThinkHistoryNode,
-        height: 155,
-        component: ThinkHistoryNode,
-      });
-
-      register({
-        shape: "operation-history-node",
-        width: NODE_WIDTHS.OperationHistoryNode,
-        height: 109,
-        component: OperationHistoryNode,
-      });
-
-      register({
-        shape: "collaboration-history-node",
-        width: NODE_WIDTHS.CollaborationHistoryNode,
-        height: 120,
-        component: CollaborationHistoryNode,
-      });
-
-      register({
-        shape: "collaboration-side-node",
-        width: NODE_WIDTHS.CollaborationSideNode,
-        height: 120,
-        component: CollaborationSideNode,
-      });
+      // 标记为已注册
+      (window as any).__X6_NODES_REGISTERED__ = true;
     } catch (error) {
       console.error("节点注册失败:", error);
     }
-  }, [NODE_WIDTHS]);
+  }, [DEFAULT_NODE_SIZES]);
 
-  // 监听节点高度变化
+  // 监听节点尺寸变化 - 优化版
   useEffect(() => {
-    const handleNodeHeightReady = (event: CustomEvent) => {
-      const { id, height } = event.detail;
-      setNodeHeights((prev) => {
-        if (prev[id] !== height) {
-          return { ...prev, [id]: height };
-        }
-        return prev;
-      });
+    const handleNodeSizeReady = (event: CustomEvent) => {
+      const { id, height, width } = event.detail;
+
+      // 缓存尺寸
+      const newSize = { width, height };
+      nodeSizeCacheRef.current[id] = newSize;
+
+      // 清除之前的定时器
+      if (sizeUpdateTimeoutRef.current) {
+        clearTimeout(sizeUpdateTimeoutRef.current);
+      }
+
+      // 防抖处理：延迟150ms批量更新
+      sizeUpdateTimeoutRef.current = setTimeout(() => {
+        setNodeSizes((prev) => {
+          const changed = Object.keys(nodeSizeCacheRef.current).some(
+            (key) =>
+              !prev[key] ||
+              prev[key].height !== nodeSizeCacheRef.current[key].height,
+          );
+
+          if (changed) {
+            const updated = { ...prev, ...nodeSizeCacheRef.current };
+            return updated;
+          }
+          return prev;
+        });
+      }, 150);
     };
 
     window.addEventListener(
-      "nodeHeightReady",
-      handleNodeHeightReady as EventListener,
+      "nodeSizeReady",
+      handleNodeSizeReady as EventListener,
     );
 
     return () => {
       window.removeEventListener(
-        "nodeHeightReady",
-        handleNodeHeightReady as EventListener,
+        "nodeSizeReady",
+        handleNodeSizeReady as EventListener,
       );
+      if (sizeUpdateTimeoutRef.current) {
+        clearTimeout(sizeUpdateTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -289,51 +418,65 @@ const AgentWorkTree = () => {
     };
   }, []);
 
-  // 获取节点实际高度或默认高度
-  const getNodeHeight = useCallback(
-    (nodeId: string, defaultHeight: number) => {
-      return nodeHeights[nodeId] || defaultHeight;
+  // 获取节点实际尺寸或默认尺寸
+  const getNodeSize = useCallback(
+    (nodeId: string, nodeType: keyof typeof DEFAULT_NODE_SIZES) => {
+      const cachedSize = nodeSizes[nodeId];
+      const defaultSize = DEFAULT_NODE_SIZES[nodeType];
+
+      // 优先使用缓存的测量尺寸
+      if (cachedSize && cachedSize.height > 0) {
+        return cachedSize;
+      }
+
+      return defaultSize;
     },
-    [nodeHeights],
+    [nodeSizes, DEFAULT_NODE_SIZES],
   );
 
-  // 计算所有节点位置
+  // 计算所有节点位置 - 优化版
   const calculateNodePositions = useCallback(
     (showSideNodes: boolean) => {
       const canvasWidth = containerRef.current?.clientWidth || 1200;
       const centerX = canvasWidth / 2;
 
       const positions: Record<string, { x: number; y: number }> = {};
+      const sizes: Record<string, { width: number; height: number }> = {};
 
       let currentY = 40;
 
       // 节点1: AgentTitleNode
-      const node1Height = getNodeHeight("node1", 44);
+      const node1Size = getNodeSize("node1", "AgentTitleNode");
+      sizes["node1"] = node1Size;
       positions["node1"] = {
-        x: centerX - NODE_WIDTHS.AgentTitleNode / 2,
+        x: centerX - node1Size.width / 2,
         y: currentY,
       };
-      currentY += node1Height + VERTICAL_SPACING;
+      currentY += node1Size.height + VERTICAL_SPACING;
 
       // 节点2: ThinkHistoryNode
-      const node2Height = getNodeHeight("node2", 155);
+      const node2Size = getNodeSize("node2", "ThinkHistoryNode");
+      sizes["node2"] = node2Size;
       positions["node2"] = {
-        x: centerX - NODE_WIDTHS.ThinkHistoryNode / 2,
+        x: centerX - node2Size.width / 2,
         y: currentY,
       };
-      currentY += node2Height + VERTICAL_SPACING;
+      currentY += node2Size.height + VERTICAL_SPACING;
 
       // 节点3: OperationHistoryNode
-      const node3Height = getNodeHeight("node3", 109);
+      const node3Size = getNodeSize("node3", "OperationHistoryNode");
+      sizes["node3"] = node3Size;
       positions["node3"] = {
-        x: centerX - NODE_WIDTHS.OperationHistoryNode / 2,
+        x: centerX - node3Size.width / 2,
         y: currentY,
       };
-      currentY += node3Height + VERTICAL_SPACING;
+      currentY += node3Size.height + VERTICAL_SPACING;
 
       // 节点4: CollaborationHistoryNode
+      const node4Size = getNodeSize("node4", "CollaborationHistoryNode");
+      sizes["node4"] = node4Size;
       positions["node4"] = {
-        x: centerX - NODE_WIDTHS.CollaborationHistoryNode / 2,
+        x: centerX - node4Size.width / 2,
         y: currentY,
       };
 
@@ -341,54 +484,58 @@ const AgentWorkTree = () => {
       if (showSideNodes) {
         const n4X = positions["node4"].x;
         const n4Y = positions["node4"].y;
-        const sideNodeHeight = getNodeHeight("leftTop", 120);
+        const sideNodeSize = getNodeSize("leftTop", "CollaborationSideNode");
+        const agentNodeSize = getNodeSize("agentNodeA", "AgentTitleNode");
+
+        sizes["leftTop"] = sideNodeSize;
+        sizes["leftBottom"] = sideNodeSize;
+        sizes["rightTop"] = sideNodeSize;
+        sizes["rightBottom"] = sideNodeSize;
+        sizes["agentNodeA"] = agentNodeSize;
+        sizes["agentNodeB"] = agentNodeSize;
 
         // 侧边节点
         positions["leftTop"] = {
-          x: n4X - NODE_WIDTHS.CollaborationSideNode - HORIZONTAL_SPACING,
+          x: n4X - sideNodeSize.width - HORIZONTAL_SPACING,
           y: n4Y - 100,
         };
 
         positions["leftBottom"] = {
-          x: n4X - NODE_WIDTHS.CollaborationSideNode - HORIZONTAL_SPACING,
-          y: n4Y + sideNodeHeight + VERTICAL_SPACING,
+          x: n4X - sideNodeSize.width - HORIZONTAL_SPACING,
+          y: n4Y + sideNodeSize.height + VERTICAL_SPACING,
         };
 
         positions["rightTop"] = {
-          x: n4X + NODE_WIDTHS.CollaborationHistoryNode + HORIZONTAL_SPACING,
+          x: n4X + node4Size.width + HORIZONTAL_SPACING,
           y: n4Y - 100,
         };
 
         positions["rightBottom"] = {
-          x: n4X + NODE_WIDTHS.CollaborationHistoryNode + HORIZONTAL_SPACING,
-          y: n4Y + sideNodeHeight + VERTICAL_SPACING,
+          x: n4X + node4Size.width + HORIZONTAL_SPACING,
+          y: n4Y + sideNodeSize.height + VERTICAL_SPACING,
         };
 
         // 侧边节点上方的产品经理节点
-        const agentNodeHeight = getNodeHeight("agentNodeA", 44);
-
-        // AGENT NO.2 (左上节点上方)
         positions["agentNodeB"] = {
           x:
             positions["leftTop"].x +
-            NODE_WIDTHS.CollaborationSideNode / 2 -
-            NODE_WIDTHS.AgentTitleNode / 2,
-          y: positions["leftTop"].y - agentNodeHeight - VERTICAL_SPACING,
+            sideNodeSize.width / 2 -
+            agentNodeSize.width / 2,
+          y: positions["leftTop"].y - agentNodeSize.height - VERTICAL_SPACING,
         };
 
-        // AGENT NO.1 (右上节点上方)
         positions["agentNodeA"] = {
           x:
             positions["rightTop"].x +
-            NODE_WIDTHS.CollaborationSideNode / 2 -
-            NODE_WIDTHS.AgentTitleNode / 2,
-          y: positions["rightTop"].y - agentNodeHeight - VERTICAL_SPACING,
+            sideNodeSize.width / 2 -
+            agentNodeSize.width / 2,
+          y: positions["rightTop"].y - agentNodeSize.height - VERTICAL_SPACING,
         };
       }
 
-      return positions;
+      return { positions, sizes };
     },
-    [NODE_WIDTHS, getNodeHeight, VERTICAL_SPACING, HORIZONTAL_SPACING],
+    [getNodeSize, VERTICAL_SPACING, HORIZONTAL_SPACING],
   );
 
   // 创建边的函数
@@ -462,25 +609,20 @@ const AgentWorkTree = () => {
     [],
   );
 
-  // 渲染图形的核心函数
+  // 渲染图形的核心函数 - 优化版
   const renderGraph = useCallback(
     (showSideNodes: boolean, isInitialRender: boolean = false) => {
-      if (renderLockRef.current || !mountRef.current) return;
-      renderLockRef.current = true;
-
-      if (!containerRef.current) {
-        renderLockRef.current = false;
+      if (renderLockRef.current || !mountRef.current || !containerRef.current) {
         return;
       }
 
-      // 如果是初始渲染，注册节点
-      if (isInitialRender) {
-        registerNodes();
-      }
+      renderLockRef.current = true;
 
       try {
-        // 只有初始渲染才创建新图实例
-        if (isInitialRender || !graphRef.current) {
+        // 如果是初始渲染，注册节点并创建图实例
+        if (isInitialRender) {
+          registerNodes();
+
           // 清理现有图形
           if (graphRef.current) {
             try {
@@ -499,6 +641,11 @@ const AgentWorkTree = () => {
             mousewheel: {
               enabled: true,
             },
+            // 添加优化配置
+            autoResize: true,
+            // 防止自动调整节点尺寸
+            // resizing: false,
+            embedding: false,
           });
 
           graphRef.current = graph;
@@ -506,7 +653,13 @@ const AgentWorkTree = () => {
           // 添加点击事件
           graph.on("node:click", ({ node }) => {
             if (node.id === "node4") {
-              setIsSideNodesVisible((prev) => !prev);
+              // 防抖点击
+              if (sideNodesTimeoutRef.current) {
+                clearTimeout(sideNodesTimeoutRef.current);
+              }
+              sideNodesTimeoutRef.current = setTimeout(() => {
+                setIsSideNodesVisible((prev) => !prev);
+              }, 300);
             }
           });
         }
@@ -517,19 +670,8 @@ const AgentWorkTree = () => {
           return;
         }
 
-        // 清空现有内容
-        graph.clearCells();
-
-        // 计算节点位置
-        const positions = calculateNodePositions(showSideNodes);
-
-        // 获取节点实际高度
-        const node1Height = getNodeHeight("node1", 44);
-        const node2Height = getNodeHeight("node2", 155);
-        const node3Height = getNodeHeight("node3", 109);
-        const node4Height = getNodeHeight("node4", 120);
-        const sideNodeHeight = getNodeHeight("leftTop", 120);
-        const agentNodeHeight = getNodeHeight("agentNodeA", 44);
+        // 计算节点位置和尺寸
+        const { positions, sizes } = calculateNodePositions(showSideNodes);
 
         // 创建所有节点
         const nodes: any[] = [
@@ -538,17 +680,18 @@ const AgentWorkTree = () => {
             shape: "agent-title-node",
             x: positions["node1"].x,
             y: positions["node1"].y,
-            width: NODE_WIDTHS.AgentTitleNode,
-            height: node1Height,
+            width: sizes["node1"].width,
+            height: sizes["node1"].height,
             ports: getPortsConfig(),
+            data: { title: "产品经理" },
           },
           {
             id: "node2",
             shape: "think-history-node",
             x: positions["node2"].x,
             y: positions["node2"].y,
-            width: NODE_WIDTHS.ThinkHistoryNode,
-            height: node2Height,
+            width: sizes["node2"].width,
+            height: sizes["node2"].height,
             ports: getPortsConfig(),
           },
           {
@@ -556,8 +699,8 @@ const AgentWorkTree = () => {
             shape: "operation-history-node",
             x: positions["node3"].x,
             y: positions["node3"].y,
-            width: NODE_WIDTHS.OperationHistoryNode,
-            height: node3Height,
+            width: sizes["node3"].width,
+            height: sizes["node3"].height,
             ports: getPortsConfig(),
           },
           {
@@ -565,8 +708,8 @@ const AgentWorkTree = () => {
             shape: "collaboration-history-node",
             x: positions["node4"].x,
             y: positions["node4"].y,
-            width: NODE_WIDTHS.CollaborationHistoryNode,
-            height: node4Height,
+            width: sizes["node4"].width,
+            height: sizes["node4"].height,
             ports: getPortsConfig(),
           },
         ];
@@ -673,8 +816,8 @@ const AgentWorkTree = () => {
               shape: "collaboration-side-node",
               x: positions["leftTop"].x,
               y: positions["leftTop"].y,
-              width: NODE_WIDTHS.CollaborationSideNode,
-              height: sideNodeHeight,
+              width: sizes["leftTop"].width,
+              height: sizes["leftTop"].height,
               ports: getPortsConfig(),
             },
             {
@@ -682,8 +825,8 @@ const AgentWorkTree = () => {
               shape: "collaboration-side-node",
               x: positions["leftBottom"].x,
               y: positions["leftBottom"].y,
-              width: NODE_WIDTHS.CollaborationSideNode,
-              height: sideNodeHeight,
+              width: sizes["leftBottom"].width,
+              height: sizes["leftBottom"].height,
               ports: getPortsConfig(),
             },
             {
@@ -691,8 +834,8 @@ const AgentWorkTree = () => {
               shape: "collaboration-side-node",
               x: positions["rightTop"].x,
               y: positions["rightTop"].y,
-              width: NODE_WIDTHS.CollaborationSideNode,
-              height: sideNodeHeight,
+              width: sizes["rightTop"].width,
+              height: sizes["rightTop"].height,
               ports: getPortsConfig(),
             },
             {
@@ -700,8 +843,8 @@ const AgentWorkTree = () => {
               shape: "collaboration-side-node",
               x: positions["rightBottom"].x,
               y: positions["rightBottom"].y,
-              width: NODE_WIDTHS.CollaborationSideNode,
-              height: sideNodeHeight,
+              width: sizes["rightBottom"].width,
+              height: sizes["rightBottom"].height,
               ports: getPortsConfig(),
             },
           );
@@ -712,8 +855,8 @@ const AgentWorkTree = () => {
               shape: "agent-title-node",
               x: positions["agentNodeA"].x,
               y: positions["agentNodeA"].y,
-              width: NODE_WIDTHS.AgentTitleNode,
-              height: agentNodeHeight,
+              width: sizes["agentNodeA"].width,
+              height: sizes["agentNodeA"].height,
               ports: getPortsConfig(),
               data: { title: "AGENT NO.2" },
             },
@@ -722,8 +865,8 @@ const AgentWorkTree = () => {
               shape: "agent-title-node",
               x: positions["agentNodeB"].x,
               y: positions["agentNodeB"].y,
-              width: NODE_WIDTHS.AgentTitleNode,
-              height: agentNodeHeight,
+              width: sizes["agentNodeB"].width,
+              height: sizes["agentNodeB"].height,
               ports: getPortsConfig(),
               data: { title: "AGENT NO.3" },
             },
@@ -785,7 +928,7 @@ const AgentWorkTree = () => {
 
         setGraphReady(true);
 
-        // 调整视图
+        // 延迟调整视图
         setTimeout(() => {
           try {
             graph.zoomToFit({ padding: 30, maxScale: 1.5 });
@@ -793,18 +936,19 @@ const AgentWorkTree = () => {
           } catch (error) {
             console.error("调整视图时出错:", error);
           }
-        }, 100);
+        }, 300);
       } catch (error) {
         console.error("渲染图形时出错:", error);
       } finally {
-        renderLockRef.current = false;
+        // 确保解锁，但延迟一点防止连续渲染
+        setTimeout(() => {
+          renderLockRef.current = false;
+        }, 200);
       }
     },
     [
       registerNodes,
       calculateNodePositions,
-      getNodeHeight,
-      NODE_WIDTHS,
       getPortsConfig,
       createBezierEdge,
       createDashedEdge,
@@ -820,38 +964,37 @@ const AgentWorkTree = () => {
       if (mountRef.current && containerRef.current) {
         renderGraph(isSideNodesVisible, true);
       }
-    }, 100);
+    }, 300);
 
     return () => {
       clearTimeout(timer);
     };
   }, []); // 空依赖数组，只执行一次
 
-  // 监听侧边节点状态变化
+  // 合并的 useEffect：监听侧边节点和节点尺寸变化
   useEffect(() => {
-    if (graphReady && mountRef.current) {
-      const timer = setTimeout(() => {
-        if (mountRef.current && graphRef.current) {
-          renderGraph(isSideNodesVisible, false);
-        }
-      }, 50);
-
-      return () => clearTimeout(timer);
+    if (!graphReady || !mountRef.current || !graphRef.current) {
+      return;
     }
-  }, [isSideNodesVisible, graphReady, renderGraph]);
 
-  // 监听节点高度变化 - 防抖处理
-  useEffect(() => {
-    if (graphReady && Object.keys(nodeHeights).length > 0 && mountRef.current) {
-      const timer = setTimeout(() => {
-        if (mountRef.current && graphRef.current) {
-          renderGraph(isSideNodesVisible, false);
-        }
-      }, 100);
-
-      return () => clearTimeout(timer);
+    // 清除之前的定时器
+    if (resizeTimeoutRef.current) {
+      clearTimeout(resizeTimeoutRef.current);
     }
-  }, [nodeHeights, graphReady, isSideNodesVisible, renderGraph]);
+
+    // 防抖处理：延迟300ms重新渲染
+    resizeTimeoutRef.current = setTimeout(() => {
+      if (mountRef.current && graphRef.current) {
+        renderGraph(isSideNodesVisible, false);
+      }
+    }, 300);
+
+    return () => {
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current);
+      }
+    };
+  }, [isSideNodesVisible, nodeSizes, graphReady, renderGraph]);
 
   // 响应窗口大小变化 - 防抖处理
   useEffect(() => {
@@ -865,7 +1008,7 @@ const AgentWorkTree = () => {
         if (mountRef.current && graphRef.current && graphReady) {
           renderGraph(isSideNodesVisible, false);
         }
-      }, 250);
+      }, 400);
     };
 
     window.addEventListener("resize", handleResize);
@@ -881,6 +1024,18 @@ const AgentWorkTree = () => {
   useEffect(() => {
     return () => {
       mountRef.current = false;
+
+      // 清理所有定时器
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current);
+      }
+      if (sizeUpdateTimeoutRef.current) {
+        clearTimeout(sizeUpdateTimeoutRef.current);
+      }
+      if (sideNodesTimeoutRef.current) {
+        clearTimeout(sideNodesTimeoutRef.current);
+      }
+
       if (graphRef.current) {
         try {
           graphRef.current.dispose();

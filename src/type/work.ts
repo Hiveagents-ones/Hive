@@ -149,3 +149,21 @@ export interface CollaborationItem {
   /** 接收方 Agent */
   toAgent?: string;
 }
+
+export interface WorkDetailProps {
+  onClosePage?: () => void;
+  projectId?: number;
+  agentId?: number | null;
+  /** SSE 实时推送的 Agent 事件 */
+  sseAgentEvents?: AgentEvent[];
+  /** SSE 实时推送的工具调用事件 */
+  sseToolEvents?: ToolEvent[];
+  /** SSE 实时推送的进度事件 */
+  sseProgress?: ExecutionProgressEvent | null;
+  /** SSE 实时推送的执行状态 */
+  sseExecutionData?: ExecutionStatus | null;
+  /** 执行轮次 ID */
+  executionRoundId?: string;
+  /** SSE 实时推送的 Task Board 事件 */
+  sseTaskBoardEvents?: TaskBoardEvent[];
+}
