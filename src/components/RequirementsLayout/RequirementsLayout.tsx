@@ -443,7 +443,7 @@ export function RequirementsLayout({
               onClick={() => setIsChatCollapsed(!isChatCollapsed)}
             >
               <div className="requirements-layout-v2__chat-header-left">
-                <h3 className="requirements-layout-v2__chat-title">Chat</h3>
+                <h3 className="requirements-layout-v2__chat-title">对话</h3>
                 {isChatCollapsed && unreadCount > 0 && (
                   <span className="requirements-layout-v2__unread-badge">
                     {unreadCount > 99 ? "99+" : unreadCount}
@@ -563,7 +563,7 @@ export function RequirementsLayout({
         {hasRequirements && (
           <div className="requirements-layout-v2__panel">
             <div className="requirements-layout-v2__panel-header">
-              <h2 className="requirements-layout-v2__panel-title">Your Demands</h2>
+              <h2 className="requirements-layout-v2__panel-title">你的需求</h2>
               {expandableIds.length > 0 && (
                 <div className="requirements-layout__toggle-buttons">
                   <button
@@ -664,7 +664,7 @@ export function RequirementsLayout({
     <div ref={containerRef} className={layoutClassNames}>
       {/* Chat Section */}
       <div className="requirements-layout__chat">
-        <h2 className="requirements-layout__chat-title">Chat</h2>
+        <h2 className="requirements-layout__chat-title">对话</h2>
 
         <div
           ref={internalMessagesRef}
@@ -776,7 +776,7 @@ export function RequirementsLayout({
       {hasRequirements && (
         <div className="requirements-layout__panel">
           <div className="requirements-layout__panel-header">
-            <h2 className="requirements-layout__panel-title">Your Demands</h2>
+            <h2 className="requirements-layout__panel-title">你的需求</h2>
             {expandableIds.length > 0 && (
               <div className="requirements-layout__toggle-buttons">
                 <button
