@@ -169,8 +169,10 @@
   background: rgba(255, 255, 255, 0.15) !important;
   backdrop-filter: blur(10px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
-  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1),
-    0 0 20px rgba(255, 255, 255, 0.1), 0 0 30px rgba(0, 0, 0, 0.1) !important;
+  box-shadow:
+    inset 0 0 20px rgba(255, 255, 255, 0.1),
+    0 0 20px rgba(255, 255, 255, 0.1),
+    0 0 30px rgba(0, 0, 0, 0.1) !important;
   color: #333 !important;
   transition: all 0.3s ease !important;
 }
@@ -191,14 +193,17 @@
 .customInput:hover {
   background: rgba(255, 255, 255, 0.25) !important;
   border-color: rgba(255, 255, 255, 0.5) !important;
-  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.2),
-    0 0 25px rgba(255, 255, 255, 0.15), 0 0 35px rgba(0, 0, 0, 0.15) !important;
+  box-shadow:
+    inset 0 0 20px rgba(255, 255, 255, 0.2),
+    0 0 25px rgba(255, 255, 255, 0.15),
+    0 0 35px rgba(0, 0, 0, 0.15) !important;
 }
 
 .customInput:focus {
   background: rgba(255, 255, 255, 0.3) !important;
   border-color: var(--v-main-color) !important;
-  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.3),
+  box-shadow:
+    inset 0 0 20px rgba(255, 255, 255, 0.3),
     0 0 0 2px var(--v-focus-shadow-color),
     0 0 30px rgba(var(--v-main-color-rgb), 0.2) !important;
 }
@@ -1021,6 +1026,7 @@
   min-height: 0;
   overflow: hidden;
   min-width: 0;
+  /* border: 1px solid var(--v-border-color); */
 }
 
 .tabPane {
