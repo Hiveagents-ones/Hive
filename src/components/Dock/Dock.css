@@ -126,8 +126,8 @@
 
 /* DockIcon 内的图标样式 */
 .dock-icon > * {
-  width: 85%;
-  height: 85%;
+  /* width: 85%;
+  height: 85%; */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,7 +193,9 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
   flex-shrink: 0;
 }
 
