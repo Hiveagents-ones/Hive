@@ -16,6 +16,7 @@ import {
   TeamFormTree,
 } from "./pages";
 import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
+import { TicketCreatePage } from "@/components/TicketCreatePage/TicketCreatePage";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import "./App.css";
@@ -24,7 +25,6 @@ import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
-
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
   url: "data:text/plain;base64,IyBQcm9qZWN0IE92ZXJ2aWV3CgpUaGlzIGlzIGEgZGVtbyBtYXJrZG93biBmaWxlLgoKIyMgRmVhdHVyZXMKCi0gRmVhdHVyZSAxCi0gRmVhdHVyZSAyCi0gRmVhdHVyZSAz",
@@ -78,6 +78,7 @@ function AppContent() {
   //全局搜索
   return (
     <div ref={appRef} className="app">
+      <TicketCreatePage/>  {/* 反馈弹框 */}
       <ThemeInitializer />
       <InteractiveGridPattern
         width={40}
