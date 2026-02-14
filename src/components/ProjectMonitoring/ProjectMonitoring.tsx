@@ -1164,24 +1164,29 @@ ProjectMonitoringProps) {
               </div>
               <div className={cn("project-linear-Text")}>
                 <Text strong className={cn("card-property-Text")}>
-                  金额
+                  项目状态
                 </Text>
                 <div className={cn("card-property-value")}>
                   <span
                     style={{
-                      fontSize: "22px",
-                      color: "var(--v-work-header-card-unit-color)",
-                    }}
-                  >
-                    $
-                  </span>
-                  <Statistic
-                    value={Number(stats?.totalCost ?? 0).toFixed(4)}
-                    valueStyle={{
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
                     }}
-                  />
+                  >
+                    {(() => {
+                      const statusMap: Record<string, string> = {
+                        pending: "等待中",
+                        running: "运行中",
+                        completed: "已完成",
+                        failed: "已失败",
+                        cancelled: "已取消",
+                        draft: "草稿",
+                        in_progress: "进行中",
+                      };
+                      const status = sseStatus || project?.status || "pending";
+                      return statusMap[status] || status;
+                    })()}
+                  </span>
                 </div>
               </div>
               <div className={cn("project-linear-Text")}>
