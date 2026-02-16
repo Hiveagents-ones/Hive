@@ -33,6 +33,7 @@ export type {
   ExecutionSnapshot,
 
   // Team types
+  MemberStatus,
   TeamMember,
   TeamMemberCreate,
 

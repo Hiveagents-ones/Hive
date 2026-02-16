@@ -176,6 +176,7 @@ export interface PreviewSession {
   is_expired: boolean;
   started_at: string | null;
   status_message: string;
+  entry_files: string[];
 }
 
 // ============ SSE Event Types ============
