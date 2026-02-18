@@ -1530,7 +1530,7 @@ ProjectMonitoringProps) {
                             )}
                           </span>
                           <Text className={cn("project-linear-task")}>
-                            {member.role}
+                            {member.agent?.name ?? member.role}
                           </Text>
                           |
                           <Text className={cn("project-linear-task")}>
