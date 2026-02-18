@@ -234,8 +234,8 @@ export interface AgentEvent {
   error?: string;
   durationMs?: number;
   tokensUsed?: number;
-  /** Event type: agent_started, agent_completed, agent_error */
-  eventType?: 'agent_started' | 'agent_completed' | 'agent_error';
+  /** Event type: agent_started, agent_completed, agent_error, thinking */
+  eventType?: 'agent_started' | 'agent_completed' | 'agent_error' | 'thinking';
   /** Human-readable message */
   message?: string;
   /** Event timestamp */
@@ -756,6 +756,7 @@ export function subscribeToExecution(
     onAgentStart?: (data: AgentEvent) => void;
     onAgentComplete?: (data: AgentEvent) => void;
     onAgentError?: (data: AgentEvent) => void;
+    onThinking?: (data: AgentEvent) => void;
     onToolCalled?: (data: ToolEvent) => void;
     onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
     onRoundCompleted?: (data: RoundCompletedEvent) => void;
@@ -865,6 +866,23 @@ export function subscribeToExecution(
       handlers.onAgentError?.(data);
     } catch (e) {
       console.error('Failed to parse agent_error event:', e);
+    }
+  });
+
+  eventSource.addEventListener('agent_thinking', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data: AgentEvent = {
+        executionRoundId: rawData.execution_round_id || '',
+        agentName: rawData.agent_name || 'Unknown',
+        task: '',
+        eventType: 'thinking',
+        message: rawData.thinking_content || rawData.content || '',
+        timestamp: new Date().toISOString(),
+      };
+      handlers.onThinking?.(data);
+    } catch (e) {
+      console.error('Failed to parse agent_thinking event:', e);
     }
   });
 
