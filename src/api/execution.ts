@@ -224,6 +224,8 @@ export interface ExecutionProgressEvent {
   completedRequirements?: number;
   /** 总需求数量 */
   totalRequirements?: number;
+  /** 每个需求节点的细分状态 */
+  nodeStatuses?: Record<string, string>;
 }
 
 export interface AgentEvent {
@@ -652,6 +654,8 @@ function transformProgressData(data: Record<string, unknown>): ExecutionProgress
     totalLlmCalls: data.total_llm_calls !== undefined ? Number(data.total_llm_calls) : undefined,
     // Current requirement tracking
     currentRequirementId: data.current_requirement_id as string | undefined,
+    // Node statuses for fine-grained requirement display
+    nodeStatuses: data.node_statuses as Record<string, string> | undefined,
   };
 }
 
@@ -806,6 +810,7 @@ export function subscribeToExecution(
           totalTokens: rawData.total_tokens !== undefined ? Number(rawData.total_tokens) : undefined,
           totalCostUsd: rawData.total_cost_usd !== undefined ? Number(rawData.total_cost_usd) : undefined,
           totalLlmCalls: rawData.total_llm_calls !== undefined ? Number(rawData.total_llm_calls) : undefined,
+          nodeStatuses: rawData.node_statuses as Record<string, string> | undefined,
         };
         handlers.onProgress?.(progressData);
       }

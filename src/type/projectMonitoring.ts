@@ -15,7 +15,15 @@ export interface ProjectDemandTabItemProps {
 /**
  * 需求/交付标准的状态
  */
-export type RequirementStatus = 'pending' | 'in_progress' | 'passed' | 'failed';
+export type RequirementStatus =
+  | 'pending'        // 待执行
+  | 'coding'         // 编码中
+  | 'code_complete'  // 待合并
+  | 'merging'        // 合并中（预留）
+  | 'merged'         // 已合并
+  | 'in_progress'    // 进行中（兼容旧逻辑）
+  | 'passed'         // 已完成
+  | 'failed';        // 未通过
 
 /**
  * 交付标准状态项

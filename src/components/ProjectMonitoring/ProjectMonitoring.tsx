@@ -144,6 +144,7 @@ function buildRequirementStatusList(
   requirements: ApiRequirement[],
   acceptanceMap: AcceptanceMap | null,
   currentRequirementId?: string,
+  nodeStatuses?: Record<string, string>,
 ): RequirementStatusItem[] {
   if (!requirements || requirements.length === 0) {
     return [];
@@ -172,6 +173,12 @@ function buildRequirementStatusList(
       // 按需求分组格式
       acceptance = acceptanceMap[reqId];
       status = acceptance?.is_passed ? "passed" : "failed";
+    } else if (nodeStatuses && reqId in nodeStatuses) {
+      // 细分节点状态
+      const ns = nodeStatuses[reqId];
+      if (['coding', 'code_complete', 'merging', 'merged'].includes(ns)) {
+        status = ns as RequirementStatus;
+      }
     }
 
     // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
@@ -217,16 +224,15 @@ function buildRequirementStatusList(
  */
 function getStatusLabel(status: RequirementStatus): string {
   switch (status) {
-    case "pending":
-      return "待执行";
-    case "in_progress":
-      return "进行中";
-    case "passed":
-      return "已完成";
-    case "failed":
-      return "未通过";
-    default:
-      return "待执行";
+    case "pending":       return "待执行";
+    case "coding":        return "编码中";
+    case "code_complete": return "待合并";
+    case "merging":       return "合并中";
+    case "merged":        return "已合并";
+    case "in_progress":   return "进行中";
+    case "passed":        return "已完成";
+    case "failed":        return "未通过";
+    default:              return "待执行";
   }
 }
 
@@ -235,16 +241,15 @@ function getStatusLabel(status: RequirementStatus): string {
  */
 function getStatusIcon(status: RequirementStatus): string {
   switch (status) {
-    case "pending":
-      return "○";
-    case "in_progress":
-      return "●";
-    case "passed":
-      return "✓";
-    case "failed":
-      return "✗";
-    default:
-      return "○";
+    case "pending":       return "○";
+    case "coding":        return "●";
+    case "code_complete": return "●";
+    case "merging":       return "●";
+    case "merged":        return "●";
+    case "in_progress":   return "●";
+    case "passed":        return "✓";
+    case "failed":        return "✗";
+    default:              return "○";
   }
 }
 
@@ -508,6 +513,7 @@ ProjectMonitoringProps) {
             projectRequirements,
             roundData.acceptance_map,
             sseProgress?.currentRequirementId,
+            sseProgress?.nodeStatuses,
           );
           setRequirementStatusList(statusList);
         }
@@ -546,10 +552,12 @@ ProjectMonitoringProps) {
       projectRequirements,
       executionRoundData?.acceptance_map || null,
       sseProgress?.currentRequirementId,
+      sseProgress?.nodeStatuses,
     );
     setRequirementStatusList(statusList);
   }, [
     sseProgress?.currentRequirementId,
+    sseProgress?.nodeStatuses,
     projectRequirements,
     executionRoundData,
   ]);
