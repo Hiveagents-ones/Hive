@@ -307,8 +307,8 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
   sseTaskBoardEvents = [],
-}: // sseAgentStatusMap = {},
-ProjectMonitoringProps) {
+  sseAgentStatusMap = {},
+}: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
   const [api, contextHolder] = notification.useNotification();
@@ -761,23 +761,33 @@ ProjectMonitoringProps) {
     if (sseStatus === "completed") return "Complete";
     if (sseStatus === "failed") return "Error";
 
+    // 优先使用 agentStatusMap（由 SSE agent_started/completed/error 事件驱动）
+    const memberName = member.agent?.name || "";
+    const memberNo = member.agent?.agentNo || "";
+    if (sseAgentStatusMap && (memberName || memberNo)) {
+      const mapStatus = sseAgentStatusMap[memberName] || sseAgentStatusMap[memberNo];
+      if (mapStatus === 'completed') return "Complete";
+      if (mapStatus === 'working') return "Working";
+      if (mapStatus === 'error') return "Error";
+    }
+
     // 通过 sseProgress.currentAgent 判断当前正在工作的 agent
     if (isConnected && sseStatus === "running" && sseProgress?.currentAgent) {
       const currentAgent = sseProgress.currentAgent.toLowerCase();
-      const memberName = member.agent?.name?.toLowerCase() || "";
-      const memberNo = member.agent?.agentNo?.toLowerCase() || "";
+      const memberNameLower = memberName.toLowerCase();
+      const memberNoLower = memberNo.toLowerCase();
       const memberRole = member.role?.toLowerCase() || "";
 
       if (
         currentAgent &&
-        (currentAgent === memberName ||
-          currentAgent === memberNo ||
+        (currentAgent === memberNameLower ||
+          currentAgent === memberNoLower ||
           currentAgent === memberRole ||
-          currentAgent.includes(memberName) ||
-          currentAgent.includes(memberNo) ||
+          currentAgent.includes(memberNameLower) ||
+          currentAgent.includes(memberNoLower) ||
           currentAgent.includes(memberRole) ||
-          memberName.includes(currentAgent) ||
-          memberNo.includes(currentAgent))
+          memberNameLower.includes(currentAgent) ||
+          memberNoLower.includes(currentAgent))
       ) {
         return "Working";
       }

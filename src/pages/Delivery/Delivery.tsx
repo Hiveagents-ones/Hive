@@ -293,12 +293,29 @@ const Delivery = () => {
         return;
       }
 
-      // 对于网站、图片、PDF，使用 CDN URL
-      if (type === "website" || type === "image" || type === "pdf") {
-        // 优先使用 download_url（API 返回的完整 URL），其次使用 s3_key 构建 URL
+      // 对于网站类型
+      if (type === "website") {
+        if (previewSession?.preview_url && previewSession.status === "running") {
+          // 动态应用：preview 服务在 HTTP 端口运行，
+          // HTTPS 页面无法在 iframe 中加载 HTTP URL（mixed content），
+          // 不设置 previewUrl，渲染区会显示引导提示
+          console.log("动态应用预览运行中，引导用户点击访问网站:", previewSession.preview_url);
+          setPreviewUrl(null);
+          return;
+        }
+        // 回退到 CDN URL（纯静态站点）
         const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
         if (url) {
-          console.log("设置预览 URL:", url);
+          console.log("使用 CDN URL:", url);
+          setPreviewUrl(url);
+          return;
+        }
+      }
+
+      // 对于图片、PDF，使用 CDN URL
+      if (type === "image" || type === "pdf") {
+        const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+        if (url) {
           setPreviewUrl(url);
           return;
         }
@@ -323,7 +340,7 @@ const Delivery = () => {
         }
       }
     },
-    [cdnBaseUrl]
+    [cdnBaseUrl, previewSession]
   );
 
   // 点击页面 tab 时同步切换预览和 websiteUrl
@@ -967,6 +984,34 @@ const Delivery = () => {
                         className={styles.previewIframe}
                         sandbox="allow-scripts allow-same-origin"
                       />
+                    ) : previewType === "website" && !previewUrl && previewSession?.preview_url && previewSession.status === "running" ? (
+                      <div className={styles.emptyState}>
+                        <div style={{ textAlign: "center" }}>
+                          <div style={{ fontSize: 48, marginBottom: 16 }}>🚀</div>
+                          <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 8 }}>
+                            应用正在运行中
+                          </div>
+                          <div style={{ color: "#666", marginBottom: 16 }}>
+                            请点击上方「访问网站」按钮在新窗口中查看
+                          </div>
+                          <a
+                            href={previewSession.preview_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: "inline-block",
+                              padding: "8px 24px",
+                              backgroundColor: "#1890ff",
+                              color: "#fff",
+                              borderRadius: 6,
+                              textDecoration: "none",
+                              fontSize: 14,
+                            }}
+                          >
+                            访问网站
+                          </a>
+                        </div>
+                      </div>
                     ) : previewType === "image" && previewUrl ? (
                       <div className={styles.imagePreview}>
                         <img
