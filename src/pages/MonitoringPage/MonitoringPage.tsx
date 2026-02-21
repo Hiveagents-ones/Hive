@@ -74,10 +74,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             round.status
           );
           if (round.status === "completed") {
-            console.log("Execution already completed (auto-jump disabled)");
-            // 暂时禁用自动跳转
-            // navigate("/delivery", { state: { executionRoundId: stateExecutionRoundId, projectId } });
-            // return;
+            navigate("/delivery", { state: { executionRoundId: stateExecutionRoundId, projectId } });
+            return;
           }
         } catch (error) {
           console.error("Failed to check execution status:", error);
@@ -97,11 +95,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
               "status:",
               latestRound.status
             );
-            // 如果已执行完成，直接跳转到交付页面（暂时禁用）
             if (latestRound.status === "completed") {
-              console.log("Execution already completed (auto-jump disabled)");
-              // navigate("/delivery", { state: { executionRoundId: latestRound.id, projectId } });
-              // return;
+              navigate("/delivery", { state: { executionRoundId: latestRound.id, projectId } });
+              return;
             }
             setResolvedExecutionRoundId(latestRound.id);
           } else {
@@ -213,6 +209,31 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       }, 2000);
     }
   }, [isConnected]);
+
+  // SSE 断连 fallback：轮询检测执行完成
+  useEffect(() => {
+    if (!executionRoundId || isConnected) return;
+    // SSE 未连接时，每 15 秒轮询一次执行状态
+    const timer = setInterval(async () => {
+      try {
+        const round = await getExecutionRound(executionRoundId);
+        if (round.status === "completed") {
+          clearInterval(timer);
+          message.success("项目执行完成");
+          setTimeout(() => {
+            navigate("/delivery", { state: { executionRoundId, projectId } });
+          }, 1500);
+        } else if (round.status === "failed") {
+          clearInterval(timer);
+          message.error("项目执行失败");
+          setIsLoading(false);
+        }
+      } catch {
+        // ignore polling errors
+      }
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [executionRoundId, isConnected, navigate, projectId]);
 
   const handleProgressComplete = useCallback(() => {
     setTimeout(() => {
