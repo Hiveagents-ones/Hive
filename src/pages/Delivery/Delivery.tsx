@@ -16,6 +16,7 @@ import {
   getExecutionArtifacts,
   getArtifactContent,
   getExecutionPreview,
+  getLatestExecutionRound,
 } from "@/api/execution";
 import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
@@ -232,8 +233,11 @@ const Delivery = () => {
   };
 
   // 优先使用 URL 参数，其次使用路由 state
-  const executionRoundId =
+  const initialExecutionRoundId =
     searchParams.get("executionRoundId") || stateData.executionRoundId;
+  const [executionRoundId, setExecutionRoundId] = useState<string | undefined>(
+    initialExecutionRoundId
+  );
   const stateProjectId =
     searchParams.get("projectId")
       ? parseInt(searchParams.get("projectId")!, 10)
@@ -546,7 +550,7 @@ const Delivery = () => {
           return;
         }
 
-        // Fallback: 使用 projectId
+        // Fallback: 使用 projectId 查最新 execution round
         let projectIdToUse = currentProjectId;
         if (!projectIdToUse) {
           const projects = await projectApi.getProjects();
@@ -554,13 +558,29 @@ const Delivery = () => {
             projectIdToUse = projects[0].id;
             setCurrentProjectId(projectIdToUse);
           } else {
-            // 没有项目，显示空状态
             setLoading(false);
             return;
           }
         }
 
-        console.log("使用 projectId 获取数据:", projectIdToUse);
+        console.log("使用 projectId 查最新 execution round:", projectIdToUse);
+
+        // 尝试获取最新 execution round，用它走 execution 数据路径
+        const latestRound = await getLatestExecutionRound(projectIdToUse).catch((err) => {
+          console.warn("获取最新执行轮次失败:", err);
+          return null;
+        });
+
+        if (latestRound?.id) {
+          console.log("找到最新 execution round:", latestRound.id);
+          setExecutionRoundId(latestRound.id);
+          // 下一次 useEffect 触发会走 executionRoundId 路径
+          setLoading(false);
+          return;
+        }
+
+        // 最终 fallback: 使用 projectId 的老文件 API
+        console.log("无 execution round，使用 projectId 获取文件:", projectIdToUse);
 
         const [statsData, fileTreeData, filesData] = await Promise.all([
           projectApi.getProjectStats(projectIdToUse).catch((err) => {
