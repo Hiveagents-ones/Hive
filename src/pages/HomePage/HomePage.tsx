@@ -210,7 +210,7 @@ export function HomePage({ className }: HomePageProps) {
     const checkForMessagesContainer = () => {
       // 直接通过类名查找元素
       const messagesContainer = document.querySelector(
-        ".requirements-layout__messages"
+        ".requirements-layout__messages",
       );
       if (messagesContainer) {
         // console.log("Found messages container via querySelector");
@@ -417,7 +417,7 @@ export function HomePage({ className }: HomePageProps) {
         targetConversationId,
         (percent) => {
           onProgress?.({ percent });
-        }
+        },
       );
 
       // Store the backend file ID in the response for later use
@@ -508,7 +508,7 @@ export function HomePage({ className }: HomePageProps) {
         setMemoryList(newMemoryList);
       }
     },
-    [showAgentGroup]
+    [showAgentGroup],
   );
 
   // 流式响应内容引用（用于实时更新）
@@ -521,7 +521,7 @@ export function HomePage({ className }: HomePageProps) {
     cleaned = cleaned.replace(/#{1,3}\s*第[一二]部分[：:]\s*对话内容\s*/g, "");
     cleaned = cleaned.replace(
       /#{1,3}\s*第[一二]部分[：:]\s*需求\s*JSON[\s\S]*/gi,
-      ""
+      "",
     );
     cleaned = cleaned.replace(/#{1,3}\s*对话内容\s*\n?/g, "");
     cleaned = cleaned.replace(/#{1,3}\s*需求\s*JSON[\s\S]*/gi, "");
@@ -601,7 +601,7 @@ export function HomePage({ className }: HomePageProps) {
         try {
           // 尝试提取content字段
           const contentMatch = rawJson.match(
-            /"content"\s*:\s*"((?:[^"\\]|\\.)*)"?/
+            /"content"\s*:\s*"((?:[^"\\]|\\.)*)"?/,
           );
           if (contentMatch && contentMatch[1]) {
             content = contentMatch[1]
@@ -618,7 +618,7 @@ export function HomePage({ className }: HomePageProps) {
 
           // 尝试提取delivery_standards数组
           const dsMatch = rawJson.match(
-            /"delivery_standards"\s*:\s*\[([\s\S]*?)(?:\]|$)/
+            /"delivery_standards"\s*:\s*\[([\s\S]*?)(?:\]|$)/,
           );
           if (dsMatch) {
             const dsContent = dsMatch[1];
@@ -628,7 +628,7 @@ export function HomePage({ className }: HomePageProps) {
                 match[1]
                   .replace(/\\"/g, '"')
                   .replace(/\\n/g, "\n")
-                  .replace(/\\\\/g, "\\")
+                  .replace(/\\\\/g, "\\"),
               );
             }
           }
@@ -655,308 +655,331 @@ export function HomePage({ className }: HomePageProps) {
       };
 
       // 调用流式 chat API
-      await conversationApi.chatStream(currentConversationId, messageContent, {
-        onToken: (token) => {
-          streamingContentRef.current += token;
-          const cleanedContent = cleanStreamingContent(
-            streamingContentRef.current
-          );
-          setMessages((prev) => {
-            return prev.map((msg) =>
-              msg.id === tempAssistantMessage.id
-                ? { ...msg, content: cleanedContent }
-                : msg
+      await conversationApi.chatStream(
+        currentConversationId,
+        messageContent,
+        {
+          onToken: (token) => {
+            streamingContentRef.current += token;
+            const cleanedContent = cleanStreamingContent(
+              streamingContentRef.current,
             );
-          });
-        },
-
-        onRequirementStart: (data) => {
-          currentStreamingIndex = data.index;
-          setStreamingRequirementIndex(data.index);
-
-          // 只创建一次需求对象
-          if (!requirementMap.has(data.index)) {
-            const newRequirement: Requirement = {
-              id: `req-${Date.now()}-${data.index}`,
-              content: "",
-              type: "需求",
-              deliveryStandards: [],
-              isStreaming: true,
-              rawJson: "",
-            };
-
-            requirementMap.set(data.index, newRequirement);
-            updateRequirementsFromMap();
-          }
-        },
-
-        onRequirementToken: (data) => {
-          if (currentStreamingIndex === null) return;
-
-          const existingReq = requirementMap.get(currentStreamingIndex);
-          if (!existingReq) return;
-
-          // 更新原始JSON
-          const newRawJson = existingReq.rawJson + data.content;
-
-          // 解析当前JSON内容
-          const parsed = parseRequirementFromJson(newRawJson);
-
-          // 更新现有需求对象，而不是创建新的
-          const updatedRequirement: Requirement = {
-            ...existingReq,
-            content: parsed.content || existingReq.content,
-            type: mapReqType(parsed.type),
-            deliveryStandards:
-              parsed.deliveryStandards.length > 0
-                ? parsed.deliveryStandards
-                : existingReq.deliveryStandards,
-            rawJson: newRawJson,
-            isStreaming: true,
-          };
-
-          requirementMap.set(currentStreamingIndex, updatedRequirement);
-          updateRequirementsFromMap();
-        },
-
-        onRequirementEnd: (data) => {
-          const existingReq = requirementMap.get(data.index);
-          if (existingReq) {
-            // 只更新状态，不创建新对象
-            const finalizedReq: Requirement = {
-              ...existingReq,
-              isStreaming: false,
-            };
-
-            requirementMap.set(data.index, finalizedReq);
-            updateRequirementsFromMap();
-          }
-
-          if (currentStreamingIndex === data.index) {
-            currentStreamingIndex = null;
-            setStreamingRequirementIndex(null);
-          }
-        },
-
-        onRequirement: (data) => {
-          // 使用已有需求或创建新需求
-          const existingReq = requirementMap.get(data.index);
-
-          if (existingReq) {
-            // 更新现有需求
-            const updatedRequirement: Requirement = {
-              ...existingReq,
-              content: data.requirement.content || existingReq.content,
-              type: mapReqType(data.requirement.type),
-              deliveryStandards:
-                data.requirement.deliveryStandards ||
-                existingReq.deliveryStandards,
-              isStreaming: data.index === currentStreamingIndex,
-            };
-
-            requirementMap.set(data.index, updatedRequirement);
-          } else {
-            // 创建新需求
-            const newRequirement: Requirement = {
-              id: `req-${Date.now()}-${data.index}`,
-              content: data.requirement.content || "",
-              type: mapReqType(data.requirement.type),
-              deliveryStandards: data.requirement.deliveryStandards || [],
-              isStreaming: data.index === currentStreamingIndex,
-            };
-
-            requirementMap.set(data.index, newRequirement);
-          }
-
-          updateRequirementsFromMap();
-        },
-
-        onRequirements: (data) => {
-          if (data.requirements && data.requirements.length > 0) {
-            // 清空现有需求，重新创建
-            requirementMap.clear();
-
-            data.requirements.forEach((req, idx) => {
-              const newRequirement: Requirement = {
-                id: `batch-req-${Date.now()}-${idx}`,
-                content: req.content || "",
-                type: mapReqType(req.type),
-                deliveryStandards: req.deliveryStandards || [],
-                isStreaming: idx === currentStreamingIndex,
-              };
-
-              requirementMap.set(idx, newRequirement);
-            });
-
-            updateRequirementsFromMap();
-          }
-        },
-
-        // 新架构：功能决策事件 - 前端可预判并准备 UI
-        onFeatureDecisions: (data) => {
-          console.log("[feature_decisions]", data.decisions);
-          // 前端可以根据决策预先准备 UI
-          if (data.decisions.generatePrototype) {
-            console.log(
-              "[feature_decisions] Prototype generation triggered:",
-              data.decisions.prototypeAction
-            );
-            // 预先显示设计预览 Drawer（加载状态）
-            setIsDesignGenerating(true);
-            setShowDesignPreview(true);
-          }
-        },
-
-        // 设计开始事件
-        onDesignStart: (data) => {
-          console.log("[design_start]", data);
-          setIsDesignGenerating(true);
-          antMessage.loading({
-            content: data.action === "modify" ? "正在更新设计..." : "正在生成设计...",
-            key: "design_progress",
-            duration: 0,
-          });
-        },
-
-        // 设计操作事件（流式）
-        onDesignOperation: (data) => {
-          console.log("[design_operation]", data.operation);
-          // DesignStreamViewer 会通过 SSE 自动处理
-        },
-
-        // 设计完成事件
-        onDesignDone: (data) => {
-          console.log("[design_done] full data:", JSON.stringify(data));
-          console.log("[design_done] sessionId:", data.sessionId, "type:", typeof data.sessionId);
-          setIsDesignGenerating(false);
-          antMessage.success({
-            content: "设计已完成",
-            key: "design_progress",
-            duration: 3,
-          });
-          if (data.sessionId) {
-            console.log("[design_done] Setting designSessionId to:", data.sessionId);
-            setDesignSessionId(data.sessionId);
-            // 强制 DesignStreamViewer 重新挂载以建立新的 SSE 连接
-            setDesignViewerKey(prev => prev + 1);
-          } else {
-            console.warn("[design_done] sessionId is empty or undefined!");
-          }
-          if (data.epgzUrl) {
-            setDesignEpgzUrl(data.epgzUrl);
-            console.log("[design_done] EPGZ URL:", data.epgzUrl);
-          }
-          // 确保设计预览可见
-          setShowDesignPreview(true);
-        },
-
-        // 设计错误事件
-        onDesignError: (data) => {
-          console.error("[design_error]", data.error);
-          setIsDesignGenerating(false);
-          antMessage.error(`设计生成失败: ${data.error}`);
-        },
-
-        onDone: (data) => {
-          chatDoneReceived = true;
-          // 转换消息格式
-          const userMsg: Message = {
-            id: data.userMessage.id.toString(),
-            type: "user",
-            content: data.userMessage.content,
-          };
-          const assistantMsg: Message = {
-            id: data.assistantMessage.id.toString(),
-            type: "assistant",
-            content: data.assistantMessage.content,
-          };
-
-          // 更新消息列表
-          setMessages((prev) => {
-            const filtered = prev.filter(
-              (m) =>
-                m.id !== tempUserMessage.id && m.id !== tempAssistantMessage.id
-            );
-            return [...filtered, userMsg, assistantMsg];
-          });
-
-          // 处理最终需求 - 增量更新
-          const createdRequirements = data.requirementsCreated || [];
-          const updatedRequirements = data.requirementsUpdated || [];
-
-          // 格式化需求的辅助函数（将 API 返回的类型转换为组件使用的类型）
-          const formatRequirement = (req: ApiRequirement): Requirement => ({
-            id: req.id.toString(),
-            content: req.content,
-            type: mapReqType(req.type),
-            deliveryStandards:
-              req.deliveryStandards?.map((ds) =>
-                typeof ds === "string" ? ds : ds.content
-              ) || [],
-            isStreaming: false,
-          });
-
-          if (createdRequirements.length > 0 || updatedRequirements.length > 0) {
-            // done 是权威数据源，替换流式阶段的临时数据
-            setRequirements((prev) => {
-              const reqMap = new Map<string, Requirement>();
-
-              // 只保留之前已持久化的需求（真实 DB ID 是纯数字）
-              // 流式阶段的临时 ID（req-xxx-0）会被自然过滤掉
-              prev.forEach((req) => {
-                if (req.content && /^\d+$/.test(req.id)) {
-                  reqMap.set(req.id, { ...req, isStreaming: false });
-                }
-              });
-
-              // 用 done 事件的权威数据覆盖
-              updatedRequirements.forEach((req) => {
-                const formatted = formatRequirement(req);
-                reqMap.set(formatted.id, formatted);
-              });
-              createdRequirements.forEach((req) => {
-                const formatted = formatRequirement(req);
-                reqMap.set(formatted.id, formatted);
-              });
-
-              return Array.from(reqMap.values()).sort(
-                (a, b) => parseInt(a.id) - parseInt(b.id)
+            setMessages((prev) => {
+              return prev.map((msg) =>
+                msg.id === tempAssistantMessage.id
+                  ? { ...msg, content: cleanedContent }
+                  : msg,
               );
             });
-          } else {
-            // 如果没有最终需求，确保所有需求都标记为完成
+          },
+
+          onRequirementStart: (data) => {
+            currentStreamingIndex = data.index;
+            setStreamingRequirementIndex(data.index);
+
+            // 只创建一次需求对象
+            if (!requirementMap.has(data.index)) {
+              const newRequirement: Requirement = {
+                id: `req-${Date.now()}-${data.index}`,
+                content: "",
+                type: "需求",
+                deliveryStandards: [],
+                isStreaming: true,
+                rawJson: "",
+              };
+
+              requirementMap.set(data.index, newRequirement);
+              updateRequirementsFromMap();
+            }
+          },
+
+          onRequirementToken: (data) => {
+            if (currentStreamingIndex === null) return;
+
+            const existingReq = requirementMap.get(currentStreamingIndex);
+            if (!existingReq) return;
+
+            // 更新原始JSON
+            const newRawJson = existingReq.rawJson + data.content;
+
+            // 解析当前JSON内容
+            const parsed = parseRequirementFromJson(newRawJson);
+
+            // 更新现有需求对象，而不是创建新的
+            const updatedRequirement: Requirement = {
+              ...existingReq,
+              content: parsed.content || existingReq.content,
+              type: mapReqType(parsed.type),
+              deliveryStandards:
+                parsed.deliveryStandards.length > 0
+                  ? parsed.deliveryStandards
+                  : existingReq.deliveryStandards,
+              rawJson: newRawJson,
+              isStreaming: true,
+            };
+
+            requirementMap.set(currentStreamingIndex, updatedRequirement);
+            updateRequirementsFromMap();
+          },
+
+          onRequirementEnd: (data) => {
+            const existingReq = requirementMap.get(data.index);
+            if (existingReq) {
+              // 只更新状态，不创建新对象
+              const finalizedReq: Requirement = {
+                ...existingReq,
+                isStreaming: false,
+              };
+
+              requirementMap.set(data.index, finalizedReq);
+              updateRequirementsFromMap();
+            }
+
+            if (currentStreamingIndex === data.index) {
+              currentStreamingIndex = null;
+              setStreamingRequirementIndex(null);
+            }
+          },
+
+          onRequirement: (data) => {
+            // 使用已有需求或创建新需求
+            const existingReq = requirementMap.get(data.index);
+
+            if (existingReq) {
+              // 更新现有需求
+              const updatedRequirement: Requirement = {
+                ...existingReq,
+                content: data.requirement.content || existingReq.content,
+                type: mapReqType(data.requirement.type),
+                deliveryStandards:
+                  data.requirement.deliveryStandards ||
+                  existingReq.deliveryStandards,
+                isStreaming: data.index === currentStreamingIndex,
+              };
+
+              requirementMap.set(data.index, updatedRequirement);
+            } else {
+              // 创建新需求
+              const newRequirement: Requirement = {
+                id: `req-${Date.now()}-${data.index}`,
+                content: data.requirement.content || "",
+                type: mapReqType(data.requirement.type),
+                deliveryStandards: data.requirement.deliveryStandards || [],
+                isStreaming: data.index === currentStreamingIndex,
+              };
+
+              requirementMap.set(data.index, newRequirement);
+            }
+
+            updateRequirementsFromMap();
+          },
+
+          onRequirements: (data) => {
+            if (data.requirements && data.requirements.length > 0) {
+              // 清空现有需求，重新创建
+              requirementMap.clear();
+
+              data.requirements.forEach((req, idx) => {
+                const newRequirement: Requirement = {
+                  id: `batch-req-${Date.now()}-${idx}`,
+                  content: req.content || "",
+                  type: mapReqType(req.type),
+                  deliveryStandards: req.deliveryStandards || [],
+                  isStreaming: idx === currentStreamingIndex,
+                };
+
+                requirementMap.set(idx, newRequirement);
+              });
+
+              updateRequirementsFromMap();
+            }
+          },
+
+          // 新架构：功能决策事件 - 前端可预判并准备 UI
+          onFeatureDecisions: (data) => {
+            console.log("[feature_decisions]", data.decisions);
+            // 前端可以根据决策预先准备 UI
+            if (data.decisions.generatePrototype) {
+              console.log(
+                "[feature_decisions] Prototype generation triggered:",
+                data.decisions.prototypeAction,
+              );
+              // 预先显示设计预览 Drawer（加载状态）
+              setIsDesignGenerating(true);
+              setShowDesignPreview(true);
+            }
+          },
+
+          // 设计开始事件
+          onDesignStart: (data) => {
+            console.log("[design_start]", data);
+            setIsDesignGenerating(true);
+            antMessage.loading({
+              content:
+                data.action === "modify"
+                  ? "正在更新设计..."
+                  : "正在生成设计...",
+              key: "design_progress",
+              duration: 0,
+            });
+          },
+
+          // 设计操作事件（流式）
+          onDesignOperation: (data) => {
+            console.log("[design_operation]", data.operation);
+            // DesignStreamViewer 会通过 SSE 自动处理
+          },
+
+          // 设计完成事件
+          onDesignDone: (data) => {
+            console.log("[design_done] full data:", JSON.stringify(data));
+            console.log(
+              "[design_done] sessionId:",
+              data.sessionId,
+              "type:",
+              typeof data.sessionId,
+            );
+            setIsDesignGenerating(false);
+            antMessage.success({
+              content: "设计已完成",
+              key: "design_progress",
+              duration: 3,
+            });
+            if (data.sessionId) {
+              console.log(
+                "[design_done] Setting designSessionId to:",
+                data.sessionId,
+              );
+              setDesignSessionId(data.sessionId);
+              // 强制 DesignStreamViewer 重新挂载以建立新的 SSE 连接
+              setDesignViewerKey((prev) => prev + 1);
+            } else {
+              console.warn("[design_done] sessionId is empty or undefined!");
+            }
+            if (data.epgzUrl) {
+              setDesignEpgzUrl(data.epgzUrl);
+              console.log("[design_done] EPGZ URL:", data.epgzUrl);
+            }
+            // 确保设计预览可见
+            setShowDesignPreview(true);
+          },
+
+          // 设计错误事件
+          onDesignError: (data) => {
+            console.error("[design_error]", data.error);
+            setIsDesignGenerating(false);
+            antMessage.error(`设计生成失败: ${data.error}`);
+          },
+
+          onDone: (data) => {
+            chatDoneReceived = true;
+            // 转换消息格式
+            const userMsg: Message = {
+              id: data.userMessage.id.toString(),
+              type: "user",
+              content: data.userMessage.content,
+            };
+            const assistantMsg: Message = {
+              id: data.assistantMessage.id.toString(),
+              type: "assistant",
+              content: data.assistantMessage.content,
+            };
+
+            // 更新消息列表
+            setMessages((prev) => {
+              const filtered = prev.filter(
+                (m) =>
+                  m.id !== tempUserMessage.id &&
+                  m.id !== tempAssistantMessage.id,
+              );
+              return [...filtered, userMsg, assistantMsg];
+            });
+
+            // 处理最终需求 - 增量更新
+            const createdRequirements = data.requirementsCreated || [];
+            const updatedRequirements = data.requirementsUpdated || [];
+
+            // 格式化需求的辅助函数（将 API 返回的类型转换为组件使用的类型）
+            const formatRequirement = (req: ApiRequirement): Requirement => ({
+              id: req.id.toString(),
+              content: req.content,
+              type: mapReqType(req.type),
+              deliveryStandards:
+                req.deliveryStandards?.map((ds) =>
+                  typeof ds === "string" ? ds : ds.content,
+                ) || [],
+              isStreaming: false,
+            });
+
+            if (
+              createdRequirements.length > 0 ||
+              updatedRequirements.length > 0
+            ) {
+              // done 是权威数据源，替换流式阶段的临时数据
+              setRequirements((prev) => {
+                const reqMap = new Map<string, Requirement>();
+
+                // 只保留之前已持久化的需求（真实 DB ID 是纯数字）
+                // 流式阶段的临时 ID（req-xxx-0）会被自然过滤掉
+                prev.forEach((req) => {
+                  if (req.content && /^\d+$/.test(req.id)) {
+                    reqMap.set(req.id, { ...req, isStreaming: false });
+                  }
+                });
+
+                // 用 done 事件的权威数据覆盖
+                updatedRequirements.forEach((req) => {
+                  const formatted = formatRequirement(req);
+                  reqMap.set(formatted.id, formatted);
+                });
+                createdRequirements.forEach((req) => {
+                  const formatted = formatRequirement(req);
+                  reqMap.set(formatted.id, formatted);
+                });
+
+                return Array.from(reqMap.values()).sort(
+                  (a, b) => parseInt(a.id) - parseInt(b.id),
+                );
+              });
+            } else {
+              // 如果没有最终需求，确保所有需求都标记为完成
+              requirementMap.forEach((req, key) => {
+                requirementMap.set(key, { ...req, isStreaming: false });
+              });
+              updateRequirementsFromMap();
+            }
+
+            setLoading(false);
+            setIsSending(false);
+          },
+
+          onError: (error) => {
+            console.error("Stream error:", error);
+            antMessage.error("发送消息失败，请稍后重试");
+
+            setMessages((prev) => {
+              return prev.map((msg) =>
+                msg.id === tempAssistantMessage.id
+                  ? {
+                      ...msg,
+                      content: "抱歉，发送消息时出现错误，请稍后重试。",
+                    }
+                  : msg,
+              );
+            });
+
+            // 标记所有需求为完成
             requirementMap.forEach((req, key) => {
               requirementMap.set(key, { ...req, isStreaming: false });
             });
             updateRequirementsFromMap();
-          }
 
-          setLoading(false);
-          setIsSending(false);
+            setLoading(false);
+            setIsSending(false);
+          },
         },
-
-        onError: (error) => {
-          console.error("Stream error:", error);
-          antMessage.error("发送消息失败，请稍后重试");
-
-          setMessages((prev) => {
-            return prev.map((msg) =>
-              msg.id === tempAssistantMessage.id
-                ? { ...msg, content: "抱歉，发送消息时出现错误，请稍后重试。" }
-                : msg
-            );
-          });
-
-          // 标记所有需求为完成
-          requirementMap.forEach((req, key) => {
-            requirementMap.set(key, { ...req, isStreaming: false });
-          });
-          updateRequirementsFromMap();
-
-          setLoading(false);
-          setIsSending(false);
-        },
-      }, uploadedFileIds.length > 0 ? uploadedFileIds : undefined);
+        uploadedFileIds.length > 0 ? uploadedFileIds : undefined,
+      );
     } catch (err) {
       console.error("Failed to send message:", err);
 
@@ -969,7 +992,7 @@ export function HomePage({ className }: HomePageProps) {
           return prev.map((msg) =>
             msg.id.startsWith("temp-assistant-")
               ? { ...msg, content: "抱歉，发送消息时出现错误，请稍后重试。" }
-              : msg
+              : msg,
           );
         });
       }
@@ -993,7 +1016,7 @@ export function HomePage({ className }: HomePageProps) {
         handleSendMessage();
       }
     },
-    [handleSendMessage]
+    [handleSendMessage],
   );
 
   const handleConfirmRequirements = useCallback(() => {
@@ -1113,9 +1136,28 @@ export function HomePage({ className }: HomePageProps) {
               onNewConversation={handleNewConversation}
               isUploading={isUploading}
             />
+            {showRequirements && requirements.length > 0 && (
+              <div
+                className={`confirm-button-container ${
+                  requirementsVisible ? "confirm-button-container--visible" : ""
+                }`}
+              >
+                <InteractiveHoverButton
+                  onClick={handleConfirmRequirements}
+                  disabled={isSending}
+                >
+                  {isSending ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    "需求确认"
+                  )}
+                </InteractiveHoverButton>
+              </div>
+            )}
           </div>
         </>
       )}
+
       {showRequirements && showBackToBottom && (
         <div className="back-to-bottom-container">
           <button
@@ -1128,245 +1170,227 @@ export function HomePage({ className }: HomePageProps) {
         </div>
       )}
       {/* Confirm Button - 只在有需求列表时显示 */}
-      {showRequirements && requirements.length > 0 && (
-        <div
-          className={`confirm-button-container ${
-            requirementsVisible ? "confirm-button-container--visible" : ""
-          }`}
-        >
-          <InteractiveHoverButton
-            onClick={handleConfirmRequirements}
-            disabled={isSending}
-          >
-            {isSending ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              "需求确认"
-            )}
-          </InteractiveHoverButton>
-        </div>
-      )}
 
       {/* Input Area - 需求模式下隐藏（输入框内嵌到对话面板），欢迎页显示 */}
       {!showRequirements && (
-      <div ref={inputContainerRef} className="input-container">
-        {/* 隐藏四个快捷按钮 */}
-        {false && !showRequirements && (
-          <div style={{ margin: "15px 60px" }}>
-            <Button
-              className="HomePage-button"
-              onClick={() => handleButtonClick("upload_doc")}
-            >
-              上传文档
-            </Button>
-            <Button
-              className="HomePage-button"
-              onClick={() => handleButtonClick("memory")}
-            >
-              读取记忆
-            </Button>
-            <Button
-              className="HomePage-button"
-              onClick={() => handleButtonClick("community")}
-            >
-              社区论坛
-            </Button>
-            <Button
-              className="HomePage-button"
-              onClick={() => handleButtonClick("no_data")}
-            >
-              无数据来源
-            </Button>
-          </div>
-        )}
-
-        {previewImage && (
-          <Image
-            wrapperStyle={{ display: "none" }}
-            preview={{
-              visible: previewOpen,
-              onVisibleChange: (visible) => setPreviewOpen(visible),
-              afterOpenChange: (visible) => !visible && setPreviewImage(""),
-            }}
-            src={previewImage}
-          />
-        )}
-        <div className="input-flex-container">
-          <MagicCard
-            className={`input-card ${
-              !showAgentGroup ? "input-card--expanded" : ""
-            } ${
-              fileList.length > 0 || memoryList.length > 0
-                ? "input-card--has-files"
-                : ""
-            }`}
-            gradientSize={300}
-            gradientColor="#37D4CF"
-            gradientOpacity={0.15}
-            gradientFrom="#14C9C9"
-            gradientTo="#5EDFD6"
-          >
-            <div
-              className={`input-card__content ${
-                isContentFading ? "input-card__content--fading" : ""
-              }`}
-            >
-              {fileList.length > 0 && (
-                <>
-                  <div className="file-list-container">
-                    {fileList.map((file) => (
-                      <div
-                        key={file.uid}
-                        className={`file-card ${
-                          file.status === "error" ? "error-card" : ""
-                        }`}
-                      >
-                        {renderFileItem(file)}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="transverse-line"></div>
-                </>
-              )}
-
-              {memoryList.length > 0 && (
-                <>
-                  <div className="file-list-container">
-                    {memoryList.map((memory) => (
-                      <div key={memory.id} className="memory-card">
-                        <BorderBeam
-                          size={60}
-                          duration={4}
-                          colorFrom="#14C9C9"
-                          colorTo="#9c40ff"
-                          borderWidth={2}
-                        />
-                        <div className="memory-item">
-                          <div className="memory-icon">
-                            <Brain size={40} strokeWidth={1.5} />
-                          </div>
-                          <div className="memory-info">
-                            <div className="memory-title">{memory.title}</div>
-                            <div className="memory-date">{memory.date}</div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="transverse-line"></div>
-                </>
-              )}
-
-              <textarea
-                className="input-card__input"
-                placeholder="请输入内容..."
-                rows={1}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-              />
-
-              <div className="input-card__actions">
-                <Upload
-                  customRequest={customUploadRequest}
-                  listType="picture"
-                  fileList={fileList}
-                  onPreview={handlePreview}
-                  onChange={handleChange}
-                  showUploadList={false}
-                  multiple
-                >
-                  <div>
-                    <button className="input-card__add-btn">
-                      <Plus size={20} />
-                    </button>
-                  </div>
-                </Upload>
-                <button
-                  className="input-card__add-btn"
-                  onClick={handleNewConversation}
-                  title="新建对话"
-                >
-                  <MessageSquarePlus size={20} />
-                </button>
-                <div className="input-card__dots">
-                  <span className="dot" />
-                  <span className="dot" />
-                  <span className="dot" />
-                </div>
-                <RainbowButton
-                  className="input-card__submit-btn"
-                  onClick={handleSendMessage}
-                  disabled={isSending || isUploading}
-                >
-                  {isSending || isUploading ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                    </>
-                  ) : (
-                    <>
-                      send
-                      <Send size={16} />
-                    </>
-                  )}
-                </RainbowButton>
-              </div>
+        <div ref={inputContainerRef} className="input-container">
+          {/* 隐藏四个快捷按钮 */}
+          {false && !showRequirements && (
+            <div style={{ margin: "15px 60px" }}>
+              <Button
+                className="HomePage-button"
+                onClick={() => handleButtonClick("upload_doc")}
+              >
+                上传文档
+              </Button>
+              <Button
+                className="HomePage-button"
+                onClick={() => handleButtonClick("memory")}
+              >
+                读取记忆
+              </Button>
+              <Button
+                className="HomePage-button"
+                onClick={() => handleButtonClick("community")}
+              >
+                社区论坛
+              </Button>
+              <Button
+                className="HomePage-button"
+                onClick={() => handleButtonClick("no_data")}
+              >
+                无数据来源
+              </Button>
             </div>
-          </MagicCard>
+          )}
 
-          {/* Agent Group 卡片 - 仅在选择"社区论坛"时显示 */}
-          {showAgentGroup && (
+          {previewImage && (
+            <Image
+              wrapperStyle={{ display: "none" }}
+              preview={{
+                visible: previewOpen,
+                onVisibleChange: (visible) => setPreviewOpen(visible),
+                afterOpenChange: (visible) => !visible && setPreviewImage(""),
+              }}
+              src={previewImage}
+            />
+          )}
+          <div className="input-flex-container">
             <MagicCard
-              className={`agent-input-card ${
-                isGroupFading ? "agent-input-card--fading" : ""
+              className={`input-card ${
+                !showAgentGroup ? "input-card--expanded" : ""
+              } ${
+                fileList.length > 0 || memoryList.length > 0
+                  ? "input-card--has-files"
+                  : ""
               }`}
+              gradientSize={300}
               gradientColor="#37D4CF"
               gradientOpacity={0.15}
               gradientFrom="#14C9C9"
               gradientTo="#5EDFD6"
             >
-              <Card className="agent-group-card">
-                <div className="icon-group">
-                  <img src={fiveIcon} className="agent-icon" />
-                </div>
-
-                <Text className="group-name">Agent Group name</Text>
-                <Popover
-                  placement="leftTop"
-                  title={
-                    <div
-                      style={{
-                        marginLeft: "20px",
-                        color: "var(--color-brand-primary-dark)",
-                        fontSize: "26px",
-                        textAlign: "center",
-                      }}
-                    >
-                      团建策划智能体团队
+              <div
+                className={`input-card__content ${
+                  isContentFading ? "input-card__content--fading" : ""
+                }`}
+              >
+                {fileList.length > 0 && (
+                  <>
+                    <div className="file-list-container">
+                      {fileList.map((file) => (
+                        <div
+                          key={file.uid}
+                          className={`file-card ${
+                            file.status === "error" ? "error-card" : ""
+                          }`}
+                        >
+                          {renderFileItem(file)}
+                        </div>
+                      ))}
                     </div>
-                  }
-                  content={getContent()}
-                  overlayInnerStyle={{
-                    padding: "20px 0 0 0",
-                    backgroundColor: "var(--color-bg-card)",
-                  }}
-                  trigger="click"
-                  styles={{
-                    root: {
-                      width: "754px",
-                      height: "657px",
-                    },
-                  }}
-                >
-                  <Link className="learn-more" href="#">
-                    Learn More →
-                  </Link>
-                </Popover>
-              </Card>
+                    <div className="transverse-line"></div>
+                  </>
+                )}
+
+                {memoryList.length > 0 && (
+                  <>
+                    <div className="file-list-container">
+                      {memoryList.map((memory) => (
+                        <div key={memory.id} className="memory-card">
+                          <BorderBeam
+                            size={60}
+                            duration={4}
+                            colorFrom="#14C9C9"
+                            colorTo="#9c40ff"
+                            borderWidth={2}
+                          />
+                          <div className="memory-item">
+                            <div className="memory-icon">
+                              <Brain size={40} strokeWidth={1.5} />
+                            </div>
+                            <div className="memory-info">
+                              <div className="memory-title">{memory.title}</div>
+                              <div className="memory-date">{memory.date}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="transverse-line"></div>
+                  </>
+                )}
+
+                <textarea
+                  className="input-card__input"
+                  placeholder="请输入内容..."
+                  rows={1}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                />
+
+                <div className="input-card__actions">
+                  <Upload
+                    customRequest={customUploadRequest}
+                    listType="picture"
+                    fileList={fileList}
+                    onPreview={handlePreview}
+                    onChange={handleChange}
+                    showUploadList={false}
+                    multiple
+                  >
+                    <div>
+                      <button className="input-card__add-btn">
+                        <Plus size={20} />
+                      </button>
+                    </div>
+                  </Upload>
+                  <button
+                    className="input-card__add-btn"
+                    onClick={handleNewConversation}
+                    title="新建对话"
+                  >
+                    <MessageSquarePlus size={20} />
+                  </button>
+                  <div className="input-card__dots">
+                    <span className="dot" />
+                    <span className="dot" />
+                    <span className="dot" />
+                  </div>
+                  <RainbowButton
+                    className="input-card__submit-btn"
+                    onClick={handleSendMessage}
+                    disabled={isSending || isUploading}
+                  >
+                    {isSending || isUploading ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                      </>
+                    ) : (
+                      <>
+                        send
+                        <Send size={16} />
+                      </>
+                    )}
+                  </RainbowButton>
+                </div>
+              </div>
             </MagicCard>
-          )}
+
+            {/* Agent Group 卡片 - 仅在选择"社区论坛"时显示 */}
+            {showAgentGroup && (
+              <MagicCard
+                className={`agent-input-card ${
+                  isGroupFading ? "agent-input-card--fading" : ""
+                }`}
+                gradientColor="#37D4CF"
+                gradientOpacity={0.15}
+                gradientFrom="#14C9C9"
+                gradientTo="#5EDFD6"
+              >
+                <Card className="agent-group-card">
+                  <div className="icon-group">
+                    <img src={fiveIcon} className="agent-icon" />
+                  </div>
+
+                  <Text className="group-name">Agent Group name</Text>
+                  <Popover
+                    placement="leftTop"
+                    title={
+                      <div
+                        style={{
+                          marginLeft: "20px",
+                          color: "var(--color-brand-primary-dark)",
+                          fontSize: "26px",
+                          textAlign: "center",
+                        }}
+                      >
+                        团建策划智能体团队
+                      </div>
+                    }
+                    content={getContent()}
+                    overlayInnerStyle={{
+                      padding: "20px 0 0 0",
+                      backgroundColor: "var(--color-bg-card)",
+                    }}
+                    trigger="click"
+                    styles={{
+                      root: {
+                        width: "754px",
+                        height: "657px",
+                      },
+                    }}
+                  >
+                    <Link className="learn-more" href="#">
+                      Learn More →
+                    </Link>
+                  </Popover>
+                </Card>
+              </MagicCard>
+            )}
+          </div>
         </div>
-      </div>
       )}
     </main>
   );
