@@ -643,9 +643,8 @@ const AgentWorkTree = () => {
             },
             // 添加优化配置
             autoResize: true,
-            // 防止自动调整节点尺寸
-            // resizing: false,
             embedding: false,
+            scaling: { min: 0.7, max: 3 },
           });
 
           graphRef.current = graph;
