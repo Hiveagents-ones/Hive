@@ -344,7 +344,7 @@ export function subscribeToDesignSession(
   handlers: DesignSSEHandlers
 ): () => void {
   const token = localStorage.getItem('auth_token');
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://mainapi.yisuitec.com/api/v1';
 
   // baseUrl 已经包含 /api/v1，所以不需要再添加
   let url = `${baseUrl}/design/sessions/${sessionId}/stream/`;
@@ -354,11 +354,17 @@ export function subscribeToDesignSession(
 
   const eventSource = new EventSource(url);
 
+  // Track connection state to prevent spurious error events
+  let isConnected = false;
+  let isCompleted = false;
+  let isClosed = false;
+
   // Connected event
   eventSource.addEventListener('design_connected', (event) => {
     try {
       const rawData = JSON.parse(event.data);
       const data = transformConnectedData(rawData);
+      isConnected = true;
       handlers.onConnected?.(data);
     } catch (e) {
       console.error('Failed to parse design_connected event:', e);
@@ -403,7 +409,11 @@ export function subscribeToDesignSession(
     try {
       const rawData = JSON.parse(event.data);
       const data = transformCompletedData(rawData);
+      isCompleted = true;
       handlers.onCompleted?.(data);
+      // Close connection after completion to prevent onerror from firing
+      isClosed = true;
+      eventSource.close();
     } catch (e) {
       console.error('Failed to parse design_completed event:', e);
     }
@@ -424,8 +434,21 @@ export function subscribeToDesignSession(
     handlers.onHeartbeat?.();
   });
 
-  // Connection error
+  // Connection error - only trigger if not a normal close
   eventSource.onerror = () => {
+    // Don't trigger error if we closed intentionally or already completed
+    if (isClosed || isCompleted) {
+      return;
+    }
+    // Don't trigger error if we received connected event and session completed normally
+    // (backend closes connection after sending design_completed)
+    if (isConnected) {
+      // Check readyState: 2 = CLOSED
+      if (eventSource.readyState === EventSource.CLOSED) {
+        // Connection closed after successful connect - this is normal for completed sessions
+        return;
+      }
+    }
     handlers.onError?.(
       new Error(`Design session ${sessionId} is not active or has completed`)
     );
@@ -433,6 +456,7 @@ export function subscribeToDesignSession(
 
   // Return cleanup function
   return () => {
+    isClosed = true;
     eventSource.close();
   };
 }

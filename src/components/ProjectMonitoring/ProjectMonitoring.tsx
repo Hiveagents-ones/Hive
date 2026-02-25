@@ -34,7 +34,7 @@ import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 // import WorkDetail from "@/pages/Work/WorkDetail";
 import { projectApi } from "@/api";
-import type { TeamMember, ProjectStats } from "@/api";
+import type { TeamMember, ProjectStats, MemberStatus } from "@/api";
 import type { ProgressProps, StatisticProps } from "antd";
 import type {
   ExecutionProgressEvent,
@@ -144,6 +144,7 @@ function buildRequirementStatusList(
   requirements: ApiRequirement[],
   acceptanceMap: AcceptanceMap | null,
   currentRequirementId?: string,
+  nodeStatuses?: Record<string, string>,
 ): RequirementStatusItem[] {
   if (!requirements || requirements.length === 0) {
     return [];
@@ -172,6 +173,12 @@ function buildRequirementStatusList(
       // 按需求分组格式
       acceptance = acceptanceMap[reqId];
       status = acceptance?.is_passed ? "passed" : "failed";
+    } else if (nodeStatuses && reqId in nodeStatuses) {
+      // 细分节点状态
+      const ns = nodeStatuses[reqId];
+      if (['coding', 'code_complete', 'merging', 'merged'].includes(ns)) {
+        status = ns as RequirementStatus;
+      }
     }
 
     // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
@@ -217,16 +224,15 @@ function buildRequirementStatusList(
  */
 function getStatusLabel(status: RequirementStatus): string {
   switch (status) {
-    case "pending":
-      return "待执行";
-    case "in_progress":
-      return "进行中";
-    case "passed":
-      return "已完成";
-    case "failed":
-      return "未通过";
-    default:
-      return "待执行";
+    case "pending":       return "待执行";
+    case "coding":        return "编码中";
+    case "code_complete": return "待合并";
+    case "merging":       return "合并中";
+    case "merged":        return "已合并";
+    case "in_progress":   return "进行中";
+    case "passed":        return "已完成";
+    case "failed":        return "未通过";
+    default:              return "待执行";
   }
 }
 
@@ -235,16 +241,15 @@ function getStatusLabel(status: RequirementStatus): string {
  */
 function getStatusIcon(status: RequirementStatus): string {
   switch (status) {
-    case "pending":
-      return "○";
-    case "in_progress":
-      return "●";
-    case "passed":
-      return "✓";
-    case "failed":
-      return "✗";
-    default:
-      return "○";
+    case "pending":       return "○";
+    case "coding":        return "●";
+    case "code_complete": return "●";
+    case "merging":       return "●";
+    case "merged":        return "●";
+    case "in_progress":   return "●";
+    case "passed":        return "✓";
+    case "failed":        return "✗";
+    default:              return "○";
   }
 }
 
@@ -302,8 +307,8 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
   sseTaskBoardEvents = [],
-}: // sseAgentStatusMap = {},
-ProjectMonitoringProps) {
+  sseAgentStatusMap = {},
+}: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
   const [api, contextHolder] = notification.useNotification();
@@ -508,6 +513,7 @@ ProjectMonitoringProps) {
             projectRequirements,
             roundData.acceptance_map,
             sseProgress?.currentRequirementId,
+            sseProgress?.nodeStatuses,
           );
           setRequirementStatusList(statusList);
         }
@@ -546,10 +552,12 @@ ProjectMonitoringProps) {
       projectRequirements,
       executionRoundData?.acceptance_map || null,
       sseProgress?.currentRequirementId,
+      sseProgress?.nodeStatuses,
     );
     setRequirementStatusList(statusList);
   }, [
     sseProgress?.currentRequirementId,
+    sseProgress?.nodeStatuses,
     projectRequirements,
     executionRoundData,
   ]);
@@ -748,110 +756,46 @@ ProjectMonitoringProps) {
     sseExecutionData,
   });
 
-  // 根据 SSE Agent 事件获取实时状态
-  //   const getAgentStatus = (member: TeamMember): string => {
-  //     // 如果执行已完成，返回 Complete
-  //     if (sseStatus === "completed") {
-  //       return "Complete";
-  //     }
+  // 根据 SSE 实时数据获取 Agent 状态
+  const getAgentStatus = (member: TeamMember): MemberStatus => {
+    if (sseStatus === "completed") return "Complete";
+    if (sseStatus === "failed") return "Error";
 
-  //     // 如果执行失败，返回 Error
-  //     if (sseStatus === "failed") {
-  //       return "Error";
-  //     }
+    // 优先使用 agentStatusMap（由 SSE agent_started/completed/error 事件驱动）
+    const memberName = member.agent?.name || "";
+    const memberNo = member.agent?.agentNo || "";
+    if (sseAgentStatusMap && (memberName || memberNo)) {
+      const mapStatus = sseAgentStatusMap[memberName] || sseAgentStatusMap[memberNo];
+      if (mapStatus === 'completed') return "Complete";
+      if (mapStatus === 'working') return "Working";
+      if (mapStatus === 'error') return "Error";
+    }
 
-  //   // 优先使用 agentStatusMap (来自 useExecutionStream hook)
-  //   if (sseAgentStatusMap && Object.keys(sseAgentStatusMap).length > 0) {
-  //     const memberName = member.agent?.name?.toLowerCase() || "";
-  //     const memberNo = member.agent?.agentNo?.toLowerCase() || "";
-  //     const memberRole = member.role?.toLowerCase() || "";
+    // 通过 sseProgress.currentAgent 判断当前正在工作的 agent
+    if (isConnected && sseStatus === "running" && sseProgress?.currentAgent) {
+      const currentAgent = sseProgress.currentAgent.toLowerCase();
+      const memberNameLower = memberName.toLowerCase();
+      const memberNoLower = memberNo.toLowerCase();
+      const memberRole = member.role?.toLowerCase() || "";
 
-  //     // 在 agentStatusMap 中查找匹配的 agent
-  //     for (const [agentName, status] of Object.entries(sseAgentStatusMap)) {
-  //       const lowerAgentName = agentName.toLowerCase();
-  //       if (
-  //         lowerAgentName === memberNo ||
-  //         lowerAgentName === memberName ||
-  //         lowerAgentName === memberRole ||
-  //         (memberNo && lowerAgentName.includes(memberNo)) ||
-  //         (memberName && lowerAgentName.includes(memberName)) ||
-  //         (memberRole && lowerAgentName.includes(memberRole))
-  //       ) {
-  //         // 将 agentStatusMap 的状态映射到 UI 状态
-  //         switch (status) {
-  //           case "working":
-  //             return "Working";
-  //           case "completed":
-  //             return "Complete";
-  //           case "error":
-  //             return "Error";
-  //           case "awaiting":
-  //             return "Await";
-  //         }
-  //       }
-  //     }
-  //   }
+      if (
+        currentAgent &&
+        (currentAgent === memberNameLower ||
+          currentAgent === memberNoLower ||
+          currentAgent === memberRole ||
+          currentAgent.includes(memberNameLower) ||
+          currentAgent.includes(memberNoLower) ||
+          currentAgent.includes(memberRole) ||
+          memberNameLower.includes(currentAgent) ||
+          memberNoLower.includes(currentAgent))
+      ) {
+        return "Working";
+      }
+    }
 
-  //   // 如果有 SSE agent 事件，查找匹配的最新事件 (备用方案)
-  //   if (sseAgentEvents && sseAgentEvents.length > 0) {
-  //     // 从后往前查找该 agent 的最新事件
-  //     for (let i = sseAgentEvents.length - 1; i >= 0; i--) {
-  //       const event = sseAgentEvents[i];
-  //       // 匹配 agent: agentNo、name 或 role
-  //       const agentName = event.agentName?.toLowerCase() || "";
-  //       const memberName = member.agent?.name?.toLowerCase() || "";
-  //       const memberNo = member.agent?.agentNo?.toLowerCase() || "";
-  //       const memberRole = member.role?.toLowerCase() || "";
-
-  //       if (
-  //         agentName === memberNo ||
-  //         agentName === memberName ||
-  //         agentName === memberRole ||
-  //         (memberNo && agentName.includes(memberNo)) ||
-  //         (memberName && agentName.includes(memberName))
-  //       ) {
-  //         // 根据事件类型返回状态
-  //         switch (event.eventType) {
-  //           case "agent_started":
-  //             return "Working";
-  //           case "agent_completed":
-  //             return "Complete";
-  //           case "agent_error":
-  //             return "Error";
-  //         }
-  //       }
-  //     }
-  //   }
-  // }
-
-  //   // 如果 SSE 连接且正在执行，检查当前 agent 是否匹配 sseProgress
-  //   if (isConnected && sseStatus === "running" && sseProgress) {
-  //     const currentAgent = sseProgress.currentAgent?.toLowerCase() || "";
-  //     const memberName = member.agent?.name?.toLowerCase() || "";
-  //     const memberNo = member.agent?.agentNo?.toLowerCase() || "";
-  //     const memberRole = member.role?.toLowerCase() || "";
-
-  //     // 检查是否是当前正在执行的 agent
-  //     if (
-  //       currentAgent &&
-  //       (currentAgent.includes(memberName) ||
-  //         currentAgent.includes(memberNo) ||
-  //         currentAgent.includes(memberRole) ||
-  //         memberName.includes(currentAgent) ||
-  //         memberNo.includes(currentAgent))
-  //     ) {
-  //       return "Working";
-  //     }
-
-  //     // 如果有进度，说明至少有工作在进行
-  //     if (sseProgress.progressPercent > 0) {
-  //       return "Pending"; // 等待中（其他 agent 正在工作）
-  //     }
-  //   }
-
-  //   // fallback 到 API 数据
-  //   return member.status;
-  // };
+    // fallback 到 API 数据
+    return member.status;
+  };
 
   // 获取 agent 的实时进度
   // const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
@@ -1153,7 +1097,7 @@ ProjectMonitoringProps) {
                 </Text>
                 <div className={cn("card-property-value")}>
                   <Statistic
-                    value={stats?.creditsUsage ?? 0}
+                    value={sseProgress?.totalTokens ?? stats?.creditsUsage ?? 0}
                     valueStyle={{
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
@@ -1164,24 +1108,29 @@ ProjectMonitoringProps) {
               </div>
               <div className={cn("project-linear-Text")}>
                 <Text strong className={cn("card-property-Text")}>
-                  金额
+                  项目状态
                 </Text>
                 <div className={cn("card-property-value")}>
                   <span
                     style={{
-                      fontSize: "22px",
-                      color: "var(--v-work-header-card-unit-color)",
-                    }}
-                  >
-                    $
-                  </span>
-                  <Statistic
-                    value={Number(stats?.totalCost ?? 0).toFixed(4)}
-                    valueStyle={{
                       fontSize: "5vh",
                       color: "var(--v-work-header-card-value-color)",
                     }}
-                  />
+                  >
+                    {(() => {
+                      const statusMap: Record<string, string> = {
+                        pending: "等待中",
+                        running: "运行中",
+                        completed: "已完成",
+                        failed: "已失败",
+                        cancelled: "已取消",
+                        draft: "草稿",
+                        in_progress: "进行中",
+                      };
+                      const status = sseStatus || project?.status || "pending";
+                      return statusMap[status] || status;
+                    })()}
+                  </span>
                 </div>
               </div>
               <div className={cn("project-linear-Text")}>
@@ -1547,11 +1496,11 @@ ProjectMonitoringProps) {
                       <div
                         className={cn(
                           "project-linear-progress",
-                          member.status === "Complete"
+                          getAgentStatus(member) === "Complete"
                             ? "project-linear-progress-complete"
-                            : member.status === "Error"
+                            : getAgentStatus(member) === "Error"
                               ? "project-linear-progress-error"
-                              : member.status === "Working"
+                              : getAgentStatus(member) === "Working"
                                 ? "project-linear-progress-working"
                                 : "project-linear-progress-await",
                         )}
@@ -1566,11 +1515,11 @@ ProjectMonitoringProps) {
                           }}
                         >
                           {" "}
-                          {member.status === "Complete"
+                          {getAgentStatus(member) === "Complete"
                             ? "已完成"
-                            : member.status === "Error"
+                            : getAgentStatus(member) === "Error"
                               ? "报错"
-                              : member.status === "Working"
+                              : getAgentStatus(member) === "Working"
                                 ? "工作中"
                                 : "等待中"}
                         </span>
@@ -1599,7 +1548,7 @@ ProjectMonitoringProps) {
                             )}
                           </span>
                           <Text className={cn("project-linear-task")}>
-                            {member.role}
+                            {member.agent?.name ?? member.role}
                           </Text>
                           |
                           <Text className={cn("project-linear-task")}>

@@ -156,20 +156,32 @@ export function timelineToAgentEvents(timelineEvents: TimelineEvent[]): Array<{
   error?: string;
   durationMs?: number;
   tokensUsed?: number;
-  eventType?: 'agent_started' | 'agent_completed' | 'agent_error';
+  eventType?: 'agent_started' | 'agent_completed' | 'agent_error' | 'thinking';
   message?: string;
   timestamp?: string;
 }> {
   return timelineEvents
-    .filter(e => e.event_type === 'agent_start' || e.event_type === 'agent_end')
-    .map(e => ({
-      executionRoundId: e.agentscope_project_id,
-      agentName: e.metadata?.agent_name as string || e.agentscope_agent_id || 'Unknown',
-      task: e.message || e.metadata?.task as string || 'Processing',
-      eventType: e.event_type === 'agent_start' ? 'agent_started' : 'agent_completed',
-      message: e.message || e.metadata?.agent_name as string || '',
-      timestamp: e.timestamp
-    }));
+    .filter(e => e.event_type === 'agent_start' || e.event_type === 'agent_end' || e.event_type === 'thinking')
+    .map(e => {
+      if (e.event_type === 'thinking') {
+        return {
+          executionRoundId: e.agentscope_project_id,
+          agentName: e.metadata?.agent_name as string || e.agentscope_agent_id || 'Unknown',
+          task: '',
+          eventType: 'thinking' as const,
+          message: e.metadata?.content as string || e.message || '',
+          timestamp: e.timestamp,
+        };
+      }
+      return {
+        executionRoundId: e.agentscope_project_id,
+        agentName: e.metadata?.agent_name as string || e.agentscope_agent_id || 'Unknown',
+        task: e.message || e.metadata?.task as string || 'Processing',
+        eventType: e.event_type === 'agent_start' ? 'agent_started' as const : 'agent_completed' as const,
+        message: e.message || e.metadata?.agent_name as string || '',
+        timestamp: e.timestamp,
+      };
+    });
 }
 
 /**

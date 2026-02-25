@@ -176,6 +176,7 @@ export interface PreviewSession {
   is_expired: boolean;
   started_at: string | null;
   status_message: string;
+  entry_files: string[];
 }
 
 // ============ SSE Event Types ============
@@ -223,6 +224,8 @@ export interface ExecutionProgressEvent {
   completedRequirements?: number;
   /** 总需求数量 */
   totalRequirements?: number;
+  /** 每个需求节点的细分状态 */
+  nodeStatuses?: Record<string, string>;
 }
 
 export interface AgentEvent {
@@ -233,8 +236,8 @@ export interface AgentEvent {
   error?: string;
   durationMs?: number;
   tokensUsed?: number;
-  /** Event type: agent_started, agent_completed, agent_error */
-  eventType?: 'agent_started' | 'agent_completed' | 'agent_error';
+  /** Event type: agent_started, agent_completed, agent_error, thinking */
+  eventType?: 'agent_started' | 'agent_completed' | 'agent_error' | 'thinking';
   /** Human-readable message */
   message?: string;
   /** Event timestamp */
@@ -651,6 +654,8 @@ function transformProgressData(data: Record<string, unknown>): ExecutionProgress
     totalLlmCalls: data.total_llm_calls !== undefined ? Number(data.total_llm_calls) : undefined,
     // Current requirement tracking
     currentRequirementId: data.current_requirement_id as string | undefined,
+    // Node statuses for fine-grained requirement display
+    nodeStatuses: data.node_statuses as Record<string, string> | undefined,
   };
 }
 
@@ -755,6 +760,7 @@ export function subscribeToExecution(
     onAgentStart?: (data: AgentEvent) => void;
     onAgentComplete?: (data: AgentEvent) => void;
     onAgentError?: (data: AgentEvent) => void;
+    onThinking?: (data: AgentEvent) => void;
     onToolCalled?: (data: ToolEvent) => void;
     onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
     onRoundCompleted?: (data: RoundCompletedEvent) => void;
@@ -804,6 +810,7 @@ export function subscribeToExecution(
           totalTokens: rawData.total_tokens !== undefined ? Number(rawData.total_tokens) : undefined,
           totalCostUsd: rawData.total_cost_usd !== undefined ? Number(rawData.total_cost_usd) : undefined,
           totalLlmCalls: rawData.total_llm_calls !== undefined ? Number(rawData.total_llm_calls) : undefined,
+          nodeStatuses: rawData.node_statuses as Record<string, string> | undefined,
         };
         handlers.onProgress?.(progressData);
       }
@@ -864,6 +871,23 @@ export function subscribeToExecution(
       handlers.onAgentError?.(data);
     } catch (e) {
       console.error('Failed to parse agent_error event:', e);
+    }
+  });
+
+  eventSource.addEventListener('agent_thinking', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data: AgentEvent = {
+        executionRoundId: rawData.execution_round_id || '',
+        agentName: rawData.agent_name || 'Unknown',
+        task: '',
+        eventType: 'thinking',
+        message: rawData.thinking_content || rawData.content || '',
+        timestamp: new Date().toISOString(),
+      };
+      handlers.onThinking?.(data);
+    } catch (e) {
+      console.error('Failed to parse agent_thinking event:', e);
     }
   });
 

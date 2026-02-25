@@ -387,6 +387,9 @@ export async function chatStream(
 
   const decoder = new TextDecoder();
   let buffer = "";
+  let doneEventReceived = false;
+  let eventType = "";
+  let eventData = "";
 
   try {
     while (true) {
@@ -398,9 +401,6 @@ export async function chatStream(
       // Parse SSE events from buffer
       const lines = buffer.split("\n");
       buffer = lines.pop() || ""; // Keep incomplete line in buffer
-
-      let eventType = "";
-      let eventData = "";
 
       for (const line of lines) {
         if (line.startsWith("event: ")) {
@@ -484,6 +484,7 @@ export async function chatStream(
                 error: data.error,
               });
             } else if (eventType === "done") {
+              doneEventReceived = true;
               callbacks.onDone?.({
                 type: "done",
                 userMessage: keysToCamelCase(data.user_message),
@@ -501,6 +502,15 @@ export async function chatStream(
           eventData = "";
         }
       }
+    }
+  } catch (e) {
+    // SSE connection may be interrupted during long-running design generation.
+    // If the done event was already received, the core chat data is intact.
+    if (doneEventReceived) {
+      console.warn("SSE stream interrupted after done event (likely during design generation):", e);
+    } else {
+      // Re-throw if we never received the done event - this is a real error
+      throw e;
     }
   } finally {
     reader.releaseLock();

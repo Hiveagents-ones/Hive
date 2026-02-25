@@ -16,11 +16,13 @@ import {
   getExecutionArtifacts,
   getArtifactContent,
   getExecutionPreview,
+  getLatestExecutionRound,
 } from "@/api/execution";
 import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
+import ReactMarkdown from "react-markdown";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 import PageTransition from "@/components/PageTransition/PageTransition";
@@ -29,8 +31,41 @@ import {
   convertArtifactsToTreeData,
 } from "@/utils/fileTreeUtils";
 
+// 从 JSON/Python dict 字符串中提取 Markdown 内容
+function extractMarkdownFromWrapper(content: string): string {
+  // 尝试匹配 Python dict 格式: {'type': 'result', 'result': '...'}
+  const pythonResultMatch = content.match(
+    /['"]result['"]\s*:\s*['"]([\s\S]*)['"]\s*\}/
+  );
+  if (pythonResultMatch) {
+    // 处理转义字符
+    return pythonResultMatch[1]
+      .replace(/\\n/g, "\n")
+      .replace(/\\t/g, "\t")
+      .replace(/\\'/g, "'")
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, "\\");
+  }
+
+  // 尝试 JSON 格式: {"type": "result", "result": "..."}
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed && typeof parsed.result === "string") {
+      return parsed.result;
+    }
+    // 也处理 content 字段
+    if (parsed && typeof parsed.content === "string") {
+      return parsed.content;
+    }
+  } catch {
+    // 不是 JSON，返回原内容
+  }
+
+  return content;
+}
+
 // 预览类型
-type PreviewType = "website" | "image" | "pdf" | "code" | "text" | "none";
+type PreviewType = "website" | "image" | "pdf" | "code" | "text" | "markdown" | "none";
 
 // 根据文件扩展名判断预览类型
 function getPreviewType(fileName: string): PreviewType {
@@ -71,8 +106,12 @@ function getPreviewType(fileName: string): PreviewType {
   if (ext === "html" || ext === "htm") {
     return "website";
   }
+  // Markdown 文件
+  if (ext === "md") {
+    return "markdown";
+  }
   // 文本文件
-  if (["txt", "md", "log", "csv"].includes(ext)) {
+  if (["txt", "log", "csv"].includes(ext)) {
     return "text";
   }
   return "none";
@@ -194,8 +233,11 @@ const Delivery = () => {
   };
 
   // 优先使用 URL 参数，其次使用路由 state
-  const executionRoundId =
+  const initialExecutionRoundId =
     searchParams.get("executionRoundId") || stateData.executionRoundId;
+  const [executionRoundId, setExecutionRoundId] = useState<string | undefined>(
+    initialExecutionRoundId
+  );
   const stateProjectId =
     searchParams.get("projectId")
       ? parseInt(searchParams.get("projectId")!, 10)
@@ -222,6 +264,9 @@ const Delivery = () => {
   const [previewType, setPreviewType] = useState<PreviewType>("none");
   const [previewContent, setPreviewContent] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+
+  // 网站页面入口列表（多个 HTML 页面）
+  const [pageEntries, setPageEntries] = useState<ExecutionArtifact[]>([]);
 
   // 网站访问链接（静态网站或框架网站）
   const [websiteUrl, setWebsiteUrl] = useState<string | null>(null);
@@ -252,19 +297,36 @@ const Delivery = () => {
         return;
       }
 
-      // 对于网站、图片、PDF，使用 CDN URL
-      if (type === "website" || type === "image" || type === "pdf") {
-        // 优先使用 download_url（API 返回的完整 URL），其次使用 s3_key 构建 URL
+      // 对于网站类型
+      if (type === "website") {
+        if (previewSession?.preview_url && previewSession.status === "running") {
+          // 动态应用：preview 服务在 HTTP 端口运行，
+          // HTTPS 页面无法在 iframe 中加载 HTTP URL（mixed content），
+          // 不设置 previewUrl，渲染区会显示引导提示
+          console.log("动态应用预览运行中，引导用户点击访问网站:", previewSession.preview_url);
+          setPreviewUrl(null);
+          return;
+        }
+        // 回退到 CDN URL（纯静态站点）
         const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
         if (url) {
-          console.log("设置预览 URL:", url);
+          console.log("使用 CDN URL:", url);
           setPreviewUrl(url);
           return;
         }
       }
 
-      // 对于代码和文本，获取内容
-      if (type === "code" || type === "text") {
+      // 对于图片、PDF，使用 CDN URL
+      if (type === "image" || type === "pdf") {
+        const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+        if (url) {
+          setPreviewUrl(url);
+          return;
+        }
+      }
+
+      // 对于代码、文本和 Markdown，获取内容
+      if (type === "code" || type === "text" || type === "markdown") {
         setPreviewLoading(true);
         try {
           const contentResponse = await getArtifactContent(artifact.id);
@@ -282,7 +344,22 @@ const Delivery = () => {
         }
       }
     },
-    [cdnBaseUrl]
+    [cdnBaseUrl, previewSession]
+  );
+
+  // 点击页面 tab 时同步切换预览和 websiteUrl
+  const handlePageTabClick = useCallback(
+    (artifact: ExecutionArtifact) => {
+      handleSelectArtifact(artifact);
+      // 静态站点同步"访问网站"URL
+      if (websiteType === "static") {
+        const url =
+          artifact.download_url ||
+          (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+        if (url) setWebsiteUrl(url);
+      }
+    },
+    [handleSelectArtifact, websiteType, cdnBaseUrl]
   );
 
   // 当 project 变化时更新 projectId，优先使用 state 传递的 projectId
@@ -355,13 +432,16 @@ const Delivery = () => {
           // 设置预览会话
           setPreviewSession(previewData);
 
-          // 优先使用后端提供的预览 URL
-          if (previewData?.preview_url && previewData.status === "running") {
-            console.log("使用后端预览 URL:", previewData.preview_url);
+          // 动态应用（frontend/backend/fullstack）使用容器预览 URL
+          // 静态站点使用 CDN URL（更可靠，HTTPS，与 iframe 预览一致）
+          if (
+            previewData?.preview_url &&
+            previewData.status === "running" &&
+            previewData.preview_type !== "static"
+          ) {
+            console.log("使用后端预览 URL (动态应用):", previewData.preview_url);
             setWebsiteUrl(previewData.preview_url);
-            setWebsiteType(
-              previewData.preview_type === "static" ? "static" : "dynamic"
-            );
+            setWebsiteType("dynamic");
           }
 
           // 转换执行数据为统计格式
@@ -388,32 +468,62 @@ const Delivery = () => {
             const groupedFiles = groupArtifactsByType(artifactsData);
             setFileItems(groupedFiles);
 
-            // 检测是否是静态网站（有 index.html）
-            const indexHtml = artifactsData.find((a) =>
-              a.file_path.endsWith("index.html")
-            );
+            // === 构建入口页面列表 ===
+            const apiEntryFiles: string[] = previewData?.entry_files || [];
+            let entries: ExecutionArtifact[] = [];
 
-            // 如果没有后端预览 URL，使用 CloudFront 作为后备
-            if (!previewData?.preview_url && indexHtml) {
-              // 优先使用 download_url，其次使用 s3_key 构建 URL
-              let siteUrl: string | null = null;
-              if (indexHtml.download_url) {
-                // download_url 是完整 URL，去掉 index.html 得到目录
-                siteUrl = indexHtml.download_url.replace(/index\.html$/, "");
-              } else if (indexHtml.s3_key) {
-                const s3KeyDir = indexHtml.s3_key.replace(/index\.html$/, "");
-                siteUrl = `${cdnBaseUrl}/${s3KeyDir}`;
+            if (apiEntryFiles.length > 0) {
+              // 优先使用 Claude Code 发现的入口
+              for (const entryFile of apiEntryFiles) {
+                const found = artifactsData.find(
+                  (a) =>
+                    a.file_path.endsWith(entryFile) ||
+                    a.file_name === entryFile
+                );
+                if (found) entries.push(found);
               }
+            }
+
+            // 回退：从 artifacts 中查找所有 HTML 文件
+            if (entries.length === 0) {
+              entries = artifactsData.filter((a) => {
+                const ext = a.file_name.split(".").pop()?.toLowerCase();
+                return ext === "html" || ext === "htm";
+              });
+              // 把 index.html 排到第一位
+              entries.sort((a, b) => {
+                if (a.file_name === "index.html") return -1;
+                if (b.file_name === "index.html") return 1;
+                return a.file_name.localeCompare(b.file_name);
+              });
+            }
+
+            setPageEntries(entries);
+
+            const entryHtml = entries[0] || null;
+
+            // 静态站点（或无动态预览）使用 CDN URL 作为"访问网站"入口
+            if (
+              entryHtml &&
+              (!previewData?.preview_url ||
+                previewData.preview_type === "static" ||
+                previewData.status !== "running")
+            ) {
+              const siteUrl =
+                entryHtml.download_url ||
+                (entryHtml.s3_key
+                  ? `${cdnBaseUrl}/${entryHtml.s3_key}`
+                  : null);
               if (siteUrl) {
-                console.log("使用 CloudFront 静态网站 URL:", siteUrl);
+                console.log("使用 CDN 静态网站 URL:", siteUrl);
                 setWebsiteUrl(siteUrl);
                 setWebsiteType("static");
               }
             }
 
-            // 默认预览 index.html 或第一个可预览的文件
-            if (indexHtml) {
-              handleSelectArtifact(indexHtml);
+            // 默认预览入口 HTML 或第一个可预览的文件
+            if (entryHtml) {
+              handleSelectArtifact(entryHtml);
             } else {
               const previewable = artifactsData.find(
                 (a) => getPreviewType(a.file_name) !== "none"
@@ -440,7 +550,7 @@ const Delivery = () => {
           return;
         }
 
-        // Fallback: 使用 projectId
+        // Fallback: 使用 projectId 查最新 execution round
         let projectIdToUse = currentProjectId;
         if (!projectIdToUse) {
           const projects = await projectApi.getProjects();
@@ -448,13 +558,29 @@ const Delivery = () => {
             projectIdToUse = projects[0].id;
             setCurrentProjectId(projectIdToUse);
           } else {
-            // 没有项目，显示空状态
             setLoading(false);
             return;
           }
         }
 
-        console.log("使用 projectId 获取数据:", projectIdToUse);
+        console.log("使用 projectId 查最新 execution round:", projectIdToUse);
+
+        // 尝试获取最新 execution round，用它走 execution 数据路径
+        const latestRound = await getLatestExecutionRound(projectIdToUse).catch((err) => {
+          console.warn("获取最新执行轮次失败:", err);
+          return null;
+        });
+
+        if (latestRound?.id) {
+          console.log("找到最新 execution round:", latestRound.id);
+          setExecutionRoundId(latestRound.id);
+          // 下一次 useEffect 触发会走 executionRoundId 路径
+          setLoading(false);
+          return;
+        }
+
+        // 最终 fallback: 使用 projectId 的老文件 API
+        console.log("无 execution round，使用 projectId 获取文件:", projectIdToUse);
 
         const [statsData, fileTreeData, filesData] = await Promise.all([
           projectApi.getProjectStats(projectIdToUse).catch((err) => {
@@ -829,7 +955,7 @@ const Delivery = () => {
                     <div className={styles.bodyHeaderItem}>
                       <div className={styles.headerItemTitle}>
                         Preview
-                        {selectedArtifact && (
+                        {pageEntries.length <= 1 && selectedArtifact && (
                           <span className={styles.previewFileName}>
                             {" "}
                             - {selectedArtifact.file_name}
@@ -847,6 +973,24 @@ const Delivery = () => {
                         </a>
                       )}
                     </div>
+                    {/* 多页面 tabs */}
+                    {pageEntries.length > 1 && (
+                      <div className={styles.pageTabs}>
+                        {pageEntries.map((entry) => (
+                          <button
+                            key={entry.id}
+                            className={`${styles.pageTab} ${
+                              selectedArtifact?.id === entry.id
+                                ? styles.pageTabActive
+                                : ""
+                            }`}
+                            onClick={() => handlePageTabClick(entry)}
+                          >
+                            {entry.file_name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className={styles.previewContent}>
                     {previewLoading ? (
@@ -860,6 +1004,34 @@ const Delivery = () => {
                         className={styles.previewIframe}
                         sandbox="allow-scripts allow-same-origin"
                       />
+                    ) : previewType === "website" && !previewUrl && previewSession?.preview_url && previewSession.status === "running" ? (
+                      <div className={styles.emptyState}>
+                        <div style={{ textAlign: "center" }}>
+                          <div style={{ fontSize: 48, marginBottom: 16 }}>🚀</div>
+                          <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 8 }}>
+                            应用正在运行中
+                          </div>
+                          <div style={{ color: "#666", marginBottom: 16 }}>
+                            请点击上方「访问网站」按钮在新窗口中查看
+                          </div>
+                          <a
+                            href={previewSession.preview_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: "inline-block",
+                              padding: "8px 24px",
+                              backgroundColor: "#1890ff",
+                              color: "#fff",
+                              borderRadius: 6,
+                              textDecoration: "none",
+                              fontSize: 14,
+                            }}
+                          >
+                            访问网站
+                          </a>
+                        </div>
+                      </div>
                     ) : previewType === "image" && previewUrl ? (
                       <div className={styles.imagePreview}>
                         <img
@@ -874,6 +1046,12 @@ const Delivery = () => {
                         title="PDF Preview"
                         className={styles.previewIframe}
                       />
+                    ) : previewType === "markdown" && previewContent ? (
+                      <div className={styles.markdownPreview}>
+                        <ReactMarkdown>
+                          {extractMarkdownFromWrapper(previewContent)}
+                        </ReactMarkdown>
+                      </div>
                     ) : (previewType === "code" || previewType === "text") &&
                       previewContent ? (
                       <div className={styles.codePreview}>

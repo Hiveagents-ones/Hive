@@ -897,31 +897,28 @@ export function HomePage({ className }: HomePageProps) {
           });
 
           if (createdRequirements.length > 0 || updatedRequirements.length > 0) {
-            // 增量更新需求列表
+            // done 是权威数据源，替换流式阶段的临时数据
             setRequirements((prev) => {
-              // 创建一个 Map 来存储需求，以 ID 为键
               const reqMap = new Map<string, Requirement>();
 
-              // 先添加所有现有需求（过滤掉空内容的占位符）
+              // 只保留之前已持久化的需求（真实 DB ID 是纯数字）
+              // 流式阶段的临时 ID（req-xxx-0）会被自然过滤掉
               prev.forEach((req) => {
-                if (req.content) {
+                if (req.content && /^\d+$/.test(req.id)) {
                   reqMap.set(req.id, { ...req, isStreaming: false });
                 }
               });
 
-              // 更新已有需求
+              // 用 done 事件的权威数据覆盖
               updatedRequirements.forEach((req) => {
                 const formatted = formatRequirement(req);
                 reqMap.set(formatted.id, formatted);
               });
-
-              // 添加新需求
               createdRequirements.forEach((req) => {
                 const formatted = formatRequirement(req);
                 reqMap.set(formatted.id, formatted);
               });
 
-              // 转换回数组并按 ID 排序
               return Array.from(reqMap.values()).sort(
                 (a, b) => parseInt(a.id) - parseInt(b.id)
               );

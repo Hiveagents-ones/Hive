@@ -303,6 +303,8 @@
   height: 100%;
   border-radius: 7px;
   border: var(--v-border);
+  display: flex;
+  flex-direction: column;
 }
 
 .deliveryBody .fileBody {
@@ -310,6 +312,8 @@
   height: 100%;
   border-radius: 7px;
   border: var(--v-border);
+  display: flex;
+  flex-direction: column;
 }
 
 .deliveryBody .previewBody {
@@ -317,6 +321,8 @@
   height: 100%;
   border-radius: 7px;
   border: var(--v-border);
+  display: flex;
+  flex-direction: column;
 }
 
 /* 平板布局 (768px-1024px) - 改为垂直堆叠 */
@@ -450,8 +456,8 @@
 }
 
 .deliveryBodyHeader {
-  height: 65px;
-  border-bottom: var(--v-border);
+  min-height: 65px;
+  border-bottom: none;
 }
 
 .bodyHeaderItem {
@@ -459,8 +465,9 @@
   align-items: center;
   justify-content: space-between;
   width: 80%;
-  height: 100%;
+  height: 65px;
   margin: 0 auto;
+  border-bottom: var(--v-border);
 }
 
 .headerItemTitle {
@@ -471,7 +478,7 @@
 
 .deliveryDetail {
   width: 100%;
-  height: calc(100% - 65px);
+  flex: 1;
   overflow-y: auto;
   margin: 0 auto;
   padding: 10px 0;
@@ -710,7 +717,7 @@
 /* ========== 预览区域样式 ========== */
 .previewContent {
   width: 100%;
-  height: calc(100% - 65px);
+  flex: 1;
   background-color: var(--v-work-bg-color);
   display: flex;
   align-items: center;
@@ -736,6 +743,39 @@
 .previewLink:hover {
   opacity: 0.8;
   text-decoration: underline;
+}
+
+/* 多页面 tabs */
+.pageTabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 10%;
+  border-bottom: var(--v-border);
+  background: var(--v-body-bg-color);
+  overflow-x: auto;
+}
+
+.pageTab {
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--v-content-color, #666);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.pageTab:hover {
+  color: var(--v-text-primary-color);
+  background: var(--v-hover-bg-color, rgba(0, 0, 0, 0.04));
+}
+
+.pageTabActive {
+  color: var(--v-primary-color, #1890ff);
+  border-bottom-color: var(--v-primary-color, #1890ff);
+  font-weight: 500;
 }
 
 .previewFileName {
@@ -813,5 +853,137 @@
   .codeContent {
     font-size: 11px;
     padding: 10px;
+  }
+}
+
+/* Markdown 预览 */
+.markdownPreview {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: 24px 32px;
+  box-sizing: border-box;
+  background-color: var(--v-page-bg-color, #fff);
+  color: var(--v-text-primary-color, #333);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.markdownPreview h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 24px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--v-border-color, #e8e8e8);
+}
+
+.markdownPreview h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 20px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--v-border-color, #e8e8e8);
+}
+
+.markdownPreview h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+.markdownPreview h4,
+.markdownPreview h5,
+.markdownPreview h6 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 12px 0 8px;
+}
+
+.markdownPreview p {
+  margin: 8px 0;
+}
+
+.markdownPreview ul,
+.markdownPreview ol {
+  padding-left: 24px;
+  margin: 8px 0;
+}
+
+.markdownPreview li {
+  margin: 4px 0;
+}
+
+.markdownPreview strong {
+  font-weight: 600;
+}
+
+.markdownPreview code {
+  background-color: rgba(0, 0, 0, 0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: "Fira Code", "Monaco", "Consolas", monospace;
+  font-size: 13px;
+}
+
+.markdownPreview pre {
+  background-color: #1e1e1e;
+  color: #d4d4d4;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.markdownPreview pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.markdownPreview blockquote {
+  border-left: 4px solid var(--v-primary-color, #1890ff);
+  padding: 8px 16px;
+  margin: 12px 0;
+  background-color: rgba(0, 0, 0, 0.02);
+  color: var(--v-text-secondary-color, #666);
+}
+
+.markdownPreview a {
+  color: var(--v-primary-color, #1890ff);
+  text-decoration: none;
+}
+
+.markdownPreview a:hover {
+  text-decoration: underline;
+}
+
+.markdownPreview table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.markdownPreview th,
+.markdownPreview td {
+  border: 1px solid var(--v-border-color, #e8e8e8);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.markdownPreview th {
+  background-color: rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+
+.markdownPreview hr {
+  border: none;
+  border-top: 1px solid var(--v-border-color, #e8e8e8);
+  margin: 16px 0;
+}
+
+@media (max-width: 768px) {
+  .markdownPreview {
+    padding: 16px;
+    font-size: 13px;
   }
 }

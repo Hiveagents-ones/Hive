@@ -285,6 +285,18 @@ export function useExecutionStream(
         }));
       },
 
+      onThinking: (data) => {
+        const enrichedData = {
+          ...data,
+          eventType: 'thinking' as const,
+          timestamp: data.timestamp || new Date().toISOString(),
+        };
+        setState((prev) => ({
+          ...prev,
+          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+        }));
+      },
+
       onArtifactCreated: (data) => {
         setState((prev) => ({
           ...prev,

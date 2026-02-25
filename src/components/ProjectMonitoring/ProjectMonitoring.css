@@ -333,6 +333,31 @@
   margin-top: 2px;
 }
 
+/* 需求状态颜色 */
+.requirement-status--pending .requirement-status-icon,
+.requirement-status--pending .requirement-status-label { color: #999; }
+
+.requirement-status--coding .requirement-status-icon,
+.requirement-status--coding .requirement-status-label { color: #1890ff; }
+
+.requirement-status--code_complete .requirement-status-icon,
+.requirement-status--code_complete .requirement-status-label { color: #faad14; }
+
+.requirement-status--merging .requirement-status-icon,
+.requirement-status--merging .requirement-status-label { color: #faad14; }
+
+.requirement-status--merged .requirement-status-icon,
+.requirement-status--merged .requirement-status-label { color: #52c41a; }
+
+.requirement-status--in_progress .requirement-status-icon,
+.requirement-status--in_progress .requirement-status-label { color: #1890ff; }
+
+.requirement-status--passed .requirement-status-icon,
+.requirement-status--passed .requirement-status-label { color: #52c41a; }
+
+.requirement-status--failed .requirement-status-icon,
+.requirement-status--failed .requirement-status-label { color: #ff4d4f; }
+
 .project-tab-demand-item-status {
   cursor: pointer;
   font-size: 24px;

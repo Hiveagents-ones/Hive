@@ -1234,7 +1234,7 @@ export const generateRoleNodeGroup = (
     : "";
   const agentDescription = isMetaso
     ? metasoAgent.description
-    : libraryAgent?.duty || metasoAgent.description;
+    : libraryAgent?.detail || libraryAgent?.duty || metasoAgent.description;
 
   // 构建槽位内的卡片数据
   const cardData: SlotCardData = {

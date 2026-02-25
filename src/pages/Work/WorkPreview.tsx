@@ -173,28 +173,65 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
             <div className={styles.chatItemTitle}>操作历史:</div>
             <div className={styles.thinkBody}>
               {currentToolEvents.length > 0 ? (
-                currentToolEvents.map((event, idx) => (
-                  <div key={idx} style={{ marginBottom: "8px" }}>
-                    <strong>[{event.toolName}]</strong>{" "}
-                    {event.description || event.toolName}
-                    {event.timestamp && (
-                      <span
-                        style={{
-                          color: "#999",
-                          fontSize: "12px",
-                          marginLeft: "8px",
-                        }}
-                      >
-                        {new Date(event.timestamp).toLocaleTimeString()}
-                      </span>
-                    )}
-                    {!event.success && (
-                      <span style={{ color: "#ff4d4f", marginLeft: "4px" }}>
-                        失败
-                      </span>
-                    )}
-                  </div>
-                ))
+                currentToolEvents.map((event, idx) => {
+                  const prompt =
+                    (event.toolInput?.prompt as string) ||
+                    (event.toolInput?.message as string) ||
+                    "";
+                  const output = event.toolOutput || "";
+                  const hasDetail = !!(prompt || output);
+                  return (
+                    <div key={idx} style={{ marginBottom: "12px" }}>
+                      <div>
+                        <strong>[{event.toolName}]</strong>{" "}
+                        {event.subtype === "tool_result" ? "返回结果" : "调用"}
+                        {event.timestamp && (
+                          <span
+                            style={{
+                              color: "#999",
+                              fontSize: "12px",
+                              marginLeft: "8px",
+                            }}
+                          >
+                            {new Date(event.timestamp).toLocaleTimeString()}
+                          </span>
+                        )}
+                        {!event.success && (
+                          <span style={{ color: "#ff4d4f", marginLeft: "4px" }}>
+                            失败
+                          </span>
+                        )}
+                      </div>
+                      {hasDetail && (
+                        <div
+                          style={{
+                            marginTop: "4px",
+                            padding: "6px 8px",
+                            background: "rgba(0,0,0,0.03)",
+                            borderRadius: "4px",
+                            fontSize: "12px",
+                            lineHeight: "1.5",
+                            color: "#555",
+                            whiteSpace: "pre-wrap",
+                            wordBreak: "break-word",
+                            maxHeight: "120px",
+                            overflow: "auto",
+                          }}
+                        >
+                          {event.subtype === "tool_result" && output
+                            ? output.length > 500
+                              ? output.slice(0, 500) + "..."
+                              : output
+                            : prompt
+                            ? prompt.length > 500
+                              ? prompt.slice(0, 500) + "..."
+                              : prompt
+                            : ""}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               ) : (
                 <>暂无操作记录</>
               )}
