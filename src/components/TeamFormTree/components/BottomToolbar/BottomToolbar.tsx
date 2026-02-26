@@ -120,7 +120,7 @@ function DockIcon({
   const sizeTransform = useTransform(
     distanceCalc,
     [-iconDistance, 0, iconDistance],
-    [iconSize, targetSize, iconSize]
+    [iconSize, targetSize, iconSize],
   );
 
   const scaleSize = useSpring(sizeTransform, {
@@ -204,14 +204,10 @@ export interface ModelSwitchProps {
   className?: string;
   style?: React.CSSProperties;
   ref?: React.Ref<HTMLDivElement>;
-  animationStage?: number;
 }
 
 export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
-  (
-    { model, onModelChange, className = "", style = {}, animationStage },
-    ref
-  ) => {
+  ({ model, onModelChange, className = "", style = {} }, ref) => {
     return (
       <div
         ref={ref}
@@ -222,7 +218,7 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
         <div
           className={`${styles.toolbarTypeItem} ${
             model === "edit" ? styles.toolbarTypeItemActive : ""
-          } ${animationStage === 1 ? styles.highlightEdit : ""}`}
+          } `}
           onClick={() => onModelChange("edit")}
           tabIndex={0}
         >
@@ -231,7 +227,7 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
         <div
           className={`${styles.toolbarTypeItem} ${
             model === "view" ? styles.toolbarTypeItemActive : ""
-          } ${animationStage === 2 ? styles.highlightView : ""}`}
+          } `}
           onClick={() => onModelChange("view")}
           tabIndex={0}
         >
@@ -239,7 +235,7 @@ export const ModelSwitch = forwardRef<HTMLDivElement, ModelSwitchProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 ModelSwitch.displayName = "ModelSwitch";
@@ -263,11 +259,11 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
       iconDistance = DEFAULT_DISTANCE,
       model: externalModel,
     },
-    ref
+    ref,
   ) => {
     const isDarkMode = useDarkModeValue();
     const [selectedTool, setSelectedTool] = useState<ToolType>(
-      defaultSelectedTool as ToolType
+      defaultSelectedTool as ToolType,
     );
 
     // 内部状态用于非受控模式
@@ -355,7 +351,7 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
               duration: 400,
               easing: "ease-in-out",
               pseudoElement: "::view-transition-new(root)",
-            }
+            },
           );
         } else {
           // 降级方案
@@ -365,7 +361,7 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
           }
         }
       },
-      [selectedTool, allowDeselect, onToolClick]
+      [selectedTool, allowDeselect, onToolClick],
     );
 
     const handleSliderChange = (value: number) => {
@@ -413,7 +409,7 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
           backgroundColor: "rgba(44, 152, 152, 0.2)",
         },
       }),
-      []
+      [],
     );
 
     return (
@@ -568,7 +564,7 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 BottomToolbar.displayName = "BottomToolbar";
@@ -576,7 +572,7 @@ BottomToolbar.displayName = "BottomToolbar";
 // 为了方便使用，暴露一个hook来获取工具栏的状态
 export const useBottomToolbar = (
   initialTool: ToolType = "",
-  initialSlider: number = 30
+  initialSlider: number = 30,
 ) => {
   const [selectedTool, setSelectedTool] = useState<ToolType>(initialTool);
   const [sliderValue, setSliderValue] = useState<number>(initialSlider);
