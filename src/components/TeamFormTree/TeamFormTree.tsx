@@ -82,8 +82,9 @@ interface CustomNodeData {
   __domRect?: DOMRect;
 }
 // 给泛型 T 加上 extends Record<string, unknown> 约束
-export interface NodeWithDomRect<T extends Record<string, unknown> = any>
-  extends Node<T> {
+export interface NodeWithDomRect<
+  T extends Record<string, unknown> = any,
+> extends Node<T> {
   __domRect?: DOMRect;
 }
 
@@ -158,7 +159,7 @@ const DeliveryTooltip: React.FC<{
         ×
       </Button>
     </div>,
-    document.body // 挂载到body，避免被React Flow容器裁剪
+    document.body, // 挂载到body，避免被React Flow容器裁剪
   );
 };
 
@@ -202,7 +203,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
     (params: any) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges]
+    [setEdges],
   );
 
   const [isSunLoding, setIsSunLoding] = useState<boolean>(true);
@@ -228,7 +229,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
   // 高亮相关节点的悬浮状态
   const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(
-    null
+    null,
   );
   const [activeNode, setActiveNode] =
     useState<NodeWithDomRect<CustomNodeData> | null>(null);
@@ -250,16 +251,9 @@ export function TeamForm({}: TeamFormTreeProps) {
     useState<boolean>(false);
   //点击计数
   const [browseClickCount, setBrowseClickCount] = useState<number>(0);
-  const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 引导动画相关状态
-  // 引导动画相关状态
-  const [showGuideAnimation, setShowGuideAnimation] = useState<boolean>(false);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
-  const [guideCurrentModel, setGuideCurrentModel] =
-    useState<ToolModelType>("view");
-  // 0: 开始, 1: 切换到编辑, 2: 切换回浏览
-  const [guideAnimationStage, setGuideAnimationStage] = useState<number>(0);
   const [isPositionReady, setIsPositionReady] = useState(false);
 
   // 监听节点点击事件
@@ -289,7 +283,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     return () =>
       window.removeEventListener(
         "node-click",
-        handleNodeClick as EventListener
+        handleNodeClick as EventListener,
       );
   }, [nodes]); // 依赖 nodes 确保拿到最新数据
 
@@ -318,7 +312,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalRolesRef.current = event.data.totalRoles; // 同步更新 ref
           setTotalRoles(event.data.totalRoles);
           setLoadingPhase(
-            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`
+            `开始匹配 Agent（共 ${event.data.totalRoles} 个岗位）...`,
           );
           break;
 
@@ -372,7 +366,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             {
               isEditMode,
               onBrowseModeClick: handleBrowseModeClick,
-            }
+            },
           );
           // 增量添加节点和边
           setNodeList((prev) => {
@@ -432,7 +426,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                 : null,
               defaultIsMetaso: s.default_is_metaso,
               defaultAgentId: s.default_agent_id,
-            })
+            }),
           );
 
           setRoleSuggestions(suggestions);
@@ -452,7 +446,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           break;
       }
     },
-    [requirements, totalRoles, setNodeList, setEdges]
+    [requirements, totalRoles, setNodeList, setEdges],
   );
 
   // 加载 API 数据（流式版本）
@@ -474,7 +468,10 @@ export function TeamForm({}: TeamFormTreeProps) {
         try {
           const conv = await conversationApi.getConversation(conversationId);
           if (conv.project) {
-            currentProjectId = typeof conv.project === "number" ? conv.project : (conv.project as any).id;
+            currentProjectId =
+              typeof conv.project === "number"
+                ? conv.project
+                : (conv.project as any).id;
             // Update existing project phase
             await projectApi.updateProject(currentProjectId!, {
               phase: "team_building",
@@ -523,7 +520,7 @@ export function TeamForm({}: TeamFormTreeProps) {
       // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
       // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
-        (r) => (!r.type || r.type === "需求") && r.content
+        (r) => (!r.type || r.type === "需求") && r.content,
       );
       const controller = projectApi.suggestAgentsStream(
         currentProjectId!,
@@ -537,7 +534,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         (error) => {
           setError(error.message || "流式加载失败，请重试");
           setLoading(false);
-        }
+        },
       );
 
       abortControllerRef.current = controller;
@@ -770,8 +767,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                 data: { ...node.data, isExpanded: true },
                 className: "custom-card-border", // 仅当前节点改样式
               }
-            : node
-        )
+            : node,
+        ),
       );
 
       const role = data._role as string;
@@ -840,8 +837,8 @@ export function TeamForm({}: TeamFormTreeProps) {
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
               : candidate.totalScore
-              ? `评分: ${candidate.totalScore.toFixed(1)}`
-              : "",
+                ? `评分: ${candidate.totalScore.toFixed(1)}`
+                : "",
             buttonText: "了解更多",
             parentNode: "1",
             content: candidate.detail ? (
@@ -1118,17 +1115,17 @@ export function TeamForm({}: TeamFormTreeProps) {
           if (nodeRef.current) {
             const rect = nodeRef.current.getBoundingClientRect();
             reactFlowInstance.setNodes((nodes) =>
-              nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n))
+              nodes.map((n) => (n.id === id ? { ...n, __domRect: rect } : n)),
             );
             window.dispatchEvent(
               new CustomEvent("node-click", {
                 detail: { id, rect },
-              })
+              }),
             );
           }
         }
       },
-      [id, reactFlowInstance, isEditMode, onBrowseModeClick]
+      [id, reactFlowInstance, isEditMode, onBrowseModeClick],
     );
 
     return (
@@ -1294,7 +1291,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
       return { nodeIds: relatedNodeIds, edgeIds: relatedEdgeIds };
     },
-    [nodes, edges]
+    [nodes, edges],
   );
 
   // 鼠标悬浮进入节点
@@ -1320,7 +1317,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         setHighlightedNodeId(node.id);
       }, 500);
     },
-    [highlightedNodeId]
+    [highlightedNodeId],
   );
 
   // 鼠标离开节点
@@ -1431,7 +1428,7 @@ export function TeamForm({}: TeamFormTreeProps) {
 
     // 重置节点到初始位置和状态
     const nodesToKeep = initialNodes.filter(
-      (node) => !node.id.includes("-child-") // 排除所有展开的子节点
+      (node) => !node.id.includes("-child-"), // 排除所有展开的子节点
     );
 
     setNodeList(
@@ -1448,15 +1445,15 @@ export function TeamForm({}: TeamFormTreeProps) {
           node.level === 5
             ? "custom-card-border"
             : node.level === 6
-            ? "custom-card-one"
-            : node.className,
-      }))
+              ? "custom-card-one"
+              : node.className,
+      })),
     );
 
     // 重置边到初始状态，过滤掉连接到子节点的边
     const edgesToKeep = initialEdges.filter(
       (edge) =>
-        !edge.source.includes("-child-") && !edge.target.includes("-child-")
+        !edge.source.includes("-child-") && !edge.target.includes("-child-"),
     );
     setEdges(edgesToKeep);
 
@@ -1538,52 +1535,13 @@ export function TeamForm({}: TeamFormTreeProps) {
     }
   }, [isMaskVisible]);
 
-  const startGuideAnimation = useCallback(() => {
-    if (!isMaskVisible || isEditMode || isAnimating) return;
-
-    setShowGuideAnimation(true);
-    setIsAnimating(true);
-    setGuideCurrentModel("view");
-    setGuideAnimationStage(0);
-
-    // 第一步：准备动画
-    setTimeout(() => {
-      setGuideAnimationStage(1);
-      // 第二步：切换到编辑模式（视觉上）
-      setTimeout(() => {
-        setGuideCurrentModel("edit");
-
-        // 第三步：切换回浏览模式（视觉上）
-        setTimeout(() => {
-          setGuideAnimationStage(2);
-          setTimeout(() => {
-            setGuideCurrentModel("view");
-
-            // 动画完成
-            setTimeout(() => {
-              setGuideAnimationStage(0);
-              setIsAnimating(false);
-              setShowGuideAnimation(false); // 动画完成后不再显示
-            }, 500);
-          }, 1000);
-        }, 500);
-      }, 500);
-    }, 500);
-  }, [isMaskVisible, isEditMode, isAnimating]);
-
-  // 监听遮罩层状态
   useEffect(() => {
-    if (isMaskVisible && !isEditMode && !isAnimating) {
-      const timer = setTimeout(() => {
-        startGuideAnimation();
-      }, 500);
-
-      return () => clearTimeout(timer);
-    } else if (!isMaskVisible) {
-      setShowGuideAnimation(false);
+    // 完全禁用引导动画
+    if (!isMaskVisible) {
       setIsAnimating(false);
     }
-  }, [isMaskVisible, isEditMode]);
+    // 不再触发动画
+  }, [isMaskVisible]);
 
   // 整体模式切换
   const changeModel = useCallback(
@@ -1600,12 +1558,10 @@ export function TeamForm({}: TeamFormTreeProps) {
         setIsEditMode(true);
         setIsMaskVisible(false);
         setBrowseClickCount(0);
-        // 停止引导动画
-        setShowGuideAnimation(false);
         setIsAnimating(false);
       }
     },
-    [isAnimating]
+    [isAnimating],
   );
 
   useEffect(() => {
@@ -1694,7 +1650,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         return newCount;
       });
     },
-    [isEditMode, browseClickCount]
+    [isEditMode, browseClickCount],
   );
 
   // 处理"换一个Agent"点击 - 展开子槽位
@@ -1739,7 +1695,7 @@ export function TeamForm({}: TeamFormTreeProps) {
             if (!node.id.includes("-child-")) return true;
             const nodeData = node.data as SlotNodeData | undefined;
             return nodeData?.groupId === groupId;
-          })
+          }),
       );
 
       // 移除其他组的子槽位边
@@ -1747,7 +1703,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         prev.filter((edge) => {
           if (!edge.target.includes("-child-")) return true;
           return edge.target.includes(slotId);
-        })
+        }),
       );
 
       // 3. 标记当前槽位为展开状态
@@ -1762,8 +1718,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                   slotState: "unlocked",
                 },
               }
-            : node
-        )
+            : node,
+        ),
       );
 
       // 4. 计算子槽位位置
@@ -1789,7 +1745,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           totalScore?: number;
           detail?: string;
           duty?: string;
-        }>
+        }>,
       ) => {
         const childSlots: CustomFlowNode[] = [0, 1, 2].map((i) => {
           const candidate = candidates?.[i];
@@ -1805,8 +1761,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                 price: candidate.costPerMin
                   ? `¥${candidate.costPerMin}/分钟`
                   : candidate.totalScore
-                  ? `评分: ${candidate.totalScore.toFixed(1)}`
-                  : "",
+                    ? `评分: ${candidate.totalScore.toFixed(1)}`
+                    : "",
                 description: candidate.detail || candidate.duty,
                 isMetaso: false,
                 buttonText: "了解更多",
@@ -1907,7 +1863,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         createChildSlots();
       }
     },
-    [nodes, setNodeList, setEdges, projectId]
+    [nodes, setNodeList, setEdges, projectId],
   );
 
   //使用说明关闭
@@ -2136,7 +2092,7 @@ export function TeamForm({}: TeamFormTreeProps) {
                         id: node.id,
                         rect: rect,
                       },
-                    })
+                    }),
                   );
                 }
                 setActiveNode(null);
@@ -2226,13 +2182,13 @@ export function TeamForm({}: TeamFormTreeProps) {
                     justifyContent: "center",
                     alignItems: "center",
                     // 添加引导动画的整体容器动画
-                    animation: showGuideAnimation
-                      ? guideAnimationStage === 1
-                        ? "pulse-to-edit 1s ease-in-out forwards"
-                        : guideAnimationStage === 2
-                        ? "pulse-to-view 1s ease-in-out forwards"
-                        : "none"
-                      : "none",
+                    // animation: showGuideAnimation
+                    //   ? guideAnimationStage === 1
+                    //     ? "pulse-to-edit 1s ease-in-out forwards"
+                    //     : guideAnimationStage === 2
+                    //       ? "pulse-to-view 1s ease-in-out forwards"
+                    //       : "none"
+                    //   : "none",
                     // 添加回退位置
                     ...(modelSwitchPosition.top <= 0 && {
                       top: "calc(100vh - 120px)",
@@ -2242,9 +2198,8 @@ export function TeamForm({}: TeamFormTreeProps) {
                   }}
                 >
                   <ModelSwitch
-                    model={guideCurrentModel} // 关键修改：使用guideCurrentModel而不是isEditMode
+                    model={isEditMode ? "edit" : "view"}
                     onModelChange={changeModel}
-                    animationStage={guideAnimationStage} // 传递动画阶段给ModelSwitch组件
                     style={{
                       position: "relative",
                       zIndex: 1,
