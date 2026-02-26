@@ -22,7 +22,7 @@
 .home-page:has(.requirements-container) {
   justify-content: flex-start;
   height: 100vh;
-  overflow-y: auto;
+  overflow-y: hidden;
 }
 
 .home-page__grid {
