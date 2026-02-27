@@ -48,8 +48,6 @@ export interface DesignStreamState {
   error: Error | null;
   /** URL to download generated EPGZ file */
   epgzUrl: string | null;
-  /** History of operations (for debugging/undo) */
-  operationHistory: DesignOperation[];
 }
 
 export interface UseDesignStreamOptions {
@@ -61,8 +59,6 @@ export interface UseDesignStreamOptions {
   onCompleted?: (data: DesignCompletedEvent) => void;
   /** Callback on error */
   onError?: (error: Error) => void;
-  /** Maximum operations to keep in history */
-  maxOperationHistory?: number;
 }
 
 /**
@@ -97,13 +93,27 @@ function applyOperation(state: DesignState, operation: DesignOperation): DesignS
         newState.elements[operation.element.id] = operation.element;
       } else if (operation.op === 'update' && 'elementId' in operation && 'changes' in operation) {
         if (newState.elements[operation.elementId]) {
+          // Filter out undefined values to avoid overwriting valid properties
+          const filteredChanges: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(operation.changes)) {
+            if (value !== undefined) {
+              filteredChanges[key] = value;
+            }
+          }
           newState.elements[operation.elementId] = {
             ...newState.elements[operation.elementId],
-            ...operation.changes,
-          };
+            ...filteredChanges,
+          } as DesignElement;
         }
       } else if (operation.op === 'delete' && 'elementId' in operation) {
-        delete newState.elements[operation.elementId];
+        const deletedId = operation.elementId;
+        delete newState.elements[deletedId];
+        // Clean up references from group children
+        for (const el of Object.values(newState.elements)) {
+          if (el.type === 'group' && el.children?.includes(deletedId)) {
+            el.children = el.children.filter((c) => c !== deletedId);
+          }
+        }
       }
       break;
     }
@@ -133,7 +143,6 @@ export function useDesignStream(
     onOperation,
     onCompleted,
     onError,
-    maxOperationHistory = 100,
   } = options;
 
   const [state, setState] = useState<DesignStreamState>({
@@ -144,7 +153,6 @@ export function useDesignStream(
     isCompleted: false,
     error: null,
     epgzUrl: null,
-    operationHistory: [],
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -176,24 +184,22 @@ export function useDesignStream(
       return;
     }
 
-    // Reset state for new session
-    setState({
-      state: { pages: [], elements: {} },
-      version: 0,
+    // Mark as connecting but preserve existing state to avoid white flash
+    // The server will send the full state in design_connected
+    setState((prev) => ({
+      ...prev,
       isConnected: false,
       isStreaming: false,
       isCompleted: false,
       error: null,
-      epgzUrl: null,
-      operationHistory: [],
-    });
+    }));
 
     // Subscribe to SSE
     const cleanup = subscribeToDesignSession(sessionId, {
       onConnected: (data) => {
         setState((prev) => ({
           ...prev,
-          state: data.state || { pages: [], elements: {} },
+          state: data.state || prev.state,
           version: data.version,
           isConnected: true,
           isStreaming: data.isStreaming,
@@ -205,54 +211,28 @@ export function useDesignStream(
       },
 
       onOperation: (data) => {
-        setState((prev) => {
-          const newState = applyOperation(prev.state, data.operation);
-          const newHistory = [
-            ...prev.operationHistory.slice(-(maxOperationHistory - 1)),
-            data.operation,
-          ];
-
-          return {
-            ...prev,
-            state: newState,
-            version: data.version,
-            operationHistory: newHistory,
-          };
-        });
+        setState((prev) => ({
+          ...prev,
+          state: applyOperation(prev.state, data.operation),
+          version: data.version,
+        }));
         callbacksRef.current.onOperation?.(data.operation);
       },
 
       onPageStart: (data) => {
-        setState((prev) => {
-          const newState = applyOperation(prev.state, data.operation);
-          const newHistory = [
-            ...prev.operationHistory.slice(-(maxOperationHistory - 1)),
-            data.operation,
-          ];
-
-          return {
-            ...prev,
-            state: newState,
-            version: data.version,
-            operationHistory: newHistory,
-          };
-        });
+        setState((prev) => ({
+          ...prev,
+          state: applyOperation(prev.state, data.operation),
+          version: data.version,
+        }));
         callbacksRef.current.onOperation?.(data.operation);
       },
 
       onPageEnd: (data) => {
-        setState((prev) => {
-          const newHistory = [
-            ...prev.operationHistory.slice(-(maxOperationHistory - 1)),
-            data.operation,
-          ];
-
-          return {
-            ...prev,
-            version: data.version,
-            operationHistory: newHistory,
-          };
-        });
+        setState((prev) => ({
+          ...prev,
+          version: data.version,
+        }));
         callbacksRef.current.onOperation?.(data.operation);
       },
 
@@ -282,7 +262,7 @@ export function useDesignStream(
     });
 
     return cleanup;
-  }, [sessionId, maxOperationHistory]);
+  }, [sessionId]);
 
   return state;
 }

@@ -74,32 +74,71 @@ export function DesignStreamViewer({
     return state.pages[Math.min(currentPageIndex, state.pages.length - 1)];
   }, [state.pages, currentPageIndex]);
 
-  // Get elements for current page
+  // Collect IDs of elements that are children of a group (to avoid double-rendering)
+  const groupChildIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const el of Object.values(state.elements)) {
+      if (el.type === 'group' && el.children) {
+        for (const childId of el.children) {
+          ids.add(childId);
+        }
+      }
+    }
+    return ids;
+  }, [state.elements]);
+
+  // Get top-level elements for current page (exclude group children)
   const pageElements = useMemo(() => {
     return Object.values(state.elements).filter(
-      (el) => el.pageId === currentPage.id || !el.pageId
+      (el) =>
+        (el.pageId === currentPage.id || !el.pageId) &&
+        !groupChildIds.has(el.id)
     );
-  }, [state.elements, currentPage.id]);
+  }, [state.elements, currentPage.id, groupChildIds]);
 
   // Handle zoom
   const handleZoomIn = () => setZoom((z) => Math.min(z + 0.1, 3));
   const handleZoomOut = () => setZoom((z) => Math.max(z - 0.1, 0.1));
   const handleZoomReset = () => setZoom(1);
 
-  // Handle page navigation
+  // Track whether user manually navigated (to avoid auto-switch overriding)
+  const userNavigatedRef = useRef(false);
+
+  // Handle page navigation (marks as user-initiated)
   const handlePrevPage = () => {
+    userNavigatedRef.current = true;
     setCurrentPageIndex((i) => Math.max(0, i - 1));
   };
   const handleNextPage = () => {
+    userNavigatedRef.current = true;
     setCurrentPageIndex((i) => Math.min(state.pages.length - 1, i + 1));
   };
 
-  // Reset page index when pages change
+  // Track previous page count to detect new pages
+  const prevPageCountRef = useRef(state.pages.length);
+
+  // Reset user navigation flag when streaming starts
   useEffect(() => {
-    if (currentPageIndex >= state.pages.length && state.pages.length > 0) {
-      setCurrentPageIndex(state.pages.length - 1);
+    if (isStreaming) {
+      userNavigatedRef.current = false;
     }
-  }, [state.pages.length, currentPageIndex]);
+  }, [isStreaming]);
+
+  useEffect(() => {
+    const prevCount = prevPageCountRef.current;
+    const newCount = state.pages.length;
+    prevPageCountRef.current = newCount;
+
+    if (newCount === 0) return;
+
+    if (isStreaming && newCount > prevCount && !userNavigatedRef.current) {
+      // Auto-switch to the latest page during streaming (unless user navigated)
+      setCurrentPageIndex(newCount - 1);
+    } else if (currentPageIndex >= newCount) {
+      // Clamp index if pages were removed
+      setCurrentPageIndex(newCount - 1);
+    }
+  }, [state.pages.length, isStreaming, currentPageIndex]);
 
   // Loading state
   if (sessionId && !isConnected) {
@@ -133,6 +172,7 @@ export function DesignStreamViewer({
           <button
             className="design-viewer__control-btn"
             onClick={handleZoomOut}
+            disabled={zoom <= 0.1}
             title="Zoom out"
           >
             -
@@ -147,6 +187,7 @@ export function DesignStreamViewer({
           <button
             className="design-viewer__control-btn"
             onClick={handleZoomIn}
+            disabled={zoom >= 3}
             title="Zoom in"
           >
             +
@@ -169,10 +210,6 @@ export function DesignStreamViewer({
           width={currentPage.width * zoom}
           height={currentPage.height * zoom}
           viewBox={`0 0 ${currentPage.width} ${currentPage.height}`}
-          style={{
-            transform: `scale(${zoom})`,
-            transformOrigin: 'top left',
-          }}
         >
           {/* Background */}
           <rect
@@ -192,6 +229,7 @@ export function DesignStreamViewer({
                 element={element}
                 index={index}
                 isStreaming={isStreaming}
+                allElements={state.elements}
               />
             ))}
           </AnimatePresence>
@@ -230,7 +268,10 @@ export function DesignStreamViewer({
               className={`design-viewer__page-tab ${
                 index === currentPageIndex ? 'design-viewer__page-tab--active' : ''
               }`}
-              onClick={() => setCurrentPageIndex(index)}
+              onClick={() => {
+                userNavigatedRef.current = true;
+                setCurrentPageIndex(index);
+              }}
             >
               {page.name}
             </button>

@@ -311,6 +311,11 @@ export interface ChatStreamFeatureDecisionsEvent {
 }
 
 // Design events
+export interface ChatStreamDesignSessionReadyEvent {
+  sessionId: string;
+  action: "create" | "modify";
+}
+
 export interface ChatStreamDesignStartEvent {
   action: "create" | "modify";
   instructions: string;
@@ -343,6 +348,7 @@ export async function chatStream(
     // 新架构：功能决策事件
     onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
     // 设计相关事件
+    onDesignSessionReady?: (data: ChatStreamDesignSessionReadyEvent) => void;
     onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
     onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
     onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
@@ -463,6 +469,11 @@ export async function chatStream(
                   generateImage: data.decisions?.generate_image,
                   triggerReason: data.decisions?.trigger_reason,
                 },
+              });
+            } else if (eventType === "design_session_ready") {
+              callbacks.onDesignSessionReady?.({
+                sessionId: data.session_id,
+                action: data.action,
               });
             } else if (eventType === "design_start") {
               callbacks.onDesignStart?.({

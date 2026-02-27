@@ -434,21 +434,25 @@ export function subscribeToDesignSession(
     handlers.onHeartbeat?.();
   });
 
-  // Connection error - only trigger if not a normal close
+  // Connection error - handle reconnection gracefully
   eventSource.onerror = () => {
     // Don't trigger error if we closed intentionally or already completed
     if (isClosed || isCompleted) {
       return;
     }
-    // Don't trigger error if we received connected event and session completed normally
-    // (backend closes connection after sending design_completed)
-    if (isConnected) {
-      // Check readyState: 2 = CLOSED
-      if (eventSource.readyState === EventSource.CLOSED) {
-        // Connection closed after successful connect - this is normal for completed sessions
-        return;
-      }
+
+    if (isConnected && eventSource.readyState === EventSource.CLOSED) {
+      // Connection closed after successful connect - normal for completed sessions
+      return;
     }
+
+    if (eventSource.readyState === EventSource.CONNECTING) {
+      // Browser is auto-reconnecting - let it retry without triggering error UI
+      console.log(`[Design SSE] Reconnecting to session ${sessionId}...`);
+      return;
+    }
+
+    // readyState === CLOSED and never connected - session is truly unavailable
     handlers.onError?.(
       new Error(`Design session ${sessionId} is not active or has completed`)
     );

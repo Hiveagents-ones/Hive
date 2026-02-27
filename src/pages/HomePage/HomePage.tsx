@@ -204,6 +204,8 @@ export function HomePage({ className }: HomePageProps) {
   const [isDesignGenerating, setIsDesignGenerating] = useState(false);
   // 用于强制 DesignStreamViewer 重新挂载的 key
   const [designViewerKey, setDesignViewerKey] = useState(0);
+  // 追踪 design_session_ready 是否已收到，防止 onDesignDone 闭包中重复设置
+  const designSessionReadyRef = useRef(false);
 
   // 监听消息容器的滚动事件
   useEffect(() => {
@@ -810,6 +812,17 @@ export function HomePage({ className }: HomePageProps) {
             }
           },
 
+          // 设计会话就绪事件（包含 sessionId，在 LLM 生成前发送）
+          onDesignSessionReady: (data) => {
+            console.log("[design_session_ready] sessionId:", data.sessionId);
+            if (data.sessionId) {
+              designSessionReadyRef.current = true;
+              setDesignSessionId(data.sessionId);
+              // 强制 DesignStreamViewer 挂载以建立 Design SSE 连接
+              setDesignViewerKey((prev) => prev + 1);
+            }
+          },
+
           // 设计开始事件
           onDesignStart: (data) => {
             console.log("[design_start]", data);
@@ -833,32 +846,24 @@ export function HomePage({ className }: HomePageProps) {
           // 设计完成事件
           onDesignDone: (data) => {
             console.log("[design_done] full data:", JSON.stringify(data));
-            console.log(
-              "[design_done] sessionId:",
-              data.sessionId,
-              "type:",
-              typeof data.sessionId,
-            );
             setIsDesignGenerating(false);
             antMessage.success({
               content: "设计已完成",
               key: "design_progress",
               duration: 3,
             });
-            if (data.sessionId) {
+            // Fallback: 如果 design_session_ready 未到达，在 done 中设置
+            if (data.sessionId && !designSessionReadyRef.current) {
               console.log(
-                "[design_done] Setting designSessionId to:",
+                "[design_done] Fallback: Setting designSessionId to:",
                 data.sessionId,
               );
               setDesignSessionId(data.sessionId);
-              // 强制 DesignStreamViewer 重新挂载以建立新的 SSE 连接
               setDesignViewerKey((prev) => prev + 1);
-            } else {
-              console.warn("[design_done] sessionId is empty or undefined!");
             }
+            designSessionReadyRef.current = false;
             if (data.epgzUrl) {
               setDesignEpgzUrl(data.epgzUrl);
-              console.log("[design_done] EPGZ URL:", data.epgzUrl);
             }
             // 确保设计预览可见
             setShowDesignPreview(true);

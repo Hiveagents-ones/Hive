@@ -11,16 +11,21 @@ export interface DesignElementRendererProps {
   element: DesignElement;
   index: number;
   isStreaming?: boolean;
+  /** All elements map, needed for group children rendering */
+  allElements?: Record<string, DesignElement>;
 }
 
 /**
- * Animation variants for elements
+ * Animation variants for elements - opacity only for better performance
  */
 const elementVariants = {
-  initial: { opacity: 0, scale: 0.9 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.9 },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
 };
+
+/** Max animation delay to prevent long waits on pages with many elements */
+const MAX_ANIMATION_DELAY = 0.5;
 
 /**
  * Render a single design element as SVG
@@ -29,8 +34,9 @@ export function DesignElementRenderer({
   element,
   index,
   isStreaming = false,
+  allElements,
 }: DesignElementRendererProps) {
-  const delay = isStreaming ? index * 0.05 : 0;
+  const delay = isStreaming ? Math.min(index * 0.05, MAX_ANIMATION_DELAY) : 0;
 
   switch (element.type) {
     case 'rect':
@@ -250,6 +256,48 @@ export function DesignElementRenderer({
           >
             {(element.name || 'icon').charAt(0).toUpperCase()}
           </text>
+        </motion.g>
+      );
+
+    case 'group':
+      return (
+        <motion.g
+          key={element.id}
+          variants={elementVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={{ duration: 0.2, delay }}
+          className="design-element design-element--group"
+        >
+          {/* Group background (optional, rendered if dimensions exist) */}
+          {element.w && element.h && (
+            <rect
+              x={element.x}
+              y={element.y}
+              width={element.w}
+              height={element.h}
+              fill={element.fill || 'transparent'}
+              stroke={element.stroke || 'transparent'}
+              strokeWidth={element.strokeWidth || 0}
+              rx={element.cornerRadius || 0}
+              opacity={element.opacity ?? 1}
+            />
+          )}
+          {/* Render children */}
+          {allElements && element.children?.map((childId, childIndex) => {
+            const child = allElements[childId];
+            if (!child) return null;
+            return (
+              <DesignElementRenderer
+                key={childId}
+                element={child}
+                index={index + childIndex}
+                isStreaming={isStreaming}
+                allElements={allElements}
+              />
+            );
+          })}
         </motion.g>
       );
 

@@ -97,8 +97,13 @@
   transition: background-color 0.15s;
 }
 
-.design-viewer__control-btn:hover {
+.design-viewer__control-btn:hover:not(:disabled) {
   background: #f0f0f0;
+}
+
+.design-viewer__control-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .design-viewer__control-btn--reset {
