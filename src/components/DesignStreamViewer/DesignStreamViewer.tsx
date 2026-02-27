@@ -148,8 +148,8 @@ export function DesignStreamViewer({
     const wrapper = containerRef.current?.querySelector('.design-viewer__canvas-wrapper');
     if (!wrapper) return;
 
-    const wrapperW = wrapper.clientWidth - 48; // subtract padding
-    const wrapperH = wrapper.clientHeight - 48;
+    const wrapperW = wrapper.clientWidth - 48; // subtract horizontal padding
+    const wrapperH = wrapper.clientHeight - 72; // subtract padding + bottom tab space
     if (wrapperW <= 0 || wrapperH <= 0) return;
 
     const page = state.pages[0];
