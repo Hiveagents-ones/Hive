@@ -2,7 +2,7 @@ name: AWS Monthly Cost Report
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '0 1 * * *'
   workflow_dispatch:
 
 jobs:
@@ -32,6 +32,8 @@ jobs:
           FIRST_DAY=$(date +%Y-%m-01)
           LAST_DAY=$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%Y-%m-%d)
           TOMORROW=$(date -d "+1 day" +%Y-%m-%d)
+
+          echo "Current execution time (UTC): $(date)"
 
           # 获取当月已使用金额（1号到今天）
           CURRENT=$(aws ce get-cost-and-usage \
