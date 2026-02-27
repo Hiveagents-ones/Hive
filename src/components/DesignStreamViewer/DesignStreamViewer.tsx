@@ -140,6 +140,33 @@ export function DesignStreamViewer({
     }
   }, [state.pages.length, isStreaming, currentPageIndex]);
 
+  // Auto-fit zoom when first page appears
+  const hasAutoFittedRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoFittedRef.current) return;
+    if (state.pages.length === 0) return;
+    const wrapper = containerRef.current?.querySelector('.design-viewer__canvas-wrapper');
+    if (!wrapper) return;
+
+    const wrapperW = wrapper.clientWidth - 48; // subtract padding
+    const wrapperH = wrapper.clientHeight - 48;
+    if (wrapperW <= 0 || wrapperH <= 0) return;
+
+    const page = state.pages[0];
+    const fitZoom = Math.min(wrapperW / page.width, wrapperH / page.height, 1);
+    // Round to nearest 0.05 for clean display
+    const rounded = Math.round(fitZoom * 20) / 20;
+    if (rounded > 0 && rounded !== 1) {
+      setZoom(rounded);
+    }
+    hasAutoFittedRef.current = true;
+  }, [state.pages]);
+
+  // Reset auto-fit flag when session changes
+  useEffect(() => {
+    hasAutoFittedRef.current = false;
+  }, [sessionId]);
+
   // Loading state
   if (sessionId && !isConnected) {
     return (

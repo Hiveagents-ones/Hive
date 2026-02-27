@@ -83,7 +83,7 @@ export function DesignElementRenderer({
               ? 'end'
               : 'start'
           }
-          dominantBaseline="hanging"
+          dominantBaseline="auto"
           className="design-element design-element--text"
         >
           {element.text || ''}
