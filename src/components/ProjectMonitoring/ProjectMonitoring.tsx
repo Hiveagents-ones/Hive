@@ -406,6 +406,9 @@ export function ProjectMonitoring({
       try {
         setLoading(true);
         setError(null);
+        // 清空旧数据，防止项目切换时显示上一个项目的数据
+        setTeamMembers([]);
+        setStats(null);
 
         // 并行获取团队成员、项目统计和需求列表
         const promises: Promise<unknown>[] = [];
