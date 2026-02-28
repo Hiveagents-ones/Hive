@@ -5,7 +5,8 @@
  * Replaces EventSource-based SSE with reliable WebSocket transport + automatic
  * message recovery on reconnect.
  */
-import { Centrifuge, Subscription, PublicationContext } from "centrifuge";
+import { Centrifuge } from "centrifuge";
+import type { PublicationContext } from "centrifuge";
 import { getAccessToken } from "./auth";
 
 const API_BASE_URL =
