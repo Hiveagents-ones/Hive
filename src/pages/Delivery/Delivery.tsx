@@ -19,7 +19,7 @@ import {
   getLatestExecutionRound,
   submitUserAcceptance,
 } from "@/api/execution";
-import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
+import type { ExecutionArtifact, ExecutionRound as ExecutionRoundType, PreviewSession } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
