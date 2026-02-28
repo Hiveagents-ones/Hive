@@ -1,8 +1,9 @@
 .deliveryContainer {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   margin: 0 auto;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background-color: var(--v-page-bg-color);
 }
 
@@ -43,10 +44,10 @@
   align-items: center;
   justify-content: center;
   width: 85%;
-  height: 100px;
+  height: 80px;
   border: var(--v-border);
   border-radius: 30px;
-  margin: 30px auto 20px;
+  margin: 20px auto 15px;
   flex-shrink: 0;
 }
 
@@ -178,7 +179,7 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin: 60px auto;
+    margin: 20px auto 15px;
   }
 
   .headerItem {
@@ -186,6 +187,8 @@
     align-items: baseline;
     justify-content: center;
     width: 25%;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .headerItem:not(:last-child) {
@@ -293,36 +296,43 @@
   justify-content: center;
   width: 100%;
   flex: 1;
-  min-height: 0;
-  gap: 20px;
+  min-height: 400px;
+  gap: 15px;
   padding-bottom: 20px;
+  overflow: hidden;
 }
 
 .deliveryBody .treeBody {
   flex: 1;
-  height: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: 7px;
   border: var(--v-border);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .deliveryBody .fileBody {
   flex: 1;
-  height: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: 7px;
   border: var(--v-border);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .deliveryBody .previewBody {
   flex: 2;
-  height: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: 7px;
   border: var(--v-border);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* 平板布局 (768px-1024px) - 改为垂直堆叠 */
@@ -427,15 +437,16 @@
 
 /* ========== 保持原有细节样式 ========== */
 .headerItemNumber {
-  font-size: 50px;
+  font-size: 36px;
   font-weight: 600;
   color: var(--v-text-primary-color);
 }
 
 .headerItemText {
-  font-size: 18px;
+  font-size: 14px;
   color: var(--v-text-primary-color);
-  margin-left: 40px;
+  margin-left: 20px;
+  white-space: nowrap;
 }
 
 .headerItemBody {
@@ -444,14 +455,14 @@
 }
 
 .headerItemTime {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--v-text-primary-color);
 }
 
 .headerItemUnit {
-  font-size: 20px;
-  margin-right: 10px;
+  font-size: 16px;
+  margin-right: 6px;
   color: var(--v-content-color);
 }
 
@@ -985,5 +996,129 @@
   .markdownPreview {
     padding: 16px;
     font-size: 13px;
+  }
+}
+
+/* ========== 用户验收区域 ========== */
+.acceptanceCard {
+  width: 85%;
+  margin: 15px auto 0;
+  padding: 20px 24px;
+  border: var(--v-border);
+  border-radius: 12px;
+  background: var(--v-page-bg-color, #fff);
+  flex-shrink: 0;
+}
+
+.acceptanceTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--v-text-primary-color);
+  margin-bottom: 4px;
+}
+
+.acceptanceDesc {
+  font-size: 13px;
+  color: var(--v-content-color, #666);
+  margin-bottom: 12px;
+}
+
+.acceptanceFeedback {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--v-border-color, #d9d9d9);
+  border-radius: 6px;
+  font-size: 13px;
+  resize: vertical;
+  background: var(--v-work-bg-color, #fafafa);
+  color: var(--v-text-primary-color);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.acceptanceFeedback:focus {
+  border-color: var(--v-primary-color, #1890ff);
+}
+
+.acceptanceActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+.acceptanceBtn {
+  padding: 8px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.acceptanceBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.acceptBtn {
+  background: linear-gradient(135deg, #52c41a, #389e0d);
+  color: #fff;
+}
+
+.acceptBtn:hover:not(:disabled) {
+  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.4);
+}
+
+.rejectBtn {
+  background: var(--v-work-bg-color, #f5f5f5);
+  color: var(--v-content-color, #666);
+  border: 1px solid var(--v-border-color, #d9d9d9);
+}
+
+.rejectBtn:hover:not(:disabled) {
+  color: #ff4d4f;
+  border-color: #ff4d4f;
+}
+
+.acceptanceResult {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #52c41a;
+  font-weight: 500;
+}
+
+.rejectedResult {
+  color: #ff4d4f;
+}
+
+.acceptanceIcon {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.acceptanceFeedbackText {
+  margin-left: 12px;
+  font-weight: 400;
+  color: var(--v-content-color, #666);
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .acceptanceCard {
+    width: 95%;
+    padding: 16px;
+  }
+
+  .acceptanceActions {
+    flex-direction: column;
+  }
+
+  .acceptanceBtn {
+    width: 100%;
   }
 }

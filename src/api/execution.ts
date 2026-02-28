@@ -35,6 +35,10 @@ export interface ExecutionRound {
   passed_requirements: number;
   failed_requirements: number;
   acceptance_report_url: string | null;
+  // User acceptance
+  user_acceptance: 'pending' | 'accepted' | 'rejected';
+  user_feedback: string;
+  user_accepted_at: string | null;
 }
 
 export interface ExecutionProgress {
@@ -1224,4 +1228,22 @@ export default {
   getExecutionLogs,
   subscribeToExecution,
   subscribeToActiveExecutions,
+  submitUserAcceptance,
 };
+
+// ============ User Acceptance ============
+
+/**
+ * Submit user acceptance for a completed delivery
+ */
+export async function submitUserAcceptance(
+  roundId: string,
+  accepted: boolean,
+  feedback?: string,
+): Promise<{ user_acceptance: string; user_feedback: string; user_accepted_at: string }> {
+  const response = await apiClient.post(
+    `/execution/rounds/${roundId}/user-accept/`,
+    { accepted, feedback: feedback || '' },
+  );
+  return response.data;
+}

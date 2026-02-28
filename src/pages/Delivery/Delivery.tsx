@@ -17,8 +17,9 @@ import {
   getArtifactContent,
   getExecutionPreview,
   getLatestExecutionRound,
+  submitUserAcceptance,
 } from "@/api/execution";
-import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
+import type { ExecutionArtifact, ExecutionRound as ExecutionRoundType, PreviewSession } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
@@ -268,6 +269,12 @@ const Delivery = () => {
   // 网站页面入口列表（多个 HTML 页面）
   const [pageEntries, setPageEntries] = useState<ExecutionArtifact[]>([]);
 
+  // 用户验收状态
+  const [userAcceptance, setUserAcceptance] = useState<'pending' | 'accepted' | 'rejected'>('pending');
+  const [userFeedback, setUserFeedback] = useState('');
+  const [acceptanceSubmitting, setAcceptanceSubmitting] = useState(false);
+  const [roundStatus, setRoundStatus] = useState<string>('');
+
   // 网站访问链接（静态网站或框架网站）
   const [websiteUrl, setWebsiteUrl] = useState<string | null>(null);
   const [websiteType, setWebsiteType] = useState<"static" | "dynamic" | null>(
@@ -431,6 +438,13 @@ const Delivery = () => {
 
           // 设置预览会话
           setPreviewSession(previewData);
+
+          // 设置用户验收状态
+          if (executionRoundData) {
+            setRoundStatus(executionRoundData.status || '');
+            setUserAcceptance(executionRoundData.user_acceptance || 'pending');
+            setUserFeedback(executionRoundData.user_feedback || '');
+          }
 
           // 动态应用（frontend/backend/fullstack）使用容器预览 URL
           // 静态站点使用 CDN URL（更可靠，HTTPS，与 iframe 预览一致）
@@ -626,6 +640,20 @@ const Delivery = () => {
     fetchData();
   }, [executionRoundId, currentProjectId]);
 
+  // 提交用户验收
+  const handleAcceptance = useCallback(async (accepted: boolean) => {
+    if (!executionRoundId || acceptanceSubmitting) return;
+    setAcceptanceSubmitting(true);
+    try {
+      const result = await submitUserAcceptance(executionRoundId, accepted, userFeedback);
+      setUserAcceptance(result.user_acceptance as 'accepted' | 'rejected');
+    } catch (err) {
+      console.error('提交验收失败:', err);
+    } finally {
+      setAcceptanceSubmitting(false);
+    }
+  }, [executionRoundId, userFeedback, acceptanceSubmitting]);
+
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);
     // 从 key 中提取文件路径，查找对应的 artifact
@@ -689,7 +717,7 @@ const Delivery = () => {
                     <Statistic
                       value={stats?.memberCount ?? 0}
                       valueStyle={{
-                        fontSize: "50px",
+                        fontSize: "36px",
                         fontWeight: "600",
                         color: "var(--v-text-primary-color)",
                       }}
@@ -704,7 +732,7 @@ const Delivery = () => {
                       <Statistic
                         value={runTimeData.hours}
                         valueStyle={{
-                          fontSize: "50px",
+                          fontSize: "36px",
                           fontWeight: "600",
                           color: "var(--v-text-primary-color)",
                         }}
@@ -716,7 +744,7 @@ const Delivery = () => {
                       <Statistic
                         value={runTimeData.minutes}
                         valueStyle={{
-                          fontSize: "50px",
+                          fontSize: "36px",
                           fontWeight: "600",
                           color: "var(--v-text-primary-color)",
                         }}
@@ -732,7 +760,7 @@ const Delivery = () => {
                   <Statistic
                     value={stats?.creditsUsage ?? 0}
                     valueStyle={{
-                      fontSize: "50px",
+                      fontSize: "36px",
                       fontWeight: "600",
                       color: "var(--v-text-primary-color)",
                     }}
@@ -746,7 +774,7 @@ const Delivery = () => {
                     <Statistic
                       value={stats?.totalCost ?? 0}
                       valueStyle={{
-                        fontSize: "50px",
+                        fontSize: "36px",
                         fontWeight: "600",
                         color: "var(--v-text-primary-color)",
                       }}
@@ -760,7 +788,7 @@ const Delivery = () => {
                   <Statistic
                     value={stats?.creditsUsage ?? 0}
                     valueStyle={{
-                      fontSize: "50px",
+                      fontSize: "36px",
                       fontWeight: "600",
                       color: "var(--v-text-primary-color)",
                     }}
@@ -774,7 +802,7 @@ const Delivery = () => {
                     <Statistic
                       value={stats?.totalCost ?? 0}
                       valueStyle={{
-                        fontSize: "50px",
+                        fontSize: "36px",
                         fontWeight: "600",
                         color: "var(--v-text-primary-color)",
                       }}
@@ -1073,6 +1101,57 @@ const Delivery = () => {
                   </div>
                 </div>
               </div>
+
+              {/* 用户验收区域 */}
+              {roundStatus === 'completed' && (
+                <div className={styles.acceptanceCard}>
+                  {userAcceptance === 'pending' ? (
+                    <>
+                      <div className={styles.acceptanceTitle}>
+                        交付验收
+                      </div>
+                      <div className={styles.acceptanceDesc}>
+                        请确认交付结果是否满足您的需求
+                      </div>
+                      <textarea
+                        className={styles.acceptanceFeedback}
+                        placeholder="可选：输入反馈意见..."
+                        value={userFeedback}
+                        onChange={(e) => setUserFeedback(e.target.value)}
+                        rows={2}
+                      />
+                      <div className={styles.acceptanceActions}>
+                        <button
+                          className={`${styles.acceptanceBtn} ${styles.rejectBtn}`}
+                          onClick={() => handleAcceptance(false)}
+                          disabled={acceptanceSubmitting}
+                        >
+                          {acceptanceSubmitting ? '提交中...' : '不满意'}
+                        </button>
+                        <button
+                          className={`${styles.acceptanceBtn} ${styles.acceptBtn}`}
+                          onClick={() => handleAcceptance(true)}
+                          disabled={acceptanceSubmitting}
+                        >
+                          {acceptanceSubmitting ? '提交中...' : '确认验收'}
+                        </button>
+                      </div>
+                    </>
+                  ) : userAcceptance === 'accepted' ? (
+                    <div className={styles.acceptanceResult}>
+                      <span className={styles.acceptanceIcon}>&#10003;</span>
+                      <span>已验收通过</span>
+                      {userFeedback && <span className={styles.acceptanceFeedbackText}>{userFeedback}</span>}
+                    </div>
+                  ) : (
+                    <div className={`${styles.acceptanceResult} ${styles.rejectedResult}`}>
+                      <span className={styles.acceptanceIcon}>&#10007;</span>
+                      <span>已标记不满意</span>
+                      {userFeedback && <span className={styles.acceptanceFeedbackText}>{userFeedback}</span>}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </PageTransition>
