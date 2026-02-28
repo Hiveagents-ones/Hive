@@ -752,9 +752,7 @@ function transformRoundCompletedData(data: Record<string, unknown>): RoundComple
  * cleanup();
  * ```
  */
-export function subscribeToExecution(
-  roundId: string,
-  handlers: {
+type ExecutionHandlers = {
     onConnected?: (data: ExecutionStatus) => void;
     onProgress?: (data: ExecutionProgressEvent) => void;
     onAgentStart?: (data: AgentEvent) => void;
@@ -771,9 +769,139 @@ export function subscribeToExecution(
     onCancelled?: (data: ExecutionStatus) => void;
     onError?: (error: Error) => void;
     onHeartbeat?: () => void;
+};
+
+/**
+ * Dispatch a Centrifugo message to the appropriate handler based on its type.
+ * Reuses the same transform functions as the SSE path.
+ */
+function dispatchCentrifugoMessage(
+  data: Record<string, unknown>,
+  handlers: ExecutionHandlers,
+  closeConnection: () => void,
+): void {
+  const eventType = data.type as string;
+  // The actual data fields are spread at the top level (alongside 'type')
+  const rawData = data;
+
+  try {
+    switch (eventType) {
+      case 'execution_progress':
+        handlers.onProgress?.(transformProgressData(rawData));
+        break;
+      case 'agent_started':
+        handlers.onAgentStart?.(transformAgentEventData(rawData));
+        break;
+      case 'agent_completed':
+        handlers.onAgentComplete?.(transformAgentEventData(rawData));
+        break;
+      case 'agent_error':
+        handlers.onAgentError?.(transformAgentEventData(rawData));
+        break;
+      case 'agent_thinking':
+        handlers.onThinking?.({
+          executionRoundId: String(rawData.execution_round_id || ''),
+          agentName: String(rawData.agent_name || 'Unknown'),
+          task: '',
+          eventType: 'thinking',
+          message: String(rawData.thinking_content || rawData.content || ''),
+          timestamp: new Date().toISOString(),
+        });
+        break;
+      case 'artifact_created':
+        handlers.onArtifactCreated?.(rawData as unknown as ArtifactEvent);
+        break;
+      case 'tool_called':
+        handlers.onToolCalled?.(transformToolEventData(rawData));
+        break;
+      case 'task_board_updated':
+        handlers.onTaskBoardUpdate?.(transformTaskBoardEventData(rawData));
+        break;
+      case 'round_completed':
+        handlers.onRoundCompleted?.(transformRoundCompletedData(rawData));
+        break;
+      case 'status_change':
+        handlers.onStatusChange?.(transformConnectedData(rawData));
+        break;
+      case 'execution_completed': {
+        const d = transformConnectedData(rawData);
+        handlers.onCompleted?.(d);
+        closeConnection();
+        break;
+      }
+      case 'execution_failed': {
+        const d = transformConnectedData(rawData);
+        handlers.onFailed?.(d);
+        closeConnection();
+        break;
+      }
+      case 'execution_cancelled': {
+        const d = transformConnectedData(rawData);
+        handlers.onCancelled?.(d);
+        closeConnection();
+        break;
+      }
+      default:
+        // Ignore unknown event types (e.g. heartbeat, usage)
+        break;
+    }
+  } catch (e) {
+    console.error(`[Centrifugo] Failed to handle ${eventType}:`, e);
   }
+}
+
+/**
+ * Try to subscribe via Centrifugo. Returns cleanup function if successful, null otherwise.
+ */
+function trySubscribeViaCentrifugo(
+  roundId: string,
+  handlers: ExecutionHandlers,
+): (() => void) | null {
+  try {
+    // Dynamic import to avoid hard dependency
+    const { getRealtimeClient, subscribeToChannel } = require('../api/realtime');
+    let cleanup: (() => void) | null = null;
+    let cancelled = false;
+
+    getRealtimeClient()
+      .then((client: import('centrifuge').Centrifuge) => {
+        if (cancelled) return;
+
+        cleanup = subscribeToChannel(
+          client,
+          `execution:${roundId}`,
+          (data: Record<string, unknown>) => {
+            dispatchCentrifugoMessage(data, handlers, () => {
+              cleanup?.();
+            });
+          },
+          (recovered: boolean) => {
+            console.log(`[Centrifugo] execution:${roundId} recovered: ${recovered}`);
+          },
+        );
+      })
+      .catch((err: Error) => {
+        console.warn('[Centrifugo] Failed to connect, SSE will be used:', err.message);
+        handlers.onError?.(err);
+      });
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeToExecution(
+  roundId: string,
+  handlers: ExecutionHandlers,
 ): () => void {
-  // EventSource doesn't support custom headers, so pass token via query param
+  // Try Centrifugo first (async, may fall back to SSE)
+  const centrifugoCleanup = trySubscribeViaCentrifugo(roundId, handlers);
+
+  // Always set up SSE as fallback / parallel source during migration
   const token = localStorage.getItem('auth_token');
   let url = `${API_BASE_URL}/execution/rounds/${roundId}/stream/`;
   if (token) {
@@ -994,6 +1122,7 @@ export function subscribeToExecution(
 
   // Return cleanup function
   return () => {
+    centrifugoCleanup?.();
     eventSource.close();
   };
 }
