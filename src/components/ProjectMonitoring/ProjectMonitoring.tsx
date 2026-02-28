@@ -800,24 +800,34 @@ export function ProjectMonitoring({
     return member.status;
   };
 
-  // 获取 agent 的实时进度
-  // const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
-  //   // 如果执行已完成，所有 agent 都应该是 100%
-  //   if (sseStatus === 'completed') {
-  //     return { progress: member.progressTotal, total: member.progressTotal };
-  //   }
-  //   // 如果 agent 状态是 Complete，返回 100%
-  //   const status = getAgentStatus(member);
-  //   if (status === 'Complete') {
-  //     return { progress: member.progressTotal, total: member.progressTotal };
-  //   }
-  //   // 如果是 Working，返回进行中的进度
-  //   if (status === 'Working') {
-  //     return { progress: Math.min(member.progress + 50, member.progressTotal - 1), total: member.progressTotal };
-  //   }
-  //   // 否则返回 API 数据
-  //   return { progress: member.progress, total: member.progressTotal };
-  // };
+  // 获取 agent 的实时进度（使用 SSE 数据）
+  const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
+    const total = sseProgress?.totalTasks || member.progressTotal || 100;
+    const completed = sseProgress?.completedTasks || 0;
+
+    // 如果执行已完成，所有 agent 都是 100%
+    if (sseStatus === 'completed') {
+      return { progress: total, total };
+    }
+    // 如果执行失败/取消，保持当前进度
+    if (sseStatus === 'failed' || sseStatus === 'cancelled') {
+      return { progress: completed, total };
+    }
+    // 如果 agent 状态是 Complete，返回 100%
+    const status = getAgentStatus(member);
+    if (status === 'Complete') {
+      return { progress: total, total };
+    }
+    // 如果 agent 正在工作，使用 SSE 实时进度
+    if (status === 'Working') {
+      // 使用总体进度百分比，至少显示 1 表示正在工作
+      const percent = sseProgress?.progressPercent || 0;
+      const progressFromPercent = Math.round((percent / 100) * total);
+      return { progress: Math.max(progressFromPercent, completed, 1), total };
+    }
+    // 默认使用 SSE 已完成数
+    return { progress: completed, total };
+  };
 
   const getItems = () => [
     {
@@ -1584,14 +1594,16 @@ export function ProjectMonitoring({
                             进度:
                           </Text>
                           <Progress
-                            percent={
-                              (member.progress / member.progressTotal) * 100
-                            }
+                            percent={(() => {
+                              const p = getAgentProgress(member);
+                              return p.total > 0 ? (p.progress / p.total) * 100 : 0;
+                            })()}
                             style={{ width: "200px" }}
                             size="small"
-                            format={() =>
-                              `(${member.progress}/${member.progressTotal})`
-                            }
+                            format={() => {
+                              const p = getAgentProgress(member);
+                              return `(${p.progress}/${p.total})`;
+                            }}
                             strokeColor="var(--color-brand-primary-light)"
                             strokeWidth={5}
                           />
