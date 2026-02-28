@@ -622,7 +622,7 @@ function _dispatchChatCentrifugoMessage(
           callbacks.onFeatureDecisions?.({
             decisions: {
               generatePrototype: (d.generate_prototype as boolean) ?? false,
-              prototypeAction: d.prototype_action as string | undefined,
+              prototypeAction: d.prototype_action as 'create' | 'modify' | undefined,
               generateImage: d.generate_image as boolean | undefined,
               triggerReason: d.trigger_reason as string | undefined,
             },

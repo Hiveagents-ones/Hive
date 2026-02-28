@@ -449,7 +449,7 @@ export function suggestAgentsStream(
   });
 
   const url = `${API_BASE_URL}/projects/${projectId}/suggest-agents-stream/`;
-  const body = { ...keysToSnakeCase(data), stream_id: streamId };
+  const body = { ...(keysToSnakeCase<Record<string, unknown>>(data)), stream_id: streamId };
 
   fetch(url, {
     method: "POST",
