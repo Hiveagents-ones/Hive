@@ -422,7 +422,34 @@ export function suggestAgentsStream(
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
   const token = localStorage.getItem("auth_token");
 
+  // Generate stream_id for Centrifugo recovery
+  const streamId = crypto.randomUUID();
+
+  // Subscribe to Centrifugo recovery channel (best-effort)
+  let centrifugoCleanup: (() => void) | null = null;
+  import('../api/realtime')
+    .then(async ({ getRealtimeClient, subscribeToChannel }) => {
+      const client = await getRealtimeClient();
+      centrifugoCleanup = subscribeToChannel(
+        client,
+        `suggest:${projectId}:${streamId}`,
+        (msg: Record<string, unknown>) => {
+          const eventType = msg.type as SSEEventType;
+          onEvent({ type: eventType, data: msg } as SSEEvent);
+        },
+      );
+    })
+    .catch(() => {
+      // Centrifugo unavailable — SSE remains primary
+    });
+
+  // Cleanup Centrifugo on abort
+  controller.signal.addEventListener('abort', () => {
+    centrifugoCleanup?.();
+  });
+
   const url = `${API_BASE_URL}/projects/${projectId}/suggest-agents-stream/`;
+  const body = { ...keysToSnakeCase(data), stream_id: streamId };
 
   fetch(url, {
     method: "POST",
@@ -430,7 +457,7 @@ export function suggestAgentsStream(
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify(keysToSnakeCase(data)),
+    body: JSON.stringify(body),
     signal: controller.signal,
   })
     .then(async (response) => {
@@ -499,6 +526,9 @@ export function suggestAgentsStream(
       }
       console.error("SSE stream error:", error);
       onError?.(error);
+    })
+    .finally(() => {
+      centrifugoCleanup?.();
     });
 
   return controller;

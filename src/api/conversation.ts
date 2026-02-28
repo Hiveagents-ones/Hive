@@ -362,7 +362,29 @@ export async function chatStream(
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
   const token = localStorage.getItem("auth_token");
 
-  const requestBody: { content: string; file_ids?: number[] } = { content };
+  // Generate stream_id for Centrifugo recovery channel
+  const streamId = crypto.randomUUID();
+
+  // Subscribe to Centrifugo recovery channel (best-effort, non-blocking)
+  let centrifugoCleanup: (() => void) | null = null;
+  try {
+    const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
+    const client = await getRealtimeClient();
+    centrifugoCleanup = subscribeToChannel(
+      client,
+      `chat:${conversationId}:${streamId}`,
+      (data: Record<string, unknown>) => {
+        _dispatchChatCentrifugoMessage(data, callbacks);
+      },
+    );
+  } catch {
+    // Centrifugo unavailable — SSE will be used as primary
+  }
+
+  const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {
+    content,
+    stream_id: streamId,
+  };
   if (fileIds && fileIds.length > 0) {
     requestBody.file_ids = fileIds;
   }
@@ -525,5 +547,127 @@ export async function chatStream(
     }
   } finally {
     reader.releaseLock();
+    centrifugoCleanup?.();
+  }
+}
+
+/**
+ * Dispatch a Centrifugo message to chat stream callbacks.
+ * Used as recovery channel when the POST stream breaks.
+ */
+function _dispatchChatCentrifugoMessage(
+  data: Record<string, unknown>,
+  callbacks: {
+    onToken?: (token: string) => void;
+    onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
+    onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
+    onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
+    onRequirement?: (data: ChatStreamRequirementEvent) => void;
+    onRequirements?: (data: ChatStreamRequirementsEvent) => void;
+    onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
+    onDesignSessionReady?: (data: ChatStreamDesignSessionReadyEvent) => void;
+    onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
+    onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
+    onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
+    onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
+    onDone?: (data: ChatStreamDoneEvent) => void;
+    onError?: (error: string) => void;
+  },
+): void {
+  const eventType = data.type as string;
+  try {
+    switch (eventType) {
+      case 'token':
+        callbacks.onToken?.(data.content as string);
+        break;
+      case 'requirement_start':
+        callbacks.onRequirementStart?.({ index: (data.index as number) || 0 });
+        break;
+      case 'requirement_token':
+        callbacks.onRequirementToken?.({
+          content: (data.content as string) || '',
+          index: (data.index as number) || 0,
+        });
+        break;
+      case 'requirement_end':
+        callbacks.onRequirementEnd?.({ index: (data.index as number) || 0 });
+        break;
+      case 'requirement':
+        if (data.requirement) {
+          const req = data.requirement as Record<string, unknown>;
+          callbacks.onRequirement?.({
+            requirement: {
+              content: req.content as string,
+              type: req.type as string,
+              deliveryStandards: (req.delivery_standards as string[]) || [],
+            },
+            index: (data.index as number) || 0,
+          });
+        }
+        break;
+      case 'requirements':
+        callbacks.onRequirements?.({
+          requirements: ((data.requirements as Array<Record<string, unknown>>) || []).map(
+            (req) => ({
+              content: req.content as string,
+              type: req.type as string,
+              deliveryStandards: (req.delivery_standards as string[]) || [],
+            })
+          ),
+        });
+        break;
+      case 'feature_decisions':
+        if (data.decisions) {
+          const d = data.decisions as Record<string, unknown>;
+          callbacks.onFeatureDecisions?.({
+            decisions: {
+              generatePrototype: (d.generate_prototype as boolean) ?? false,
+              prototypeAction: d.prototype_action as string | undefined,
+              generateImage: d.generate_image as boolean | undefined,
+              triggerReason: d.trigger_reason as string | undefined,
+            },
+          });
+        }
+        break;
+      case 'design_session_ready':
+        callbacks.onDesignSessionReady?.({
+          sessionId: data.session_id as string,
+          action: data.action as 'create' | 'modify',
+        });
+        break;
+      case 'design_start':
+        callbacks.onDesignStart?.({
+          action: data.action as 'create' | 'modify',
+          instructions: data.instructions as string,
+        });
+        break;
+      case 'design_operation':
+        callbacks.onDesignOperation?.({ operation: data.operation as string });
+        break;
+      case 'design_done':
+        callbacks.onDesignDone?.({
+          content: data.content as string,
+          sessionId: data.session_id as string | undefined,
+          epgzUrl: data.epgz_url as string | undefined,
+        });
+        break;
+      case 'design_error':
+        callbacks.onDesignError?.({ error: data.error as string });
+        break;
+      case 'done':
+        callbacks.onDone?.({
+          type: 'done',
+          userMessage: keysToCamelCase(data.user_message as Record<string, unknown>),
+          assistantMessage: keysToCamelCase(data.assistant_message as Record<string, unknown>),
+          requirementsCreated: keysToCamelCase(data.requirements_created as unknown[]),
+          requirementsUpdated: keysToCamelCase(data.requirements_updated as unknown[]) || [],
+        });
+        break;
+      case 'error':
+        callbacks.onError?.(data.error as string);
+        break;
+    }
+  } catch (e) {
+    console.error(`[Centrifugo] Failed to handle chat ${eventType}:`, e);
   }
 }
