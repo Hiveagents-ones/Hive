@@ -52,8 +52,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     height: 167,
   });
 
-  // Resolve projectId from URL or state
-  const projectId = urlProjectId ? parseInt(urlProjectId, 10) : stateProjectId;
+  // Resolve projectId from URL path param, query string, or state
+  const queryProjectId = new URLSearchParams(location.search).get('projectId');
+  const projectId = urlProjectId
+    ? parseInt(urlProjectId, 10)
+    : queryProjectId
+      ? parseInt(queryProjectId, 10)
+      : stateProjectId;
 
   // Track resolved executionRoundId (may be resolved from projectId)
   const [resolvedExecutionRoundId, setResolvedExecutionRoundId] = useState<

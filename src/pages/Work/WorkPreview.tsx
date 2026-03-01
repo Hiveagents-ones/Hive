@@ -104,27 +104,49 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
   sseToolEvents,
   sseTaskBoardEvents,
   agentName,
+  agentNo,
 }) => {
+  // 内部 agent 名称黑名单（不显示在普通 tab 中）
+  const isInternalAgent = (name: string) =>
+    name === "acceptance_agent" || name === "scaffold" || name === "框架搭建";
+
+  // Match events by display name OR agent ID (agentNo)
+  const matchesAgent = (eventAgentName: string) => {
+    if (!agentName && !agentNo) return true;
+    return eventAgentName === agentName || eventAgentName === agentNo;
+  };
+
   // 确保 sseAgentEvents 是数组
   const events = Array.isArray(sseAgentEvents) ? sseAgentEvents : [];
-  // 过滤当前 Agent 相关的事件
-  const currentAgentEvents = agentName
-    ? events.filter((e) => e.agentName === agentName)
-    : events;
+  // 先尝试精确匹配当前 Agent 的事件
+  const exactMatched = events.filter((e) => matchesAgent(e.agentName));
+  // 如果精确匹配无结果，回退到显示所有非内部 agent 事件
+  const currentAgentEvents =
+    exactMatched.length > 0
+      ? exactMatched
+      : events.filter((e) => !isInternalAgent(e.agentName));
 
   // 过滤当前 Agent 的工具调用事件
   const toolEvents = Array.isArray(sseToolEvents) ? sseToolEvents : [];
-  const currentToolEvents = agentName
-    ? toolEvents.filter((e) => e.agentName === agentName)
-    : toolEvents;
+  const exactToolMatched = toolEvents.filter((e) =>
+    matchesAgent(e.agentName)
+  );
+  const currentToolEvents =
+    exactToolMatched.length > 0
+      ? exactToolMatched
+      : toolEvents.filter((e) => !isInternalAgent(e.agentName));
 
   // 从 TaskBoardEvent 中提取当前 Agent 的任务
   const taskBoardEvents = Array.isArray(sseTaskBoardEvents)
     ? sseTaskBoardEvents
     : [];
-  const currentTaskBoard = taskBoardEvents.find(
-    (e) => e.agentName === agentName
+  const exactTaskBoard = taskBoardEvents.find((e) =>
+    matchesAgent(e.agentName)
   );
+  // 如果精确匹配无结果，回退到第一个非内部 agent 的任务板
+  const currentTaskBoard =
+    exactTaskBoard ||
+    taskBoardEvents.find((e) => !isInternalAgent(e.agentName));
   const currentTasks = currentTaskBoard?.tasks || [];
 
   return (
@@ -375,6 +397,7 @@ const onChange = (key: string) => {
 function convertToTabData(members: TeamMember[]): TabItemProps[] {
   return members.map((member) => ({
     id: member.id,
+    agentNo: member.agent.agentNo,
     label: member.agent.name,
     avatar: normalizeAvatarUrl(member.agent.avatar) || undefined,
     status: member.status,
@@ -568,6 +591,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
     return {
       key: item.id.toString(),
       label: item.label,
+      agentNo: item.agentNo,
       children: (
         <PreviewContainer
           sseProgress={sseProgress}
@@ -575,6 +599,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
           sseToolEvents={allToolEvents}
           sseTaskBoardEvents={allTaskBoardEvents}
           agentName={item.label}
+          agentNo={item.agentNo}
         />
       ),
       status: item.status,
@@ -688,6 +713,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                         sseToolEvents={allToolEvents}
                         sseTaskBoardEvents={allTaskBoardEvents}
                         agentName={item.label}
+                        agentNo={item.agentNo}
                       />
                     </div>
                   ))}

@@ -72,6 +72,8 @@ export interface PreviewContainerProps {
   /** SSE 实时推送的 Task Board 事件 */
   sseTaskBoardEvents?: TaskBoardEvent[];
   agentName?: string;
+  /** Agent unique identifier (e.g. "metaso-AhYo7Rup") for event matching */
+  agentNo?: string;
   /** Project ID for fetching historical data */
   projectId?: number;
   /** Agent ID for fetching historical data */
@@ -81,6 +83,7 @@ export interface PreviewContainerProps {
 export interface TabItemProps {
   id: number;
   agentId?: number; // Agent ID for fetching historical data
+  agentNo?: string; // Agent unique identifier (e.g. "metaso-AhYo7Rup") for event matching
   label: string;
   avatar?: string; // 改为可选属性
   status: string;

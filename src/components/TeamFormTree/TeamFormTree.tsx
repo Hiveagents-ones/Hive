@@ -615,7 +615,7 @@ export function TeamForm({}: TeamFormTreeProps) {
           .execution_round_id;
 
       // 导航到监控页面
-      navigate(`/monitoring?projectId=${projectId}`, {
+      navigate(`/monitoring/${projectId}`, {
         state: {
           messages,
           requirements,
