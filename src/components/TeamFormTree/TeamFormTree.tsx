@@ -181,7 +181,7 @@ export function TeamForm({}: TeamFormTreeProps) {
   const [loadingPhase, setLoadingPhase] = useState<string>("初始化...");
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
-  const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
+  const [, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const flowRef = useRef<HTMLDivElement>(null);
   // 流式加载状态
@@ -550,34 +550,51 @@ export function TeamForm({}: TeamFormTreeProps) {
 
     setIsStarting(true);
     try {
-      // 1. 先创建 TeamMember（基于 roleSuggestions）
-      console.log("正在创建团队成员...", roleSuggestions.length, "个角色");
-      for (const suggestion of roleSuggestions) {
+      // 1. 从当前节点状态读取主槽位的实际选择（而非 roleSuggestions）
+      //    这样用户在 UI 上交换卡片后，确认时使用的是用户看到的 Agent
+      const primarySlots = nodes.filter(
+        (n) =>
+          n.type === "slot" &&
+          (n.data as SlotNodeData | undefined)?.isPrimarySlot,
+      );
+
+      console.log("正在创建团队成员...", primarySlots.length, "个主槽位");
+      for (const slot of primarySlots) {
+        const card = (slot.data as SlotNodeData)?.card;
+        if (!card || !card._role) continue;
+
         let agentId: number;
 
-        if (suggestion.defaultIsMetaso) {
-          // 创建 Metaso Agent
-          console.log("创建 Metaso Agent:", suggestion.metasoAgent.name);
+        if (card.isMetaso) {
+          // 创建 Metaso Agent：从卡片的 _roleSuggestion 取 metasoAgent spec
+          const metasoSpec = card._roleSuggestion?.metasoAgent;
+          if (!metasoSpec) {
+            console.warn("跳过无 metasoSpec 的角色:", card._role);
+            continue;
+          }
+          console.log("创建 Metaso Agent:", metasoSpec.name);
           const newAgent = await agentApi.createMetasoAgent({
-            spec: suggestion.metasoAgent,
+            spec: metasoSpec,
             projectId: projectId,
           });
           agentId = newAgent.id;
-        } else if (suggestion.libraryAgent) {
-          // 使用库中的 Agent
-          agentId = suggestion.libraryAgent.agentId;
+        } else if (card._agentId) {
+          // 使用卡片上记录的 Agent ID（来自 rankAgents 候选或初始 library agent）
+          agentId = card._agentId as number;
+        } else if (card._roleSuggestion?.libraryAgent) {
+          // 兜底：使用原始 roleSuggestion 中的 library agent
+          agentId = card._roleSuggestion.libraryAgent.agentId;
         } else {
-          // 没有可用的 agent，跳过
-          console.warn("跳过无可用 agent 的角色:", suggestion.role);
+          console.warn("跳过无可用 agent 的角色:", card._role);
           continue;
         }
 
         // 创建 TeamMember
         await projectApi.addTeamMember(projectId, {
           agentId: agentId,
-          role: suggestion.role,
+          role: card._role,
         });
-        console.log("已添加团队成员:", suggestion.role);
+        console.log("已添加团队成员:", card._role, "-> Agent ID:", agentId);
       }
 
       // 2. 更新项目阶段为工作阶段
@@ -636,7 +653,7 @@ export function TeamForm({}: TeamFormTreeProps) {
     conversationId,
     projectId,
     isStarting,
-    roleSuggestions,
+    nodes,
   ]);
 
   // 组件卸载时取消 SSE 连接
@@ -1739,6 +1756,8 @@ export function TeamForm({}: TeamFormTreeProps) {
       // 6. 创建子槽位（先创建空槽位或加载中状态）
       const createChildSlots = (
         candidates?: Array<{
+          agentId?: string | number;
+          isMetaso?: boolean;
           name: string;
           avatar?: string;
           costPerMin?: number;
@@ -1764,9 +1783,11 @@ export function TeamForm({}: TeamFormTreeProps) {
                     ? `评分: ${candidate.totalScore.toFixed(1)}`
                     : "",
                 description: candidate.detail || candidate.duty,
-                isMetaso: false,
+                isMetaso: candidate.isMetaso ?? false,
                 buttonText: "了解更多",
                 _role: role,
+                _roleSuggestion: suggestion || undefined,
+                _agentId: candidate.agentId,
               }
             : {
                 cardId: `${childSlotId}-card`,

@@ -37,6 +37,8 @@ export interface SlotCardData {
   _role?: string;
   /** 角色建议数据（内部数据） */
   _roleSuggestion?: RoleSuggestion;
+  /** 后端 Agent ID，用于确认团队时引用已有 Agent（内部数据） */
+  _agentId?: string | number;
 }
 
 /**
