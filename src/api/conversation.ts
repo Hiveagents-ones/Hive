@@ -240,12 +240,19 @@ export interface ChatStreamTokenEvent {
   content: string;
 }
 
+export interface Deliverable {
+  name: string;
+  format: string;
+  description: string;
+}
+
 export interface ChatStreamDoneEvent {
   type: "done";
   userMessage: Message;
   assistantMessage: Message;
   requirementsCreated: Requirement[];
   requirementsUpdated: Requirement[];
+  deliverables?: Deliverable[];
 }
 
 export interface ChatStreamErrorEvent {
@@ -524,6 +531,7 @@ export async function chatStream(
                 assistantMessage: keysToCamelCase(data.assistant_message),
                 requirementsCreated: keysToCamelCase(data.requirements_created),
                 requirementsUpdated: keysToCamelCase(data.requirements_updated) || [],
+                deliverables: data.deliverables || [],
               });
             } else if (eventType === "error") {
               callbacks.onError?.(data.error);

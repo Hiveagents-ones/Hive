@@ -23,6 +23,7 @@ import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
+import type { Deliverable } from "@/api/conversation";
 import { conversationApi, userApi } from "@/api";
 import { uploadFile } from "@/api/file";
 import {
@@ -158,6 +159,7 @@ export function HomePage({ className }: HomePageProps) {
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
+  const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
   const [_loading, setLoading] = useState(false);
   // 当前对话 ID（实时对话模式）
   const [conversationId, setConversationId] = useState<number | null>(null);
@@ -954,6 +956,11 @@ export function HomePage({ className }: HomePageProps) {
               updateRequirementsFromMap();
             }
 
+            // 更新预计交付物
+            if (data.deliverables && data.deliverables.length > 0) {
+              setDeliverables(data.deliverables);
+            }
+
             setLoading(false);
             setIsSending(false);
           },
@@ -1036,6 +1043,7 @@ export function HomePage({ className }: HomePageProps) {
     setConversationId(null);
     setMessages([]);
     setRequirements([]);
+    setDeliverables([]);
     setInputValue("");
     setShowRequirements(false);
     setRequirementsVisible(false);
@@ -1124,6 +1132,7 @@ export function HomePage({ className }: HomePageProps) {
             <RequirementsLayout
               messages={messages}
               requirements={requirements}
+              deliverables={deliverables}
               streamingRequirementIndex={streamingRequirementIndex}
               externalMessagesRef={messagesContainerRef}
               // V2 Props - 原型预览和内嵌输入框
