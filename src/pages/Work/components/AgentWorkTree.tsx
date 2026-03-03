@@ -19,7 +19,6 @@ import {
   getEventTypeLabel,
   getTaskStatusColor,
   createAgentMatcher,
-  isInternalAgent,
   groupEventsIntoRounds,
 } from "../utils/_agentEventUtils";
 
@@ -361,7 +360,6 @@ interface SideAgentData {
   name: string;
   avatar?: string;
   rounds: WorkRound[];
-  collaborationData: CollaborationNodeData;
 }
 
 // ========== 主要组件 ==========
@@ -410,15 +408,11 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   // AgentNode 状态
   const agentStatus = useMemo(() => {
     const events = Array.isArray(agentEvents) ? agentEvents : [];
-    const exactMatched = events.filter((e) => matcher(e.agentName));
-    const relevant =
-      exactMatched.length > 0
-        ? exactMatched
-        : events.filter((e) => !isInternalAgent(e.agentName));
+    const matched = events.filter((e) => matcher(e.agentName));
 
     // 取最新的 started/completed/error 事件
-    for (let i = relevant.length - 1; i >= 0; i--) {
-      const et = relevant[i].eventType;
+    for (let i = matched.length - 1; i >= 0; i--) {
+      const et = matched[i].eventType;
       if (et === "agent_started") return "working" as const;
       if (et === "agent_completed") return "completed" as const;
       if (et === "agent_error") return "error" as const;
@@ -429,70 +423,111 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   // Think→Act 轮次数据 — 来源: _agentEventUtils.ts:groupEventsIntoRounds
   const rounds = useMemo(() => {
     const events = Array.isArray(agentEvents) ? agentEvents : [];
-    const exactAgentEvts = events.filter((e) => matcher(e.agentName));
-    const relevantAgentEvts =
-      exactAgentEvts.length > 0
-        ? exactAgentEvts
-        : events.filter((e) => !isInternalAgent(e.agentName));
+    const matchedAgentEvts = events.filter((e) => matcher(e.agentName));
 
     const tools = Array.isArray(toolEvents) ? toolEvents : [];
-    const exactToolEvts = tools.filter((e) => matcher(e.agentName));
-    const relevantToolEvts =
-      exactToolEvts.length > 0
-        ? exactToolEvts
-        : tools.filter((e) => !isInternalAgent(e.agentName));
+    const matchedToolEvts = tools.filter((e) => matcher(e.agentName));
 
     const artfs = Array.isArray(artifacts) ? artifacts : [];
-    const relevantArtifacts = artfs.filter((a) => matcher(a.generatedBy));
+    const matchedArtifacts = artfs.filter((a) => matcher(a.generatedBy));
 
     return groupEventsIntoRounds(
-      relevantAgentEvts,
-      relevantToolEvts,
-      relevantArtifacts,
+      matchedAgentEvts,
+      matchedToolEvts,
+      matchedArtifacts,
     );
   }, [agentEvents, toolEvents, artifacts, matcher]);
 
-  // CollaborationNode 数据 — 只展示有实际事件的协作者
-  const collaborationData = useMemo<CollaborationNodeData>(() => {
+  // 协作者列表（在事件中出现过的其他 Agent）
+  const collabCollaborators = useMemo(() => {
     const allEvts = [
       ...(Array.isArray(agentEvents) ? agentEvents : []),
       ...(Array.isArray(toolEvents) ? toolEvents : []),
     ];
+    return teamMembers
+      .filter((m) => m.name !== agentName && m.agentNo !== agentNo)
+      .filter((m) => {
+        const mMatcher = createAgentMatcher(m.name, m.agentNo);
+        return allEvts.some((e) => mMatcher(e.agentName));
+      })
+      .map((m) => ({ agentName: m.name, avatar: m.avatar }));
+  }, [teamMembers, agentName, agentNo, agentEvents, toolEvents]);
 
-    const others = teamMembers.filter(
-      (m) => m.name !== agentName && m.agentNo !== agentNo,
-    );
-
-    // 只保留在事件中出现过的协作者
-    const activeOthers = others.filter((m) => {
-      const mMatcher = createAgentMatcher(m.name, m.agentNo);
-      return allEvts.some((e) => mMatcher(e.agentName));
-    });
-
-    // 过滤当前 Agent 相关的协作消息
+  // 将协作事件按时间戳分配到各轮次之后
+  // key -1 = 所有轮次之前, key i = 第 i 轮之后
+  const collabByRound = useMemo<Record<number, CollaborationNodeData>>(() => {
     const agentMatcher = createAgentMatcher(agentName, agentNo);
-    const relevantMessages = (collaborationEvents || []).filter(
-      (e) =>
-        agentMatcher(e.senderAgentId) ||
-        agentMatcher(e.targetAgentId || "") ||
-        !e.targetAgentId, // 广播消息
-    );
+    const relevantMessages = (collaborationEvents || [])
+      .filter(
+        (e) =>
+          agentMatcher(e.senderAgentId) ||
+          agentMatcher(e.targetAgentId || "") ||
+          !e.targetAgentId,
+      )
+      .sort((a, b) => (a.timestamp || "").localeCompare(b.timestamp || ""));
 
-    return {
-      collaborators: activeOthers.map((m) => ({
-        agentName: m.name,
-        avatar: m.avatar,
-      })),
-      messages: relevantMessages,
-    };
-  }, [teamMembers, agentName, agentNo, agentEvents, toolEvents, collaborationEvents]);
+    if (relevantMessages.length === 0) return {};
+
+    const result: Record<number, CollaborationNodeData> = {};
+    let msgIdx = 0;
+
+    // 分配到轮次之前 (key = -1)
+    if (rounds.length > 0) {
+      const firstRoundStart = (() => {
+        const r = rounds[0];
+        const t = r.thinkItems[0]?.timestamp || r.toolItems[0]?.timestamp || "";
+        return t;
+      })();
+      const before: typeof relevantMessages = [];
+      while (
+        msgIdx < relevantMessages.length &&
+        firstRoundStart &&
+        (relevantMessages[msgIdx].timestamp || "") < firstRoundStart
+      ) {
+        before.push(relevantMessages[msgIdx]);
+        msgIdx++;
+      }
+      if (before.length > 0) {
+        result[-1] = { collaborators: collabCollaborators, messages: before };
+      }
+    }
+
+    // 分配到每轮之后
+    for (let i = 0; i < rounds.length; i++) {
+      const nextStart =
+        i + 1 < rounds.length
+          ? rounds[i + 1].thinkItems[0]?.timestamp ||
+            rounds[i + 1].toolItems[0]?.timestamp ||
+            ""
+          : "\uffff";
+      const after: typeof relevantMessages = [];
+      while (
+        msgIdx < relevantMessages.length &&
+        (relevantMessages[msgIdx].timestamp || "") <= nextStart
+      ) {
+        after.push(relevantMessages[msgIdx]);
+        msgIdx++;
+      }
+      if (after.length > 0) {
+        result[i] = { collaborators: collabCollaborators, messages: after };
+      }
+    }
+
+    // 没有轮次时，全部放到 key -1
+    if (rounds.length === 0 && relevantMessages.length > 0) {
+      result[-1] = {
+        collaborators: collabCollaborators,
+        messages: relevantMessages,
+      };
+    }
+
+    return result;
+  }, [collaborationEvents, rounds, agentName, agentNo, collabCollaborators]);
 
   // TaskBoardNode 数据
   const taskBoardData = useMemo<TaskBoardNodeData>(() => {
     const events = Array.isArray(taskBoardEvents) ? taskBoardEvents : [];
-    const exactMatched = events.find((e) => matcher(e.agentName));
-    const relevant =
-      exactMatched || events.find((e) => !isInternalAgent(e.agentName));
+    const relevant = events.find((e) => matcher(e.agentName));
 
     if (relevant) {
       return {
@@ -545,14 +580,6 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           name: member.name,
           avatar: member.avatar,
           rounds: groupEventsIntoRounds(agentEvts, toolEvts),
-          collaborationData: {
-            collaborators: teamMembers
-              .filter(
-                (t) => t.name !== member.name && t.agentNo !== member.agentNo,
-              )
-              .map((t) => ({ agentName: t.name, avatar: t.avatar })),
-            isSide: true,
-          },
         };
       });
   }, [teamMembers, agentName, agentNo, agentEvents, toolEvents]);
@@ -725,7 +752,19 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       };
       currentY += agentSize.height + VERTICAL_SPACING;
 
-      // N 轮 Think→Tool
+      // 轮次前的协作事件
+      if (collabByRound[-1]) {
+        const collabId = "main-collab-pre";
+        const collabSize = getNodeSize(collabId, "CollaborationNode");
+        sizes[collabId] = collabSize;
+        positions[collabId] = {
+          x: centerX - collabSize.width / 2,
+          y: currentY,
+        };
+        currentY += collabSize.height + VERTICAL_SPACING;
+      }
+
+      // N 轮 Think→Tool，每轮之后可能有 CollaborationNode
       rounds.forEach((round, i) => {
         if (round.thinkItems.length > 0) {
           const thinkId = `main-think-${i}`;
@@ -747,17 +786,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           };
           currentY += toolSize.height + VERTICAL_SPACING;
         }
+        // 该轮之后的协作事件
+        if (collabByRound[i]) {
+          const collabId = `main-collab-${i}`;
+          const collabSize = getNodeSize(collabId, "CollaborationNode");
+          sizes[collabId] = collabSize;
+          positions[collabId] = {
+            x: centerX - collabSize.width / 2,
+            y: currentY,
+          };
+          currentY += collabSize.height + VERTICAL_SPACING;
+        }
       });
-
-      // 主树 CollaborationNode — 仅在有协作者时显示
-      if (collaborationData.collaborators.length > 0) {
-        const collabSize = getNodeSize("main-collab", "CollaborationNode");
-        sizes["main-collab"] = collabSize;
-        positions["main-collab"] = {
-          x: centerX - collabSize.width / 2,
-          y: currentY,
-        };
-      }
 
       // TaskBoardNode — AgentNode 右侧独立分支
       const tbSize = getNodeSize("main-taskboard", "TaskBoardNode");
@@ -767,62 +807,57 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         y: positions["main-agent"].y,
       };
 
-      // 侧边 Agent 节点 — 仅在有协作节点时显示
-      if (showSideNodes && sideAgentsData.length > 0 && positions["main-collab"]) {
-        const collabX = positions["main-collab"].x;
-        const collabY = positions["main-collab"].y;
+      // 侧边 Agent 节点 — 从第一个 CollaborationNode 向下展开
+      const firstCollabId = collabByRound[-1]
+        ? "main-collab-pre"
+        : Object.keys(collabByRound).length > 0
+          ? `main-collab-${Math.min(...Object.keys(collabByRound).map(Number).filter((k) => k >= 0))}`
+          : null;
+      if (showSideNodes && sideAgentsData.length > 0 && firstCollabId && positions[firstCollabId]) {
+        const collabX = positions[firstCollabId].x;
+        const collabY = positions[firstCollabId].y;
 
         sideAgentsData.forEach((sideAgent, idx) => {
           if (idx > 1) return; // 最多 2 个侧边 Agent
           const prefix = idx === 0 ? "side-left" : "side-right";
-          const direction = idx === 0 ? -1 : 1;
           const offsetX =
-            direction === -1
+            idx === 0
               ? collabX - 300 - HORIZONTAL_SPACING
-              : collabX + (sizes["main-collab"]?.width ?? 300) + HORIZONTAL_SPACING;
-
-          // 侧边 CollaborationNode — Y 对齐主节点
-          const sCollabSize = getNodeSize(
-            `${prefix}-collab`,
-            "CollaborationNode",
-          );
-          sizes[`${prefix}-collab`] = sCollabSize;
-          positions[`${prefix}-collab`] = { x: offsetX, y: collabY };
-
-          // 侧边轮次节点从 CollaborationNode 上方依次向上排列
-          let sideY = collabY;
-          const sideRounds = [...sideAgent.rounds].reverse();
-          for (const round of sideRounds) {
-            if (round.toolItems.length > 0) {
-              const toolId = `${prefix}-tool-${round.roundIndex}`;
-              const sToolSize = getNodeSize(toolId, "ToolNode");
-              sizes[toolId] = sToolSize;
-              sideY -= sToolSize.height + VERTICAL_SPACING;
-              positions[toolId] = { x: offsetX, y: sideY };
-            }
-            if (round.thinkItems.length > 0) {
-              const thinkId = `${prefix}-think-${round.roundIndex}`;
-              const sThinkSize = getNodeSize(thinkId, "ThinkNode");
-              sizes[thinkId] = sThinkSize;
-              sideY -= sThinkSize.height + VERTICAL_SPACING;
-              positions[thinkId] = { x: offsetX, y: sideY };
-            }
-          }
+              : collabX + (sizes[firstCollabId]?.width ?? 300) + HORIZONTAL_SPACING;
 
           // 侧边 AgentNode
+          let sideY = collabY;
           const sAgentSize = getNodeSize(`${prefix}-agent`, "AgentNode");
           sizes[`${prefix}-agent`] = sAgentSize;
-          sideY -= sAgentSize.height + VERTICAL_SPACING;
           positions[`${prefix}-agent`] = {
             x: offsetX + 150 - sAgentSize.width / 2,
             y: sideY,
           };
+          sideY += sAgentSize.height + VERTICAL_SPACING;
+
+          // 侧边轮次节点从 AgentNode 下方依次向下排列
+          for (const round of sideAgent.rounds) {
+            if (round.thinkItems.length > 0) {
+              const thinkId = `${prefix}-think-${round.roundIndex}`;
+              const sThinkSize = getNodeSize(thinkId, "ThinkNode");
+              sizes[thinkId] = sThinkSize;
+              positions[thinkId] = { x: offsetX, y: sideY };
+              sideY += sThinkSize.height + VERTICAL_SPACING;
+            }
+            if (round.toolItems.length > 0) {
+              const toolId = `${prefix}-tool-${round.roundIndex}`;
+              const sToolSize = getNodeSize(toolId, "ToolNode");
+              sizes[toolId] = sToolSize;
+              positions[toolId] = { x: offsetX, y: sideY };
+              sideY += sToolSize.height + VERTICAL_SPACING;
+            }
+          }
         });
       }
 
       return { positions, sizes };
     },
-    [getNodeSize, VERTICAL_SPACING, HORIZONTAL_SPACING, rounds, sideAgentsData, collaborationData],
+    [getNodeSize, VERTICAL_SPACING, HORIZONTAL_SPACING, rounds, sideAgentsData, collabByRound],
   );
 
   // 创建实线边（带箭头）
@@ -910,7 +945,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
 
           // 点击协作节点展开/收起侧边 Agent
           graph.on("node:click", ({ node }) => {
-            if (node.id === "main-collab") {
+            if (node.id.startsWith("main-collab")) {
               if (sideNodesTimeoutRef.current) {
                 clearTimeout(sideNodesTimeoutRef.current);
               }
@@ -947,8 +982,26 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         // ---- 构建边 ----
         const edges: any[] = [];
 
-        // 主树动态 N 轮 Think→Tool 节点
+        // 主树动态 N 轮 Think→Tool→(Collab) 节点
         let prevNodeId = "main-agent";
+
+        // 轮次前的协作事件
+        if (collabByRound[-1] && positions["main-collab-pre"]) {
+          const collabId = "main-collab-pre";
+          nodes.push({
+            id: collabId,
+            shape: "collaboration-node",
+            ...positions[collabId],
+            ...sizes[collabId],
+            ports: getPortsConfig(),
+            data: collabByRound[-1] satisfies CollaborationNodeData,
+          });
+          edges.push(
+            createSolidEdge(prevNodeId, collabId, "bottom", "top", `edge-${prevNodeId}-${collabId}`),
+          );
+          prevNodeId = collabId;
+        }
+
         rounds.forEach((round, i) => {
           if (round.thinkItems.length > 0) {
             const thinkId = `main-think-${i}`;
@@ -995,29 +1048,23 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
             );
             prevNodeId = toolId;
           }
+          // 该轮之后的协作事件
+          if (collabByRound[i] && positions[`main-collab-${i}`]) {
+            const collabId = `main-collab-${i}`;
+            nodes.push({
+              id: collabId,
+              shape: "collaboration-node",
+              ...positions[collabId],
+              ...sizes[collabId],
+              ports: getPortsConfig(),
+              data: collabByRound[i] satisfies CollaborationNodeData,
+            });
+            edges.push(
+              createSolidEdge(prevNodeId, collabId, "bottom", "top", `edge-${prevNodeId}-${collabId}`),
+            );
+            prevNodeId = collabId;
+          }
         });
-
-        // CollaborationNode — 仅在有协作者时显示
-        if (collaborationData.collaborators.length > 0 && positions["main-collab"]) {
-          nodes.push({
-            id: "main-collab",
-            shape: "collaboration-node",
-            ...positions["main-collab"],
-            ...sizes["main-collab"],
-            ports: getPortsConfig(),
-            data: collaborationData satisfies CollaborationNodeData,
-          });
-          edges.push(
-            createSolidEdge(
-              prevNodeId,
-              "main-collab",
-              "bottom",
-              "top",
-              `edge-${prevNodeId}-collab`,
-            ),
-          );
-          prevNodeId = "main-collab";
-        }
 
         // TaskBoardNode + 虚线
         nodes.push({
@@ -1039,11 +1086,17 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         );
 
         // ---- 侧边 Agent 节点 + 边（仅在有协作节点时） ----
-        if (showSideNodes && sideAgentsData.length > 0 && positions["main-collab"]) {
+        const firstCollabNodeId = collabByRound[-1]
+          ? "main-collab-pre"
+          : Object.keys(collabByRound).length > 0
+            ? `main-collab-${Math.min(...Object.keys(collabByRound).map(Number).filter((k) => k >= 0))}`
+            : null;
+        if (showSideNodes && sideAgentsData.length > 0 && firstCollabNodeId && positions[firstCollabNodeId]) {
           sideAgentsData.forEach((sideAgent, idx) => {
             if (idx > 1) return; // 最多 2 个侧边 Agent
             const prefix = idx === 0 ? "side-left" : "side-right";
 
+            // 侧边 AgentNode
             nodes.push({
               id: `${prefix}-agent`,
               shape: "agent-node",
@@ -1056,7 +1109,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
               } satisfies AgentNodeData,
             });
 
-            // 侧边动态 N 轮 Think→Tool 节点
+            // 虚线连接到主树的第一个 CollaborationNode
+            edges.push(
+              createDashedEdge(
+                firstCollabNodeId,
+                `${prefix}-agent`,
+                idx === 0 ? "left" : "right",
+                idx === 0 ? "right" : "left",
+                `edge-collab-${prefix}-agent`,
+              ),
+            );
+
+            // 侧边动态 N 轮 Think→Tool 节点（向下排列）
             let sidePrevId = `${prefix}-agent`;
             sideAgent.rounds.forEach((round) => {
               if (round.thinkItems.length > 0) {
@@ -1109,48 +1173,6 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
                 sidePrevId = toolId;
               }
             });
-
-            // 侧边 CollaborationNode
-            nodes.push({
-              id: `${prefix}-collab`,
-              shape: "collaboration-node",
-              ...positions[`${prefix}-collab`],
-              ...sizes[`${prefix}-collab`],
-              ports: getPortsConfig(),
-              data: sideAgent.collaborationData satisfies CollaborationNodeData,
-            });
-            edges.push(
-              createSolidEdge(
-                sidePrevId,
-                `${prefix}-collab`,
-                "bottom",
-                "top",
-                `edge-${sidePrevId}-${prefix}-collab`,
-              ),
-            );
-
-            // 侧边 CollaborationNode ↔ 主 CollaborationNode 虚线
-            if (idx === 0) {
-              edges.push(
-                createDashedEdge(
-                  `${prefix}-collab`,
-                  "main-collab",
-                  "right",
-                  "left",
-                  `edge-${prefix}-collab-main`,
-                ),
-              );
-            } else {
-              edges.push(
-                createDashedEdge(
-                  "main-collab",
-                  `${prefix}-collab`,
-                  "right",
-                  "left",
-                  `edge-main-collab-${prefix}`,
-                ),
-              );
-            }
           });
         }
 
@@ -1186,7 +1208,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       agentName,
       agentStatus,
       rounds,
-      collaborationData,
+      collabByRound,
       taskBoardData,
       sideAgentsData,
     ],
@@ -1226,7 +1248,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         clearTimeout(dataUpdateTimeoutRef.current);
       }
     };
-  }, [graphReady, rounds, collaborationData, taskBoardData, agentName, agentStatus, isSideNodesVisible, renderGraph]);
+  }, [graphReady, rounds, collabByRound, taskBoardData, agentName, agentStatus, isSideNodesVisible, renderGraph]);
 
   // 展开/收起侧边节点 — 重建图形
   useEffect(() => {
