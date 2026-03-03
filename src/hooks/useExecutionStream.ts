@@ -33,6 +33,7 @@ import type {
   ToolEvent,
   TaskBoardEvent,
   RoundCompletedEvent,
+  CollaborationEvent,
 } from '@/api/execution';
 
 /** Agent status type for UI display */
@@ -57,6 +58,8 @@ export interface ExecutionStreamState {
   toolEvents: ToolEvent[];
   /** List of task board events from HiveCore */
   taskBoardEvents: TaskBoardEvent[];
+  /** List of collaboration events from agent-to-agent communication */
+  collaborationEvents: CollaborationEvent[];
   /** Map of agent name to current status (for UI display) */
   agentStatusMap: Record<string, AgentStatusType>;
   /** Latest round completion result with acceptance stats */
@@ -92,6 +95,8 @@ export interface UseExecutionStreamOptions {
   maxToolEvents?: number;
   /** Maximum number of task board events to keep */
   maxTaskBoardEvents?: number;
+  /** Maximum number of collaboration events to keep */
+  maxCollaborationEvents?: number;
 }
 
 /**
@@ -120,6 +125,7 @@ export function useExecutionStream(
     maxArtifacts = 100,
     maxToolEvents = 200,
     maxTaskBoardEvents = 20,
+    maxCollaborationEvents = 50,
   } = options;
 
   const [state, setState] = useState<ExecutionStreamState>({
@@ -132,6 +138,7 @@ export function useExecutionStream(
     artifacts: [],
     toolEvents: [],
     taskBoardEvents: [],
+    collaborationEvents: [],
     agentStatusMap: {},
     roundResult: null,
   });
@@ -329,6 +336,13 @@ export function useExecutionStream(
         callbacksRef.current.onRoundCompleted?.(data);
       },
 
+      onCollaborationMessage: (data) => {
+        setState((prev) => ({
+          ...prev,
+          collaborationEvents: [...prev.collaborationEvents.slice(-(maxCollaborationEvents - 1)), data],
+        }));
+      },
+
       onStatusChange: (data) => {
         setState((prev) => ({
           ...prev,
@@ -382,7 +396,7 @@ export function useExecutionStream(
 
     // Cleanup on unmount or when execution round changes
     return cleanup;
-  }, [executionRoundId, maxAgentEvents, maxArtifacts, maxToolEvents, maxTaskBoardEvents]);
+  }, [executionRoundId, maxAgentEvents, maxArtifacts, maxToolEvents, maxTaskBoardEvents, maxCollaborationEvents]);
 
   return state;
 }

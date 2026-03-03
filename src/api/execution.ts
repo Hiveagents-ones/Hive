@@ -194,6 +194,8 @@ export type SSEEventType =
   | 'agent_error'
   | 'artifact_created'
   | 'status_change'
+  | 'collaboration_message'
+  | 'artifact_shared'
   | 'heartbeat'
   | 'error';
 
@@ -344,6 +346,31 @@ export interface RoundCompletedEvent {
   failedRequirements: number;
   /** Human-readable summary */
   summary: string;
+}
+
+/**
+ * Collaboration message event from HiveCore
+ * Represents agent-to-agent communication
+ */
+export interface CollaborationEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** ID of the agent that sent the message */
+  senderAgentId: string;
+  /** Role of the sending agent */
+  senderRole: string;
+  /** Collaboration message type (e.g. 'artifact_share', 'assist_request') */
+  msgType: string;
+  /** Message content */
+  content: string;
+  /** Target role (undefined means broadcast) */
+  targetRole?: string;
+  /** Specific target agent ID */
+  targetAgentId?: string;
+  /** Artifact key for artifact_share messages */
+  artifactKey?: string;
+  /** Event timestamp */
+  timestamp?: string;
 }
 
 // ============ API Functions ============
@@ -732,6 +759,20 @@ function transformRoundCompletedData(data: Record<string, unknown>): RoundComple
   };
 }
 
+function transformCollaborationEventData(data: Record<string, unknown>): CollaborationEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    senderAgentId: String(data.sender_agent_id || ''),
+    senderRole: String(data.sender_role || ''),
+    msgType: String(data.msg_type || ''),
+    content: String(data.content || ''),
+    targetRole: data.target_role as string | undefined,
+    targetAgentId: data.target_agent_id as string | undefined,
+    artifactKey: data.artifact_key as string | undefined,
+    timestamp: new Date().toISOString(),
+  };
+}
+
 /**
  * Subscribe to execution progress via SSE
  *
@@ -762,6 +803,7 @@ type ExecutionHandlers = {
     onToolCalled?: (data: ToolEvent) => void;
     onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
     onRoundCompleted?: (data: RoundCompletedEvent) => void;
+    onCollaborationMessage?: (data: CollaborationEvent) => void;
     onArtifactCreated?: (data: ArtifactEvent) => void;
     onStatusChange?: (data: ExecutionStatus) => void;
     onCompleted?: (data: ExecutionStatus) => void;
@@ -819,6 +861,10 @@ function dispatchCentrifugoMessage(
         break;
       case 'round_completed':
         handlers.onRoundCompleted?.(transformRoundCompletedData(rawData));
+        break;
+      case 'collaboration_message':
+      case 'artifact_shared':
+        handlers.onCollaborationMessage?.(transformCollaborationEventData(rawData));
         break;
       case 'status_change':
         handlers.onStatusChange?.(transformConnectedData(rawData));
@@ -1058,6 +1104,16 @@ export function subscribeToExecution(
       handlers.onRoundCompleted?.(data);
     } catch (e) {
       console.error('Failed to parse round_completed event:', e);
+    }
+  });
+
+  eventSource.addEventListener('collaboration_message', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data = transformCollaborationEventData(rawData);
+      handlers.onCollaborationMessage?.(data);
+    } catch (e) {
+      console.error('Failed to parse collaboration_message event:', e);
     }
   });
 

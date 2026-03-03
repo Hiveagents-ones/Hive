@@ -43,6 +43,7 @@ import type {
   ExecutionStatus,
   ToolEvent,
   TaskBoardEvent,
+  CollaborationEvent,
 } from "@/api/execution";
 import type { AgentStatusType } from "@/hooks/useExecutionStream";
 import type {
@@ -292,6 +293,8 @@ export interface ProjectMonitoringProps {
   sseExecutionData?: ExecutionStatus | null;
   /** SSE Task Board 事件列表 */
   sseTaskBoardEvents?: TaskBoardEvent[];
+  /** SSE 协作消息事件列表 */
+  sseCollaborationEvents?: CollaborationEvent[];
   /** SSE Agent 状态映射 (直接从 hook 获取) */
   sseAgentStatusMap?: Record<string, AgentStatusType>;
 }
@@ -307,6 +310,7 @@ export function ProjectMonitoring({
   sseArtifacts = [],
   sseExecutionData,
   sseTaskBoardEvents = [],
+  sseCollaborationEvents = [],
   sseAgentStatusMap = {},
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
@@ -1659,6 +1663,7 @@ export function ProjectMonitoring({
             sseExecutionData={sseExecutionData}
             executionRoundId={roundId}
             sseTaskBoardEvents={sseTaskBoardEvents}
+            sseCollaborationEvents={sseCollaborationEvents}
           />
           {/* <WorkDetail
             onClosePage={handleCloseWorkPreview}

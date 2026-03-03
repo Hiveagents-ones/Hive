@@ -224,6 +224,36 @@ export function timelineToToolEvents(timelineEvents: TimelineEvent[]): Array<{
 }
 
 /**
+ * Convert Timeline events to Collaboration events for WorkPreview
+ * Extracts collaboration_message and artifact_shared events from timeline
+ */
+export function timelineToCollaborationEvents(timelineEvents: TimelineEvent[]): Array<{
+  executionRoundId: string;
+  senderAgentId: string;
+  senderRole: string;
+  msgType: string;
+  content: string;
+  targetRole?: string;
+  targetAgentId?: string;
+  artifactKey?: string;
+  timestamp?: string;
+}> {
+  return timelineEvents
+    .filter(e => e.event_type === 'collaboration_message' || e.event_type === 'artifact_shared')
+    .map(e => ({
+      executionRoundId: e.agentscope_project_id,
+      senderAgentId: e.agentscope_agent_id || '',
+      senderRole: e.metadata?.sender_role as string || '',
+      msgType: e.metadata?.msg_type as string || e.event_type,
+      content: e.message || e.metadata?.content as string || '',
+      targetRole: e.metadata?.target_role as string | undefined,
+      targetAgentId: e.metadata?.target_agent_id as string | undefined,
+      artifactKey: e.metadata?.artifact_key as string | undefined,
+      timestamp: e.timestamp,
+    }));
+}
+
+/**
  * Convert Timeline events to TaskBoard events for WorkPreview
  * Extracts task_board events from timeline
  *

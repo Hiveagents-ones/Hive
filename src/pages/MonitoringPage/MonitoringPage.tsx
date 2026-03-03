@@ -147,6 +147,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     artifacts,
     toolEvents,
     taskBoardEvents,
+    collaborationEvents,
     agentStatusMap,
   } = useExecutionStream(executionRoundId ?? null, {
     onCompleted: (data) => {
@@ -502,6 +503,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             sseArtifacts={artifacts}
             sseExecutionData={executionData}
             sseTaskBoardEvents={taskBoardEvents}
+            sseCollaborationEvents={collaborationEvents}
             sseAgentStatusMap={agentStatusMap}
           />
         </div>
