@@ -779,7 +779,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           const offsetX =
             direction === -1
               ? collabX - 300 - HORIZONTAL_SPACING
-              : collabX + collabSize.width + HORIZONTAL_SPACING;
+              : collabX + (sizes["main-collab"]?.width ?? 300) + HORIZONTAL_SPACING;
 
           // 侧边 CollaborationNode — Y 对齐主节点
           const sCollabSize = getNodeSize(

@@ -5,7 +5,8 @@ import type { WorkPreviewProps, TabItemProps, WorkerPopupProps } from "@/type/wo
 import styles from "./Work.module.css";
 import { projectApi, observabilityApi } from "@/api";
 import { normalizeAvatarUrl } from "@/lib/utils";
-import type { TeamMember } from "@/api";
+import type { TeamMember, AgentEvent } from "@/api";
+import type { ToolEvent } from "@/api/execution";
 import Loading from "@/components/Loading/Loading";
 import { useProjectObservability } from "@/hooks/useProjectObservability";
 import AgentWorkTree from "./components/AgentWorkTree";
@@ -378,8 +379,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                   <MemoizedAgentWorkTree
                     agentName={member?.agent.name || ""}
                     agentNo={member?.agent.agentNo}
-                    agentEvents={allAgentEvents}
-                    toolEvents={allToolEvents}
+                    agentEvents={allAgentEvents as AgentEvent[]}
+                    toolEvents={allToolEvents as ToolEvent[]}
                     taskBoardEvents={allTaskBoardEvents}
                     collaborationEvents={allCollabEvents}
                     teamMembers={stableTeamMembers}

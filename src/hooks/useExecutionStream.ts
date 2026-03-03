@@ -190,6 +190,7 @@ export function useExecutionStream(
       artifacts: [],
       toolEvents: [],
       taskBoardEvents: [],
+      collaborationEvents: [],
       agentStatusMap: {},
       roundResult: null,
     });
