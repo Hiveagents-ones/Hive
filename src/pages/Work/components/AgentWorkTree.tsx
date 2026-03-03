@@ -200,7 +200,7 @@ const ToolNode = ({ node }: any) => {
                 <div className={styles.nodeItemDot} />
                 <div className={styles.nodeItemContent}>
                   <strong>[{item.toolName}]</strong>{" "}
-                  {item.subtype === "tool_result" ? "返回结果" : "调用"}
+                  {item.description || (item.subtype === "tool_result" ? "返回结果" : "调用")}
                   {!item.success && (
                     <span className={styles.toolStatusFail}>失败</span>
                   )}
