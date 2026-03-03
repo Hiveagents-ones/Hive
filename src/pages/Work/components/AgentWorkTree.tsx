@@ -4,6 +4,8 @@ import { register } from "@antv/x6-react-shape";
 import "@antv/x6-react-shape";
 import { Avatar } from "antd";
 import { UserOutlined } from "@ant-design/icons";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import styles from "./AgentWorkTree.module.css";
 import type {
   AgentWorkTreeProps,
@@ -153,20 +155,32 @@ const ThinkNode = ({ node }: any) => {
         <div className={styles.thinkHistoryTitle}>思考历史</div>
         <div className={`${styles.nodeList} ${styles.thinkHistoryBorder}`}>
           {items.length > 0 ? (
-            items.map((item, idx) => (
-              <div className={styles.nodeItem} key={idx}>
-                <div className={styles.nodeItemDot} />
-                <div className={styles.nodeItemContent}>
-                  <strong>[{getEventTypeLabel(item.eventType)}]</strong>{" "}
-                  {formatAgentMessage(item.message, item.eventType)}
-                  {item.timestamp && (
-                    <span className={styles.nodeItemTimestamp}>
-                      {new Date(item.timestamp).toLocaleTimeString()}
-                    </span>
-                  )}
+            items.map((item, idx) => {
+              const msg = formatAgentMessage(item.message, item.eventType);
+              const hasMarkdown = msg && (msg.includes("|") || msg.includes("#") || msg.includes("**") || msg.includes("- ") || msg.includes("```"));
+              return (
+                <div className={styles.nodeItem} key={idx}>
+                  <div className={styles.nodeItemDot} />
+                  <div className={styles.nodeItemContent}>
+                    <strong>[{getEventTypeLabel(item.eventType)}]</strong>
+                    {item.timestamp && (
+                      <span className={styles.nodeItemTimestamp}>
+                        {new Date(item.timestamp).toLocaleTimeString()}
+                      </span>
+                    )}
+                    {hasMarkdown ? (
+                      <div className={styles.thinkMarkdown}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {msg}
+                        </ReactMarkdown>
+                      </div>
+                    ) : (
+                      <span> {msg}</span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           ) : (
             <div className={styles.nodeItem}>
               <div className={styles.nodeItemDot} />

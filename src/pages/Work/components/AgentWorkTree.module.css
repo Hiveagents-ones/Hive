@@ -98,6 +98,91 @@
   margin-left: 4px;
 }
 
+/* ===== ThinkNode Markdown 渲染 ===== */
+.thinkMarkdown {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.thinkMarkdown p {
+  margin: 2px 0;
+}
+
+.thinkMarkdown h1,
+.thinkMarkdown h2,
+.thinkMarkdown h3,
+.thinkMarkdown h4 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 4px 0 2px;
+}
+
+.thinkMarkdown ul,
+.thinkMarkdown ol {
+  margin: 2px 0;
+  padding-left: 16px;
+}
+
+.thinkMarkdown li {
+  margin: 1px 0;
+}
+
+.thinkMarkdown code {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 1px 3px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+.thinkMarkdown pre {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 6px 8px;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 4px 0;
+}
+
+.thinkMarkdown pre code {
+  background: none;
+  padding: 0;
+}
+
+.thinkMarkdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0;
+  font-size: 11px;
+}
+
+.thinkMarkdown th,
+.thinkMarkdown td {
+  border: 1px solid #d9d0c1;
+  padding: 3px 6px;
+  text-align: left;
+}
+
+.thinkMarkdown th {
+  background: rgba(146, 64, 14, 0.08);
+  font-weight: 600;
+}
+
+.thinkMarkdown tr:nth-child(even) {
+  background: rgba(146, 64, 14, 0.03);
+}
+
+.thinkMarkdown strong {
+  font-weight: 600;
+}
+
+.thinkMarkdown blockquote {
+  margin: 4px 0;
+  padding: 2px 8px;
+  border-left: 3px solid #d9d0c1;
+  color: #666;
+}
+
 /* ===== ToolNode — 蓝色 ===== */
 .operationHistoryContainer {
   width: 300px;
