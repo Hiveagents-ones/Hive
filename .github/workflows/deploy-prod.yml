@@ -117,7 +117,7 @@ jobs:
         if: always()
         env:
           WEBHOOK_URL_TEST: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
-          WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          WEBHOOK_URL_PROD: ${{ secrets.AWS_BILL_WEBHOOK_URL }}
         run: |
 
 
