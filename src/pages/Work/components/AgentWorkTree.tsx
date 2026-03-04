@@ -12,6 +12,7 @@ import type {
   AgentNodeData,
   ThinkNodeData,
   ToolNodeData,
+  PaginationNodeData,
   CollaborationNodeData,
   TaskBoardNodeData,
   WorkRound,
@@ -23,6 +24,7 @@ import {
   createAgentMatcher,
   groupEventsIntoRounds,
 } from "../utils/_agentEventUtils";
+import { useAgentTimeline, ROUNDS_PER_PAGE } from "@/hooks/useAgentTimeline";
 
 // ========== 节点组件定义 ==========
 
@@ -193,10 +195,25 @@ const ThinkNode = ({ node }: any) => {
   );
 };
 
-// ----- ToolNode (蓝) -----
+// ----- ToolNode (蓝) — 支持折叠/展开 -----
 const ToolNode = ({ node }: any) => {
   const data: ToolNodeData = node?.getData?.() || node?.data || {};
-  const { items = [], artifacts = [], isSide } = data;
+  const { items = [], artifacts = [], isSide, collapsed = false, itemCount } = data;
+
+  if (collapsed) {
+    return (
+      <BaseNodeComponent node={node}>
+        <div
+          className={`${styles.operationHistoryContainer} ${styles.collapsedTool} ${isSide ? styles.sideNode : ""}`}
+        >
+          <div className={styles.operationHistoryTitle}>
+            操作历史 <span className={styles.toolCount}>({itemCount || items.length} 条)</span>
+          </div>
+          <div className={styles.collapsedHint}>点击展开查看详情</div>
+        </div>
+      </BaseNodeComponent>
+    );
+  }
 
   return (
     <BaseNodeComponent node={node}>
@@ -369,6 +386,46 @@ const TaskBoardNode = ({ node }: any) => {
   );
 };
 
+// ----- PaginationNode (灰) -----
+const PaginationNode = ({ node }: any) => {
+  const data: PaginationNodeData = node?.getData?.() || node?.data || {};
+  const { position, currentPage, totalPages, totalRounds, isLoading } = data;
+
+  return (
+    <BaseNodeComponent node={node}>
+      <div className={styles.paginationContainer}>
+        {isLoading ? (
+          <span className={styles.paginationText}>加载中...</span>
+        ) : position === "top" ? (
+          <>
+            <button className={styles.paginationBtn} data-action="prev">
+              ▲ 展示上 {ROUNDS_PER_PAGE} 条
+            </button>
+            <button className={styles.paginationBtn} data-action="first">
+              ⏫ 回到首条
+            </button>
+            <span className={styles.paginationInfo}>
+              第 {currentPage + 1}/{totalPages} 页 · 共 {totalRounds} 轮
+            </span>
+          </>
+        ) : (
+          <>
+            <button className={styles.paginationBtn} data-action="next">
+              ▼ 展示下 {ROUNDS_PER_PAGE} 条
+            </button>
+            <button className={styles.paginationBtn} data-action="latest">
+              ⏬ 跳到最新
+            </button>
+            <span className={styles.paginationInfo}>
+              第 {currentPage + 1}/{totalPages} 页 · 共 {totalRounds} 轮
+            </span>
+          </>
+        )}
+      </div>
+    </BaseNodeComponent>
+  );
+};
+
 // ========== 侧边 Agent 数据类型 ==========
 interface SideAgentData {
   name: string;
@@ -378,6 +435,7 @@ interface SideAgentData {
 
 // ========== 主要组件 ==========
 const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
+  projectId,
   agentName = "",
   agentNo,
   agentEvents = [],
@@ -412,7 +470,29 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     null,
   );
 
+  // ToolNode 折叠状态：展开的节点 ID 集合
+  const [expandedToolRounds, setExpandedToolRounds] = useState<Set<string>>(new Set());
+
   // ==================== 数据处理 ====================
+
+  // 来源: hooks/useAgentTimeline.ts — 按 Agent 分页加载 timeline 事件
+  const {
+    pageRounds,
+    totalRounds,
+    currentPage,
+    totalPages,
+    isLoading: isPaginationLoading,
+    goNextPage,
+    goPrevPage,
+    goFirst,
+    goLatest,
+  } = useAgentTimeline(projectId, agentName, agentNo, agentEvents, toolEvents);
+
+  // 分页方法引用（供 node:click 事件访问）
+  const paginationRef = useRef({ goNextPage, goPrevPage, goFirst, goLatest });
+  useEffect(() => {
+    paginationRef.current = { goNextPage, goPrevPage, goFirst, goLatest };
+  }, [goNextPage, goPrevPage, goFirst, goLatest]);
 
   const matcher = useMemo(
     () => createAgentMatcher(agentName, agentNo),
@@ -434,24 +514,6 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     return "idle" as const;
   }, [agentEvents, matcher]);
 
-  // Think→Act 轮次数据 — 来源: _agentEventUtils.ts:groupEventsIntoRounds
-  const rounds = useMemo(() => {
-    const events = Array.isArray(agentEvents) ? agentEvents : [];
-    const matchedAgentEvts = events.filter((e) => matcher(e.agentName));
-
-    const tools = Array.isArray(toolEvents) ? toolEvents : [];
-    const matchedToolEvts = tools.filter((e) => matcher(e.agentName));
-
-    const artfs = Array.isArray(artifacts) ? artifacts : [];
-    const matchedArtifacts = artfs.filter((a) => matcher(a.generatedBy));
-
-    return groupEventsIntoRounds(
-      matchedAgentEvts,
-      matchedToolEvts,
-      matchedArtifacts,
-    );
-  }, [agentEvents, toolEvents, artifacts, matcher]);
-
   // 协作者列表（在事件中出现过的其他 Agent）
   const collabCollaborators = useMemo(() => {
     const allEvts = [
@@ -467,7 +529,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       .map((m) => ({ agentName: m.name, avatar: m.avatar }));
   }, [teamMembers, agentName, agentNo, agentEvents, toolEvents]);
 
-  // 将协作事件按时间戳分配到各轮次之后
+  // 将协作事件按时间戳分配到各轮次之后（使用当前页的 pageRounds）
   // key -1 = 所有轮次之前, key i = 第 i 轮之后
   const collabByRound = useMemo<Record<number, CollaborationNodeData>>(() => {
     const agentMatcher = createAgentMatcher(agentName, agentNo);
@@ -486,9 +548,9 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     let msgIdx = 0;
 
     // 分配到轮次之前 (key = -1)
-    if (rounds.length > 0) {
+    if (pageRounds.length > 0) {
       const firstRoundStart = (() => {
-        const r = rounds[0];
+        const r = pageRounds[0];
         const t = r.thinkItems[0]?.timestamp || r.toolItems[0]?.timestamp || "";
         return t;
       })();
@@ -507,11 +569,11 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     }
 
     // 分配到每轮之后
-    for (let i = 0; i < rounds.length; i++) {
+    for (let i = 0; i < pageRounds.length; i++) {
       const nextStart =
-        i + 1 < rounds.length
-          ? rounds[i + 1].thinkItems[0]?.timestamp ||
-            rounds[i + 1].toolItems[0]?.timestamp ||
+        i + 1 < pageRounds.length
+          ? pageRounds[i + 1].thinkItems[0]?.timestamp ||
+            pageRounds[i + 1].toolItems[0]?.timestamp ||
             ""
           : "\uffff";
       const after: typeof relevantMessages = [];
@@ -528,7 +590,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     }
 
     // 没有轮次时，全部放到 key -1
-    if (rounds.length === 0 && relevantMessages.length > 0) {
+    if (pageRounds.length === 0 && relevantMessages.length > 0) {
       result[-1] = {
         collaborators: collabCollaborators,
         messages: relevantMessages,
@@ -536,7 +598,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     }
 
     return result;
-  }, [collaborationEvents, rounds, agentName, agentNo, collabCollaborators]);
+  }, [collaborationEvents, pageRounds, agentName, agentNo, collabCollaborators]);
 
   // TaskBoardNode 数据
   const taskBoardData = useMemo<TaskBoardNodeData>(() => {
@@ -605,6 +667,8 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       AgentNode: { width: 180, height: 44 },
       ThinkNode: { width: 300, height: 155 },
       ToolNode: { width: 300, height: 109 },
+      CollapsedToolNode: { width: 300, height: 60 },
+      PaginationNode: { width: 300, height: 80 },
       CollaborationNode: { width: 300, height: 120 },
       TaskBoardNode: { width: 280, height: 200 },
     }),
@@ -617,7 +681,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   // 节点注册
   const registerNodes = useCallback(() => {
     try {
-      if ((window as any).__X6_NODES_REGISTERED_V2__) return;
+      if ((window as any).__X6_NODES_REGISTERED_V3__) return;
 
       Object.entries({
         "agent-node": {
@@ -631,6 +695,10 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         "tool-node": {
           component: ToolNode,
           ...DEFAULT_NODE_SIZES.ToolNode,
+        },
+        "pagination-node": {
+          component: PaginationNode,
+          ...DEFAULT_NODE_SIZES.PaginationNode,
         },
         "collaboration-node": {
           component: CollaborationNode,
@@ -663,7 +731,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         });
       });
 
-      (window as any).__X6_NODES_REGISTERED_V2__ = true;
+      (window as any).__X6_NODES_REGISTERED_V3__ = true;
     } catch (error) {
       console.error("节点注册失败:", error);
     }
@@ -746,7 +814,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     [nodeSizes, DEFAULT_NODE_SIZES],
   );
 
-  // 计算节点位置 — 动态 N 轮次
+  // 计算节点位置 — 动态 N 轮次（使用 pageRounds）
   const calculateNodePositions = useCallback(
     (showSideNodes: boolean) => {
       const canvasWidth = containerRef.current?.clientWidth || 1200;
@@ -766,6 +834,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       };
       currentY += agentSize.height + VERTICAL_SPACING;
 
+      // Top PaginationNode（当 totalPages > 1 时）
+      if (totalPages > 1) {
+        const pagTopId = "main-pagination-top";
+        const pagTopSize = getNodeSize(pagTopId, "PaginationNode");
+        sizes[pagTopId] = pagTopSize;
+        positions[pagTopId] = {
+          x: centerX - pagTopSize.width / 2,
+          y: currentY,
+        };
+        currentY += pagTopSize.height + VERTICAL_SPACING;
+      }
+
       // 轮次前的协作事件
       if (collabByRound[-1]) {
         const collabId = "main-collab-pre";
@@ -779,7 +859,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       }
 
       // N 轮 Think→Tool，每轮之后可能有 CollaborationNode
-      rounds.forEach((round, i) => {
+      pageRounds.forEach((round, i) => {
         if (round.thinkItems.length > 0) {
           const thinkId = `main-think-${i}`;
           const thinkSize = getNodeSize(thinkId, "ThinkNode");
@@ -792,7 +872,9 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         }
         if (round.toolItems.length > 0) {
           const toolId = `main-tool-${i}`;
-          const toolSize = getNodeSize(toolId, "ToolNode");
+          // 折叠态使用较小尺寸
+          const isCollapsed = !expandedToolRounds.has(toolId);
+          const toolSize = getNodeSize(toolId, isCollapsed ? "CollapsedToolNode" : "ToolNode");
           sizes[toolId] = toolSize;
           positions[toolId] = {
             x: centerX - toolSize.width / 2,
@@ -812,6 +894,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           currentY += collabSize.height + VERTICAL_SPACING;
         }
       });
+
+      // Bottom PaginationNode（当 totalPages > 1 时）
+      if (totalPages > 1) {
+        const pagBotId = "main-pagination-bottom";
+        const pagBotSize = getNodeSize(pagBotId, "PaginationNode");
+        sizes[pagBotId] = pagBotSize;
+        positions[pagBotId] = {
+          x: centerX - pagBotSize.width / 2,
+          y: currentY,
+        };
+        currentY += pagBotSize.height + VERTICAL_SPACING;
+      }
 
       // TaskBoardNode — AgentNode 右侧独立分支
       const tbSize = getNodeSize("main-taskboard", "TaskBoardNode");
@@ -871,7 +965,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
 
       return { positions, sizes };
     },
-    [getNodeSize, VERTICAL_SPACING, HORIZONTAL_SPACING, rounds, sideAgentsData, collabByRound],
+    [getNodeSize, VERTICAL_SPACING, HORIZONTAL_SPACING, pageRounds, totalPages, expandedToolRounds, sideAgentsData, collabByRound],
   );
 
   // 创建实线边（带箭头）
@@ -957,9 +1051,34 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
 
           graphRef.current = graph;
 
-          // 点击协作节点展开/收起侧边 Agent
-          graph.on("node:click", ({ node }) => {
-            if (node.id.startsWith("main-collab")) {
+          // 点击事件处理
+          graph.on("node:click", ({ node, e }) => {
+            const nodeId = node.id;
+
+            // 分页按钮点击
+            if (nodeId === "main-pagination-top" || nodeId === "main-pagination-bottom") {
+              const target = (e.target as HTMLElement).closest?.("[data-action]");
+              const action = target?.getAttribute("data-action");
+              if (action === "prev") paginationRef.current.goPrevPage();
+              if (action === "next") paginationRef.current.goNextPage();
+              if (action === "first") paginationRef.current.goFirst();
+              if (action === "latest") paginationRef.current.goLatest();
+              return;
+            }
+
+            // ToolNode 折叠/展开
+            if (nodeId.startsWith("main-tool-")) {
+              setExpandedToolRounds((prev) => {
+                const next = new Set(prev);
+                if (next.has(nodeId)) next.delete(nodeId);
+                else next.add(nodeId);
+                return next;
+              });
+              return;
+            }
+
+            // 协作节点展开/收起侧边 Agent
+            if (nodeId.startsWith("main-collab")) {
               if (sideNodesTimeoutRef.current) {
                 clearTimeout(sideNodesTimeoutRef.current);
               }
@@ -999,6 +1118,29 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         // 主树动态 N 轮 Think→Tool→(Collab) 节点
         let prevNodeId = "main-agent";
 
+        // Top PaginationNode
+        if (totalPages > 1 && positions["main-pagination-top"]) {
+          const pagTopId = "main-pagination-top";
+          nodes.push({
+            id: pagTopId,
+            shape: "pagination-node",
+            ...positions[pagTopId],
+            ...sizes[pagTopId],
+            ports: getPortsConfig(),
+            data: {
+              position: "top",
+              currentPage,
+              totalPages,
+              totalRounds,
+              isLoading: isPaginationLoading,
+            } satisfies PaginationNodeData,
+          });
+          edges.push(
+            createSolidEdge(prevNodeId, pagTopId, "bottom", "top", `edge-${prevNodeId}-${pagTopId}`),
+          );
+          prevNodeId = pagTopId;
+        }
+
         // 轮次前的协作事件
         if (collabByRound[-1] && positions["main-collab-pre"]) {
           const collabId = "main-collab-pre";
@@ -1016,7 +1158,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           prevNodeId = collabId;
         }
 
-        rounds.forEach((round, i) => {
+        pageRounds.forEach((round, i) => {
           if (round.thinkItems.length > 0) {
             const thinkId = `main-think-${i}`;
             nodes.push({
@@ -1040,6 +1182,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           }
           if (round.toolItems.length > 0) {
             const toolId = `main-tool-${i}`;
+            const isCollapsed = !expandedToolRounds.has(toolId);
             nodes.push({
               id: toolId,
               shape: "tool-node",
@@ -1049,6 +1192,8 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
               data: {
                 items: round.toolItems,
                 artifacts: round.artifacts,
+                collapsed: isCollapsed,
+                itemCount: round.toolItems.length,
               } satisfies ToolNodeData,
             });
             edges.push(
@@ -1079,6 +1224,29 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
             prevNodeId = collabId;
           }
         });
+
+        // Bottom PaginationNode
+        if (totalPages > 1 && positions["main-pagination-bottom"]) {
+          const pagBotId = "main-pagination-bottom";
+          nodes.push({
+            id: pagBotId,
+            shape: "pagination-node",
+            ...positions[pagBotId],
+            ...sizes[pagBotId],
+            ports: getPortsConfig(),
+            data: {
+              position: "bottom",
+              currentPage,
+              totalPages,
+              totalRounds,
+              isLoading: isPaginationLoading,
+            } satisfies PaginationNodeData,
+          });
+          edges.push(
+            createSolidEdge(prevNodeId, pagBotId, "bottom", "top", `edge-${prevNodeId}-${pagBotId}`),
+          );
+          prevNodeId = pagBotId;
+        }
 
         // TaskBoardNode + 虚线
         nodes.push({
@@ -1221,7 +1389,12 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       createDashedEdge,
       agentName,
       agentStatus,
-      rounds,
+      pageRounds,
+      currentPage,
+      totalPages,
+      totalRounds,
+      isPaginationLoading,
+      expandedToolRounds,
       collabByRound,
       taskBoardData,
       sideAgentsData,
@@ -1262,7 +1435,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         clearTimeout(dataUpdateTimeoutRef.current);
       }
     };
-  }, [graphReady, rounds, collabByRound, taskBoardData, agentName, agentStatus, isSideNodesVisible, renderGraph]);
+  }, [graphReady, pageRounds, currentPage, expandedToolRounds, collabByRound, taskBoardData, agentName, agentStatus, isSideNodesVisible, renderGraph]);
 
   // 展开/收起侧边节点 — 重建图形
   useEffect(() => {

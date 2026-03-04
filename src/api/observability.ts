@@ -104,6 +104,27 @@ export async function getTimelineEvents(projectId: string, limit?: number): Prom
 }
 
 /**
+ * Get timeline events for a specific agent within a project
+ * 来源: views.py:1012 TimelineViewSet.filterset_fields
+ */
+export async function getAgentTimelineEvents(
+  projectId: string,
+  agentId: string,
+  limit = 200,
+  offset = 0,
+): Promise<{ results: TimelineEvent[]; count: number }> {
+  const response = await apiClient.get('/observability/timeline/', {
+    params: {
+      agentscope_project_id: projectId,
+      agentscope_agent_id: agentId,
+      limit,
+      offset,
+    },
+  });
+  return response.data;
+}
+
+/**
  * Get execution records for a project
  */
 export async function getExecutionRecords(projectId: string): Promise<ObservabilityExecutionRecord[]> {

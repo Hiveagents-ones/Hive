@@ -194,6 +194,7 @@ export interface WorkRound {
 
 /** AgentWorkTree Props */
 export interface AgentWorkTreeProps {
+  projectId?: number | string;
   agentName?: string;
   agentNo?: string;
   agentEvents?: AgentEvent[];
@@ -237,6 +238,10 @@ export interface ToolNodeData {
     sizeBytes: number;
   }>;
   isSide?: boolean;
+  /** 是否折叠 */
+  collapsed?: boolean;
+  /** 折叠时显示的总条数 */
+  itemCount?: number;
 }
 
 /** node.data 类型 — CollaborationNode */
@@ -244,6 +249,15 @@ export interface CollaborationNodeData {
   collaborators: Array<{ agentName: string; avatar?: string }>;
   messages?: CollaborationEvent[];
   isSide?: boolean;
+}
+
+/** node.data 类型 — PaginationNode（分页按钮节点） */
+export interface PaginationNodeData {
+  position: 'top' | 'bottom';
+  currentPage: number;
+  totalPages: number;
+  totalRounds: number;
+  isLoading?: boolean;
 }
 
 /** node.data 类型 — TaskBoardNode（独立分支） */

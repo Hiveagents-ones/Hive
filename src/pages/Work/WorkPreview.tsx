@@ -377,6 +377,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
               return (
                 <div key={activeItem.key} className={styles.tabPane}>
                   <MemoizedAgentWorkTree
+                    projectId={projectId}
                     agentName={member?.agent.name || ""}
                     agentNo={member?.agent.agentNo}
                     agentEvents={allAgentEvents as AgentEvent[]}
