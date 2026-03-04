@@ -5,6 +5,7 @@ import type {
   ExecutionStatus,
   ToolEvent,
   TaskBoardEvent,
+  CollaborationEvent,
 } from "@/api/execution";
 
 export interface WorkProps {
@@ -53,6 +54,8 @@ export interface WorkPreviewProps {
   executionRoundId?: string;
   /** SSE 实时推送的 Task Board 事件 */
   sseTaskBoardEvents?: TaskBoardEvent[];
+  /** SSE 实时推送的协作消息事件 */
+  sseCollaborationEvents?: CollaborationEvent[];
 }
 
 export interface PreviewContainerProps {
@@ -72,6 +75,8 @@ export interface PreviewContainerProps {
   /** SSE 实时推送的 Task Board 事件 */
   sseTaskBoardEvents?: TaskBoardEvent[];
   agentName?: string;
+  /** Agent unique identifier (e.g. "metaso-AhYo7Rup") for event matching */
+  agentNo?: string;
   /** Project ID for fetching historical data */
   projectId?: number;
   /** Agent ID for fetching historical data */
@@ -81,6 +86,7 @@ export interface PreviewContainerProps {
 export interface TabItemProps {
   id: number;
   agentId?: number; // Agent ID for fetching historical data
+  agentNo?: string; // Agent unique identifier (e.g. "metaso-AhYo7Rup") for event matching
   label: string;
   avatar?: string; // 改为可选属性
   status: string;
@@ -166,4 +172,99 @@ export interface WorkDetailProps {
   executionRoundId?: string;
   /** SSE 实时推送的 Task Board 事件 */
   sseTaskBoardEvents?: TaskBoardEvent[];
+}
+
+/*
+---------------------------------
+  AgentWorkTree 节点数据类型
+---------------------------------
+*/
+
+/** 一个 Think→Act 轮次 */
+export interface WorkRound {
+  /** 轮次序号（0 = 初始工具调用，1+ = thinking 触发的轮次） */
+  roundIndex: number;
+  /** 该轮的 thinking 事件（可能有多个连续 thinking） */
+  thinkItems: ThinkNodeData["items"];
+  /** 该轮的 tool_call 事件 */
+  toolItems: ToolNodeData["items"];
+  /** 该轮内嵌的 artifact */
+  artifacts?: ToolNodeData["artifacts"];
+}
+
+/** AgentWorkTree Props */
+export interface AgentWorkTreeProps {
+  projectId?: number | string;
+  agentName?: string;
+  agentNo?: string;
+  agentEvents?: AgentEvent[];
+  toolEvents?: ToolEvent[];
+  taskBoardEvents?: TaskBoardEvent[];
+  artifacts?: ArtifactEvent[];
+  teamMembers?: Array<{ name: string; avatar?: string; agentNo?: string }>;
+  collaborationEvents?: CollaborationEvent[];
+}
+
+/** node.data 类型 — AgentNode */
+export interface AgentNodeData {
+  title: string;
+  status?: "working" | "completed" | "error" | "idle";
+  isSide?: boolean;
+}
+
+/** node.data 类型 — ThinkNode */
+export interface ThinkNodeData {
+  items: Array<{
+    eventType: string;
+    message: string;
+    timestamp?: string;
+  }>;
+  isSide?: boolean;
+}
+
+/** node.data 类型 — ToolNode */
+export interface ToolNodeData {
+  items: Array<{
+    toolName: string;
+    subtype: string;
+    success: boolean;
+    description: string;
+    timestamp?: string;
+  }>;
+  /** 内嵌的 ArtifactEvent（生成文件） */
+  artifacts?: Array<{
+    fileName: string;
+    language: string;
+    sizeBytes: number;
+  }>;
+  isSide?: boolean;
+  /** 是否折叠 */
+  collapsed?: boolean;
+  /** 折叠时显示的总条数 */
+  itemCount?: number;
+}
+
+/** node.data 类型 — CollaborationNode */
+export interface CollaborationNodeData {
+  collaborators: Array<{ agentName: string; avatar?: string }>;
+  messages?: CollaborationEvent[];
+  isSide?: boolean;
+}
+
+/** node.data 类型 — PaginationNode（分页按钮节点） */
+export interface PaginationNodeData {
+  position: 'top' | 'bottom';
+  currentPage: number;
+  totalPages: number;
+  totalRounds: number;
+  isLoading?: boolean;
+}
+
+/** node.data 类型 — TaskBoardNode（独立分支） */
+export interface TaskBoardNodeData {
+  tasks: Array<{ taskId: string; description: string; status: string }>;
+  agentStatus?: string;
+  taskCount: number;
+  completedCount: number;
+  inProgressCount: number;
 }

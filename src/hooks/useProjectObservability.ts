@@ -39,7 +39,7 @@ export function useProjectObservability(projectId: number | string, enabled = tr
         // Fetch all data in parallel
         const [statsRes, timelineRes, execRes] = await Promise.allSettled([
           observabilityApi.getProjectStats(Number(projectId)),
-          observabilityApi.getTimelineEvents(String(projectId), 100),
+          observabilityApi.getTimelineEvents(String(projectId), 2000),
           observabilityApi.getExecutionRecords(String(projectId)),
         ]);
 

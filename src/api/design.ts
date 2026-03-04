@@ -333,6 +333,92 @@ export interface DesignSSEHandlers {
 }
 
 /**
+ * Dispatch a Centrifugo message to the appropriate design handler based on its type.
+ * Reuses the same transform functions as the SSE path.
+ */
+function dispatchCentrifugoDesignMessage(
+  data: Record<string, unknown>,
+  handlers: DesignSSEHandlers,
+  closeConnection: () => void,
+): void {
+  const eventType = data.type as string;
+
+  try {
+    switch (eventType) {
+      case 'design_connected':
+        handlers.onConnected?.(transformConnectedData(data));
+        break;
+      case 'design_operation':
+        handlers.onOperation?.(transformOperationData(data));
+        break;
+      case 'design_page_start':
+        handlers.onPageStart?.(transformOperationData(data));
+        break;
+      case 'design_page_end':
+        handlers.onPageEnd?.(transformOperationData(data));
+        break;
+      case 'design_completed':
+        handlers.onCompleted?.(transformCompletedData(data));
+        closeConnection();
+        break;
+      case 'design_error':
+        handlers.onError?.(new Error(data.error as string || 'Unknown design error'));
+        break;
+      case 'heartbeat':
+        handlers.onHeartbeat?.();
+        break;
+      default:
+        break;
+    }
+  } catch (e) {
+    console.error(`[Centrifugo] Failed to handle design ${eventType}:`, e);
+  }
+}
+
+/**
+ * Try to subscribe to design session via Centrifugo.
+ * Returns cleanup function if successful, null otherwise.
+ */
+function trySubscribeDesignViaCentrifugo(
+  sessionId: string,
+  handlers: DesignSSEHandlers,
+): (() => void) | null {
+  try {
+    const { getRealtimeClient, subscribeToChannel } = require('../api/realtime');
+    let cleanup: (() => void) | null = null;
+    let cancelled = false;
+
+    getRealtimeClient()
+      .then((client: import('centrifuge').Centrifuge) => {
+        if (cancelled) return;
+
+        cleanup = subscribeToChannel(
+          client,
+          `design:${sessionId}`,
+          (data: Record<string, unknown>) => {
+            dispatchCentrifugoDesignMessage(data, handlers, () => {
+              cleanup?.();
+            });
+          },
+          (recovered: boolean) => {
+            console.log(`[Centrifugo] design:${sessionId} recovered: ${recovered}`);
+          },
+        );
+      })
+      .catch((err: Error) => {
+        console.warn('[Centrifugo] Failed to connect for design, SSE will be used:', err.message);
+      });
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Subscribe to design session updates via SSE
  *
  * @param sessionId - Design session UUID
@@ -343,6 +429,10 @@ export function subscribeToDesignSession(
   sessionId: string,
   handlers: DesignSSEHandlers
 ): () => void {
+  // Try Centrifugo first (async, may fall back to SSE)
+  const centrifugoCleanup = trySubscribeDesignViaCentrifugo(sessionId, handlers);
+
+  // Always set up SSE as fallback / parallel source during migration
   const token = localStorage.getItem('auth_token');
   const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://mainapi.yisuitec.com/api/v1';
 
@@ -434,21 +524,25 @@ export function subscribeToDesignSession(
     handlers.onHeartbeat?.();
   });
 
-  // Connection error - only trigger if not a normal close
+  // Connection error - handle reconnection gracefully
   eventSource.onerror = () => {
     // Don't trigger error if we closed intentionally or already completed
     if (isClosed || isCompleted) {
       return;
     }
-    // Don't trigger error if we received connected event and session completed normally
-    // (backend closes connection after sending design_completed)
-    if (isConnected) {
-      // Check readyState: 2 = CLOSED
-      if (eventSource.readyState === EventSource.CLOSED) {
-        // Connection closed after successful connect - this is normal for completed sessions
-        return;
-      }
+
+    if (isConnected && eventSource.readyState === EventSource.CLOSED) {
+      // Connection closed after successful connect - normal for completed sessions
+      return;
     }
+
+    if (eventSource.readyState === EventSource.CONNECTING) {
+      // Browser is auto-reconnecting - let it retry without triggering error UI
+      console.log(`[Design SSE] Reconnecting to session ${sessionId}...`);
+      return;
+    }
+
+    // readyState === CLOSED and never connected - session is truly unavailable
     handlers.onError?.(
       new Error(`Design session ${sessionId} is not active or has completed`)
     );
@@ -457,6 +551,7 @@ export function subscribeToDesignSession(
   // Return cleanup function
   return () => {
     isClosed = true;
+    centrifugoCleanup?.();
     eventSource.close();
   };
 }

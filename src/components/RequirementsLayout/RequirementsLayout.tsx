@@ -8,7 +8,9 @@ import {
   Loader2,
   Plus,
   MessageSquarePlus,
+  FileText,
 } from "lucide-react";
+import type { Deliverable } from "@/api/conversation";
 import ReactMarkdown from "react-markdown";
 import { Upload } from "antd";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,7 @@ export interface Requirement {
 export interface RequirementsLayoutProps {
   messages: Message[];
   requirements: Requirement[];
+  deliverables?: Deliverable[];
   streamingRequirementIndex?: number | null; // Index of requirement currently being streamed
   className?: string;
   externalMessagesRef?: React.RefObject<HTMLDivElement | null>;
@@ -69,6 +72,7 @@ export interface RequirementsLayoutProps {
 export function RequirementsLayout({
   messages,
   requirements,
+  deliverables = [],
   streamingRequirementIndex,
   className,
   externalMessagesRef: propsExternalMessagesRef,
@@ -99,6 +103,9 @@ export function RequirementsLayout({
   const prevMessagesLengthRef = useRef(messages.length);
 
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
+    new Set()
+  );
+  const [expandedDeliverables, setExpandedDeliverables] = useState<Set<number>>(
     new Set()
   );
   const [messagesAtBottom, setMessagesAtBottom] = useState(true);
@@ -343,6 +350,16 @@ export function RequirementsLayout({
       newExpanded.add(id);
     }
     setExpandedRequirements(newExpanded);
+  };
+
+  const toggleDeliverable = (index: number) => {
+    const newExpanded = new Set(expandedDeliverables);
+    if (newExpanded.has(index)) {
+      newExpanded.delete(index);
+    } else {
+      newExpanded.add(index);
+    }
+    setExpandedDeliverables(newExpanded);
   };
 
   // 滚动到底部
@@ -653,6 +670,64 @@ export function RequirementsLayout({
                 </div>
               ))}
             </div>
+
+            {/* Deliverables Section */}
+            {deliverables.length > 0 && (
+              <>
+                <div className="requirements-layout__deliverables-divider" />
+                <div className="requirements-layout__deliverables-header">
+                  <h3 className="requirements-layout__deliverables-title">
+                    预计交付物
+                    <span className="requirements-layout__deliverables-count">
+                      {deliverables.length}个文件
+                    </span>
+                  </h3>
+                </div>
+                <div className="requirements-layout__deliverables">
+                  {deliverables.map((item, index) => (
+                    <div
+                      key={index}
+                      className="requirements-layout__deliverable"
+                      style={{ animationDelay: `${index * 0.1}s` }}
+                    >
+                      <div
+                        className="requirements-layout__deliverable-header"
+                        onClick={() => toggleDeliverable(index)}
+                      >
+                        <span className="requirements-layout__deliverable-icon">
+                          <FileText size={14} />
+                        </span>
+                        <span className="requirements-layout__deliverable-name">
+                          {item.name}
+                        </span>
+                        <span className="requirements-layout__deliverable-toggle">
+                          {expandedDeliverables.has(index) ? (
+                            <ChevronDown size={14} />
+                          ) : (
+                            <ChevronRight size={14} />
+                          )}
+                        </span>
+                      </div>
+
+                      {expandedDeliverables.has(index) && (
+                        <div className="requirements-layout__deliverable-detail">
+                          <span className="requirements-layout__deliverable-format">
+                            {item.format}
+                          </span>
+                          <span className="requirements-layout__deliverable-desc">
+                            {item.description}
+                          </span>
+                        </div>
+                      )}
+
+                      {index < deliverables.length - 1 && (
+                        <div className="requirements-layout__requirement-separator" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -868,6 +943,64 @@ export function RequirementsLayout({
               );
             })}
           </div>
+
+          {/* Deliverables Section */}
+          {deliverables.length > 0 && (
+            <>
+              <div className="requirements-layout__deliverables-divider" />
+              <div className="requirements-layout__deliverables-header">
+                <h3 className="requirements-layout__deliverables-title">
+                  预计交付物
+                  <span className="requirements-layout__deliverables-count">
+                    {deliverables.length}个文件
+                  </span>
+                </h3>
+              </div>
+              <div className="requirements-layout__deliverables">
+                {deliverables.map((item, index) => (
+                  <div
+                    key={index}
+                    className="requirements-layout__deliverable"
+                    style={{ animationDelay: `${index * 0.1}s` }}
+                  >
+                    <div
+                      className="requirements-layout__deliverable-header"
+                      onClick={() => toggleDeliverable(index)}
+                    >
+                      <span className="requirements-layout__deliverable-icon">
+                        <FileText size={14} />
+                      </span>
+                      <span className="requirements-layout__deliverable-name">
+                        {item.name}
+                      </span>
+                      <span className="requirements-layout__deliverable-toggle">
+                        {expandedDeliverables.has(index) ? (
+                          <ChevronDown size={14} />
+                        ) : (
+                          <ChevronRight size={14} />
+                        )}
+                      </span>
+                    </div>
+
+                    {expandedDeliverables.has(index) && (
+                      <div className="requirements-layout__deliverable-detail">
+                        <span className="requirements-layout__deliverable-format">
+                          {item.format}
+                        </span>
+                        <span className="requirements-layout__deliverable-desc">
+                          {item.description}
+                        </span>
+                      </div>
+                    )}
+
+                    {index < deliverables.length - 1 && (
+                      <div className="requirements-layout__requirement-separator" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

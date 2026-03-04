@@ -1249,6 +1249,7 @@ export const generateRoleNodeGroup = (
     buttonText: "了解更多",
     _role: role,
     _roleSuggestion: suggestion,
+    _agentId: isMetaso ? undefined : libraryAgent?.agentId,
   };
 
   // 构建槽位节点数据
