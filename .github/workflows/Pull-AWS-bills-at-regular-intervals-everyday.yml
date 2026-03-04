@@ -87,6 +87,6 @@ jobs:
 
           JSON_PAYLOAD=$(jq -n --arg text "$MESSAGE" '{"msg_type": "text", "content": {"text": $text}}')
 
-          curl -X POST "${{ secrets.FEISHU_WEBHOOK_URL }}" \
+          curl -X POST "${{ secrets.AWS_BILL_WEBHOOK_URL }}" \
             -H "Content-Type: application/json" \
             -d "$JSON_PAYLOAD"
