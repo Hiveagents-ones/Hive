@@ -665,7 +665,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   const DEFAULT_NODE_SIZES = useMemo(
     () => ({
       AgentNode: { width: 180, height: 44 },
-      ThinkNode: { width: 300, height: 155 },
+      ThinkNode: { width: 300, height: 300 },
       ToolNode: { width: 300, height: 109 },
       CollapsedToolNode: { width: 300, height: 60 },
       PaginationNode: { width: 300, height: 80 },
