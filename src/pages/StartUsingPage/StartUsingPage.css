@@ -245,6 +245,12 @@
   background-color: var(--color-nav-item-bg-hover);
   color: var(--color-text-link);
 }
+.ant-btn-variant-outlined:disabled, .ant-btn-variant-dashed:disabled,.ant-btn-variant-outlined.ant-btn-disabled,.ant-btn-variant-dashed.ant-btn-disabled{
+background-color: var(--color-bg-input);
+  color: var(--color-text-link);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(255, 255, 255, 0.15),
+    inset 0 2px 15px rgba(255, 255, 255, 0.3);
+}
 
 .right-section .ant-checkbox {
   border-radius: 50% !important;
@@ -432,9 +438,9 @@
   border-bottom-right-radius: 100px;
 }
 
-.icon-item:hover {
-  /* color: #80c3c3; */
-}
+/* .icon-item:hover {
+  color: #80c3c3;
+} */
 
 .qr-login-container {
   text-align: center;

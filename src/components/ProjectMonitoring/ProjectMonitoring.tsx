@@ -4,7 +4,7 @@ import {
   Row,
   Progress,
   Typography,
-  Space,
+  // Space,
   Drawer,
   Button,
   Avatar,
@@ -15,8 +15,8 @@ import {
   Spin,
 } from "antd";
 import {
-  RightOutlined,
-  UserOutlined,
+  // RightOutlined,
+  // UserOutlined,
   DownOutlined,
   UpOutlined,
   BellOutlined,
@@ -24,7 +24,10 @@ import {
 } from "@ant-design/icons";
 
 import CountUp from "react-countup";
-import { cn, normalizeAvatarUrl } from "@/lib/utils";
+import {
+  cn,
+  //  normalizeAvatarUrl
+} from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
 import notebook from "../../assets/notebook.png";
@@ -72,6 +75,7 @@ import {
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { BorderBeam } from "@/components/BorderBeam/BorderBeam";
 import PageTransition from "@/components/PageTransition/PageTransition";
+import ProjectFlowChart from "./ProjectFlowChart";
 
 const { Text, Title } = Typography;
 const formatter: StatisticProps["formatter"] = (value) => (
@@ -177,7 +181,7 @@ function buildRequirementStatusList(
     } else if (nodeStatuses && reqId in nodeStatuses) {
       // 细分节点状态
       const ns = nodeStatuses[reqId];
-      if (['coding', 'code_complete', 'merging', 'merged'].includes(ns)) {
+      if (["coding", "code_complete", "merging", "merged"].includes(ns)) {
         status = ns as RequirementStatus;
       }
     }
@@ -225,15 +229,24 @@ function buildRequirementStatusList(
  */
 function getStatusLabel(status: RequirementStatus): string {
   switch (status) {
-    case "pending":       return "待执行";
-    case "coding":        return "编码中";
-    case "code_complete": return "待合并";
-    case "merging":       return "合并中";
-    case "merged":        return "已合并";
-    case "in_progress":   return "进行中";
-    case "passed":        return "已完成";
-    case "failed":        return "未通过";
-    default:              return "待执行";
+    case "pending":
+      return "待执行";
+    case "coding":
+      return "编码中";
+    case "code_complete":
+      return "待合并";
+    case "merging":
+      return "合并中";
+    case "merged":
+      return "已合并";
+    case "in_progress":
+      return "进行中";
+    case "passed":
+      return "已完成";
+    case "failed":
+      return "未通过";
+    default:
+      return "待执行";
   }
 }
 
@@ -242,15 +255,24 @@ function getStatusLabel(status: RequirementStatus): string {
  */
 function getStatusIcon(status: RequirementStatus): string {
   switch (status) {
-    case "pending":       return "○";
-    case "coding":        return "●";
-    case "code_complete": return "●";
-    case "merging":       return "●";
-    case "merged":        return "●";
-    case "in_progress":   return "●";
-    case "passed":        return "✓";
-    case "failed":        return "✗";
-    default:              return "○";
+    case "pending":
+      return "○";
+    case "coding":
+      return "●";
+    case "code_complete":
+      return "●";
+    case "merging":
+      return "●";
+    case "merged":
+      return "●";
+    case "in_progress":
+      return "●";
+    case "passed":
+      return "✓";
+    case "failed":
+      return "✗";
+    default:
+      return "○";
   }
 }
 
@@ -772,10 +794,11 @@ export function ProjectMonitoring({
     const memberName = member.agent?.name || "";
     const memberNo = member.agent?.agentNo || "";
     if (sseAgentStatusMap && (memberName || memberNo)) {
-      const mapStatus = sseAgentStatusMap[memberName] || sseAgentStatusMap[memberNo];
-      if (mapStatus === 'completed') return "Complete";
-      if (mapStatus === 'working') return "Working";
-      if (mapStatus === 'error') return "Error";
+      const mapStatus =
+        sseAgentStatusMap[memberName] || sseAgentStatusMap[memberNo];
+      if (mapStatus === "completed") return "Complete";
+      if (mapStatus === "working") return "Working";
+      if (mapStatus === "error") return "Error";
     }
 
     // 通过 sseProgress.currentAgent 判断当前正在工作的 agent
@@ -803,35 +826,26 @@ export function ProjectMonitoring({
     // fallback 到 API 数据
     return member.status;
   };
-
-  // 获取 agent 的实时进度（使用 SSE 数据）
-  const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
-    const total = sseProgress?.totalTasks || member.progressTotal || 100;
-    const completed = sseProgress?.completedTasks || 0;
-
-    // 如果执行已完成，所有 agent 都是 100%
-    if (sseStatus === 'completed') {
-      return { progress: total, total };
-    }
-    // 如果执行失败/取消，保持当前进度
-    if (sseStatus === 'failed' || sseStatus === 'cancelled') {
-      return { progress: completed, total };
-    }
-    // 如果 agent 状态是 Complete，返回 100%
-    const status = getAgentStatus(member);
-    if (status === 'Complete') {
-      return { progress: total, total };
-    }
-    // 如果 agent 正在工作，使用 SSE 实时进度
-    if (status === 'Working') {
-      // 使用总体进度百分比，至少显示 1 表示正在工作
-      const percent = sseProgress?.progressPercent || 0;
-      const progressFromPercent = Math.round((percent / 100) * total);
-      return { progress: Math.max(progressFromPercent, completed, 1), total };
-    }
-    // 默认使用 SSE 已完成数
-    return { progress: completed, total };
-  };
+  console.log("getAgentStatus",getAgentStatus);
+  
+  // 获取 agent 的实时进度
+  // const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
+  //   // 如果执行已完成，所有 agent 都应该是 100%
+  //   if (sseStatus === 'completed') {
+  //     return { progress: member.progressTotal, total: member.progressTotal };
+  //   }
+  //   // 如果 agent 状态是 Complete，返回 100%
+  //   const status = getAgentStatus(member);
+  //   if (status === 'Complete') {
+  //     return { progress: member.progressTotal, total: member.progressTotal };
+  //   }
+  //   // 如果是 Working，返回进行中的进度
+  //   if (status === 'Working') {
+  //     return { progress: Math.min(member.progress + 50, member.progressTotal - 1), total: member.progressTotal };
+  //   }
+  //   // 否则返回 API 数据
+  //   return { progress: member.progress, total: member.progressTotal };
+  // };
 
   const getItems = () => [
     {
@@ -1498,16 +1512,22 @@ export function ProjectMonitoring({
             </div>
 
             {/* Agent 列表卡片 */}
-            <div className={cn("project-detail-item", "project-angent-list")}>
+            {/* <div className={cn("project-detail-item", "project-angent-list")}> */}
+            <div
+              style={{
+                width: "50%",
+              }}
+            >
               <Row
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  width: "96%",
-                  margin: "0 auto",
-                }}
+              // style={{
+              //   display: "flex",
+              //   gap: "10px",
+              //   width: "100%",
+              //   margin: "0 auto",
+              // }}
               >
-                {teamMembers.map((member) => (
+                <ProjectFlowChart />
+                {/* {teamMembers.map((member) => (
                   <div className={cn("project-linear-Col")} key={member.id}>
                     <div>
                       <div
@@ -1615,7 +1635,7 @@ export function ProjectMonitoring({
                       </div>
                     </div>
                   </div>
-                ))}
+                ))} */}
               </Row>
             </div>
           </div>
