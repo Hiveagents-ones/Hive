@@ -47,6 +47,7 @@ import type {
   ToolEvent,
   TaskBoardEvent,
   CollaborationEvent,
+  TopologyResponse,
 } from "@/api/execution";
 import type { AgentStatusType } from "@/hooks/useExecutionStream";
 import type {
@@ -319,6 +320,8 @@ export interface ProjectMonitoringProps {
   sseCollaborationEvents?: CollaborationEvent[];
   /** SSE Agent 状态映射 (直接从 hook 获取) */
   sseAgentStatusMap?: Record<string, AgentStatusType>;
+  /** Topology 数据 (来自 SSE topology_init / topology_update) */
+  topologyData?: TopologyResponse | null;
 }
 
 // 项目监控页面组件
@@ -334,6 +337,7 @@ export function ProjectMonitoring({
   sseTaskBoardEvents = [],
   sseCollaborationEvents = [],
   sseAgentStatusMap = {},
+  topologyData,
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
@@ -1526,7 +1530,7 @@ export function ProjectMonitoring({
               //   margin: "0 auto",
               // }}
               >
-                <ProjectFlowChart />
+                <ProjectFlowChart topologyData={topologyData} roundId={roundId} />
                 {/* {teamMembers.map((member) => (
                   <div className={cn("project-linear-Col")} key={member.id}>
                     <div>

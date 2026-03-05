@@ -34,6 +34,9 @@ import type {
   TaskBoardEvent,
   RoundCompletedEvent,
   CollaborationEvent,
+  TopologyResponse,
+  TopologyUpdateEvent,
+  TopologyNode,
 } from '@/api/execution';
 
 /** Agent status type for UI display */
@@ -64,6 +67,8 @@ export interface ExecutionStreamState {
   agentStatusMap: Record<string, AgentStatusType>;
   /** Latest round completion result with acceptance stats */
   roundResult: RoundCompletedEvent | null;
+  /** Topology data from SSE topology_init / topology_update events */
+  topologyData: TopologyResponse | null;
 }
 
 export interface UseExecutionStreamOptions {
@@ -87,6 +92,10 @@ export interface UseExecutionStreamOptions {
   onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
   /** Callback when a round completes with acceptance results */
   onRoundCompleted?: (data: RoundCompletedEvent) => void;
+  /** Callback when topology init data arrives */
+  onTopologyInit?: (data: TopologyResponse) => void;
+  /** Callback when topology update arrives */
+  onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
   /** Maximum number of agent events to keep in history */
   maxAgentEvents?: number;
   /** Maximum number of artifacts to track */
@@ -121,6 +130,8 @@ export function useExecutionStream(
     onToolCalled,
     onTaskBoardUpdate,
     onRoundCompleted,
+    onTopologyInit,
+    onTopologyUpdate,
     maxAgentEvents = 50,
     maxArtifacts = 100,
     maxToolEvents = 200,
@@ -141,6 +152,7 @@ export function useExecutionStream(
     collaborationEvents: [],
     agentStatusMap: {},
     roundResult: null,
+    topologyData: null,
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -155,6 +167,8 @@ export function useExecutionStream(
     onToolCalled,
     onTaskBoardUpdate,
     onRoundCompleted,
+    onTopologyInit,
+    onTopologyUpdate,
   });
 
   // Update callback refs
@@ -170,8 +184,10 @@ export function useExecutionStream(
       onToolCalled,
       onTaskBoardUpdate,
       onRoundCompleted,
+      onTopologyInit,
+      onTopologyUpdate,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted]);
+  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate]);
 
   useEffect(() => {
     if (!executionRoundId) {
@@ -193,6 +209,7 @@ export function useExecutionStream(
       collaborationEvents: [],
       agentStatusMap: {},
       roundResult: null,
+      topologyData: null,
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -342,6 +359,34 @@ export function useExecutionStream(
           ...prev,
           collaborationEvents: [...prev.collaborationEvents.slice(-(maxCollaborationEvents - 1)), data],
         }));
+      },
+
+      onTopologyInit: (data) => {
+        setState((prev) => ({
+          ...prev,
+          topologyData: data,
+        }));
+        callbacksRef.current.onTopologyInit?.(data);
+      },
+
+      onTopologyUpdate: (data) => {
+        setState((prev) => {
+          if (!prev.topologyData) return prev;
+          const updated = structuredClone(prev.topologyData);
+          for (const update of data.updates) {
+            for (const stage of updated.pipeline) {
+              const node = stage.nodes.find((n) => n.id === update.node_id);
+              if (node) {
+                node.status = update.status as TopologyNode['status'];
+                if (update.started_at) node.started_at = update.started_at;
+                if (update.completed_at) node.completed_at = update.completed_at;
+              }
+            }
+          }
+          if (data.progress) updated.progress = data.progress;
+          return { ...prev, topologyData: updated };
+        });
+        callbacksRef.current.onTopologyUpdate?.(data);
       },
 
       onStatusChange: (data) => {

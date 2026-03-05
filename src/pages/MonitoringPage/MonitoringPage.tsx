@@ -149,6 +149,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     taskBoardEvents,
     collaborationEvents,
     agentStatusMap,
+    topologyData,
   } = useExecutionStream(executionRoundId ?? null, {
     onCompleted: (data) => {
       console.log("执行完成:", data);
@@ -505,6 +506,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             sseTaskBoardEvents={taskBoardEvents}
             sseCollaborationEvents={collaborationEvents}
             sseAgentStatusMap={agentStatusMap}
+            topologyData={topologyData}
           />
         </div>
       )}

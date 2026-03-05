@@ -196,6 +196,8 @@ export type SSEEventType =
   | 'status_change'
   | 'collaboration_message'
   | 'artifact_shared'
+  | 'topology_init'
+  | 'topology_update'
   | 'heartbeat'
   | 'error';
 
@@ -622,6 +624,61 @@ export async function downloadArtifact(artifact: ExecutionArtifact | ExecutionAr
   }
 }
 
+// ============ Topology Types ============
+
+export interface TopologyNode {
+  id: string;
+  label: string;
+  status: 'waiting' | 'running' | 'completed' | 'failed' | 'skipped' | 'merged' | 'coding' | 'merging';
+  started_at?: string;
+  completed_at?: string;
+  type?: string;
+  agent_name?: string;
+}
+
+export interface TopologyStage {
+  id: string;
+  label: string;
+  nodes: TopologyNode[];
+}
+
+export interface TopologyEdge {
+  from: string;
+  to: string;
+  label?: string;
+}
+
+export interface TopologyResponse {
+  execution_round_id: string;
+  round_number: number;
+  max_rounds: number;
+  status: string;
+  pipeline: TopologyStage[];
+  edges: TopologyEdge[];
+  retry_edge: TopologyEdge;
+  progress: { completed_nodes: number; total_nodes: number; percent: number };
+}
+
+export interface TopologyUpdateEvent {
+  execution_round_id: string;
+  updates: Array<{
+    node_id: string;
+    status: string;
+    previous_status: string;
+    started_at?: string;
+    completed_at?: string;
+  }>;
+  progress?: { completed_nodes: number; total_nodes: number; percent: number };
+}
+
+/**
+ * Get execution topology for a round
+ */
+export async function getExecutionTopology(roundId: string): Promise<TopologyResponse> {
+  const response = await apiClient.get<TopologyResponse>(`/execution/rounds/${roundId}/topology/`);
+  return response.data;
+}
+
 // ============ SSE Subscription ============
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
@@ -809,6 +866,8 @@ type ExecutionHandlers = {
     onCompleted?: (data: ExecutionStatus) => void;
     onFailed?: (data: ExecutionStatus) => void;
     onCancelled?: (data: ExecutionStatus) => void;
+    onTopologyInit?: (data: TopologyResponse) => void;
+    onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
     onError?: (error: Error) => void;
     onHeartbeat?: () => void;
 };
@@ -865,6 +924,12 @@ function dispatchCentrifugoMessage(
       case 'collaboration_message':
       case 'artifact_shared':
         handlers.onCollaborationMessage?.(transformCollaborationEventData(rawData));
+        break;
+      case 'topology_init':
+        handlers.onTopologyInit?.(rawData as unknown as TopologyResponse);
+        break;
+      case 'topology_update':
+        handlers.onTopologyUpdate?.(rawData as unknown as TopologyUpdateEvent);
         break;
       case 'status_change':
         handlers.onStatusChange?.(transformConnectedData(rawData));
@@ -1114,6 +1179,26 @@ export function subscribeToExecution(
       handlers.onCollaborationMessage?.(data);
     } catch (e) {
       console.error('Failed to parse collaboration_message event:', e);
+    }
+  });
+
+  eventSource.addEventListener('topology_init', (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      console.log('SSE topology_init:', data);
+      handlers.onTopologyInit?.(data);
+    } catch (e) {
+      console.error('Failed to parse topology_init event:', e);
+    }
+  });
+
+  eventSource.addEventListener('topology_update', (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      console.log('SSE topology_update:', data);
+      handlers.onTopologyUpdate?.(data);
+    } catch (e) {
+      console.error('Failed to parse topology_update event:', e);
     }
   });
 
