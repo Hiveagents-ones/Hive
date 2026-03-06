@@ -1,5 +1,5 @@
 export { Header } from "./Header";
-export { AnimatedThemeToggler } from "./AnimatedThemeToggler";
+export { AnimatedThemeToggler } from "./AnimatedThemeToggler"; 
 export { Avatar } from "./Avatar";
 export {
   Dock,
@@ -11,9 +11,11 @@ export {
 } from "./Dock";
 export { InteractiveGridPattern } from "./InteractiveGridPattern";
 export { MenuModule, type MenuModuleProps } from "./MenuModule"; //左侧菜单栏
-export { HeaderSearch, type HeaderSearchProps } from "./HeaderSearch"; //dock
+export { HeaderSearch, type HeaderSearchProps } from "./HeaderSearch"; //dock 
+export { PricingModal, type PlanCardProps } from "./PricingModal"; //dock 
 export { HeaderDock, type HeaderDockProps } from "./HeaderDock"; //dock
 export { MagicCard, type MagicCardProps } from "./MagicCard";
+export { LoginComponent, type LoginComponentProps } from "./LoginComponent";
 export { InteractiveHoverButton } from "./InteractiveHoverButton";
 export { RainbowButton } from "./RainbowButton";
 export { StartProject } from "./StartProject";

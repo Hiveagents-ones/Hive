@@ -4,7 +4,7 @@ import { Tabs, Progress, Row, Spin } from "antd";
 import { EditOutlined, CameraOutlined } from "@ant-design/icons";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
-import { HeaderSearch } from "../../components";
+import { HeaderSearch,PricingModal } from "../../components";
 import {
   TeamOutlined,
   HourglassOutlined,
@@ -72,7 +72,8 @@ export function OverviewHistory() {
   // 用户信息状态
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   const [userLoading, setUserLoading] = useState(true);
-  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false); 
+  const [showModal, setShowModal] = useState(false); 
   // 编辑状态
   const [editingField, setEditingField] = useState<"nickname" | null>(null);
   // 编辑输入值
@@ -367,6 +368,7 @@ export function OverviewHistory() {
   return (
     <div className="overview">
       <HeaderSearch />
+      {showModal&& <PricingModal  handleShowModal={()=>setShowModal(false)} />}
       {/* 数据概览区域 */}
       <div style={{ margin: "0 auto", width: "90%" }}>
         <h3 className="overview-h3">我的数据</h3>
@@ -497,7 +499,7 @@ export function OverviewHistory() {
                 ></span>
               </div>
 
-              <button className="overview-button">
+              <button className="overview-button" onClick={()=>setShowModal(true)}>
                 <img src={moreLeft} alt="Logo" />
                 <span>需要更多token?</span>
                 <img src={moreRight} alt="Logo" />
