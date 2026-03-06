@@ -1,0 +1,421 @@
+/* 全局重置 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* 弹框遮罩层 */
+.pricing-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* 弹框主体 */
+.pricing-modal {
+   width: 100%;
+  height: 100%;
+  /* max-width: 1100px; */
+  background: #121A1A;
+  border-radius: 20px;
+  padding: 24px 32px;
+  position: relative;
+  color: #FFFFFF;
+  border: 1px solid rgba(32, 228, 254, 0.1);
+}
+
+/* 关闭按钮 */
+.modal-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-size: 18px;
+  color: #888;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+.modal-close:hover {
+  color: #20E4FE;
+}
+
+/* 顶部标题 */
+.modal-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.pricing-tag {
+display: inline-block;
+  background: rgba(32, 228, 254, 0.1);
+  color: #20e4fe;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+.modal-header h2 {
+ font-size: 28px;
+  margin: 0 0 8px 0;
+  color: #ffffff;
+  font-weight: 600;
+}
+.modal-header p {
+  font-size: 14px;
+  color: #88b0b0;
+  margin: 0;
+}
+
+/* 主体布局 */
+.modal-body {
+  display: flex;
+  gap: 20px;
+}
+.modal-body.multiCard {
+  justify-content: center;
+}
+.modal-body.singleCardWithPanel {
+  align-items: flex-start;
+}
+
+/* 卡片容器 */
+.card-container {
+display: flex;         /* 保持弹性布局 */
+  flex-wrap: wrap;        /* 卡片显示不下时自动换行 */
+  justify-content: center; /* 核心：左对齐（覆盖默认/居中） */
+  align-items: flex-start; /* 可选：垂直方向也左对齐，避免卡片居中 */
+  gap: 16px; /* 子元素间距（替代margin，避免换行间距问题） */
+  width: 100%; /* 必须设宽度，否则无法对齐 */
+  margin-top: 30px;
+}
+.modal-body.singleCardWithPanel .card-container {
+   min-width: 457px;       /* 最小宽度，保证自适应 */
+  max-width: 457px;       /* 可选：限制最大宽度，避免卡片过宽 */
+  flex-direction: column;
+}
+
+/* 套餐卡片 */
+.plan-card {
+  min-width: 457px;       /* 最小宽度，保证自适应 */
+  max-width: 457px;       /* 可选：限制最大宽度，避免卡片过宽 */
+  background: linear-gradient(135deg, #00d4ff22, #00d4ff05);
+  position: relative;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(32, 228, 254, 0.15);
+  flex: 1;
+  min-height: 814px;
+  min-width:300px;
+  border-radius: 16px;
+  margin: 0 20px;
+  margin-top: 20px;
+  transition: all 0.3s ease;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+   box-shadow: 0 0 25px rgba(32, 228, 254, 0.2);
+  transform: translateY(-4px);
+  /* justify-content: center; */
+ 
+  
+}
+.plan-card.active {
+  border-color: #20E4FE;
+  box-shadow: 0 0 25px rgba(32, 228, 254, 0.2);
+  transform: translateY(-4px);
+  min-width: 457px;       /* 最小宽度，保证自适应 */
+}
+.recommended-card-content {
+  justify-content: space-between;
+  border-radius: 16px 16px 0 0;
+}
+/* 推荐标签 */
+.recommend-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #20E4FE;
+  color: #121A1A;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* 卡片内容 */
+.plan-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.plan-price {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.plan-button {
+  width: 100%;
+  padding: 20px 16px;
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  color: #E0F7F7 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.plan-button:hover {
+  background: rgba(32, 228, 254, 0.2) !important;
+}
+
+/* 卡片特性列表 */
+.plan-features {
+  padding: 20px 30px;
+  list-style: none;
+  font-size: 12px;
+  color: #A0D0D0;
+  margin-top: auto; /* 使列表靠底 */
+   min-height:451px
+}
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+.feat-icon {
+  color: #20E4FE;
+  font-size: 11px;
+  margin-right: 8px;
+  margin-top: 2px;
+}
+
+/* 右侧面板 */
+.right-panel {
+  margin: 48px 30px 0 80px;
+  flex: 1;
+  /* min-width: 380px;
+  min-width: 1128px; */
+  min-height: 840px;
+  background: #1F2F2F;
+  border-radius: 16px;
+  padding: 16px 0;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  border: 1px solid rgba(32, 228, 254, 0.2);
+}
+.right-panel.fade-in {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 登录面板 */
+.login-panel {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 50px;
+}
+.login-icon-wrapper {
+  margin-bottom: 24px;
+}
+.login-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border: 2px solid #20E4FE;
+  border-radius: 50%;
+  position: relative;
+}
+.login-icon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  border: 2px solid #20E4FE;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+}
+.login-panel h3 {
+  font-size: 18px;
+  margin-bottom: 28px;
+  font-weight: 600;
+  color: #20E4FE;
+}
+
+/* 支付面板 */
+.payment-panel {
+  padding: 20px;
+ margin:  0 auto;
+}
+
+.custom-amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #E0F7F7;
+}
+
+.cancel-btn {
+  background: transparent !important;
+  border: 1px solid #3F4F4F !important;
+  border-radius: 20px !important;
+  color: #88B0B0 !important;
+  padding: 8px 24px !important;
+}
+
+/* 响应式适配 */
+@media (max-width: 768px) {
+  .modal-body {
+    flex-direction: column;
+  }
+  .right-panel {
+    min-width: 100%;
+  }
+  .modal-body.singleCardWithPanel .card-container {
+    width: 100%;
+  }
+  .plan-card {
+    width: 100%;
+  }
+}
+/* 支付面板 - 金额选择 */
+.amount-selector {
+  display: grid;
+  place-items: center;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+  max-width: 75%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 100px;
+}
+.amount-btn {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  color: #E0F7F7 !important;
+  font-size: 32px !important;
+  width: 180px;
+  height: 93px;
+  margin: 30px 60px 30px 0;
+}
+.amount-btn.selected {
+  background: rgba(32, 228, 254, 0.2) !important;
+  color: #20E4FE !important;
+}
+
+ .amount-input .ant-input {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #88B0B0 !important;
+  color: #E0F7F7 !important;
+  font-size: 16px !important;
+}
+.amount-input .ant-input-group-addon {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+.payment-methods {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.pay-btn {
+  width: 20%;
+  height: 102px;
+  border-radius: 16px !important;
+  font-size: 28px !important;
+  border: none !important;
+}
+.pay-btn.alipay {
+  background: #5B9EDD !important;
+  color: #FFFFFF !important;
+}
+.pay-btn.wechat {
+  background: #006F12 !important;
+  color: #FFFFFF !important;
+  margin-right: 60px;
+}
+
+/* 扫码支付面板 */
+.qr-pay-panel {
+  padding: 20px 0;
+  margin-top: 30px;
+}
+.qr-pay-panel h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.qr-pay-panel .sub-title {
+  font-size: 18px;
+  color: #88B0B0;
+  margin-bottom: 32px;
+  margin-left: 50px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.pri-code-wrapper {
+  margin-bottom: 100px;
+}
+.pri-code {
+   width: 275px;
+  height: 275px;
+  background: #FFFFFF;
+  margin: 0 auto 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qr-desc {
+  font-size: 16px;
+  color: #C7FFFE;
+  font-weight: bold;
+  text-align: center;
+}
+.qr-actions {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 24px;
+}
+.paid-btn {
+  background: #16B746 !important;
+  color: #C7FFFE !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 10px 24px !important;
+  width: 225px;
+  font-size: 20px;
+  height: 56px;
+  font-weight: bold;
+}
+.cancel-pay-btn {
+  background: #2A86DB !important;
+  color: #C7FFFE !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 10px 24px !important;
+   width: 225px;
+   font-size: 20px;
+  height: 56px;
+   font-weight: bold;
+}

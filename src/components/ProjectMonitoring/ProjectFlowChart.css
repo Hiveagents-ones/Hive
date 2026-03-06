@@ -958,9 +958,9 @@ body:-ms-fullscreen {
   background-color: #dfbf9f;
   border-color: #dfbf9f;
 }
-.anticon {
+/* .anticon {
   color: #fff;
-}
+} */
 .ant-steps .ant-steps-item-wait .ant-steps-item-icon > .ant-steps-icon {
   color: #fff;
 }
