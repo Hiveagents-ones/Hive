@@ -1,16 +1,130 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { Graph } from "@antv/x6";
-import { FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons";
-import { Spin } from "antd";
+import { Graph, Node } from "@antv/x6";
+import { register } from "@antv/x6-react-shape";
+import "@antv/x6-react-shape";
+import { FullscreenExitOutlined, FullscreenOutlined, UserOutlined } from "@ant-design/icons";
+import { Spin, Avatar } from "antd";
 import { Steps } from "antd";
-import type { TopologyResponse } from "@/api/execution";
+import type { TopologyResponse, ToolEvent } from "@/api/execution";
+import type { TeamMember } from "@/api";
 import { getExecutionTopology } from "@/api/execution";
 import "./ProjectFlowChart.css";
+
+// ─── Branch React Shape 节点组件 ────────────────────────────────────
+
+const AgentCardNode: React.FC<{ node: Node }> = ({ node }) => {
+  const data = node?.getData() || {};
+  const { name, avatar, status } = data;
+  const statusColor =
+    status === "running" || status === "Working" ? "#1890ff"
+    : status === "completed" || status === "Complete" ? "#52c41a"
+    : status === "failed" || status === "Error" ? "#ff4d4f"
+    : "#d9d9d9";
+  const statusText =
+    status === "running" || status === "Working" ? "工作中"
+    : status === "completed" || status === "Complete" ? "已完成"
+    : status === "failed" || status === "Error" ? "已失败"
+    : "等待中";
+
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", gap: 10, padding: "10px 14px",
+      background: "#fff", borderRadius: 8, border: `1px solid ${statusColor}`,
+      boxShadow: "0 2px 8px rgba(0,0,0,0.08)", cursor: "pointer",
+      height: "100%", boxSizing: "border-box",
+    }}>
+      <Avatar size={40} src={avatar} icon={<UserOutlined />} style={{ flexShrink: 0 }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{
+          fontSize: 13, fontWeight: 600, color: "#333",
+          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+        }}>{name || "Agent"}</div>
+        <div style={{ fontSize: 11, color: statusColor, marginTop: 2 }}>
+          <span style={{
+            display: "inline-block", width: 6, height: 6,
+            borderRadius: "50%", background: statusColor, marginRight: 4,
+          }} />
+          {statusText}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ToolLogNode: React.FC<{ node: Node }> = ({ node }) => {
+  const data = node?.getData() || {};
+  const { items = [], stageLabel = "执行日志" } = data;
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [items.length]);
+
+  return (
+    <div style={{
+      background: "#fff", borderRadius: 8, border: "1px solid #d9d9d9",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.08)", overflow: "hidden",
+      display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box",
+    }}>
+      <div style={{
+        padding: "8px 12px", borderBottom: "1px solid #f0f0f0",
+        background: "#fafafa", fontSize: 12, fontWeight: 600, color: "#666", flexShrink: 0,
+      }}>
+        {stageLabel} - 执行日志
+      </div>
+      <div ref={scrollRef} style={{
+        flex: 1, overflowY: "auto", padding: "6px 12px",
+        fontFamily: "monospace", fontSize: 11, maxHeight: 300,
+      }}>
+        {items.length === 0 ? (
+          <div style={{ color: "#bbb", textAlign: "center", padding: 20 }}>等待执行日志...</div>
+        ) : (
+          items.map((item: ToolEvent, i: number) => {
+            const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString() : "";
+            return (
+              <div key={i} style={{
+                padding: "3px 0", borderBottom: "1px solid #f9f9f9",
+                color: "#555", lineHeight: 1.5,
+              }}>
+                {time && <span style={{ color: "#999" }}>[{time}] </span>}
+                <span style={{ color: "#1890ff" }}>[{item.toolName}] </span>
+                <span>{item.description || ""}</span>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+};
+
+// 注册枝丫节点类型（全局一次）
+const _win = window as Window & { __FLOW_BRANCH_NODES_REGISTERED__?: boolean };
+if (!_win.__FLOW_BRANCH_NODES_REGISTERED__) {
+  register({
+    shape: "agent-card-node",
+    width: 200,
+    height: 70,
+    component: AgentCardNode,
+  });
+  register({
+    shape: "tool-log-node",
+    width: 320,
+    height: 200,
+    component: ToolLogNode,
+  });
+  _win.__FLOW_BRANCH_NODES_REGISTERED__ = true;
+}
 
 // ─── Props ──────────────────────────────────────────────────────────
 interface ProjectFlowChartProps {
   topologyData?: TopologyResponse | null;
   roundId?: string;
+  toolEvents?: ToolEvent[];
+  teamMembers?: TeamMember[];
+  onOpenAgentDrawer?: (memberId: number) => void;
 }
 
 // ─── 常量 ───────────────────────────────────────────────────────────
@@ -108,6 +222,23 @@ function getNodeStyle(status: string): {
   }
 }
 
+// ─── 标签文本处理 ─────────────────────────────────────────────────
+function truncateLabel(text: string, maxLen = 18): string {
+  // 去掉 "--交付标准:" 及之后的内容
+  let cleaned = text.split("--")[0].trim();
+  // 去掉 "\n\n" 之后的内容
+  cleaned = cleaned.split("\n\n")[0].trim();
+  // 去掉 "\n" 之后的内容（只保留第一行）
+  cleaned = cleaned.split("\n")[0].trim();
+  // 去掉【】包裹的前缀标签，只在开头出现时
+  cleaned = cleaned.replace(/^【[^】]*】/, "").trim();
+  // 长度截断
+  if (cleaned.length > maxLen) {
+    return cleaned.slice(0, maxLen) + "…";
+  }
+  return cleaned;
+}
+
 // ─── 核心：将 API 数据转换为 X6 节点和边 ───────────────────────────
 function buildX6NodesAndEdges(data: TopologyResponse) {
   const nodes: Record<string, unknown>[] = [];
@@ -184,16 +315,27 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     const parallelSet = new Set(parallelGroups.flat());
     const serialNodes = stage.nodes.filter((n) => !parallelSet.has(n.id));
 
+    const PARALLEL_NODE_GAP = 20;
+
+    // 找出最大并行数量
+    const maxParallelCount = parallelGroups.reduce((max, g) => Math.max(max, g.length), 0);
+
     // 计算阶段高度
-    let contentHeight = 0;
     const serialHeight = serialNodes.length * (NODE_HEIGHT + NODE_GAP) - (serialNodes.length > 0 ? NODE_GAP : 0);
-    const parallelRowHeight = parallelGroups.length > 0 ? NODE_HEIGHT + NODE_GAP : 0;
-    contentHeight = serialHeight + parallelRowHeight;
+    const parallelRowCount = parallelGroups.length;
+    const parallelHeight = parallelRowCount > 0
+      ? parallelRowCount * (NODE_HEIGHT + NODE_GAP)
+      : 0;
+    const contentHeight = serialHeight + parallelHeight;
 
     const stageHeight = STAGE_PADDING_TOP + contentHeight + STAGE_PADDING_BOTTOM;
-    const stageWidth = parallelGroups.some((g) => g.length > 1)
-      ? Math.max(NODE_WIDTH + STAGE_PADDING_X * 2, (NODE_WIDTH + 30) * 2 + STAGE_PADDING_X * 2)
-      : NODE_WIDTH + STAGE_PADDING_X * 2;
+
+    // 阶段宽度根据实际并行节点数自适应（所有并行节点同一行）
+    const singleColWidth = NODE_WIDTH + STAGE_PADDING_X * 2;
+    const parallelRowWidth = maxParallelCount > 1
+      ? (NODE_WIDTH + PARALLEL_NODE_GAP) * maxParallelCount - PARALLEL_NODE_GAP + STAGE_PADDING_X * 2
+      : singleColWidth;
+    const stageWidth = Math.max(singleColWidth, parallelRowWidth);
 
     // 分组矩形
     nodes.push({
@@ -225,6 +367,7 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     for (const node of serialNodes) {
       const style = getNodeStyle(node.status);
       const nodeX = CANVAS_CENTER_X - NODE_WIDTH / 2;
+      const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
       nodes.push({
         id: node.id,
         shape: "rect",
@@ -235,12 +378,23 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
         attrs: {
           body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
           label: {
-            text: `${style.prefix}${node.label}`,
+            text: displayLabel,
             fill: style.labelColor,
-            fontSize: 16,
+            fontSize: 14,
             textAnchor: "middle",
             verticalAnchor: "middle",
+            textWrap: {
+              width: -(STAGE_PADDING_X),
+              height: -10,
+              ellipsis: true,
+            },
           },
+        },
+        data: {
+          stageId: stage.id,
+          agentName: node.agent_name,
+          startedAt: node.started_at,
+          completedAt: node.completed_at,
         },
         draggable: false,
       });
@@ -248,15 +402,16 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
       localY += NODE_HEIGHT + NODE_GAP;
     }
 
-    // 然后放 parallel 组
+    // 然后放 parallel 组（同组节点同一行，保持并行语义）
     for (const group of parallelGroups) {
-      const groupWidth = (NODE_WIDTH + 30) * group.length - 30;
+      const groupWidth = (NODE_WIDTH + PARALLEL_NODE_GAP) * group.length - PARALLEL_NODE_GAP;
       let groupStartX = CANVAS_CENTER_X - groupWidth / 2;
 
       for (const nodeId of group) {
         const node = stage.nodes.find((n) => n.id === nodeId);
         if (!node) continue;
         const style = getNodeStyle(node.status);
+        const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
         nodes.push({
           id: node.id,
           shape: "rect",
@@ -267,17 +422,28 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
           attrs: {
             body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
             label: {
-              text: `${style.prefix}${node.label}`,
+              text: displayLabel,
               fill: style.labelColor,
-              fontSize: 16,
+              fontSize: 14,
               textAnchor: "middle",
               verticalAnchor: "middle",
+              textWrap: {
+                width: -(STAGE_PADDING_X),
+                height: -10,
+                ellipsis: true,
+              },
             },
+          },
+          data: {
+            stageId: stage.id,
+            agentName: node.agent_name,
+            startedAt: node.started_at,
+            completedAt: node.completed_at,
           },
           draggable: false,
         });
         nodePositions[node.id] = { x: groupStartX, y: localY };
-        groupStartX += NODE_WIDTH + 30;
+        groupStartX += NODE_WIDTH + PARALLEL_NODE_GAP;
       }
       localY += NODE_HEIGHT + NODE_GAP;
     }
@@ -379,6 +545,9 @@ const StepBar: React.FC<{
 const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   topologyData: propsTopologyData,
   roundId,
+  toolEvents = [],
+  teamMembers = [],
+  onOpenAgentDrawer,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
@@ -386,6 +555,23 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const [, setIsExitingFullscreen] = useState(false);
   const [localTopologyData, setLocalTopologyData] = useState<TopologyResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
+
+  // Refs for latest values in click handlers (avoid stale closures)
+  const toolEventsRef = useRef(toolEvents);
+  const teamMembersRef = useRef(teamMembers);
+  const onOpenAgentDrawerRef = useRef(onOpenAgentDrawer);
+  const branchCellIdsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    toolEventsRef.current = toolEvents;
+  }, [toolEvents]);
+  useEffect(() => {
+    teamMembersRef.current = teamMembers;
+  }, [teamMembers]);
+  useEffect(() => {
+    onOpenAgentDrawerRef.current = onOpenAgentDrawer;
+  }, [onOpenAgentDrawer]);
 
   // 优先用 SSE 推送的 topologyData，否则使用 REST 获取的
   const topologyData = propsTopologyData || localTopologyData;
@@ -558,6 +744,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   useEffect(() => {
     if (!containerRef.current) return;
 
+    // 重置枝丫状态
+    setExpandedNodeId(null);
+    branchCellIdsRef.current = [];
+
     // 销毁旧的 graph
     if (graphRef.current) {
       graphRef.current.dispose();
@@ -570,9 +760,24 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       height: containerRef.current.clientHeight,
       panning: true,
       mousewheel: true,
-      interacting: () => false,
+      interacting: () => ({ nodeMovable: false }),
     });
     graphRef.current = graph;
+
+    // 注册节点点击事件
+    graph.on("node:click", ({ node }) => {
+      const data = node.getData();
+      if (data?.isGroup) return; // 忽略 stage 分组背景
+      if (data?.isBranch) {
+        // 点击枝丫名片 → 打开 Drawer
+        if (data.memberId != null && onOpenAgentDrawerRef.current) {
+          onOpenAgentDrawerRef.current(data.memberId);
+        }
+        return;
+      }
+      // 切换展开/收起
+      setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
+    });
 
     if (!topologyData) {
       return () => {
@@ -598,6 +803,285 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       }
     };
   }, [topologyData]);
+
+  // ─── 展开/收起枝丫 ───────────────────────────────────────────────
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (!graph) return;
+
+    // 移除旧的枝丫节点和边
+    if (branchCellIdsRef.current.length > 0) {
+      const oldCells = branchCellIdsRef.current
+        .map((id) => graph.getCellById(id))
+        .filter(Boolean);
+      if (oldCells.length > 0) {
+        graph.removeCells(oldCells);
+      }
+      branchCellIdsRef.current = [];
+    }
+
+    // 重置所有节点的边框
+    graph.getNodes().forEach((n) => {
+      const d = n.getData();
+      if (!d?.isGroup && !d?.isBranch) {
+        n.attr("body/strokeWidth", 1);
+      }
+    });
+
+    if (!expandedNodeId) return;
+
+    const sourceCell = graph.getCellById(expandedNodeId);
+    if (!sourceCell?.isNode()) return;
+    const sourceNode = sourceCell as Node;
+
+    // 高亮源节点
+    sourceNode.attr("body/strokeWidth", 3);
+
+    const nodeData = sourceNode.getData() || {};
+    const stageId = nodeData.stageId;
+    const isExecStage = stageId === "exec";
+
+    const pos = sourceNode.getPosition();
+    const size = sourceNode.getSize();
+    const newCellIds: string[] = [];
+
+    // 对于 exec 并行节点，找同行最右侧节点的右边缘作为枝丫起点
+    let branchX = pos.x + size.width + 60;
+    if (isExecStage) {
+      const sameRowNodes = graph.getNodes().filter((n) => {
+        const d = n.getData();
+        if (d?.isGroup || d?.isBranch) return false;
+        if (d?.stageId !== "exec") return false;
+        // 同一行：Y 坐标相同
+        return Math.abs(n.getPosition().y - pos.y) < 5;
+      });
+      if (sameRowNodes.length > 1) {
+        const maxRight = Math.max(
+          ...sameRowNodes.map((n) => n.getPosition().x + n.getSize().width),
+        );
+        branchX = maxRight + 60;
+      }
+    }
+
+    if (isExecStage) {
+      // Exec 阶段：展开 Agent 名片
+      const agentName = nodeData.agentName;
+      let members = teamMembersRef.current.filter(
+        (m) => m.agent.name === agentName || m.agent.agentNo === agentName,
+      );
+
+      // 模糊匹配
+      if (members.length === 0 && agentName) {
+        const lowerName = agentName.toLowerCase();
+        members = teamMembersRef.current.filter(
+          (m) =>
+            m.agent.name.toLowerCase().includes(lowerName) ||
+            lowerName.includes(m.agent.name.toLowerCase()),
+        );
+      }
+
+      const CARD_HEIGHT = 70;
+      const CARD_GAP = 10;
+
+      if (members.length > 0) {
+        const totalHeight = members.length * (CARD_HEIGHT + CARD_GAP) - CARD_GAP;
+        const startY = pos.y + (size.height - totalHeight) / 2;
+
+        members.forEach((member, i) => {
+          const cardId = `branch-card-${expandedNodeId}-${member.id}`;
+          const edgeId = `branch-edge-${cardId}`;
+          const cardY = startY + i * (CARD_HEIGHT + CARD_GAP);
+
+          graph.addNode({
+            id: cardId,
+            shape: "agent-card-node",
+            x: branchX,
+            y: cardY,
+            width: 200,
+            height: CARD_HEIGHT,
+            data: {
+              isBranch: true,
+              memberId: member.id,
+              name: member.agent.name,
+              avatar: member.agent.avatar,
+              status: member.status,
+            },
+          });
+          graph.addEdge({
+            id: edgeId,
+            source: { cell: expandedNodeId, anchor: { name: "right" } },
+            target: { cell: cardId, anchor: { name: "left" } },
+            attrs: {
+              line: {
+                stroke: "#d9d9d9",
+                strokeWidth: 1,
+                strokeDasharray: "5 5",
+                targetMarker: null,
+              },
+            },
+            connector: { name: "smooth" },
+          });
+          newCellIds.push(cardId, edgeId);
+        });
+      } else {
+        // 无匹配 Agent，显示空状态名片
+        const cardId = `branch-card-${expandedNodeId}-empty`;
+        const edgeId = `branch-edge-${cardId}`;
+        graph.addNode({
+          id: cardId,
+          shape: "agent-card-node",
+          x: branchX,
+          y: pos.y + (size.height - CARD_HEIGHT) / 2,
+          width: 200,
+          height: CARD_HEIGHT,
+          data: {
+            isBranch: true,
+            name: agentName || "未分配",
+            status: "waiting",
+          },
+        });
+        graph.addEdge({
+          id: edgeId,
+          source: { cell: expandedNodeId, anchor: { name: "right" } },
+          target: { cell: cardId, anchor: { name: "left" } },
+          attrs: {
+            line: {
+              stroke: "#d9d9d9",
+              strokeWidth: 1,
+              strokeDasharray: "5 5",
+              targetMarker: null,
+            },
+          },
+          connector: { name: "smooth" },
+        });
+        newCellIds.push(cardId, edgeId);
+      }
+    } else {
+      // 非 exec 阶段：展开日志面板
+      const agentName = nodeData.agentName;
+      const startedAt = nodeData.startedAt;
+      const completedAt = nodeData.completedAt;
+
+      let filteredEvents = toolEventsRef.current;
+
+      if (startedAt) {
+        const start = new Date(startedAt).getTime();
+        const end = completedAt ? new Date(completedAt).getTime() : Date.now();
+        filteredEvents = filteredEvents.filter((e) => {
+          if (!e.timestamp) return false;
+          const t = new Date(e.timestamp).getTime();
+          return t >= start && t <= end;
+        });
+      } else if (agentName) {
+        const stageKeywords: Record<string, string[]> = {
+          env: ["env", "setup", "init"],
+          plan: ["plan", "strategy", "spec"],
+          accept: ["accept", "review", "qa"],
+          deliver: ["deliver", "merge"],
+        };
+        const keywords = stageKeywords[stageId] || [];
+        const lowerAgent = agentName?.toLowerCase() || "";
+        filteredEvents = filteredEvents.filter((e) => {
+          const name = e.agentName?.toLowerCase() || "";
+          return keywords.some((kw) => name.includes(kw)) || (lowerAgent && name.includes(lowerAgent));
+        });
+      }
+
+      const stageLabels: Record<string, string> = {
+        env: "环境初始化",
+        plan: "需求规划",
+        accept: "验收检查",
+        deliver: "交付合并",
+      };
+
+      const LOG_HEIGHT = Math.min(200 + filteredEvents.length * 5, 350);
+      const logId = `branch-log-${expandedNodeId}`;
+      const edgeId = `branch-edge-${logId}`;
+
+      graph.addNode({
+        id: logId,
+        shape: "tool-log-node",
+        x: branchX,
+        y: pos.y - 20,
+        width: 320,
+        height: LOG_HEIGHT,
+        data: {
+          isBranch: true,
+          items: filteredEvents,
+          stageLabel: stageLabels[stageId] || stageId,
+        },
+      });
+      graph.addEdge({
+        id: edgeId,
+        source: { cell: expandedNodeId, anchor: { name: "right" } },
+        target: { cell: logId, anchor: { name: "left" } },
+        attrs: {
+          line: {
+            stroke: "#d9d9d9",
+            strokeWidth: 1,
+            strokeDasharray: "5 5",
+            targetMarker: null,
+          },
+        },
+        connector: { name: "smooth" },
+      });
+      newCellIds.push(logId, edgeId);
+    }
+
+    branchCellIdsRef.current = newCellIds;
+
+    // 确保枝丫可见
+    setTimeout(() => {
+      graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });
+    }, 100);
+  }, [expandedNodeId]);
+
+  // ─── 实时更新非 exec 阶段的日志内容 ─────────────────────────────
+  useEffect(() => {
+    const graph = graphRef.current;
+    if (!graph || !expandedNodeId) return;
+
+    const sourceCell = graph.getCellById(expandedNodeId);
+    if (!sourceCell?.isNode()) return;
+
+    const nodeData = sourceCell.getData() || {};
+    const stageId = nodeData.stageId;
+    if (stageId === "exec") return; // exec 阶段不需要日志更新
+
+    const logCell = graph.getCellById(`branch-log-${expandedNodeId}`);
+    if (!logCell?.isNode()) return;
+
+    const agentName = nodeData.agentName;
+    const startedAt = nodeData.startedAt;
+    const completedAt = nodeData.completedAt;
+
+    let filteredEvents = toolEvents;
+
+    if (startedAt) {
+      const start = new Date(startedAt).getTime();
+      const end = completedAt ? new Date(completedAt).getTime() : Date.now();
+      filteredEvents = filteredEvents.filter((e) => {
+        if (!e.timestamp) return false;
+        const t = new Date(e.timestamp).getTime();
+        return t >= start && t <= end;
+      });
+    } else if (agentName) {
+      const stageKeywords: Record<string, string[]> = {
+        env: ["env", "setup", "init"],
+        plan: ["plan", "strategy", "spec"],
+        accept: ["accept", "review", "qa"],
+        deliver: ["deliver", "merge"],
+      };
+      const keywords = stageKeywords[stageId] || [];
+      const lowerAgent = agentName?.toLowerCase() || "";
+      filteredEvents = filteredEvents.filter((e) => {
+        const name = e.agentName?.toLowerCase() || "";
+        return keywords.some((kw) => name.includes(kw)) || (lowerAgent && name.includes(lowerAgent));
+      });
+    }
+
+    logCell.setData({ items: filteredEvents }, { overwrite: false });
+  }, [toolEvents, expandedNodeId]);
 
   // Loading / 空状态
   if (loading && !topologyData) {

@@ -1530,7 +1530,13 @@ export function ProjectMonitoring({
               //   margin: "0 auto",
               // }}
               >
-                <ProjectFlowChart topologyData={topologyData} roundId={roundId} />
+                <ProjectFlowChart
+                  topologyData={topologyData}
+                  roundId={roundId}
+                  toolEvents={sseToolEvents}
+                  teamMembers={teamMembers}
+                  onOpenAgentDrawer={handleRightNote}
+                />
                 {/* {teamMembers.map((member) => (
                   <div className={cn("project-linear-Col")} key={member.id}>
                     <div>
