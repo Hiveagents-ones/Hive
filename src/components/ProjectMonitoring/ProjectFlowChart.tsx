@@ -45,7 +45,6 @@ function ensureCompleteTopology(data: TopologyResponse | null): TopologyResponse
   }
 
   // 有数据时，补全缺失 / 空节点的阶段
-  const existingIds = new Set(data.pipeline.map((s) => s.id));
   const pipeline = [...data.pipeline];
 
   for (const fixed of FIXED_STAGES) {
@@ -901,10 +900,8 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           if (!cell?.isNode()) continue;
           const style = getNodeStyle(node.status);
           const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
-          cell.attr({
-            body: { fill: style.fill, stroke: style.stroke },
-            label: { text: displayLabel, fill: style.labelColor },
-          });
+          (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
+          (cell as any).attr("label", { text: displayLabel, fill: style.labelColor });
           // 更新 data 供枝丫展开时使用
           cell.setData(
             { startedAt: node.started_at, completedAt: node.completed_at },
