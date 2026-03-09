@@ -61,6 +61,42 @@ const dotList = [
   },
 ];
 
+const arrowList = [
+  {
+    id: 1,
+    color: "#1b6667",
+  },
+  {
+    id: 2,
+
+    color: "#268687",
+  },
+  {
+    id: 3,
+    color: "#32a8a8",
+  },
+  {
+    id: 4,
+    color: "#3dc9c9",
+  },
+  {
+    id: 5,
+    color: "#3dc9c9",
+  },
+  {
+    id: 6,
+    color: "#68dedd",
+  },
+  {
+    id: 7,
+    color: "#a3f0ee",
+  },
+  {
+    id: 8,
+    color: "#c7fffe",
+  },
+];
+
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
@@ -237,7 +273,22 @@ const GuidanceModal = () => {
                 onClick={handleMainButtonClick}
               >
                 {isDetailExpanded && isLastDetail ? (
-                  <span className={styles.startButtonText}>开始使用</span>
+                  <>
+                    <span className={styles.startButtonText}>开始使用</span>
+                    <div className={styles.arrowList}>
+                      {arrowList.map((item) => {
+                        return (
+                          <div
+                            className={styles.arrowItem}
+                            key={item.id}
+                            style={{ color: item.color }}
+                          >
+                            »
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
                 ) : (
                   <ArrowRightOutlined />
                 )}
