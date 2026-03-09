@@ -8,7 +8,7 @@ import {
   Checkbox,
 } from "antd";
 import { useState, useEffect, useRef } from "react";
-
+import { userApi } from "@/api";
 import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
@@ -222,12 +222,13 @@ export function LoginComponent({}: LoginComponentProps) {
         const emailValue = values.email;
         await emailLogin(emailValue, verificationCode, invitationCode);
       }
+      setUserInfo();
       messageApi.success("登录成功！");
       handleLoginSuccess();
       setLoading(false);
-      navigate("/", {
-        state: { messages, requirements },
-      });
+      // navigate("/", {
+      //   state: { messages, requirements },
+      // });
     } catch (error: unknown) {
       const err = error as { response?: { data?: { error?: string } } };
       messageApi.error(err.response?.data?.error || "登录失败");
@@ -308,6 +309,18 @@ export function LoginComponent({}: LoginComponentProps) {
       // 取消记住我时，清空localStorage中的手机号
       localStorage.removeItem(PHONE_NUMBER);
       localStorage.removeItem(REMEMBER);
+    }
+  };
+
+  const setUserInfo = async () => {
+    try {
+      const updatedProfile = await userApi.updateProfile({});
+      console.log("Updated profile:", updatedProfile);
+      navigate("/", {
+        state: { messages, requirements },
+      });
+    } catch (err) {
+      console.error("Failed to update profile:", err);
     }
   };
 

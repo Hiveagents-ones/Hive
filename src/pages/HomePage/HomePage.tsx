@@ -24,6 +24,7 @@ import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable } from "@/api/conversation";
+import type { UserProfile } from "@/api";
 import { conversationApi, userApi } from "@/api";
 import { uploadFile } from "@/api/file";
 import {
@@ -197,8 +198,9 @@ export function HomePage({ className }: HomePageProps) {
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
   const autoScrollTimerRef = useRef<NodeJS.Timeout | null>(null);
   // 用户昵称
-  const [userNickname, setUserNickname] = useState<string | null>(null);
-
+  // const [userNickname, setUserNickname] = useState<string | null>(null);
+  // 用户信息状态
+  const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   // 设计预览相关状态
   const [designSessionId, setDesignSessionId] = useState<string | null>(null);
   const [designEpgzUrl, setDesignEpgzUrl] = useState<string | null>(null);
@@ -441,9 +443,8 @@ export function HomePage({ className }: HomePageProps) {
   // 加载用户信息
   useEffect(() => {
     const storedProfile = userApi.getStoredUserProfile();
-    if (storedProfile?.nickname) {
-      setUserNickname(storedProfile.nickname);
-    }
+    // console.log("storedProfile:", storedProfile);
+    setUserInfo(storedProfile);
   }, []);
 
   // 监听输入框容器高度变化，动态更新 CSS 变量
@@ -1111,7 +1112,7 @@ export function HomePage({ className }: HomePageProps) {
             }`}
           >
             <h1 className="welcome-message__greeting">
-              {userNickname ? `你好，${userNickname}` : "你好"}
+              {userInfo?.nickname ? `你好，${userInfo.nickname}` : "你好"}
             </h1>
             <p className="welcome-message__subtitle">
               今天需要我帮你做点什么吗？
