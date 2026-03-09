@@ -1,3 +1,13 @@
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.4);
+  filter: blur(10px);
+  z-index: 8888;
+}
 .guidanceModalContainer {
   position: fixed;
   /* top: 20vh; */
@@ -54,6 +64,7 @@
   margin: 20px auto;
   font-weight: 500;
   margin-top: 0;
+  cursor: pointer;
 }
 
 .guidaceContent {
@@ -235,13 +246,48 @@
   width: 100%;
 }
 
-.guidanceMainBodyBtn .anticon {
-  font-size: 68px;
+.expandedLeftButton {
+  background-color: #18181c;
+  border: 1px solid #27272a;
 }
 
-/* 展开状态下的布局调整 */
-.guidanceMainBody:has(.showLeftButton) {
-  /* 当左侧按钮显示时，两个按钮容器平分剩余宽度 */
+/* 左侧按钮变窄、变高 */
+.smallLeftButton {
+  width: 160px;
+  height: 160px;
+  margin-top: 80px;
+}
+
+/* 开始使用按钮样式 */
+.startButton {
+  transition: all 0.3s ease;
+}
+
+/* 开始使用文字 */
+.startButtonText {
+  font-size: 48px;
+  font-weight: 500;
+  color: #fff;
+  animation: fadeIn 0.5s ease;
+}
+
+/* 淡入淡出动画 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.guidanceMainBodyBtn .anticon {
+  font-size: 68px;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .guidanceMainBody:has(.showLeftButton) .buttonContainer {
@@ -254,6 +300,20 @@
 
 .guidanceMainBody:has(.showLeftButton) .buttonContainer:last-child {
   flex: 1;
+}
+
+/* 开始使用按钮容器在最后一个时占据更大宽度 */
+.guidanceMainBody:has(.startButton) .buttonContainer:last-child {
+  flex: 1.5; /* 右侧按钮占据更多空间 */
+}
+
+.guidanceMainBody:has(.smallLeftButton) .buttonContainer:first-child {
+  flex: 0.5; /* 左侧按钮占据更少空间 */
+}
+
+/* 当到达最后一个时，中间详情区域保持不变 */
+.guidanceMainBody:has(.startButton) .instructionDetail {
+  flex: 0 0 500px;
 }
 
 .guidaceFooterContainer {
