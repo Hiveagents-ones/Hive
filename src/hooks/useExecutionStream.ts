@@ -37,6 +37,8 @@ import type {
   TopologyResponse,
   TopologyUpdateEvent,
   TopologyNode,
+  RequirementChangedEvent,
+  FiletreeUpdatedEvent,
 } from '@/api/execution';
 
 /** Agent status type for UI display */
@@ -69,6 +71,10 @@ export interface ExecutionStreamState {
   roundResult: RoundCompletedEvent | null;
   /** Topology data from SSE topology_init / topology_update events */
   topologyData: TopologyResponse | null;
+  /** List of requirement change events */
+  requirementChanges: RequirementChangedEvent[];
+  /** List of filetree update events */
+  filetreeUpdates: FiletreeUpdatedEvent[];
 }
 
 export interface UseExecutionStreamOptions {
@@ -96,6 +102,10 @@ export interface UseExecutionStreamOptions {
   onTopologyInit?: (data: TopologyResponse) => void;
   /** Callback when topology update arrives */
   onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
+  /** Callback when a requirement is changed during execution */
+  onRequirementChanged?: (data: RequirementChangedEvent) => void;
+  /** Callback when filetree is updated by an agent */
+  onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
   /** Maximum number of agent events to keep in history */
   maxAgentEvents?: number;
   /** Maximum number of artifacts to track */
@@ -132,6 +142,8 @@ export function useExecutionStream(
     onRoundCompleted,
     onTopologyInit,
     onTopologyUpdate,
+    onRequirementChanged,
+    onFiletreeUpdated,
     maxAgentEvents = 50,
     maxArtifacts = 100,
     maxToolEvents = 200,
@@ -153,6 +165,8 @@ export function useExecutionStream(
     agentStatusMap: {},
     roundResult: null,
     topologyData: null,
+    requirementChanges: [],
+    filetreeUpdates: [],
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -169,6 +183,8 @@ export function useExecutionStream(
     onRoundCompleted,
     onTopologyInit,
     onTopologyUpdate,
+    onRequirementChanged,
+    onFiletreeUpdated,
   });
 
   // Update callback refs
@@ -186,8 +202,10 @@ export function useExecutionStream(
       onRoundCompleted,
       onTopologyInit,
       onTopologyUpdate,
+      onRequirementChanged,
+      onFiletreeUpdated,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate]);
+  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate, onRequirementChanged, onFiletreeUpdated]);
 
   useEffect(() => {
     if (!executionRoundId) {
@@ -210,6 +228,8 @@ export function useExecutionStream(
       agentStatusMap: {},
       roundResult: null,
       topologyData: null,
+      requirementChanges: [],
+      filetreeUpdates: [],
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -260,6 +280,7 @@ export function useExecutionStream(
           eventType: 'agent_started' as const,
           message: taskStr || `${data.agentName} 开始执行任务`,
           timestamp: new Date().toISOString(),
+          nodeId: data.nodeId,
         };
         setState((prev) => ({
           ...prev,
@@ -387,6 +408,22 @@ export function useExecutionStream(
           return { ...prev, topologyData: updated };
         });
         callbacksRef.current.onTopologyUpdate?.(data);
+      },
+
+      onRequirementChanged: (data) => {
+        setState((prev) => ({
+          ...prev,
+          requirementChanges: [...prev.requirementChanges, data],
+        }));
+        callbacksRef.current.onRequirementChanged?.(data);
+      },
+
+      onFiletreeUpdated: (data) => {
+        setState((prev) => ({
+          ...prev,
+          filetreeUpdates: [...prev.filetreeUpdates.slice(-49), data],
+        }));
+        callbacksRef.current.onFiletreeUpdated?.(data);
       },
 
       onStatusChange: (data) => {

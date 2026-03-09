@@ -198,6 +198,8 @@ export type SSEEventType =
   | 'artifact_shared'
   | 'topology_init'
   | 'topology_update'
+  | 'requirement_changed'
+  | 'filetree_updated'
   | 'heartbeat'
   | 'error';
 
@@ -250,6 +252,8 @@ export interface AgentEvent {
   roundNumber?: number;
   /** Current requirement ID being executed (node_id from task graph) */
   currentRequirementId?: string;
+  /** A2A task graph node ID (e.g. "REQ-001") */
+  nodeId?: string;
 }
 
 export interface ArtifactEvent {
@@ -373,6 +377,44 @@ export interface CollaborationEvent {
   artifactKey?: string;
   /** Event timestamp */
   timestamp?: string;
+}
+
+/**
+ * Requirement changed event
+ * Sent when a requirement is created, updated, or deleted during execution
+ */
+export interface RequirementChangedEvent {
+  /** Change type: created, updated, deleted */
+  changeType: 'created' | 'updated' | 'deleted';
+  /** Requirement ID */
+  requirementId: number;
+  /** Requirement content (null for deleted) */
+  content: string | null;
+  /** Requirement type */
+  type: string;
+  /** Delivery standards (null for deleted) */
+  deliveryStandards: string[] | null;
+  /** Project ID */
+  projectId: string;
+  /** Conversation ID */
+  conversationId: string;
+}
+
+/**
+ * File tree update event
+ * Sent when agent creates or modifies files during execution
+ */
+export interface FiletreeUpdatedEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** Total files affected */
+  filesCount: number;
+  /** Newly created file paths */
+  newFiles: string[];
+  /** Modified file paths */
+  modifiedFiles: string[];
+  /** Agent that made the changes */
+  agentName: string;
 }
 
 // ============ API Functions ============
@@ -760,6 +802,7 @@ function transformAgentEventData(data: Record<string, unknown>): AgentEvent {
     timestamp: data.timestamp as string | undefined,
     roundNumber: data.round_number as number | undefined,
     currentRequirementId: data.current_requirement_id as string | undefined,
+    nodeId: data.node_id as string | undefined,
   };
 }
 
@@ -830,6 +873,28 @@ function transformCollaborationEventData(data: Record<string, unknown>): Collabo
   };
 }
 
+function transformRequirementChangedData(data: Record<string, unknown>): RequirementChangedEvent {
+  return {
+    changeType: String(data.change_type || '') as RequirementChangedEvent['changeType'],
+    requirementId: Number(data.requirement_id || 0),
+    content: data.content != null ? String(data.content) : null,
+    type: String(data.type || ''),
+    deliveryStandards: data.delivery_standards as string[] | null,
+    projectId: String(data.project_id || ''),
+    conversationId: String(data.conversation_id || ''),
+  };
+}
+
+function transformFiletreeUpdatedData(data: Record<string, unknown>): FiletreeUpdatedEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    filesCount: Number(data.files_count || 0),
+    newFiles: (data.new_files || []) as string[],
+    modifiedFiles: (data.modified_files || []) as string[],
+    agentName: String(data.agent_name || ''),
+  };
+}
+
 /**
  * Subscribe to execution progress via SSE
  *
@@ -868,6 +933,8 @@ type ExecutionHandlers = {
     onCancelled?: (data: ExecutionStatus) => void;
     onTopologyInit?: (data: TopologyResponse) => void;
     onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
+    onRequirementChanged?: (data: RequirementChangedEvent) => void;
+    onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
     onError?: (error: Error) => void;
     onHeartbeat?: () => void;
 };
@@ -907,11 +974,30 @@ function dispatchCentrifugoMessage(
           eventType: 'thinking',
           message: String(rawData.thinking_content || rawData.content || ''),
           timestamp: new Date().toISOString(),
+          nodeId: rawData.node_id as string | undefined,
         });
         break;
       case 'artifact_created':
         handlers.onArtifactCreated?.(rawData as unknown as ArtifactEvent);
         break;
+      case 'agent_artifact': {
+        // A2A batch artifact: convert file paths to individual ArtifactEvents
+        const files = (rawData.files || []) as string[];
+        for (const filePath of files.slice(0, 20)) {
+          const fileName = filePath.split('/').pop() || filePath;
+          const ext = fileName.includes('.') ? fileName.split('.').pop() || '' : '';
+          handlers.onArtifactCreated?.({
+            executionRoundId: String(rawData.execution_round_id || ''),
+            artifactType: 'file',
+            filePath,
+            fileName,
+            language: ext,
+            sizeBytes: 0,
+            generatedBy: String(rawData.agent_name || ''),
+          });
+        }
+        break;
+      }
       case 'tool_called':
         handlers.onToolCalled?.(transformToolEventData(rawData));
         break;
@@ -930,6 +1016,12 @@ function dispatchCentrifugoMessage(
         break;
       case 'topology_update':
         handlers.onTopologyUpdate?.(rawData as unknown as TopologyUpdateEvent);
+        break;
+      case 'requirement_changed':
+        handlers.onRequirementChanged?.(transformRequirementChangedData(rawData));
+        break;
+      case 'filetree_updated':
+        handlers.onFiletreeUpdated?.(transformFiletreeUpdatedData(rawData));
         break;
       case 'status_change':
         handlers.onStatusChange?.(transformConnectedData(rawData));
@@ -1123,6 +1215,7 @@ export function subscribeToExecution(
         eventType: 'thinking',
         message: rawData.thinking_content || rawData.content || '',
         timestamp: new Date().toISOString(),
+        nodeId: rawData.node_id as string | undefined,
       };
       handlers.onThinking?.(data);
     } catch (e) {
@@ -1136,6 +1229,30 @@ export function subscribeToExecution(
       handlers.onArtifactCreated?.(data);
     } catch (e) {
       console.error('Failed to parse artifact_created event:', e);
+    }
+  });
+
+  // A2A agent_artifact: batch file delivery from an agent
+  eventSource.addEventListener('agent_artifact', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const files = (rawData.files || []) as string[];
+      // Convert each file path to an ArtifactEvent for the existing UI
+      for (const filePath of files.slice(0, 20)) {
+        const fileName = filePath.split('/').pop() || filePath;
+        const ext = fileName.includes('.') ? fileName.split('.').pop() || '' : '';
+        handlers.onArtifactCreated?.({
+          executionRoundId: String(rawData.execution_round_id || ''),
+          artifactType: 'file',
+          filePath,
+          fileName,
+          language: ext,
+          sizeBytes: 0,
+          generatedBy: String(rawData.agent_name || ''),
+        });
+      }
+    } catch (e) {
+      console.error('Failed to parse agent_artifact event:', e);
     }
   });
 
@@ -1199,6 +1316,28 @@ export function subscribeToExecution(
       handlers.onTopologyUpdate?.(data);
     } catch (e) {
       console.error('Failed to parse topology_update event:', e);
+    }
+  });
+
+  eventSource.addEventListener('requirement_changed', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data = transformRequirementChangedData(rawData);
+      console.log('SSE requirement_changed:', data);
+      handlers.onRequirementChanged?.(data);
+    } catch (e) {
+      console.error('Failed to parse requirement_changed event:', e);
+    }
+  });
+
+  eventSource.addEventListener('filetree_updated', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      const data = transformFiletreeUpdatedData(rawData);
+      console.log('SSE filetree_updated:', data);
+      handlers.onFiletreeUpdated?.(data);
+    } catch (e) {
+      console.error('Failed to parse filetree_updated event:', e);
     }
   });
 

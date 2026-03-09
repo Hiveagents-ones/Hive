@@ -74,6 +74,13 @@ export function getEventTypeLabel(eventType?: string): string {
       return "调用工具";
     case "tool_call_end":
       return "工具返回";
+    // A2A event types
+    case "agent_artifact":
+      return "交付文件";
+    case "collecting":
+      return "收集产物";
+    case "collected":
+      return "收集完成";
     default:
       return eventType || "处理中";
   }

@@ -5,10 +5,99 @@ import "@antv/x6-react-shape";
 import { FullscreenExitOutlined, FullscreenOutlined, UserOutlined } from "@ant-design/icons";
 import { Spin, Avatar } from "antd";
 import { Steps } from "antd";
-import type { TopologyResponse, ToolEvent } from "@/api/execution";
+import type { TopologyResponse, TopologyNode, ToolEvent, RoundCompletedEvent } from "@/api/execution";
 import type { TeamMember } from "@/api";
 import { getExecutionTopology } from "@/api/execution";
 import "./ProjectFlowChart.css";
+
+// ─── 默认管线骨架：无 topology 数据时显示完整项目生命周期 ─────────
+const FIXED_STAGES: Array<{ id: string; label: string; defaultNode: { id: string; label: string } }> = [
+  { id: "env",     label: "环境初始化", defaultNode: { id: "_env-init",     label: "环境初始化" } },
+  { id: "plan",    label: "需求规划",   defaultNode: { id: "_plan-main",    label: "需求分析与规划" } },
+  { id: "exec",    label: "任务执行",   defaultNode: { id: "_exec-pending", label: "等待任务分配…" } },
+  { id: "accept",  label: "验收",       defaultNode: { id: "_accept-main",  label: "验收检查" } },
+  { id: "deliver", label: "交付",       defaultNode: { id: "_deliver-main", label: "合并与交付" } },
+];
+
+/** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点 */
+function ensureCompleteTopology(data: TopologyResponse | null): TopologyResponse {
+  if (!data) {
+    // 完全没有数据时，返回全骨架
+    const pipeline = FIXED_STAGES.map((s) => ({
+      id: s.id,
+      label: s.label,
+      nodes: [{ id: s.defaultNode.id, label: s.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
+    }));
+    const edges = FIXED_STAGES.slice(0, -1).map((s, i) => ({
+      from: s.defaultNode.id,
+      to: FIXED_STAGES[i + 1].defaultNode.id,
+    }));
+    return {
+      execution_round_id: "",
+      round_number: 0,
+      max_rounds: 3,
+      status: "waiting",
+      pipeline,
+      edges,
+      retry_edge: { from: "_accept-main", to: "_exec-pending", label: "重试" },
+      progress: { completed_nodes: 0, total_nodes: 5, percent: 0 },
+    };
+  }
+
+  // 有数据时，补全缺失 / 空节点的阶段
+  const existingIds = new Set(data.pipeline.map((s) => s.id));
+  const pipeline = [...data.pipeline];
+
+  for (const fixed of FIXED_STAGES) {
+    const existing = pipeline.find((s) => s.id === fixed.id);
+    if (!existing) {
+      // 阶段完全缺失，插入到正确位置
+      const insertIdx = FIXED_STAGES.findIndex((f) => f.id === fixed.id);
+      pipeline.splice(
+        Math.min(insertIdx, pipeline.length),
+        0,
+        {
+          id: fixed.id,
+          label: fixed.label,
+          nodes: [{ id: fixed.defaultNode.id, label: fixed.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
+        },
+      );
+    } else if (existing.nodes.length === 0) {
+      // 阶段存在但节点为空，补充占位节点
+      existing.nodes.push({
+        id: fixed.defaultNode.id,
+        label: fixed.defaultNode.label,
+        status: "waiting" as TopologyNode["status"],
+      });
+    }
+  }
+
+  // 确保边覆盖相邻阶段（占位节点之间）
+  const edges = [...data.edges];
+  const edgeSet = new Set(edges.map((e) => `${e.from}->${e.to}`));
+  for (let i = 0; i < pipeline.length - 1; i++) {
+    const fromStage = pipeline[i];
+    const toStage = pipeline[i + 1];
+    // 如果相邻阶段之间完全没有边，补一条：最后一个节点 → 下一阶段第一个节点
+    const fromNode = fromStage.nodes[fromStage.nodes.length - 1];
+    const toNode = toStage.nodes[0];
+    if (fromNode && toNode) {
+      const key = `${fromNode.id}->${toNode.id}`;
+      // 也检查是否有任何 from 在 fromStage 且 to 在 toStage 的边
+      const hasConnection = edges.some(
+        (e) =>
+          fromStage.nodes.some((n) => n.id === e.from) &&
+          toStage.nodes.some((n) => n.id === e.to),
+      );
+      if (!hasConnection && !edgeSet.has(key)) {
+        edges.push({ from: fromNode.id, to: toNode.id });
+        edgeSet.add(key);
+      }
+    }
+  }
+
+  return { ...data, pipeline, edges };
+}
 
 // ─── Branch React Shape 节点组件 ────────────────────────────────────
 
@@ -125,6 +214,8 @@ interface ProjectFlowChartProps {
   toolEvents?: ToolEvent[];
   teamMembers?: TeamMember[];
   onOpenAgentDrawer?: (memberId: number) => void;
+  /** SSE 轮次完成结果（验收统计） */
+  roundResult?: RoundCompletedEvent | null;
 }
 
 // ─── 常量 ───────────────────────────────────────────────────────────
@@ -470,25 +561,7 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     });
   }
 
-  // retry 边
-  if (data.retry_edge) {
-    edges.push({
-      source: data.retry_edge.from,
-      target: data.retry_edge.to,
-      attrs: {
-        line: {
-          stroke: "#E84A5F99",
-          strokeWidth: 2,
-          strokeDasharray: "5 5",
-          targetMarker: { name: "classic", size: 6 },
-        },
-      },
-      connector: { name: "rounded" },
-      ...(data.retry_edge.label ? {
-        labels: [{ attrs: { text: { text: data.retry_edge.label, fill: "#E84A5F", fontSize: 10 } } }],
-      } : {}),
-    });
-  }
+  // retry 边已移至 StepBar 标注，不再在图中渲染
 
   return { nodes, edges };
 }
@@ -548,6 +621,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   toolEvents = [],
   teamMembers = [],
   onOpenAgentDrawer,
+  roundResult,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
@@ -556,6 +630,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const [localTopologyData, setLocalTopologyData] = useState<TopologyResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
+
+  // 已渲染的 topology ID，用于区分全量重建 vs 增量更新
+  const renderedTopologyIdRef = useRef<string | null>(null);
 
   // Refs for latest values in click handlers (avoid stale closures)
   const toolEventsRef = useRef(toolEvents);
@@ -574,11 +651,16 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   }, [onOpenAgentDrawer]);
 
   // 优先用 SSE 推送的 topologyData，否则使用 REST 获取的
-  const topologyData = propsTopologyData || localTopologyData;
+  const rawTopologyData = propsTopologyData || localTopologyData;
+  // 确保所有必经阶段（env/plan/exec/accept/deliver）始终可见
+  const topologyData = useMemo(
+    () => ensureCompleteTopology(rawTopologyData),
+    [rawTopologyData],
+  );
 
   // REST fallback：SSE 没有推送 topology_init 时，主动调 API
   useEffect(() => {
-    if (propsTopologyData || !roundId) return;
+    if (rawTopologyData || !roundId) return;
     let cancelled = false;
     setLoading(true);
     getExecutionTopology(roundId)
@@ -592,9 +674,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [roundId, propsTopologyData]);
+  }, [roundId, rawTopologyData]);
 
-  // 从 topologyData 计算 StepBar 步骤
+  // 从 topologyData + roundResult 计算 StepBar 步骤
   const steps = useMemo(() => {
     if (!topologyData) {
       return [
@@ -650,12 +732,22 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     const s2 = toStatus(groupStatus[2]);
     const s3 = toStatus(groupStatus[3]);
 
+    // 阶段2 描述：结合 roundResult 显示验收统计
+    let stage2Desc = topologyData.round_number > 1
+      ? `阶段2 - 第${topologyData.round_number}/${topologyData.max_rounds}轮重试中`
+      : `阶段2 - 执行与验收`;
+    if (roundResult) {
+      stage2Desc = roundResult.status === "completed"
+        ? `验收通过 (${roundResult.passedRequirements}/${roundResult.totalRequirements})`
+        : `验收未通过 (${roundResult.passedRequirements}/${roundResult.totalRequirements})`;
+    }
+
     return [
       { key: "1", title: statusLabel(s1), description: "阶段1 - 项目初始化", status: s1 },
-      { key: "2", title: statusLabel(s2), description: `阶段2 - 第${topologyData.round_number}轮验收`, status: s2 },
+      { key: "2", title: statusLabel(s2), description: stage2Desc, status: s2 },
       { key: "3", title: statusLabel(s3), description: "阶段3 - 交付", status: s3 },
     ];
-  }, [topologyData]);
+  }, [topologyData, roundResult]);
 
   const currentStep = useMemo(() => {
     const idx = steps.findIndex((s) => s.status === "inProgress");
@@ -740,68 +832,87 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     };
   }, []);
 
-  // 初始化 Graph + 渲染数据
+  // 组件卸载时销毁 Graph 实例
   useEffect(() => {
-    if (!containerRef.current) return;
-
-    // 重置枝丫状态
-    setExpandedNodeId(null);
-    branchCellIdsRef.current = [];
-
-    // 销毁旧的 graph
-    if (graphRef.current) {
-      graphRef.current.dispose();
-      graphRef.current = null;
-    }
-
-    const graph = new Graph({
-      container: containerRef.current,
-      width: containerRef.current.clientWidth,
-      height: containerRef.current.clientHeight,
-      panning: true,
-      mousewheel: true,
-      interacting: () => ({ nodeMovable: false }),
-    });
-    graphRef.current = graph;
-
-    // 注册节点点击事件
-    graph.on("node:click", ({ node }) => {
-      const data = node.getData();
-      if (data?.isGroup) return; // 忽略 stage 分组背景
-      if (data?.isBranch) {
-        // 点击枝丫名片 → 打开 Drawer
-        if (data.memberId != null && onOpenAgentDrawerRef.current) {
-          onOpenAgentDrawerRef.current(data.memberId);
-        }
-        return;
-      }
-      // 切换展开/收起
-      setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
-    });
-
-    if (!topologyData) {
-      return () => {
-        if (graphRef.current) {
-          graphRef.current.dispose();
-          graphRef.current = null;
-        }
-      };
-    }
-
-    const { nodes, edges } = buildX6NodesAndEdges(topologyData);
-    graph.addNodes(nodes as any[]);
-    graph.addEdges(edges as any[]);
-
-    setTimeout(() => {
-      graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });
-    }, 100);
-
     return () => {
       if (graphRef.current) {
         graphRef.current.dispose();
         graphRef.current = null;
       }
     };
+  }, []);
+
+  // 拓扑数据渲染：区分全量重建 vs 增量更新
+  // topologyData 由 ensureCompleteTopology 保证非 null
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const currentId = topologyData.execution_round_id || "__default__";
+    const needsFullRebuild =
+      !graphRef.current || renderedTopologyIdRef.current !== currentId;
+
+    if (needsFullRebuild) {
+      // ── 全量重建：新拓扑或首次渲染 ──
+      setExpandedNodeId(null);
+      branchCellIdsRef.current = [];
+
+      if (graphRef.current) {
+        graphRef.current.dispose();
+        graphRef.current = null;
+      }
+
+      const graph = new Graph({
+        container: containerRef.current,
+        width: containerRef.current.clientWidth,
+        height: containerRef.current.clientHeight,
+        panning: true,
+        mousewheel: true,
+        interacting: () => ({ nodeMovable: false }),
+      });
+      graphRef.current = graph;
+
+      // 注册节点点击事件
+      graph.on("node:click", ({ node }) => {
+        const data = node.getData();
+        if (data?.isGroup) return;
+        if (data?.isBranch) {
+          if (data.memberId != null && onOpenAgentDrawerRef.current) {
+            onOpenAgentDrawerRef.current(data.memberId);
+          }
+          return;
+        }
+        setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
+      });
+
+      const { nodes, edges } = buildX6NodesAndEdges(topologyData);
+      graph.addNodes(nodes as any[]);
+      graph.addEdges(edges as any[]);
+      renderedTopologyIdRef.current = currentId;
+
+      setTimeout(() => {
+        graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });
+      }, 100);
+    } else if (graphRef.current) {
+      // ── 增量更新：仅更新变化节点的视觉属性 ──
+      const graph = graphRef.current;
+      for (const stage of topologyData.pipeline) {
+        for (const node of stage.nodes) {
+          const cell = graph.getCellById(node.id);
+          if (!cell?.isNode()) continue;
+          const style = getNodeStyle(node.status);
+          const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
+          cell.attr({
+            body: { fill: style.fill, stroke: style.stroke },
+            label: { text: displayLabel, fill: style.labelColor },
+          });
+          // 更新 data 供枝丫展开时使用
+          cell.setData(
+            { startedAt: node.started_at, completedAt: node.completed_at },
+            { overwrite: false },
+          );
+        }
+      }
+    }
   }, [topologyData]);
 
   // ─── 展开/收起枝丫 ───────────────────────────────────────────────
@@ -1083,8 +1194,8 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     logCell.setData({ items: filteredEvents }, { overwrite: false });
   }, [toolEvents, expandedNodeId]);
 
-  // Loading / 空状态
-  if (loading && !topologyData) {
+  // Loading / 空状态（rawTopologyData 为 null 表示还没收到真实数据）
+  if (loading && !rawTopologyData) {
     return (
       <div
         className="flowchart-root"
@@ -1210,7 +1321,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       <StepBar steps={steps} isFullscreen={false} currentStep={currentStep} />
 
       {/* 调试信息 */}
-      {import.meta.env.DEV && topologyData && (
+      {import.meta.env.DEV && rawTopologyData && (
         <div
           style={{
             position: "absolute",

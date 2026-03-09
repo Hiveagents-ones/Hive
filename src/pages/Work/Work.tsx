@@ -140,6 +140,7 @@ const Work: React.FC<WorkProps> = ({
   projectId,
   sseArtifacts = [],
   executionRoundId,
+  filetreeUpdates = [],
 }) => {
   const [searchText, setSearchText] = useState("");
   const [docAllDownload, setDocAllDownload] = useState<boolean>(false);
@@ -191,6 +192,33 @@ const Work: React.FC<WorkProps> = ({
       }
     }
   }, [sseArtifacts]);
+
+  // 监听 filetreeUpdates，将修改的文件追加到树形结构
+  useEffect(() => {
+    if (filetreeUpdates.length === 0) return;
+
+    // 取最新一条事件的汇总
+    const latest = filetreeUpdates[filetreeUpdates.length - 1];
+    const modifiedFiles = latest.modifiedFiles || [];
+    if (modifiedFiles.length === 0) return;
+
+    const modifiedNodes: TreeDataNode[] = modifiedFiles.map((filePath, i) => ({
+      title: `${filePath.split("/").pop()} (by ${latest.agentName})`,
+      key: `modified-${i}-${filePath}`,
+      isLeaf: true,
+    }));
+
+    const modifiedFolder: TreeDataNode = {
+      title: `✏️ 已修改 (${modifiedFiles.length})`,
+      key: "modified-folder",
+      children: modifiedNodes,
+    };
+
+    setTreeData((prev) => {
+      const filtered = prev.filter((node) => node.key !== "modified-folder");
+      return [modifiedFolder, ...filtered];
+    });
+  }, [filetreeUpdates]);
 
   // 加载文件数据
   useEffect(() => {

@@ -48,6 +48,9 @@ import type {
   TaskBoardEvent,
   CollaborationEvent,
   TopologyResponse,
+  RoundCompletedEvent,
+  RequirementChangedEvent,
+  FiletreeUpdatedEvent,
 } from "@/api/execution";
 import type { AgentStatusType } from "@/hooks/useExecutionStream";
 import type {
@@ -322,6 +325,12 @@ export interface ProjectMonitoringProps {
   sseAgentStatusMap?: Record<string, AgentStatusType>;
   /** Topology 数据 (来自 SSE topology_init / topology_update) */
   topologyData?: TopologyResponse | null;
+  /** SSE 轮次完成结果 */
+  roundResult?: RoundCompletedEvent | null;
+  /** SSE 需求变更事件列表 */
+  requirementChanges?: RequirementChangedEvent[];
+  /** SSE 文件树更新事件列表 */
+  filetreeUpdates?: FiletreeUpdatedEvent[];
 }
 
 // 项目监控页面组件
@@ -338,6 +347,9 @@ export function ProjectMonitoring({
   sseCollaborationEvents = [],
   sseAgentStatusMap = {},
   topologyData,
+  roundResult,
+  requirementChanges = [],
+  filetreeUpdates = [],
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
   const navigate = useNavigate();
@@ -594,6 +606,26 @@ export function ProjectMonitoring({
     projectRequirements,
     executionRoundData,
   ]);
+
+  // 当收到需求变更 SSE 事件时，重新拉取需求列表并刷新状态
+  useEffect(() => {
+    if (requirementChanges.length === 0 || !project?.mainConversation) return;
+
+    getRequirements({ conversation: project.mainConversation })
+      .then((reqs) => {
+        setProjectRequirements(reqs);
+        const statusList = buildRequirementStatusList(
+          reqs,
+          executionRoundData?.acceptance_map || null,
+          sseProgress?.currentRequirementId,
+          sseProgress?.nodeStatuses,
+        );
+        setRequirementStatusList(statusList);
+      })
+      .catch((err) => {
+        console.warn("需求变更后刷新需求列表失败:", err);
+      });
+  }, [requirementChanges.length]);
 
   const handleRightMouseEnter = () => {
     setIsRightHovered(true);
@@ -1536,6 +1568,7 @@ export function ProjectMonitoring({
                   toolEvents={sseToolEvents}
                   teamMembers={teamMembers}
                   onOpenAgentDrawer={handleRightNote}
+                  roundResult={roundResult}
                 />
                 {/* {teamMembers.map((member) => (
                   <div className={cn("project-linear-Col")} key={member.id}>
@@ -1673,6 +1706,7 @@ export function ProjectMonitoring({
             projectId={project?.id}
             sseArtifacts={sseArtifacts}
             executionRoundId={roundId}
+            filetreeUpdates={filetreeUpdates}
           />
         </Drawer>
 

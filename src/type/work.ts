@@ -6,6 +6,7 @@ import type {
   ToolEvent,
   TaskBoardEvent,
   CollaborationEvent,
+  FiletreeUpdatedEvent,
 } from "@/api/execution";
 
 export interface WorkProps {
@@ -15,6 +16,8 @@ export interface WorkProps {
   sseArtifacts?: ArtifactEvent[];
   /** 执行轮次 ID，用于实时更新 */
   executionRoundId?: string;
+  /** SSE 文件树更新事件（包含修改的文件信息） */
+  filetreeUpdates?: FiletreeUpdatedEvent[];
 }
 
 export interface DocItemProps {

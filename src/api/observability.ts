@@ -51,6 +51,9 @@ export interface TimelineEvent {
     // 协作
     | 'collaboration_message'
     | 'artifact_shared'
+    // 需求与文件
+    | 'requirement_changed'
+    | 'filetree_updated'
     // 轮次
     | 'round_start'
     | 'round_end'
