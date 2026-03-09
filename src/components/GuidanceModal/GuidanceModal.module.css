@@ -149,11 +149,19 @@
 .guidanceMainBody {
   display: flex;
   margin: 20px 0;
-  gap: 40px;
+  gap: 20px;
+  transition: all 0.3s ease;
+  min-height: 282px;
 }
 
 .instructionDetail {
-  flex: 1;
+  flex: 0 0 500px; /* 固定宽度500px，不伸缩 */
+  width: 500px;
+  transition: all 0.3s ease;
+}
+
+.detailShifted {
+  margin-left: 20px; /* 与左侧按钮的间距 */
 }
 
 .detailImgBody {
@@ -179,13 +187,73 @@
   margin-top: 10px;
 }
 
-.guidanceMainBodyBtn {
+/* 按钮容器 - 用于放置按钮并控制宽度 */
+.buttonContainer {
+  display: flex;
+  transition: all 0.3s ease;
+}
+
+/* 左侧按钮容器 - 默认宽度0，不显示 */
+.buttonContainer:first-child {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* 左侧按钮容器 - 展开时显示 */
+.showLeftButton {
+  width: auto !important;
+  opacity: 1 !important;
+  min-width: 0;
+}
+
+/* 右侧按钮容器 - 默认flex:1，占据剩余空间 */
+.buttonContainer:last-child {
   flex: 1;
+}
+
+.guidanceMainBodyBtn {
   height: 282px;
   background-color: #2d2d2e;
   color: #fff;
   font-size: 68px;
   border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  width: 100% !important; /* 按钮占满容器宽度 */
+}
+
+/* 原始按钮样式（未点击前）- 占据右侧容器全部宽度 */
+.originalButton {
+  width: 100%;
+}
+
+/* 展开状态下的按钮样式 - 两个按钮平分剩余宽度 */
+.expandedButton {
+  width: 100%;
+}
+
+.guidanceMainBodyBtn .anticon {
+  font-size: 68px;
+}
+
+/* 展开状态下的布局调整 */
+.guidanceMainBody:has(.showLeftButton) {
+  /* 当左侧按钮显示时，两个按钮容器平分剩余宽度 */
+}
+
+.guidanceMainBody:has(.showLeftButton) .buttonContainer {
+  flex: 1;
+}
+
+.guidanceMainBody:has(.showLeftButton) .buttonContainer:first-child {
+  flex: 1;
+}
+
+.guidanceMainBody:has(.showLeftButton) .buttonContainer:last-child {
+  flex: 1;
 }
 
 .guidaceFooterContainer {

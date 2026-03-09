@@ -1,5 +1,10 @@
+import { useState } from "react";
 import { Statistic, Button } from "antd";
-import { RightOutlined, ArrowRightOutlined } from "@ant-design/icons";
+import {
+  RightOutlined,
+  ArrowRightOutlined,
+  ArrowLeftOutlined,
+} from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps } from "antd";
 import instructionItemBackground from "@/assets/instruction_item_background.png";
@@ -24,7 +29,16 @@ const dotList = [
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
+
 const GuidanceModal = () => {
+  const [isDetailExpanded, setIsDetailExpanded] = useState(false);
+
+  const handleMainButtonClick = () => {
+    if (!isDetailExpanded) {
+      setIsDetailExpanded(true);
+    }
+  };
+
   return (
     <div className={styles.guidanceModalContainer}>
       <div className={styles.guidanceModalHeader}>
@@ -56,6 +70,7 @@ const GuidanceModal = () => {
             <img
               src={instructionItemBackground}
               className={styles.instructionItemBackground}
+              alt=""
             />
             <div className={`${styles.border} ${styles.borderTop}`}></div>
             <div className={`${styles.border} ${styles.borderBottom}`}></div>
@@ -64,6 +79,7 @@ const GuidanceModal = () => {
                 <img
                   src={instructionItemIconDark}
                   className={styles.instructionItemIcon}
+                  alt=""
                 />
                 <div className={styles.instructionItemTitle}>
                   复杂项目，就选我们
@@ -78,6 +94,7 @@ const GuidanceModal = () => {
             <img
               src={instructionItemBackground}
               className={styles.instructionItemBackground}
+              alt=""
             />
             <div className={`${styles.border} ${styles.borderTop}`}></div>
             <div className={`${styles.border} ${styles.borderBottom}`}></div>
@@ -86,6 +103,7 @@ const GuidanceModal = () => {
                 <img
                   src={instructionItemIconDark}
                   className={styles.instructionItemIcon}
+                  alt=""
                 />
                 <div className={styles.instructionItemTitle}>
                   不限场景，不会敲代码也能轻松上手
@@ -105,8 +123,27 @@ const GuidanceModal = () => {
             </div>
           </div>
         </div>
+
+        {/* 主要内容区域 */}
         <div className={styles.guidanceMainBody}>
-          <div className={styles.instructionDetail}>
+          {/* 左侧按钮容器 - 只在展开时显示 */}
+          <div
+            className={`${styles.buttonContainer} ${isDetailExpanded ? styles.showLeftButton : ""}`}
+          >
+            {isDetailExpanded && (
+              <Button
+                className={`${styles.guidanceMainBodyBtn} ${styles.expandedButton}`}
+                icon={<ArrowLeftOutlined />}
+              />
+            )}
+          </div>
+
+          {/* 中间详情区域 - 始终固定宽度500px */}
+          <div
+            className={`${styles.instructionDetail} ${
+              isDetailExpanded ? styles.detailShifted : ""
+            }`}
+          >
             <div className={styles.detailImgBody}></div>
             <div className={styles.detailTextBody}>
               <div className={styles.detailTitle}>开放生态</div>
@@ -115,9 +152,17 @@ const GuidanceModal = () => {
               </p>
             </div>
           </div>
-          <Button className={styles.guidanceMainBodyBtn}>
-            <ArrowRightOutlined />
-          </Button>
+
+          {/* 右侧按钮容器 */}
+          <div className={styles.buttonContainer}>
+            <Button
+              className={`${styles.guidanceMainBodyBtn} ${
+                isDetailExpanded ? styles.expandedButton : styles.originalButton
+              }`}
+              icon={<ArrowRightOutlined />}
+              onClick={handleMainButtonClick}
+            />
+          </div>
         </div>
       </div>
       <div className={styles.guidaceFooterContainer}>
