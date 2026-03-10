@@ -312,11 +312,14 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   const subtaskNodes = execStage?.nodes ?? [];
   const reqNodes = data.requirements ?? [];
 
-  // 如果没有 requirement 节点，从 parent_reqs 推导
+  // 如果没有 requirement 节点，从 parent_reqs 推导（但排除与 subtask 同 ID 的条目）
+  const subtaskIdSet = new Set(subtaskNodes.map((n) => n.id));
   const reqIds = new Set<string>();
   if (reqNodes.length === 0) {
     for (const n of subtaskNodes) {
-      for (const rid of n.parent_reqs ?? []) reqIds.add(rid);
+      for (const rid of n.parent_reqs ?? []) {
+        if (!subtaskIdSet.has(rid)) reqIds.add(rid);
+      }
     }
   } else {
     for (const r of reqNodes) reqIds.add(r.id);
@@ -379,60 +382,68 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   }
 
   // ── Row 1: Project TaskBoard (需求) ──
-  const reqRowY = yOffset;
-
-  // 行标题
-  nodes.push({
-    id: "_row-label-req",
-    shape: "rect",
-    x: CANVAS_CENTER_X - totalWidth / 2 - 10,
-    y: reqRowY,
-    width: totalWidth + 20,
-    height: ROW_LABEL_H,
-    attrs: {
-      body: { fill: "transparent", stroke: "none" },
-      label: { text: "▎Project TaskBoard", fill: "#4D8A7E99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -totalWidth / 2 },
-    },
-    data: { isGroup: true },
-    zIndex: -1,
-  });
-
-  const reqRowContentY = reqRowY + ROW_LABEL_H + 8;
   const reqList = reqNodes.length > 0
     ? reqNodes
     : Array.from(reqIds).map((rid) => ({ id: rid, label: rid, status: "waiting" as TopologyNode["status"] }));
 
-  const reqRowWidth = reqList.length * (NODE_WIDTH + H_GAP) - H_GAP;
-  let reqX = CANVAS_CENTER_X - reqRowWidth / 2;
-  for (const req of reqList) {
-    const status = deriveReqStatus(req.id);
-    const style = getNodeStyle(status);
+  let subRowY: number;
+
+  if (reqList.length > 0) {
+    const reqRowY = yOffset;
+
+    // 行标题
     nodes.push({
-      id: req.id,
+      id: "_row-label-req",
       shape: "rect",
-      x: reqX,
-      y: reqRowContentY,
-      width: NODE_WIDTH,
-      height: NODE_HEIGHT,
+      x: CANVAS_CENTER_X - totalWidth / 2 - 10,
+      y: reqRowY,
+      width: totalWidth + 20,
+      height: ROW_LABEL_H,
       attrs: {
-        body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
-        label: {
-          text: `${style.prefix}${truncateLabel(req.label, 22)}`,
-          fill: style.labelColor,
-          fontSize: 14,
-          textAnchor: "middle",
-          verticalAnchor: "middle",
-          textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
-        },
+        body: { fill: "transparent", stroke: "none" },
+        label: { text: "▎Project TaskBoard", fill: "#4D8A7E99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -totalWidth / 2 },
       },
-      data: { isGroup: false, stageId: "req", reqId: req.id },
-      draggable: false,
+      data: { isGroup: true },
+      zIndex: -1,
     });
-    reqX += NODE_WIDTH + H_GAP;
+
+    const reqRowContentY = reqRowY + ROW_LABEL_H + 8;
+    const reqRowWidth = reqList.length * (NODE_WIDTH + H_GAP) - H_GAP;
+    let reqX = CANVAS_CENTER_X - reqRowWidth / 2;
+    for (const req of reqList) {
+      const status = deriveReqStatus(req.id);
+      const style = getNodeStyle(status);
+      nodes.push({
+        id: req.id,
+        shape: "rect",
+        x: reqX,
+        y: reqRowContentY,
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
+        attrs: {
+          body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+          label: {
+            text: `${style.prefix}${truncateLabel(req.label, 22)}`,
+            fill: style.labelColor,
+            fontSize: 14,
+            textAnchor: "middle",
+            verticalAnchor: "middle",
+            textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+          },
+        },
+        data: { isGroup: false, stageId: "req", reqId: req.id },
+        draggable: false,
+      });
+      reqX += NODE_WIDTH + H_GAP;
+    }
+
+    subRowY = reqRowContentY + NODE_HEIGHT + ROW_GAP;
+  } else {
+    // 无独立需求节点时，跳过 Project TaskBoard 行
+    subRowY = yOffset;
   }
 
   // ── Row 2: Agent TaskBoard (子任务，按 Agent 分组) ──
-  const subRowY = reqRowContentY + NODE_HEIGHT + ROW_GAP;
 
   // 按 agent_name 分组
   const agentGroups: Record<string, TopologyNode[]> = {};
@@ -586,7 +597,6 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
 
   // ── 边：Req → Subtask（多对多） ──
   const reqIdSet = new Set(reqList.map((r) => r.id));
-  const subtaskIdSet = new Set(subtaskNodes.map((n) => n.id));
   for (const edge of data.edges) {
     // Only render req→subtask edges (bipartite connections)
     if (reqIdSet.has(edge.from) && subtaskIdSet.has(edge.to)) {
