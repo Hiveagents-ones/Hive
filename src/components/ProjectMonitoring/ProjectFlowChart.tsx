@@ -431,62 +431,129 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     reqX += NODE_WIDTH + H_GAP;
   }
 
-  // ── Row 2: Agent TaskBoard (子任务) ──
+  // ── Row 2: Agent TaskBoard (子任务，按 Agent 分组) ──
   const subRowY = reqRowContentY + NODE_HEIGHT + ROW_GAP;
+
+  // 按 agent_name 分组
+  const agentGroups: Record<string, TopologyNode[]> = {};
+  const agentOrder: string[] = [];
+  for (const node of subtaskNodes) {
+    const key = node.agent_name || "_unassigned";
+    if (!agentGroups[key]) {
+      agentGroups[key] = [];
+      agentOrder.push(key);
+    }
+    agentGroups[key].push(node);
+  }
+
+  const GROUP_PAD_X = 12;
+  const GROUP_PAD_TOP = 32;       // 留空给 agent 名称标签
+  const GROUP_PAD_BOTTOM = 12;
+  const GROUP_GAP = 24;           // 分组间水平间距
+  const INNER_GAP = 10;           // 组内节点垂直间距
+
+  // 计算每个分组的宽度和高度
+  const groupMetas = agentOrder.map((agentName) => {
+    const items = agentGroups[agentName];
+    const w = NODE_WIDTH + GROUP_PAD_X * 2;
+    const h = GROUP_PAD_TOP + items.length * NODE_HEIGHT + (items.length - 1) * INNER_GAP + GROUP_PAD_BOTTOM;
+    return { agentName, items, w, h };
+  });
+
+  const maxGroupH = groupMetas.reduce((mx, g) => Math.max(mx, g.h), NODE_HEIGHT + GROUP_PAD_TOP + GROUP_PAD_BOTTOM);
+  const subTotalWidth = groupMetas.reduce((sum, g) => sum + g.w, 0) + (groupMetas.length - 1) * GROUP_GAP;
+
+  // 行标题宽度取两行中较宽的
+  const rowLabelWidth = Math.max(totalWidth, subTotalWidth);
 
   nodes.push({
     id: "_row-label-sub",
     shape: "rect",
-    x: CANVAS_CENTER_X - totalWidth / 2 - 10,
+    x: CANVAS_CENTER_X - rowLabelWidth / 2 - 10,
     y: subRowY,
-    width: totalWidth + 20,
+    width: rowLabelWidth + 20,
     height: ROW_LABEL_H,
     attrs: {
       body: { fill: "transparent", stroke: "none" },
-      label: { text: "▎Agent TaskBoard", fill: "#1B7BAB99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -totalWidth / 2 },
+      label: { text: "▎Agent TaskBoard", fill: "#1B7BAB99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -rowLabelWidth / 2 },
     },
     data: { isGroup: true },
     zIndex: -1,
   });
 
   const subRowContentY = subRowY + ROW_LABEL_H + 8;
-  const subRowWidth = subCount > 0 ? subCount * (NODE_WIDTH + H_GAP) - H_GAP : NODE_WIDTH;
-  let subX = CANVAS_CENTER_X - subRowWidth / 2;
-  for (const node of subtaskNodes) {
-    const style = getNodeStyle(node.status);
-    const agentTag = node.agent_name ? `[${truncateLabel(node.agent_name, 8)}] ` : "";
-    const displayLabel = `${style.prefix}${agentTag}${truncateLabel(node.label)}`;
+  let groupX = CANVAS_CENTER_X - subTotalWidth / 2;
+  for (const gm of groupMetas) {
+    // Agent 分组容器
     nodes.push({
-      id: node.id,
+      id: `agent-group-${gm.agentName}`,
       shape: "rect",
-      x: subX,
+      x: groupX,
       y: subRowContentY,
-      width: NODE_WIDTH,
-      height: NODE_HEIGHT,
+      width: gm.w,
+      height: maxGroupH,
       attrs: {
-        body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+        body: {
+          fill: "rgba(24, 144, 255, 0.04)",
+          stroke: "#1890ff33",
+          strokeWidth: 1,
+          rx: 8,
+          ry: 8,
+          strokeDasharray: "6 3",
+        },
         label: {
-          text: displayLabel,
-          fill: style.labelColor,
-          fontSize: 14,
-          textAnchor: "middle",
-          verticalAnchor: "middle",
-          textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+          text: truncateLabel(gm.agentName, 16),
+          fill: "#1B7BAB99",
+          fontSize: 11,
+          fontWeight: 600,
+          x: -gm.w / 2 + 12,
+          y: -maxGroupH / 2 + 14,
+          textAnchor: "start",
         },
       },
-      data: {
-        stageId: "exec",
-        agentName: node.agent_name,
-        startedAt: node.started_at,
-        completedAt: node.completed_at,
-      },
-      draggable: false,
+      data: { isGroup: true, agentName: gm.agentName },
+      zIndex: -1,
     });
-    subX += NODE_WIDTH + H_GAP;
+
+    // 组内子任务节点（竖向排列）
+    let nodeY = subRowContentY + GROUP_PAD_TOP;
+    for (const node of gm.items) {
+      const style = getNodeStyle(node.status);
+      const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
+      nodes.push({
+        id: node.id,
+        shape: "rect",
+        x: groupX + GROUP_PAD_X,
+        y: nodeY,
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
+        attrs: {
+          body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+          label: {
+            text: displayLabel,
+            fill: style.labelColor,
+            fontSize: 14,
+            textAnchor: "middle",
+            verticalAnchor: "middle",
+            textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+          },
+        },
+        data: {
+          stageId: "exec",
+          agentName: node.agent_name,
+          startedAt: node.started_at,
+          completedAt: node.completed_at,
+        },
+        draggable: false,
+      });
+      nodeY += NODE_HEIGHT + INNER_GAP;
+    }
+
+    groupX += gm.w + GROUP_GAP;
   }
 
   // ── 紧凑里程碑行（accept + deliver） ──
-  const postY = subRowContentY + NODE_HEIGHT + STAGE_GAP;
+  const postY = subRowContentY + maxGroupH + STAGE_GAP;
   const postStages = data.pipeline.filter((s) => s.id === "accept" || s.id === "deliver");
   if (postStages.length > 0) {
     const compactTotalW = postStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
@@ -918,8 +985,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         const cell = graph.getCellById(node.id);
         if (!cell?.isNode()) continue;
         const style = getNodeStyle(node.status);
-        const agentTag = node.agent_name ? `[${truncateLabel(node.agent_name, 8)}] ` : "";
-        const displayLabel = `${style.prefix}${agentTag}${truncateLabel(node.label)}`;
+        const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
         (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
         (cell as any).attr("label", { text: displayLabel, fill: style.labelColor });
         cell.setData(
