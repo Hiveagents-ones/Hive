@@ -343,6 +343,39 @@ export function useExecutionStream(
         }));
       },
 
+      onThinkingDelta: (data) => {
+        setState((prev) => {
+          const events = [...prev.agentEvents];
+          // Find the last thinking event for this agent to append to
+          let lastIdx = -1;
+          for (let i = events.length - 1; i >= 0; i--) {
+            if (events[i].agentName === data.agentName && events[i].eventType === 'thinking') {
+              lastIdx = i;
+              break;
+            }
+          }
+          if (lastIdx >= 0) {
+            // Append delta to existing thinking event
+            events[lastIdx] = {
+              ...events[lastIdx],
+              message: (events[lastIdx].message || '') + data.delta,
+            };
+          } else {
+            // No existing thinking event — create one
+            events.push({
+              executionRoundId: data.executionRoundId,
+              agentName: data.agentName,
+              task: '',
+              eventType: 'thinking',
+              message: data.delta,
+              timestamp: data.timestamp,
+              nodeId: data.nodeId,
+            });
+          }
+          return { ...prev, agentEvents: events.slice(-maxAgentEvents) };
+        });
+      },
+
       onArtifactCreated: (data) => {
         setState((prev) => ({
           ...prev,
