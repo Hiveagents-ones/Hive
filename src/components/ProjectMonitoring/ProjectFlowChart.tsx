@@ -240,6 +240,9 @@ const STAGE_STYLES: Record<string, {
   deliver: { fill: "rgba(250, 173, 20, 0.05)", stroke: "#E1CFB2", labelColor: "#AB801B99" },
 };
 
+// Non-exec stages render as compact milestone bars (no individual task nodes)
+const COMPACT_STAGE_IDS = new Set(["env", "plan", "accept", "deliver"]);
+
 // 节点状态 → 视觉样式
 function getNodeStyle(status: string): {
   fill: Record<string, unknown>;
@@ -337,9 +340,57 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   // nodeId -> { x, y } 位置映射，供边的 source/target 使用
   const nodePositions: Record<string, { x: number; y: number }> = {};
 
+  // Collect non-exec stage node IDs for edge remapping → stage container IDs
+  const fixedNodeRemap: Record<string, string> = {};
+  for (const stage of data.pipeline) {
+    if (COMPACT_STAGE_IDS.has(stage.id)) {
+      for (const node of stage.nodes) {
+        fixedNodeRemap[node.id] = `stage-${stage.id}`;
+      }
+    }
+  }
+
   let yOffset = 0;
+  const singleColWidth = NODE_WIDTH + STAGE_PADDING_X * 2;
 
   for (const stage of data.pipeline) {
+    // ── Compact milestone stage (env / plan / accept / deliver) ──
+    if (COMPACT_STAGE_IDS.has(stage.id)) {
+      const allDone = stage.nodes.length > 0 && stage.nodes.every(
+        (n) => ["completed", "merged", "skipped"].includes(n.status),
+      );
+      const hasRunning = stage.nodes.some(
+        (n) => ["running", "coding", "merging"].includes(n.status),
+      );
+      const hasFailed = stage.nodes.some((n) => n.status === "failed");
+      const cStatus = hasFailed ? "failed" : allDone ? "completed" : hasRunning ? "running" : "waiting";
+      const cStyle = getNodeStyle(cStatus);
+
+      nodes.push({
+        id: `stage-${stage.id}`,
+        shape: "rect",
+        x: CANVAS_CENTER_X - singleColWidth / 2,
+        y: yOffset,
+        width: singleColWidth,
+        height: 50,
+        attrs: {
+          body: { fill: cStyle.fill, stroke: cStyle.stroke, strokeWidth: 1, rx: 8, ry: 8 },
+          label: {
+            text: `${cStyle.prefix}${stage.label}`,
+            fill: cStyle.labelColor,
+            fontSize: 14,
+            fontWeight: 500,
+          },
+        },
+        data: { isGroup: true, stageId: stage.id },
+        zIndex: 0,
+      });
+
+      yOffset += 50 + STAGE_GAP;
+      continue;
+    }
+
+    // ── Full stage (exec) ──
     const stageStyle = STAGE_STYLES[stage.id] || STAGE_STYLES.exec;
     const stageNodeCount = stage.nodes.length;
 
@@ -421,7 +472,6 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     const stageHeight = STAGE_PADDING_TOP + contentHeight + STAGE_PADDING_BOTTOM;
 
     // 阶段宽度根据实际并行节点数自适应（所有并行节点同一行）
-    const singleColWidth = NODE_WIDTH + STAGE_PADDING_X * 2;
     const parallelRowWidth = maxParallelCount > 1
       ? (NODE_WIDTH + PARALLEL_NODE_GAP) * maxParallelCount - PARALLEL_NODE_GAP + STAGE_PADDING_X * 2
       : singleColWidth;
@@ -457,7 +507,15 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     for (const node of serialNodes) {
       const style = getNodeStyle(node.status);
       const nodeX = CANVAS_CENTER_X - NODE_WIDTH / 2;
-      const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
+      let reqTag = "";
+      if (node.parent_reqs?.length) {
+        const short = node.parent_reqs.map((r: string) => {
+          const m = r.match(/(\d+)/);
+          return m ? `#${parseInt(m[1])}` : r;
+        });
+        reqTag = `[${short.join(",")}] `;
+      }
+      const displayLabel = `${style.prefix}${reqTag}${truncateLabel(node.label)}`;
       nodes.push({
         id: node.id,
         shape: "rect",
@@ -501,7 +559,15 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
         const node = stage.nodes.find((n) => n.id === nodeId);
         if (!node) continue;
         const style = getNodeStyle(node.status);
-        const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
+        let reqTag = "";
+        if (node.parent_reqs?.length) {
+          const short = node.parent_reqs.map((r: string) => {
+            const m = r.match(/(\d+)/);
+            return m ? `#${parseInt(m[1])}` : r;
+          });
+          reqTag = `[${short.join(",")}] `;
+        }
+        const displayLabel = `${style.prefix}${reqTag}${truncateLabel(node.label)}`;
         nodes.push({
           id: node.id,
           shape: "rect",
@@ -541,11 +607,18 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     yOffset += stageHeight + STAGE_GAP;
   }
 
-  // 转换边
+  // 转换边（将固定节点 ID 重映射为阶段容器 ID）
   for (const edge of data.edges) {
+    const sourceId = fixedNodeRemap[edge.from] || edge.from;
+    const targetId = fixedNodeRemap[edge.to] || edge.to;
+
     edges.push({
-      source: edge.from,
-      target: edge.to,
+      source: sourceId.startsWith("stage-")
+        ? { cell: sourceId, anchor: { name: "bottom" } }
+        : sourceId,
+      target: targetId.startsWith("stage-")
+        ? { cell: targetId, anchor: { name: "top" } }
+        : targetId,
       attrs: {
         line: {
           stroke: "#4D8A7E99",
@@ -559,8 +632,6 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
       } : {}),
     });
   }
-
-  // retry 边已移至 StepBar 标注，不再在图中渲染
 
   return { nodes, edges };
 }
@@ -895,11 +966,39 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       // ── 增量更新：仅更新变化节点的视觉属性 ──
       const graph = graphRef.current;
       for (const stage of topologyData.pipeline) {
+        if (COMPACT_STAGE_IDS.has(stage.id)) {
+          // Update compact stage container status
+          const stageCell = graph.getCellById(`stage-${stage.id}`);
+          if (!stageCell?.isNode()) continue;
+          const allDone = stage.nodes.length > 0 && stage.nodes.every(
+            (n) => ["completed", "merged", "skipped"].includes(n.status),
+          );
+          const hasRunning = stage.nodes.some(
+            (n) => ["running", "coding", "merging"].includes(n.status),
+          );
+          const hasFailed = stage.nodes.some((n) => n.status === "failed");
+          const status = hasFailed ? "failed" : allDone ? "completed" : hasRunning ? "running" : "waiting";
+          const style = getNodeStyle(status);
+          (stageCell as any).attr("body", { fill: style.fill, stroke: style.stroke });
+          (stageCell as any).attr("label", {
+            text: `${style.prefix}${stage.label}`,
+            fill: style.labelColor,
+          });
+          continue;
+        }
         for (const node of stage.nodes) {
           const cell = graph.getCellById(node.id);
           if (!cell?.isNode()) continue;
           const style = getNodeStyle(node.status);
-          const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
+          let reqTag = "";
+          if (node.parent_reqs?.length) {
+            const short = node.parent_reqs.map((r: string) => {
+              const m = r.match(/(\d+)/);
+              return m ? `#${parseInt(m[1])}` : r;
+            });
+            reqTag = `[${short.join(",")}] `;
+          }
+          const displayLabel = `${style.prefix}${reqTag}${truncateLabel(node.label)}`;
           (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
           (cell as any).attr("label", { text: displayLabel, fill: style.labelColor });
           // 更新 data 供枝丫展开时使用
