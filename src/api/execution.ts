@@ -676,6 +676,8 @@ export interface TopologyNode {
   completed_at?: string;
   type?: string;
   agent_name?: string;
+  /** Requirement IDs this subtask contributes to (many-to-many). */
+  parent_reqs?: string[];
 }
 
 export interface TopologyStage {
@@ -697,7 +699,7 @@ export interface TopologyResponse {
   status: string;
   pipeline: TopologyStage[];
   edges: TopologyEdge[];
-  retry_edge: TopologyEdge;
+  retry_edge?: TopologyEdge;
   progress: { completed_nodes: number; total_nodes: number; percent: number };
 }
 
