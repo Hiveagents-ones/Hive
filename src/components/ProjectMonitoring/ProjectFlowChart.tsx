@@ -28,41 +28,29 @@ function ensureCompleteTopology(data: TopologyResponse | null): TopologyResponse
       label: s.label,
       nodes: [{ id: s.defaultNode.id, label: s.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
     }));
-    const edges = FIXED_STAGES.slice(0, -1).map((s, i) => ({
-      from: s.defaultNode.id,
-      to: FIXED_STAGES[i + 1].defaultNode.id,
-    }));
     return {
       execution_round_id: "",
       round_number: 0,
       max_rounds: 3,
       status: "waiting",
       pipeline,
-      edges,
-      retry_edge: { from: "_accept-main", to: "_exec-pending", label: "重试" },
+      edges: [],
       progress: { completed_nodes: 0, total_nodes: 5, percent: 0 },
     };
   }
 
-  // 有数据时，补全缺失 / 空节点的阶段
+  // 有数据时，补全缺失阶段
   const pipeline = [...data.pipeline];
-
   for (const fixed of FIXED_STAGES) {
     const existing = pipeline.find((s) => s.id === fixed.id);
     if (!existing) {
-      // 阶段完全缺失，插入到正确位置
       const insertIdx = FIXED_STAGES.findIndex((f) => f.id === fixed.id);
-      pipeline.splice(
-        Math.min(insertIdx, pipeline.length),
-        0,
-        {
-          id: fixed.id,
-          label: fixed.label,
-          nodes: [{ id: fixed.defaultNode.id, label: fixed.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
-        },
-      );
+      pipeline.splice(Math.min(insertIdx, pipeline.length), 0, {
+        id: fixed.id,
+        label: fixed.label,
+        nodes: [{ id: fixed.defaultNode.id, label: fixed.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
+      });
     } else if (existing.nodes.length === 0) {
-      // 阶段存在但节点为空，补充占位节点
       existing.nodes.push({
         id: fixed.defaultNode.id,
         label: fixed.defaultNode.label,
@@ -71,31 +59,7 @@ function ensureCompleteTopology(data: TopologyResponse | null): TopologyResponse
     }
   }
 
-  // 确保边覆盖相邻阶段（占位节点之间）
-  const edges = [...data.edges];
-  const edgeSet = new Set(edges.map((e) => `${e.from}->${e.to}`));
-  for (let i = 0; i < pipeline.length - 1; i++) {
-    const fromStage = pipeline[i];
-    const toStage = pipeline[i + 1];
-    // 如果相邻阶段之间完全没有边，补一条：最后一个节点 → 下一阶段第一个节点
-    const fromNode = fromStage.nodes[fromStage.nodes.length - 1];
-    const toNode = toStage.nodes[0];
-    if (fromNode && toNode) {
-      const key = `${fromNode.id}->${toNode.id}`;
-      // 也检查是否有任何 from 在 fromStage 且 to 在 toStage 的边
-      const hasConnection = edges.some(
-        (e) =>
-          fromStage.nodes.some((n) => n.id === e.from) &&
-          toStage.nodes.some((n) => n.id === e.to),
-      );
-      if (!hasConnection && !edgeSet.has(key)) {
-        edges.push({ from: fromNode.id, to: toNode.id });
-        edgeSet.add(key);
-      }
-    }
-  }
-
-  return { ...data, pipeline, edges };
+  return { ...data, pipeline };
 }
 
 // ─── Branch React Shape 节点组件 ────────────────────────────────────
@@ -332,305 +296,251 @@ function truncateLabel(text: string, maxLen = 18): string {
   return cleaned;
 }
 
-// ─── 核心：将 API 数据转换为 X6 节点和边 ───────────────────────────
+// ─── 核心：将 API 数据转换为 X6 节点和边（双行二部图布局）──────────
 function buildX6NodesAndEdges(data: TopologyResponse) {
   const nodes: Record<string, unknown>[] = [];
   const edges: Record<string, unknown>[] = [];
 
-  // nodeId -> { x, y } 位置映射，供边的 source/target 使用
-  const nodePositions: Record<string, { x: number; y: number }> = {};
+  const H_GAP = 24;            // 同行节点水平间距
+  const ROW_GAP = 140;         // 行间垂直间距
+  const ROW_LABEL_H = 28;      // 行标题高度
+  const COMPACT_H = 44;        // 紧凑里程碑高度
+  const COMPACT_GAP = 16;      // 紧凑里程碑间距
 
-  // Collect non-exec stage node IDs for edge remapping → stage container IDs
-  const fixedNodeRemap: Record<string, string> = {};
-  for (const stage of data.pipeline) {
-    if (COMPACT_STAGE_IDS.has(stage.id)) {
-      for (const node of stage.nodes) {
-        fixedNodeRemap[node.id] = `stage-${stage.id}`;
-      }
+  // ── 收集 exec 节点 & requirement 节点 ──
+  const execStage = data.pipeline.find((s) => s.id === "exec");
+  const subtaskNodes = execStage?.nodes ?? [];
+  const reqNodes = data.requirements ?? [];
+
+  // 如果没有 requirement 节点，从 parent_reqs 推导
+  const reqIds = new Set<string>();
+  if (reqNodes.length === 0) {
+    for (const n of subtaskNodes) {
+      for (const rid of n.parent_reqs ?? []) reqIds.add(rid);
     }
+  } else {
+    for (const r of reqNodes) reqIds.add(r.id);
   }
 
-  let yOffset = 0;
-  const singleColWidth = NODE_WIDTH + STAGE_PADDING_X * 2;
+  // ── 通过 subtask 状态反推 requirement 状态 ──
+  const reqChildMap: Record<string, TopologyNode[]> = {};
+  for (const n of subtaskNodes) {
+    for (const rid of n.parent_reqs ?? []) {
+      if (!reqChildMap[rid]) reqChildMap[rid] = [];
+      reqChildMap[rid].push(n);
+    }
+  }
+  function deriveReqStatus(rid: string): TopologyNode["status"] {
+    const children = reqChildMap[rid] ?? [];
+    if (children.length === 0) return "waiting";
+    if (children.some((c) => c.status === "failed")) return "failed";
+    if (children.every((c) => ["completed", "merged", "skipped"].includes(c.status))) return "completed";
+    if (children.some((c) => ["running", "coding", "merging"].includes(c.status))) return "running";
+    return "waiting";
+  }
 
-  for (const stage of data.pipeline) {
-    // ── Compact milestone stage (env / plan / accept / deliver) ──
-    if (COMPACT_STAGE_IDS.has(stage.id)) {
+  // ── 计算整体尺寸 ──
+  const reqCount = Math.max(reqNodes.length, reqIds.size);
+  const subCount = subtaskNodes.length;
+  const maxRowCount = Math.max(reqCount, subCount, 1);
+  const totalWidth = maxRowCount * (NODE_WIDTH + H_GAP) - H_GAP;
+
+  // ── 紧凑里程碑行（env + plan） ──
+  let yOffset = 0;
+  const preStages = data.pipeline.filter((s) => s.id === "env" || s.id === "plan");
+  if (preStages.length > 0) {
+    const compactTotalW = preStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
+    let cx = CANVAS_CENTER_X - compactTotalW / 2;
+    for (const stage of preStages) {
       const allDone = stage.nodes.length > 0 && stage.nodes.every(
         (n) => ["completed", "merged", "skipped"].includes(n.status),
       );
       const hasRunning = stage.nodes.some(
         (n) => ["running", "coding", "merging"].includes(n.status),
       );
-      const hasFailed = stage.nodes.some((n) => n.status === "failed");
-      const cStatus = hasFailed ? "failed" : allDone ? "completed" : hasRunning ? "running" : "waiting";
+      const cStatus = allDone ? "completed" : hasRunning ? "running" : "waiting";
       const cStyle = getNodeStyle(cStatus);
-
       nodes.push({
         id: `stage-${stage.id}`,
         shape: "rect",
-        x: CANVAS_CENTER_X - singleColWidth / 2,
+        x: cx,
         y: yOffset,
-        width: singleColWidth,
-        height: 50,
+        width: 200,
+        height: COMPACT_H,
         attrs: {
-          body: { fill: cStyle.fill, stroke: cStyle.stroke, strokeWidth: 1, rx: 8, ry: 8 },
-          label: {
-            text: `${cStyle.prefix}${stage.label}`,
-            fill: cStyle.labelColor,
-            fontSize: 14,
-            fontWeight: 500,
-          },
+          body: { fill: cStyle.fill, stroke: cStyle.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+          label: { text: `${cStyle.prefix}${stage.label}`, fill: cStyle.labelColor, fontSize: 13, fontWeight: 500 },
         },
         data: { isGroup: true, stageId: stage.id },
-        zIndex: 0,
       });
-
-      yOffset += 50 + STAGE_GAP;
-      continue;
+      cx += 200 + COMPACT_GAP;
     }
+    yOffset += COMPACT_H + STAGE_GAP;
+  }
 
-    // ── Full stage (exec) ──
-    const stageStyle = STAGE_STYLES[stage.id] || STAGE_STYLES.exec;
-    const stageNodeCount = stage.nodes.length;
+  // ── Row 1: Project TaskBoard (需求) ──
+  const reqRowY = yOffset;
 
-    if (stageNodeCount === 0) {
-      // 空阶段仍然显示一个区域
-      const stageHeight = STAGE_PADDING_TOP + NODE_HEIGHT + STAGE_PADDING_BOTTOM;
+  // 行标题
+  nodes.push({
+    id: "_row-label-req",
+    shape: "rect",
+    x: CANVAS_CENTER_X - totalWidth / 2 - 10,
+    y: reqRowY,
+    width: totalWidth + 20,
+    height: ROW_LABEL_H,
+    attrs: {
+      body: { fill: "transparent", stroke: "none" },
+      label: { text: "▎Project TaskBoard", fill: "#4D8A7E99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -totalWidth / 2 },
+    },
+    data: { isGroup: true },
+    zIndex: -1,
+  });
+
+  const reqRowContentY = reqRowY + ROW_LABEL_H + 8;
+  const reqList = reqNodes.length > 0
+    ? reqNodes
+    : Array.from(reqIds).map((rid) => ({ id: rid, label: rid, status: "waiting" as TopologyNode["status"] }));
+
+  const reqRowWidth = reqList.length * (NODE_WIDTH + H_GAP) - H_GAP;
+  let reqX = CANVAS_CENTER_X - reqRowWidth / 2;
+  for (const req of reqList) {
+    const status = deriveReqStatus(req.id);
+    const style = getNodeStyle(status);
+    nodes.push({
+      id: req.id,
+      shape: "rect",
+      x: reqX,
+      y: reqRowContentY,
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT,
+      attrs: {
+        body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+        label: {
+          text: `${style.prefix}${truncateLabel(req.label, 22)}`,
+          fill: style.labelColor,
+          fontSize: 14,
+          textAnchor: "middle",
+          verticalAnchor: "middle",
+          textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+        },
+      },
+      data: { isGroup: false, stageId: "req", reqId: req.id },
+      draggable: false,
+    });
+    reqX += NODE_WIDTH + H_GAP;
+  }
+
+  // ── Row 2: Agent TaskBoard (子任务) ──
+  const subRowY = reqRowContentY + NODE_HEIGHT + ROW_GAP;
+
+  nodes.push({
+    id: "_row-label-sub",
+    shape: "rect",
+    x: CANVAS_CENTER_X - totalWidth / 2 - 10,
+    y: subRowY,
+    width: totalWidth + 20,
+    height: ROW_LABEL_H,
+    attrs: {
+      body: { fill: "transparent", stroke: "none" },
+      label: { text: "▎Agent TaskBoard", fill: "#1B7BAB99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -totalWidth / 2 },
+    },
+    data: { isGroup: true },
+    zIndex: -1,
+  });
+
+  const subRowContentY = subRowY + ROW_LABEL_H + 8;
+  const subRowWidth = subCount > 0 ? subCount * (NODE_WIDTH + H_GAP) - H_GAP : NODE_WIDTH;
+  let subX = CANVAS_CENTER_X - subRowWidth / 2;
+  for (const node of subtaskNodes) {
+    const style = getNodeStyle(node.status);
+    const agentTag = node.agent_name ? `[${truncateLabel(node.agent_name, 8)}] ` : "";
+    const displayLabel = `${style.prefix}${agentTag}${truncateLabel(node.label)}`;
+    nodes.push({
+      id: node.id,
+      shape: "rect",
+      x: subX,
+      y: subRowContentY,
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT,
+      attrs: {
+        body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+        label: {
+          text: displayLabel,
+          fill: style.labelColor,
+          fontSize: 14,
+          textAnchor: "middle",
+          verticalAnchor: "middle",
+          textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+        },
+      },
+      data: {
+        stageId: "exec",
+        agentName: node.agent_name,
+        startedAt: node.started_at,
+        completedAt: node.completed_at,
+      },
+      draggable: false,
+    });
+    subX += NODE_WIDTH + H_GAP;
+  }
+
+  // ── 紧凑里程碑行（accept + deliver） ──
+  const postY = subRowContentY + NODE_HEIGHT + STAGE_GAP;
+  const postStages = data.pipeline.filter((s) => s.id === "accept" || s.id === "deliver");
+  if (postStages.length > 0) {
+    const compactTotalW = postStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
+    let cx = CANVAS_CENTER_X - compactTotalW / 2;
+    for (const stage of postStages) {
+      const allDone = stage.nodes.length > 0 && stage.nodes.every(
+        (n) => ["completed", "merged", "skipped"].includes(n.status),
+      );
+      const hasRunning = stage.nodes.some(
+        (n) => ["running", "coding", "merging"].includes(n.status),
+      );
+      const cStatus = allDone ? "completed" : hasRunning ? "running" : "waiting";
+      const cStyle = getNodeStyle(cStatus);
       nodes.push({
         id: `stage-${stage.id}`,
         shape: "rect",
-        x: CANVAS_CENTER_X - (NODE_WIDTH + STAGE_PADDING_X * 2) / 2,
-        y: yOffset,
-        width: NODE_WIDTH + STAGE_PADDING_X * 2,
-        height: stageHeight,
+        x: cx,
+        y: postY,
+        width: 200,
+        height: COMPACT_H,
         attrs: {
-          body: { fill: stageStyle.fill, stroke: stageStyle.stroke, strokeWidth: 1, rx: 8, ry: 8 },
-          label: {
-            text: stage.label,
-            fill: stageStyle.labelColor,
-            fontSize: 16,
-            fontWeight: 500,
-            x: -(NODE_WIDTH + STAGE_PADDING_X * 2) / 2 + 30,
-            y: -(stageHeight / 2) + 20,
-            textAnchor: "left",
-          },
+          body: { fill: cStyle.fill, stroke: cStyle.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+          label: { text: `${cStyle.prefix}${stage.label}`, fill: cStyle.labelColor, fontSize: 13, fontWeight: 500 },
         },
-        data: { isGroup: true },
-        zIndex: -1,
+        data: { isGroup: true, stageId: stage.id },
       });
-      yOffset += stageHeight + STAGE_GAP;
-      continue;
+      cx += 200 + COMPACT_GAP;
     }
-
-    // 检查 exec 阶段是否有并行节点（通过边判断 fork/join）
-    const isExecStage = stage.id === "exec";
-    let parallelGroups: string[][] = [];
-
-    if (isExecStage && stageNodeCount > 1) {
-      // 分析并行关系：找到共同的 source 节点（fork）
-      const nodeIds = new Set(stage.nodes.map((n) => n.id));
-      const incomingEdges: Record<string, string[]> = {};
-      const outgoingEdges: Record<string, string[]> = {};
-
-      for (const edge of data.edges) {
-        if (nodeIds.has(edge.to)) {
-          if (!incomingEdges[edge.from]) incomingEdges[edge.from] = [];
-          incomingEdges[edge.from].push(edge.to);
-        }
-        if (nodeIds.has(edge.from)) {
-          if (!outgoingEdges[edge.from]) outgoingEdges[edge.from] = [];
-          outgoingEdges[edge.from].push(edge.to);
-        }
-      }
-
-      // fork 节点 = 某个 source 有多个 exec 阶段目标
-      for (const [, targets] of Object.entries(incomingEdges)) {
-        if (targets.length > 1) {
-          parallelGroups.push(targets);
-        }
-      }
-    }
-
-    // 构建 exec 阶段内的并行集合
-    const parallelSet = new Set(parallelGroups.flat());
-    const serialNodes = stage.nodes.filter((n) => !parallelSet.has(n.id));
-
-    const PARALLEL_NODE_GAP = 20;
-
-    // 找出最大并行数量
-    const maxParallelCount = parallelGroups.reduce((max, g) => Math.max(max, g.length), 0);
-
-    // 计算阶段高度
-    const serialHeight = serialNodes.length * (NODE_HEIGHT + NODE_GAP) - (serialNodes.length > 0 ? NODE_GAP : 0);
-    const parallelRowCount = parallelGroups.length;
-    const parallelHeight = parallelRowCount > 0
-      ? parallelRowCount * (NODE_HEIGHT + NODE_GAP)
-      : 0;
-    const contentHeight = serialHeight + parallelHeight;
-
-    const stageHeight = STAGE_PADDING_TOP + contentHeight + STAGE_PADDING_BOTTOM;
-
-    // 阶段宽度根据实际并行节点数自适应（所有并行节点同一行）
-    const parallelRowWidth = maxParallelCount > 1
-      ? (NODE_WIDTH + PARALLEL_NODE_GAP) * maxParallelCount - PARALLEL_NODE_GAP + STAGE_PADDING_X * 2
-      : singleColWidth;
-    const stageWidth = Math.max(singleColWidth, parallelRowWidth);
-
-    // 分组矩形
-    nodes.push({
-      id: `stage-${stage.id}`,
-      shape: "rect",
-      x: CANVAS_CENTER_X - stageWidth / 2,
-      y: yOffset,
-      width: stageWidth,
-      height: stageHeight,
-      attrs: {
-        body: { fill: stageStyle.fill, stroke: stageStyle.stroke, strokeWidth: 1, rx: 8, ry: 8 },
-        label: {
-          text: stage.label,
-          fill: stageStyle.labelColor,
-          fontSize: 16,
-          fontWeight: 500,
-          x: -stageWidth / 2 + 30,
-          y: -stageHeight / 2 + 20,
-          textAnchor: "left",
-        },
-      },
-      data: { isGroup: true },
-      zIndex: -1,
-    });
-
-    let localY = yOffset + STAGE_PADDING_TOP;
-
-    // 先放 serial 节点
-    for (const node of serialNodes) {
-      const style = getNodeStyle(node.status);
-      const nodeX = CANVAS_CENTER_X - NODE_WIDTH / 2;
-      let reqTag = "";
-      if (node.parent_reqs?.length) {
-        const short = node.parent_reqs.map((r: string) => {
-          const m = r.match(/(\d+)/);
-          return m ? `#${parseInt(m[1])}` : r;
-        });
-        reqTag = `[${short.join(",")}] `;
-      }
-      const displayLabel = `${style.prefix}${reqTag}${truncateLabel(node.label)}`;
-      nodes.push({
-        id: node.id,
-        shape: "rect",
-        x: nodeX,
-        y: localY,
-        width: NODE_WIDTH,
-        height: NODE_HEIGHT,
-        attrs: {
-          body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
-          label: {
-            text: displayLabel,
-            fill: style.labelColor,
-            fontSize: 14,
-            textAnchor: "middle",
-            verticalAnchor: "middle",
-            textWrap: {
-              width: -(STAGE_PADDING_X),
-              height: -10,
-              ellipsis: true,
-            },
-          },
-        },
-        data: {
-          stageId: stage.id,
-          agentName: node.agent_name,
-          startedAt: node.started_at,
-          completedAt: node.completed_at,
-        },
-        draggable: false,
-      });
-      nodePositions[node.id] = { x: nodeX, y: localY };
-      localY += NODE_HEIGHT + NODE_GAP;
-    }
-
-    // 然后放 parallel 组（同组节点同一行，保持并行语义）
-    for (const group of parallelGroups) {
-      const groupWidth = (NODE_WIDTH + PARALLEL_NODE_GAP) * group.length - PARALLEL_NODE_GAP;
-      let groupStartX = CANVAS_CENTER_X - groupWidth / 2;
-
-      for (const nodeId of group) {
-        const node = stage.nodes.find((n) => n.id === nodeId);
-        if (!node) continue;
-        const style = getNodeStyle(node.status);
-        let reqTag = "";
-        if (node.parent_reqs?.length) {
-          const short = node.parent_reqs.map((r: string) => {
-            const m = r.match(/(\d+)/);
-            return m ? `#${parseInt(m[1])}` : r;
-          });
-          reqTag = `[${short.join(",")}] `;
-        }
-        const displayLabel = `${style.prefix}${reqTag}${truncateLabel(node.label)}`;
-        nodes.push({
-          id: node.id,
-          shape: "rect",
-          x: groupStartX,
-          y: localY,
-          width: NODE_WIDTH,
-          height: NODE_HEIGHT,
-          attrs: {
-            body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
-            label: {
-              text: displayLabel,
-              fill: style.labelColor,
-              fontSize: 14,
-              textAnchor: "middle",
-              verticalAnchor: "middle",
-              textWrap: {
-                width: -(STAGE_PADDING_X),
-                height: -10,
-                ellipsis: true,
-              },
-            },
-          },
-          data: {
-            stageId: stage.id,
-            agentName: node.agent_name,
-            startedAt: node.started_at,
-            completedAt: node.completed_at,
-          },
-          draggable: false,
-        });
-        nodePositions[node.id] = { x: groupStartX, y: localY };
-        groupStartX += NODE_WIDTH + PARALLEL_NODE_GAP;
-      }
-      localY += NODE_HEIGHT + NODE_GAP;
-    }
-
-    yOffset += stageHeight + STAGE_GAP;
   }
 
-  // 转换边（将固定节点 ID 重映射为阶段容器 ID）
+  // ── 边：Req → Subtask（多对多） ──
+  const reqIdSet = new Set(reqList.map((r) => r.id));
+  const subtaskIdSet = new Set(subtaskNodes.map((n) => n.id));
   for (const edge of data.edges) {
-    const sourceId = fixedNodeRemap[edge.from] || edge.from;
-    const targetId = fixedNodeRemap[edge.to] || edge.to;
-
-    edges.push({
-      source: sourceId.startsWith("stage-")
-        ? { cell: sourceId, anchor: { name: "bottom" } }
-        : sourceId,
-      target: targetId.startsWith("stage-")
-        ? { cell: targetId, anchor: { name: "top" } }
-        : targetId,
-      attrs: {
-        line: {
-          stroke: "#4D8A7E99",
-          strokeWidth: 2,
-          targetMarker: { name: "classic", size: 6 },
+    // Only render req→subtask edges (bipartite connections)
+    if (reqIdSet.has(edge.from) && subtaskIdSet.has(edge.to)) {
+      // Derive color from subtask status
+      const subtask = subtaskNodes.find((n) => n.id === edge.to);
+      const isActive = subtask && ["running", "coding", "merging"].includes(subtask.status);
+      const isDone = subtask && ["completed", "merged", "skipped"].includes(subtask.status);
+      edges.push({
+        source: { cell: edge.from, anchor: { name: "bottom" } },
+        target: { cell: edge.to, anchor: { name: "top" } },
+        attrs: {
+          line: {
+            stroke: isActive ? "#1890ff" : isDone ? "#52c41a" : "#d9d9d9",
+            strokeWidth: isActive ? 2.5 : 1.5,
+            strokeDasharray: isActive ? "" : isDone ? "" : "6 4",
+            targetMarker: { name: "classic", size: 5 },
+          },
         },
-      },
-      connector: { name: "rounded" },
-      ...(edge.label ? {
-        labels: [{ attrs: { text: { text: edge.label, fill: "#666", fontSize: 10 } } }],
-      } : {}),
-    });
+        connector: { name: "smooth" },
+      });
+    }
   }
 
   return { nodes, edges };
@@ -965,9 +875,29 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     } else if (graphRef.current) {
       // ── 增量更新：仅更新变化节点的视觉属性 ──
       const graph = graphRef.current;
+      const execStage = topologyData.pipeline.find((s) => s.id === "exec");
+      const subtaskNodes = execStage?.nodes ?? [];
+
+      // Build req → children mapping for status derivation
+      const reqChildMap: Record<string, typeof subtaskNodes> = {};
+      for (const n of subtaskNodes) {
+        for (const rid of n.parent_reqs ?? []) {
+          if (!reqChildMap[rid]) reqChildMap[rid] = [];
+          reqChildMap[rid].push(n);
+        }
+      }
+      function deriveReqStatus(rid: string): TopologyNode["status"] {
+        const children = reqChildMap[rid] ?? [];
+        if (children.length === 0) return "waiting";
+        if (children.some((c) => c.status === "failed")) return "failed";
+        if (children.every((c) => ["completed", "merged", "skipped"].includes(c.status))) return "completed";
+        if (children.some((c) => ["running", "coding", "merging"].includes(c.status))) return "running";
+        return "waiting";
+      }
+
+      // Update compact milestone stages
       for (const stage of topologyData.pipeline) {
         if (COMPACT_STAGE_IDS.has(stage.id)) {
-          // Update compact stage container status
           const stageCell = graph.getCellById(`stage-${stage.id}`);
           if (!stageCell?.isNode()) continue;
           const allDone = stage.nodes.length > 0 && stage.nodes.every(
@@ -976,37 +906,57 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           const hasRunning = stage.nodes.some(
             (n) => ["running", "coding", "merging"].includes(n.status),
           );
-          const hasFailed = stage.nodes.some((n) => n.status === "failed");
-          const status = hasFailed ? "failed" : allDone ? "completed" : hasRunning ? "running" : "waiting";
-          const style = getNodeStyle(status);
-          (stageCell as any).attr("body", { fill: style.fill, stroke: style.stroke });
-          (stageCell as any).attr("label", {
-            text: `${style.prefix}${stage.label}`,
-            fill: style.labelColor,
-          });
-          continue;
+          const cStatus = allDone ? "completed" : hasRunning ? "running" : "waiting";
+          const cStyle = getNodeStyle(cStatus);
+          (stageCell as any).attr("body", { fill: cStyle.fill, stroke: cStyle.stroke });
+          (stageCell as any).attr("label", { text: `${cStyle.prefix}${stage.label}`, fill: cStyle.labelColor });
         }
-        for (const node of stage.nodes) {
-          const cell = graph.getCellById(node.id);
-          if (!cell?.isNode()) continue;
-          const style = getNodeStyle(node.status);
-          let reqTag = "";
-          if (node.parent_reqs?.length) {
-            const short = node.parent_reqs.map((r: string) => {
-              const m = r.match(/(\d+)/);
-              return m ? `#${parseInt(m[1])}` : r;
-            });
-            reqTag = `[${short.join(",")}] `;
-          }
-          const displayLabel = `${style.prefix}${reqTag}${truncateLabel(node.label)}`;
-          (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
-          (cell as any).attr("label", { text: displayLabel, fill: style.labelColor });
-          // 更新 data 供枝丫展开时使用
-          cell.setData(
-            { startedAt: node.started_at, completedAt: node.completed_at },
-            { overwrite: false },
-          );
-        }
+      }
+
+      // Update subtask nodes
+      for (const node of subtaskNodes) {
+        const cell = graph.getCellById(node.id);
+        if (!cell?.isNode()) continue;
+        const style = getNodeStyle(node.status);
+        const agentTag = node.agent_name ? `[${truncateLabel(node.agent_name, 8)}] ` : "";
+        const displayLabel = `${style.prefix}${agentTag}${truncateLabel(node.label)}`;
+        (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
+        (cell as any).attr("label", { text: displayLabel, fill: style.labelColor });
+        cell.setData(
+          { startedAt: node.started_at, completedAt: node.completed_at },
+          { overwrite: false },
+        );
+      }
+
+      // Update requirement nodes (derive status from subtask children)
+      const reqList = topologyData.requirements ?? [];
+      const reqIds = reqList.length > 0
+        ? reqList.map((r) => r.id)
+        : Object.keys(reqChildMap);
+      for (const rid of reqIds) {
+        const cell = graph.getCellById(rid);
+        if (!cell?.isNode()) continue;
+        const status = deriveReqStatus(rid);
+        const style = getNodeStyle(status);
+        const reqNode = reqList.find((r) => r.id === rid);
+        const label = reqNode?.label ?? rid;
+        (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
+        (cell as any).attr("label", { text: `${style.prefix}${truncateLabel(label, 22)}`, fill: style.labelColor });
+      }
+
+      // Update edge colors based on subtask status
+      for (const edge of graph.getEdges()) {
+        const targetId = typeof edge.getTargetCellId === "function" ? edge.getTargetCellId() : "";
+        if (!targetId) continue;
+        const subtask = subtaskNodes.find((n) => n.id === targetId);
+        if (!subtask) continue;
+        const isActive = ["running", "coding", "merging"].includes(subtask.status);
+        const isDone = ["completed", "merged", "skipped"].includes(subtask.status);
+        edge.attr("line", {
+          stroke: isActive ? "#1890ff" : isDone ? "#52c41a" : "#d9d9d9",
+          strokeWidth: isActive ? 2.5 : 1.5,
+          strokeDasharray: isActive ? "" : isDone ? "" : "6 4",
+        });
       }
     }
   }, [topologyData]);

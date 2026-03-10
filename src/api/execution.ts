@@ -698,6 +698,8 @@ export interface TopologyResponse {
   max_rounds: number;
   status: string;
   pipeline: TopologyStage[];
+  /** Project-level requirement nodes for bipartite graph (top row). */
+  requirements?: TopologyNode[];
   edges: TopologyEdge[];
   retry_edge?: TopologyEdge;
   progress: { completed_nodes: number; total_nodes: number; percent: number };
