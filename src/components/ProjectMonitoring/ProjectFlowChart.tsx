@@ -184,25 +184,9 @@ interface ProjectFlowChartProps {
 // ─── 常量 ───────────────────────────────────────────────────────────
 const NODE_WIDTH = 287;
 const NODE_HEIGHT = 83;
-const NODE_GAP = 30;
 const STAGE_PADDING_X = 50;
-const STAGE_PADDING_TOP = 60;
-const STAGE_PADDING_BOTTOM = 30;
 const STAGE_GAP = 40;
 const CANVAS_CENTER_X = 480;
-
-// Stage 颜色配置
-const STAGE_STYLES: Record<string, {
-  fill: string;
-  stroke: string;
-  labelColor: string;
-}> = {
-  env:     { fill: "rgba(102, 255, 102, 0.1)", stroke: "#BAE1B2", labelColor: "#4D8A7E99" },
-  plan:    { fill: "rgba(102, 255, 102, 0.1)", stroke: "#BAE1B2", labelColor: "#4D8A7E99" },
-  exec:    { fill: "rgba(24, 144, 255, 0.05)", stroke: "#1890ff", labelColor: "#1B7BAB99" },
-  accept:  { fill: "rgba(250, 173, 20, 0.05)", stroke: "#E1CFB2", labelColor: "#AB801B99" },
-  deliver: { fill: "rgba(250, 173, 20, 0.05)", stroke: "#E1CFB2", labelColor: "#AB801B99" },
-};
 
 // Non-exec stages render as compact milestone bars (no individual task nodes)
 const COMPACT_STAGE_IDS = new Set(["env", "plan", "accept", "deliver"]);
