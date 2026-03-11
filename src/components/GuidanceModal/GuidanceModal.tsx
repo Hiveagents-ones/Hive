@@ -1,15 +1,23 @@
 import { useState } from "react";
 import { Statistic, Button } from "antd";
-import {
-  RightOutlined,
-  ArrowRightOutlined,
-  ArrowLeftOutlined,
-} from "@ant-design/icons";
+import { RightOutlined } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps } from "antd";
-import instructionItemBackground from "@/assets/instruction_item_background.png";
+import { useDarkModeValue } from "@/hooks/useDarkMode";
 import styles from "./GuidanceModal.module.css";
+import instructionItemBackground from "@/assets/instruction_item_background.png";
+import instructionItemBackgroundLight from "@/assets/instruction_item_background_light.png";
 import instructionItemIconDark from "@/assets/instruction_item_icon_dark.png";
+import instructionItemIconLight from "@/assets/instruction_item_icon_light.png";
+import nextBtnLight from "@/assets/next_btn_light.png";
+import nextBtnDark from "@/assets/next_btn_dark.png";
+import prevBtnLight from "@/assets/prev_btn_light.png";
+import prevBtnDark from "@/assets/prev_btn_dark.png";
+
+interface GuidanceModalProps {
+  onClose?: () => void;
+  onStart?: () => void;
+}
 
 // 详情数据
 const detailData = [
@@ -101,7 +109,8 @@ const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
 
-const GuidanceModal = () => {
+const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
+  const isDarkMode = useDarkModeValue();
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);
   const [currentDetailIndex, setCurrentDetailIndex] = useState(0);
 
@@ -134,6 +143,13 @@ const GuidanceModal = () => {
   const handleStartUsing = () => {
     // 开始使用的逻辑
     console.log("开始使用");
+    onStart?.();
+  };
+
+  const handleClose = () => {
+    // 关闭模态框的逻辑
+    console.log("关闭模态框");
+    onClose?.();
   };
 
   return (
@@ -157,7 +173,7 @@ const GuidanceModal = () => {
             <div className={styles.versionInfo}>Ones_version 0.8</div>
           </div>
         </div>
-        <div className={styles.back}>
+        <div className={styles.back} onClick={handleClose}>
           <RightOutlined />
         </div>
         <div className={styles.guidaceContent}>
@@ -167,7 +183,11 @@ const GuidanceModal = () => {
           <div className={styles.instructionsList}>
             <div className={styles.instructionItem}>
               <img
-                src={instructionItemBackground}
+                src={
+                  isDarkMode
+                    ? instructionItemBackground
+                    : instructionItemBackgroundLight
+                }
                 className={styles.instructionItemBackground}
                 alt=""
               />
@@ -176,7 +196,11 @@ const GuidanceModal = () => {
               <div className={styles.instructionItemContent}>
                 <div className={styles.instructionItemHeader}>
                   <img
-                    src={instructionItemIconDark}
+                    src={
+                      isDarkMode
+                        ? instructionItemIconDark
+                        : instructionItemIconLight
+                    }
                     className={styles.instructionItemIcon}
                     alt=""
                   />
@@ -191,7 +215,11 @@ const GuidanceModal = () => {
             </div>
             <div className={styles.instructionItem}>
               <img
-                src={instructionItemBackground}
+                src={
+                  isDarkMode
+                    ? instructionItemBackground
+                    : instructionItemBackgroundLight
+                }
                 className={styles.instructionItemBackground}
                 alt=""
               />
@@ -200,7 +228,11 @@ const GuidanceModal = () => {
               <div className={styles.instructionItemContent}>
                 <div className={styles.instructionItemHeader}>
                   <img
-                    src={instructionItemIconDark}
+                    src={
+                      isDarkMode
+                        ? instructionItemIconDark
+                        : instructionItemIconLight
+                    }
                     className={styles.instructionItemIcon}
                     alt=""
                   />
@@ -215,7 +247,11 @@ const GuidanceModal = () => {
                   <Statistic
                     value={112893}
                     formatter={formatter}
-                    valueStyle={{ color: "#fff", padding: "0 10px" }}
+                    valueStyle={{
+                      color:
+                        "var(--v-first-login-instruction-item-title-text-color)",
+                      padding: "0 10px",
+                    }}
                   />
                   用户完成真实项目
                 </div>
@@ -231,12 +267,13 @@ const GuidanceModal = () => {
             >
               {isDetailExpanded && (
                 <Button
-                  className={`${styles.guidanceMainBodyBtn} ${styles.expandedLeftButton} ${styles.expandedButton} ${
+                  className={`${styles.guidanceMainBodyBtn} ${!isDarkMode ? styles.guidaceMainBodyBtnShadow : ""} ${styles.expandedLeftButton} ${styles.expandedButton} ${
                     isLastDetail ? styles.smallLeftButton : ""
                   }`}
-                  icon={<ArrowLeftOutlined />}
                   onClick={handlePrevDetail}
-                />
+                >
+                  <img src={isDarkMode ? prevBtnDark : prevBtnLight} />
+                </Button>
               )}
             </div>
 
@@ -265,7 +302,7 @@ const GuidanceModal = () => {
             {/* 右侧按钮容器 */}
             <div className={styles.buttonContainer}>
               <Button
-                className={`${styles.guidanceMainBodyBtn} ${
+                className={`${styles.guidanceMainBodyBtn} ${!isDarkMode ? styles.guidaceMainBodyBtnShadow : ""} ${
                   isDetailExpanded
                     ? styles.expandedButton
                     : styles.originalButton
@@ -290,7 +327,7 @@ const GuidanceModal = () => {
                     </div>
                   </>
                 ) : (
-                  <ArrowRightOutlined />
+                  <img src={isDarkMode ? nextBtnDark : nextBtnLight} />
                 )}
               </Button>
             </div>

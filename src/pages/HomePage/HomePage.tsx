@@ -33,6 +33,7 @@ import {
   DownCircleOutlined,
 } from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
+import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -152,6 +153,7 @@ export function HomePage({ className }: HomePageProps) {
   const routeState = location.state || {};
   const routeMessages = routeState.messages || [];
   const routeRequirements = routeState.requirements || [];
+  const is_new_user = routeState.is_new_user || false;
 
   const { setHeaderHidden } = useAppContext();
   const [showRequirements, setShowRequirements] = useState(false);
@@ -210,6 +212,17 @@ export function HomePage({ className }: HomePageProps) {
   const [designViewerKey, setDesignViewerKey] = useState(0);
   // 追踪 design_session_ready 是否已收到，防止 onDesignDone 闭包中重复设置
   const designSessionReadyRef = useRef(false);
+  const [showGuidance, setShowGuidance] = useState(is_new_user);
+
+  // 处理关闭引导弹窗
+  const handleCloseGuidance = () => {
+    setShowGuidance(false);
+  };
+
+  // 处理开始使用
+  const handleStartUsing = () => {
+    setShowGuidance(false);
+  };
 
   // 监听消息容器的滚动事件
   useEffect(() => {
@@ -1102,6 +1115,13 @@ export function HomePage({ className }: HomePageProps) {
         showRequirements ? "home-page--full-height" : ""
       } ${className || ""}`}
     >
+      {showGuidance && (
+        <GuidanceModal
+          onClose={handleCloseGuidance}
+          onStart={handleStartUsing}
+        />
+      )}
+
       {/* Welcome Message */}
       {!showRequirements && (
         <>

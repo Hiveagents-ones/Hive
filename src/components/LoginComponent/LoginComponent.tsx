@@ -215,14 +215,27 @@ export function LoginComponent({}: LoginComponentProps) {
 
     try {
       setLoading(true);
+      let isNewUser = false; // 用于存储是否为新用户
       if (loginMode === "phone") {
         const phoneValue = values.phone;
-        await phoneLogin(phoneValue, verificationCode, invitationCode);
+        const phoneLoginData = await phoneLogin(
+          phoneValue,
+          verificationCode,
+          invitationCode,
+        );
+        isNewUser = phoneLoginData.is_new_user; // 获取is_new_user字段
+        console.log("phoneLoginData:", phoneLoginData);
       } else {
         const emailValue = values.email;
-        await emailLogin(emailValue, verificationCode, invitationCode);
+        const emailLoginData = await emailLogin(
+          emailValue,
+          verificationCode,
+          invitationCode,
+        );
+        isNewUser = emailLoginData.is_new_user; // 获取is_new_user字段
+        console.log("emailLoginData:", emailLoginData);
       }
-      setUserInfo();
+      setUserInfo(isNewUser);
       messageApi.success("登录成功！");
       handleLoginSuccess();
       setLoading(false);
@@ -312,12 +325,12 @@ export function LoginComponent({}: LoginComponentProps) {
     }
   };
 
-  const setUserInfo = async () => {
+  const setUserInfo = async (isNewUser: boolean) => {
     try {
       const updatedProfile = await userApi.updateProfile({});
       console.log("Updated profile:", updatedProfile);
       navigate("/", {
-        state: { messages, requirements },
+        state: { messages, requirements, is_new_user: isNewUser },
       });
     } catch (err) {
       console.error("Failed to update profile:", err);
