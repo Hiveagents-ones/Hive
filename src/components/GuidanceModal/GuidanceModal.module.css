@@ -13,7 +13,7 @@
   /* top: 20vh; */
   /* left: 10vw; */
   transform: trabslate(-50%, -50%);
-  width: 80vw;
+  width: 1029px;
   /* height: 60vh; */
   background-color: var(--v-first-login-bg-color);
   border-radius: 15px;
@@ -164,15 +164,17 @@
 
 .guidanceMainBody {
   display: flex;
-  margin: 20px 0;
-  gap: 20px;
+  justify-content: space-between;
+  /* margin: 20px 0;
+  gap: 20px; */
   transition: all 0.3s ease;
   min-height: 282px;
 }
 
 .instructionDetail {
-  flex: 0 0 500px; /* 固定宽度500px，不伸缩 */
-  width: 500px;
+  flex: 0 0 464px; /* 固定宽度500px，不伸缩 */
+  width: 464px;
+  margin-right: 20px;
   transition: all 0.3s ease;
 }
 
@@ -404,7 +406,7 @@
 
 /* 当到达最后一个时，中间详情区域保持不变 */
 .guidanceMainBody:has(.startButton) .instructionDetail {
-  flex: 0 0 500px;
+  flex: 0 0 464px;
 }
 
 .guidaceFooterContainer {
