@@ -271,8 +271,8 @@ function buildRequirementStatusList(
   const topoReqStatuses = deriveReqStatusFromTopology(topologyData);
 
   return requirements.map((req, index) => {
-    // 需求 ID 格式与后端一致: req-001, req-002, ...
-    const reqId = `req-${String(index + 1).padStart(3, "0")}`;
+    // 需求 ID 使用后端实际 DB ID，与 topology 数据一致: req-57, req-58, ...
+    const reqId = `req-${req.id}`;
     const isCurrentExecuting = reqId === currentRequirementId;
 
     let status: RequirementStatus = "pending";
