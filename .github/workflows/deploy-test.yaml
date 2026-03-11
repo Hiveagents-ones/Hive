@@ -92,17 +92,15 @@ jobs:
         run: |
           curl -L https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil64 -o ossutil
           chmod +x ossutil
-          sudo mv ossutil /usr/local/bin/
-
-      - name: Configure Aliyun Credentials
-        if: env.DEPLOY == 'true'
-        run: |
-          ossutil config -e ${{ env.OSS_REGION }}.aliyuncs.com -i ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }} -k ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+          ./ossutil --version
 
       - name: Deploy to OSS
         if: env.DEPLOY == 'true'
         run: |
-          ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
+          ./ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/ \
+            -e ${{ env.OSS_REGION }}.aliyuncs.com \
+            -i ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }} \
+            -k ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
 
       - name: Send Feishu Notification
         if: always()
