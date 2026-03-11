@@ -768,24 +768,32 @@ function transformConnectedData(data: Record<string, unknown>): ExecutionStatus 
  * Transform backend progress event data to frontend format
  */
 function transformProgressData(data: Record<string, unknown>): ExecutionProgressEvent {
+  // Handle nested format: { type: 'execution_progress', data: { total_tokens, ... } }
+  // Some backend paths (e.g. IngestUsageView) may send nested structure that isn't
+  // unwrapped before reaching the frontend.
+  const d: Record<string, unknown> =
+    data.type === 'execution_progress' && data.data && typeof data.data === 'object'
+      ? (data.data as Record<string, unknown>)
+      : data;
+
   return {
-    executionRoundId: String(data.execution_round_id || ''),
-    status: String(data.status || ''),
-    phase: String(data.phase || ''),
-    currentAgent: String(data.agent || data.current_agent || ''),
-    currentTask: String(data.task || data.current_task || ''),
-    progressPercent: Number(data.progress_percent || 0),
-    completedTasks: Number(data.completed_tasks || 0),
-    totalTasks: Number(data.total_tasks || 0),
-    message: String(data.message || ''),
+    executionRoundId: String(d.execution_round_id || ''),
+    status: String(d.status || ''),
+    phase: String(d.phase || ''),
+    currentAgent: String(d.agent || d.current_agent || ''),
+    currentTask: String(d.task || d.current_task || ''),
+    progressPercent: Number(d.progress_percent || 0),
+    completedTasks: Number(d.completed_tasks || 0),
+    totalTasks: Number(d.total_tasks || 0),
+    message: String(d.message || ''),
     // Stats from extra_data
-    totalTokens: data.total_tokens !== undefined ? Number(data.total_tokens) : undefined,
-    totalCostUsd: data.total_cost_usd !== undefined ? Number(data.total_cost_usd) : undefined,
-    totalLlmCalls: data.total_llm_calls !== undefined ? Number(data.total_llm_calls) : undefined,
+    totalTokens: d.total_tokens !== undefined ? Number(d.total_tokens) : undefined,
+    totalCostUsd: d.total_cost_usd !== undefined ? Number(d.total_cost_usd) : undefined,
+    totalLlmCalls: d.total_llm_calls !== undefined ? Number(d.total_llm_calls) : undefined,
     // Current requirement tracking
-    currentRequirementId: data.current_requirement_id as string | undefined,
+    currentRequirementId: d.current_requirement_id as string | undefined,
     // Node statuses for fine-grained requirement display
-    nodeStatuses: data.node_statuses as Record<string, string> | undefined,
+    nodeStatuses: d.node_statuses as Record<string, string> | undefined,
   };
 }
 
