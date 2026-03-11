@@ -284,7 +284,7 @@ export function OverviewHistory() {
         navigate(`/monitoring/${projectId}`);
         break;
       case "delivery":
-        navigate(`/delivery`, { state: { projectId } });
+        navigate(`/delivery?projectId=${projectId}`);
         break;
       case "team_building":
         navigate(`/team`, { state: { projectId } });
