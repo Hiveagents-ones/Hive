@@ -190,10 +190,10 @@ export function groupEventsIntoRounds(
   toolEvents: ToolEvent[],
   artifacts?: ArtifactEvent[],
 ): WorkRound[] {
-  // 1. Convert all agent events — mark `thinking` as round-breaking
+  // 1. Convert all agent events
   const agentEvts = agentEvents.map((e) => ({
     type: "think" as const,
-    breaksRound: e.eventType === "thinking",
+    isThinking: e.eventType === "thinking",
     timestamp: e.timestamp || "",
     data: {
       eventType: e.eventType || "",
@@ -205,7 +205,7 @@ export function groupEventsIntoRounds(
   // 2. Convert tool events
   const toolEvts = toolEvents.map((e) => ({
     type: "tool" as const,
-    breaksRound: false,
+    isThinking: false,
     timestamp: e.timestamp || "",
     data: {
       toolName: e.toolName,
@@ -220,13 +220,13 @@ export function groupEventsIntoRounds(
   type UnifiedEvent =
     | {
         type: "think";
-        breaksRound: boolean;
+        isThinking: boolean;
         timestamp: string;
         data: WorkRound["thinkItems"][0];
       }
     | {
         type: "tool";
-        breaksRound: boolean;
+        isThinking: boolean;
         timestamp: string;
         data: WorkRound["toolItems"][0];
       };
@@ -236,9 +236,10 @@ export function groupEventsIntoRounds(
     ...(toolEvts as UnifiedEvent[]),
   ].sort((a, b) => (a.timestamp || "").localeCompare(b.timestamp || ""));
 
-  // 4. Group into rounds
-  //    - `thinking` events break the current round and start a new one
-  //    - other agent events (agent_started etc.) go into current round's thinkItems
+  // 4. Group into rounds (Think→Act pattern)
+  //    A new round starts when a thinking event appears AFTER the current
+  //    round already has tool items (i.e., the agent finished acting and
+  //    started thinking again for a new cycle).
   const rounds: WorkRound[] = [];
   let currentRound: WorkRound = {
     roundIndex: 0,
@@ -248,25 +249,16 @@ export function groupEventsIntoRounds(
 
   for (const event of timeline) {
     if (event.type === "think") {
-      if (event.breaksRound) {
-        // `thinking` event — save current round if non-empty, start new one
-        if (
-          currentRound.thinkItems.length > 0 ||
-          currentRound.toolItems.length > 0
-        ) {
-          rounds.push(currentRound);
-          currentRound = {
-            roundIndex: rounds.length,
-            thinkItems: [],
-            toolItems: [],
-          };
-        }
-        currentRound.thinkItems.push(event.data);
-      } else {
-        // Non-thinking agent event (agent_started, etc.) — add to current
-        // round's thinkItems without breaking the round
-        currentRound.thinkItems.push(event.data);
+      if (event.isThinking && currentRound.toolItems.length > 0) {
+        // Thinking after tools = new round (Think→Act cycle complete)
+        rounds.push(currentRound);
+        currentRound = {
+          roundIndex: rounds.length,
+          thinkItems: [],
+          toolItems: [],
+        };
       }
+      currentRound.thinkItems.push(event.data);
     } else {
       currentRound.toolItems.push(event.data);
     }

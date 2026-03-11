@@ -676,6 +676,8 @@ export interface TopologyNode {
   completed_at?: string;
   type?: string;
   agent_name?: string;
+  /** Requirement IDs this subtask contributes to (many-to-many). */
+  parent_reqs?: string[];
 }
 
 export interface TopologyStage {
@@ -696,8 +698,10 @@ export interface TopologyResponse {
   max_rounds: number;
   status: string;
   pipeline: TopologyStage[];
+  /** Project-level requirement nodes for bipartite graph (top row). */
+  requirements?: TopologyNode[];
   edges: TopologyEdge[];
-  retry_edge: TopologyEdge;
+  retry_edge?: TopologyEdge;
   progress: { completed_nodes: number; total_nodes: number; percent: number };
 }
 
@@ -922,6 +926,8 @@ type ExecutionHandlers = {
     onAgentComplete?: (data: AgentEvent) => void;
     onAgentError?: (data: AgentEvent) => void;
     onThinking?: (data: AgentEvent) => void;
+    /** Streaming thinking delta — append to current thinking block */
+    onThinkingDelta?: (data: { executionRoundId: string; agentName: string; delta: string; nodeId?: string; timestamp: string }) => void;
     onToolCalled?: (data: ToolEvent) => void;
     onTaskBoardUpdate?: (data: TaskBoardEvent) => void;
     onRoundCompleted?: (data: RoundCompletedEvent) => void;
@@ -975,6 +981,15 @@ function dispatchCentrifugoMessage(
           message: String(rawData.thinking_content || rawData.content || ''),
           timestamp: new Date().toISOString(),
           nodeId: rawData.node_id as string | undefined,
+        });
+        break;
+      case 'agent_thinking_delta':
+        handlers.onThinkingDelta?.({
+          executionRoundId: String(rawData.execution_round_id || ''),
+          agentName: String(rawData.agent_name || 'Unknown'),
+          delta: String(rawData.delta || ''),
+          nodeId: rawData.node_id as string | undefined,
+          timestamp: new Date().toISOString(),
         });
         break;
       case 'artifact_created':
@@ -1220,6 +1235,21 @@ export function subscribeToExecution(
       handlers.onThinking?.(data);
     } catch (e) {
       console.error('Failed to parse agent_thinking event:', e);
+    }
+  });
+
+  eventSource.addEventListener('agent_thinking_delta', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onThinkingDelta?.({
+        executionRoundId: rawData.execution_round_id || '',
+        agentName: rawData.agent_name || 'Unknown',
+        delta: rawData.delta || '',
+        nodeId: rawData.node_id as string | undefined,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.error('Failed to parse agent_thinking_delta event:', e);
     }
   });
 
