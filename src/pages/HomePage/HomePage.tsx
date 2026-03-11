@@ -25,7 +25,7 @@ import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable } from "@/api/conversation";
 import type { UserProfile } from "@/api";
-import { conversationApi, userApi } from "@/api";
+import { conversationApi } from "@/api";
 import { uploadFile } from "@/api/file";
 import {
   FilePdfOutlined,
@@ -34,6 +34,7 @@ import {
 } from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
+import { useUserProfile } from "@/hooks/useUserProfile";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -154,7 +155,7 @@ export function HomePage({ className }: HomePageProps) {
   const routeMessages = routeState.messages || [];
   const routeRequirements = routeState.requirements || [];
   const is_new_user = routeState.is_new_user || false;
-
+  const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
@@ -455,10 +456,10 @@ export function HomePage({ className }: HomePageProps) {
 
   // 加载用户信息
   useEffect(() => {
-    const storedProfile = userApi.getStoredUserProfile();
+    // const storedProfile = userApi.getStoredUserProfile();
     // console.log("storedProfile:", storedProfile);
-    setUserInfo(storedProfile);
-  }, []);
+    setUserInfo(userInfoParmas);
+  }, [userInfoParmas]);
 
   // 监听输入框容器高度变化，动态更新 CSS 变量
   useEffect(() => {
