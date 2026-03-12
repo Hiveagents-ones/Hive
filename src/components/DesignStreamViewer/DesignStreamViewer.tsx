@@ -157,10 +157,11 @@ export function DesignStreamViewer({
     // Round to nearest 0.05 for clean display
     const rounded = Math.round(fitZoom * 20) / 20;
     if (rounded > 0 && rounded !== 1) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setZoom(rounded);
     }
     hasAutoFittedRef.current = true;
-  }, [state.pages]);
+}, [state.pages, zoom]);
 
   // Reset auto-fit flag when session changes
   useEffect(() => {

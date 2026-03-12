@@ -88,7 +88,6 @@ export interface NodeWithDomRect<
   __domRect?: DOMRect;
 }
 
-export interface TeamFormTreeProps {}
 
 export interface CustomNodeProps extends NodeProps {
   isEditMode?: boolean;
@@ -106,6 +105,7 @@ const DeliveryTooltip: React.FC<{
     if (activeNode?.__domRect) {
       const rect = activeNode.__domRect;
       // 计算气泡位置：节点右侧20px，垂直居中（适配不同高度的节点）
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTooltipPosition({
         // 垂直居中：节点顶部 + 节点高度/2 - 气泡高度/2
         top: rect.top + rect.height / 2 - 80, // 80是气泡框高度的一半（可根据实际调整）
@@ -163,7 +163,7 @@ const DeliveryTooltip: React.FC<{
   );
 };
 
-export function TeamForm({}: TeamFormTreeProps) {
+export function TeamForm() {
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -285,7 +285,7 @@ export function TeamForm({}: TeamFormTreeProps) {
         "node-click",
         handleNodeClick as EventListener,
       );
-  }, [nodes]); // 依赖 nodes 确保拿到最新数据
+  }, [nodes, isEditMode]); // 依赖 nodes 确保拿到最新数据
 
   // 处理 SSE 事件
   const handleSSEEvent = useCallback(

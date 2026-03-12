@@ -22,9 +22,8 @@ import './OAuthCallbackPage.css';
 
 const { Text } = Typography;
 
-export interface OAuthCallbackPageProps {}
 
-export function OAuthCallbackPage({}: OAuthCallbackPageProps) {
+export function OAuthCallbackPage() {
   const navigate = useNavigate();
   const { provider } = useParams<{ provider: string }>();
   const [searchParams] = useSearchParams();

@@ -17,22 +17,8 @@ import "./CommunityPage.css"; // 自定义样式文件
 const { Header, Content } = Layout;
 const { Title, Paragraph } = Typography;
 
-// 卡片数据
-// const cardList = Array(4).fill({
-//   id: "1",
-//   name: "Basecamp 风格项目管理",
-//   description:
-//     "描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。描述: 此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。此处省略1万字。",
-//   imgSrc:
-//     "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
-//   avatarList: [
-//     "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
-//     "https://api.dicebear.com/7.x/miniavs/svg?seed=1",
-//   ],
-// });
 
-export interface CommunityPageProps {}
-export function CommunityPage({}: CommunityPageProps) {
+export function CommunityPage() {
   // const [isloveIcon, setIsloveIcon] = useState(-1); // 控制图片上的心
   const [searchText, setSearchText] = useState("");
   const [projectListParams, setProjectList] =

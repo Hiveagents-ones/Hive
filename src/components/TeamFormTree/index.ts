@@ -1,1 +1,1 @@
-export { TeamFormTree, type TeamFormTreeProps } from "./TeamFormTree";
+export { TeamFormTree } from "./TeamFormTree";

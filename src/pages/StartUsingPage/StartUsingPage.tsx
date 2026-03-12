@@ -13,8 +13,8 @@ const PHONE_NUMBER = "phone_number";
 /**
  * StartUsingPage - 首页
  */
-export interface StartUsingPageProps {}
-export function StartUsingPage({}: StartUsingPageProps) {
+
+export function StartUsingPage() {
   const [, contextHolder] = messageAnt.useMessage();
   const location = useLocation();
 

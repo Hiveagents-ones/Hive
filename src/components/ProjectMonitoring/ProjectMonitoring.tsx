@@ -665,7 +665,7 @@ export function ProjectMonitoring({
 
   useEffect(() => {
     getListExecutionRounds();
-  }, [currentProjectId]);
+  }, [currentProjectId,getListExecutionRounds]);
 
   // 获取执行轮次数据（用于获取 acceptance_map）
   useEffect(() => {
