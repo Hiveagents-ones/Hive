@@ -35,6 +35,44 @@ export interface ExecutionRound {
   passed_requirements: number;
   failed_requirements: number;
   acceptance_report_url: string | null;
+  // Delivery manifest
+  delivery_manifest: DeliveryManifest | null;
+}
+
+// ============ Delivery Manifest Types ============
+
+export type DeliveryItemType = 'link' | 'preview' | 'document' | 'download' | 'summary';
+
+export interface DeliveryItemEntry {
+  label: string;
+  type: DeliveryItemType;
+  url?: string;
+  artifact_id?: string;
+  artifact_ids?: string[];
+  content?: string;
+}
+
+export interface DeliveryDeliverable {
+  id: string;
+  title: string;
+  description: string;
+  sort_order: number;
+  items: DeliveryItemEntry[];
+  matched_deliverable?: string;
+}
+
+export interface DeliveryManifest {
+  version: number;
+  status: 'pending' | 'analyzing' | 'analyzed' | 'analyzed' | 'failed' | 'empty';
+  analyzed_at?: string;
+  failure_reason?: string;
+  failure_detail?: string;
+  deliverables: DeliveryDeliverable[];
+  expected: string[];
+  covered: string[];
+  missing: string[];
+  total_artifacts: number;
+  referenced_artifact_ids: string[];
 }
 
 export interface ExecutionProgress {
@@ -633,6 +671,22 @@ export async function extendExecutionPreview(
   const response = await apiClient.post<{ status: string; new_expires_at: string }>(
     `/execution/rounds/${roundId}/preview/extend/`,
     hours ? { hours } : undefined
+  );
+  return response.data;
+}
+
+// ============ Delivery Manifest API ============
+
+/**
+ * Re-trigger delivery manifest analysis
+ *
+ * Useful when initial analysis failed or user wants to regenerate.
+ */
+export async function reanalyzeDelivery(
+  roundId: string
+): Promise<{ status: string; message: string }> {
+  const response = await apiClient.post<{ status: string; message: string }>(
+    `/execution/rounds/${roundId}/reanalyze-delivery/`
   );
   return response.data;
 }

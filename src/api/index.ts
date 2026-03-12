@@ -157,6 +157,10 @@ export type {
   ExecutionProgressEvent,
   AgentEvent,
   ArtifactEvent,
+  DeliveryManifest,
+  DeliveryDeliverable,
+  DeliveryItemEntry,
+  DeliveryItemType,
 } from './execution';
 
 // SSE subscription functions
@@ -172,6 +176,7 @@ export {
   getArtifactDownloadUrl,
   listArtifacts,
   downloadArtifact,
+  reanalyzeDelivery,
 } from './execution';
 
 // Decision API

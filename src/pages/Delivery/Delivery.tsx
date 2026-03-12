@@ -17,8 +17,15 @@ import {
   getArtifactContent,
   getExecutionPreview,
   getLatestExecutionRound,
+  reanalyzeDelivery,
 } from "@/api/execution";
-import type { ExecutionArtifact, PreviewSession } from "@/api/execution";
+import type {
+  ExecutionArtifact,
+  PreviewSession,
+  DeliveryManifest,
+  DeliveryDeliverable,
+  DeliveryItemEntry,
+} from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
 import { useAppContext } from "@/contexts/AppContext";
@@ -280,6 +287,11 @@ const Delivery = () => {
     null,
   );
 
+  // Delivery manifest (LLM-analyzed)
+  const [deliveryManifest, setDeliveryManifest] =
+    useState<DeliveryManifest | null>(null);
+  const [sourceFilesExpanded, setSourceFilesExpanded] = useState(false);
+
   const prevProjectIdRef = useRef<number | null>(null);
 
   // CDN 基础 URL
@@ -473,6 +485,11 @@ const Delivery = () => {
             );
             setWebsiteUrl(previewData.preview_url);
             setWebsiteType("dynamic");
+          }
+
+          // 存储 delivery manifest
+          if (executionRoundData?.delivery_manifest) {
+            setDeliveryManifest(executionRoundData.delivery_manifest);
           }
 
           // 转换执行数据为统计格式
@@ -881,50 +898,278 @@ const Delivery = () => {
                   </div>
                 )}
 
-              <div className={styles.deliveryBody}>
-                <div className={styles.treeBody}>
-                  <div className={styles.deliveryBodyHeader}>
-                    <div className={styles.bodyHeaderItem}>
-                      <div className={styles.headerItemTitle}>文件目录</div>
+              {/* ========== Manifest-based delivery view ========== */}
+              {deliveryManifest?.status === "analyzed" &&
+              deliveryManifest.deliverables.length > 0 ? (
+                <div className={styles.manifestBody}>
+                  {deliveryManifest.deliverables.map(
+                    (deliverable: DeliveryDeliverable) => (
+                      <div
+                        key={deliverable.id}
+                        className={styles.deliverableCard}
+                      >
+                        <div className={styles.deliverableHeader}>
+                          <div className={styles.deliverableTitle}>
+                            {deliverable.title}
+                          </div>
+                          <div className={styles.deliverableDesc}>
+                            {deliverable.description}
+                          </div>
+                        </div>
+                        <div className={styles.deliverableItems}>
+                          {deliverable.items.map(
+                            (item: DeliveryItemEntry, idx: number) => {
+                              if (item.type === "summary" && item.content) {
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={styles.summaryContent}
+                                  >
+                                    <ReactMarkdown>
+                                      {item.content}
+                                    </ReactMarkdown>
+                                  </div>
+                                );
+                              }
+                              if (item.type === "link" && item.url) {
+                                return (
+                                  <a
+                                    key={idx}
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={styles.deliveryActionBtn}
+                                  >
+                                    {item.label}
+                                  </a>
+                                );
+                              }
+                              if (
+                                item.type === "preview" &&
+                                item.artifact_id
+                              ) {
+                                const artifact = artifacts.find(
+                                  (a) => a.id === item.artifact_id,
+                                );
+                                return (
+                                  <button
+                                    key={idx}
+                                    className={styles.deliveryActionBtn}
+                                    onClick={() => {
+                                      if (artifact)
+                                        handleSelectArtifact(artifact);
+                                    }}
+                                  >
+                                    {item.label}
+                                  </button>
+                                );
+                              }
+                              if (
+                                item.type === "document" &&
+                                item.artifact_id
+                              ) {
+                                const artifact = artifacts.find(
+                                  (a) => a.id === item.artifact_id,
+                                );
+                                return (
+                                  <button
+                                    key={idx}
+                                    className={styles.deliveryActionBtn}
+                                    onClick={() => {
+                                      if (artifact)
+                                        handleSelectArtifact(artifact);
+                                    }}
+                                  >
+                                    {item.label}
+                                  </button>
+                                );
+                              }
+                              if (item.type === "download") {
+                                return (
+                                  <button
+                                    key={idx}
+                                    className={styles.deliveryActionBtn}
+                                    onClick={() => {
+                                      /* TODO: batch download */
+                                    }}
+                                  >
+                                    {item.label}
+                                  </button>
+                                );
+                              }
+                              return null;
+                            },
+                          )}
+                        </div>
+                      </div>
+                    ),
+                  )}
+
+                  {/* Preview area for selected artifact */}
+                  {(selectedArtifact || previewUrl || previewContent) && (
+                    <div className={styles.manifestPreview}>
+                      <div className={styles.deliveryBodyHeader}>
+                        <div className={styles.bodyHeaderItem}>
+                          <div className={styles.headerItemTitle}>
+                            Preview
+                            {selectedArtifact && (
+                              <span className={styles.previewFileName}>
+                                {" "}
+                                - {selectedArtifact.file_name}
+                              </span>
+                            )}
+                          </div>
+                          {previewUrl && (
+                            <a
+                              href={previewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={styles.previewLink}
+                            >
+                              在新窗口打开
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <div className={styles.previewContent}>
+                        {previewLoading ? (
+                          <div className={styles.emptyState}>
+                            <Spin tip="加载中..." />
+                          </div>
+                        ) : previewType === "website" && previewUrl ? (
+                          <iframe
+                            src={previewUrl}
+                            title="Preview"
+                            className={styles.previewIframe}
+                            sandbox="allow-scripts allow-same-origin"
+                          />
+                        ) : previewType === "image" && previewUrl ? (
+                          <div className={styles.imagePreview}>
+                            <img
+                              src={previewUrl}
+                              alt={selectedArtifact?.file_name || "Preview"}
+                              className={styles.previewImage}
+                            />
+                          </div>
+                        ) : previewType === "pdf" && previewUrl ? (
+                          <iframe
+                            src={previewUrl}
+                            title="PDF Preview"
+                            className={styles.previewIframe}
+                          />
+                        ) : previewType === "markdown" && previewContent ? (
+                          <div className={styles.markdownPreview}>
+                            <ReactMarkdown>
+                              {extractMarkdownFromWrapper(previewContent)}
+                            </ReactMarkdown>
+                          </div>
+                        ) : (previewType === "code" ||
+                            previewType === "text") &&
+                          previewContent ? (
+                          <div className={styles.codePreview}>
+                            <pre className={styles.codeContent}>
+                              <code>{previewContent}</code>
+                            </pre>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Collapsible source files */}
+                  <div className={styles.sourceFilesSection}>
+                    <div
+                      className={styles.sourceFilesHeader}
+                      onClick={() =>
+                        setSourceFilesExpanded(!sourceFilesExpanded)
+                      }
+                    >
+                      <span>
+                        全部源文件 ({artifacts.length})
+                      </span>
+                      <span className={styles.sourceFilesToggle}>
+                        {sourceFilesExpanded ? (
+                          <UpOutlined />
+                        ) : (
+                          <DownOutlined />
+                        )}
+                      </span>
                       <DownLoadButton />
                     </div>
-                  </div>
-                  <div
-                    className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
-                  >
-                    {treeData.length === 0 ? (
-                      <div className={styles.emptyState}>
-                        <Empty description="暂无数据" />
+                    {sourceFilesExpanded && treeData.length > 0 && (
+                      <div className={styles.sourceFilesTree}>
+                        <DirectoryTree
+                          multiple
+                          defaultExpandAll
+                          onSelect={onSelect}
+                          onExpand={onExpand}
+                          treeData={treeData}
+                          className={styles.customTree}
+                        />
                       </div>
-                    ) : (
-                      <DirectoryTree
-                        multiple
-                        defaultExpandAll
-                        onSelect={onSelect}
-                        onExpand={onExpand}
-                        treeData={treeData}
-                        className={styles.customTree}
-                      />
                     )}
                   </div>
                 </div>
-                <div className={styles.fileBody}>
-                  <div className={styles.deliveryBodyHeader}>
-                    <div className={styles.bodyHeaderItem}>
-                      <div className={styles.headerItemTitle}>交付文件</div>
-                      <DownLoadButton />
+              ) : deliveryManifest?.status === "analyzing" ? (
+                /* Manifest is being generated */
+                <div className={styles.manifestAnalyzing}>
+                  <Spin size="large" />
+                  <div className={styles.analyzingText}>
+                    正在分析交付物...
+                  </div>
+                </div>
+              ) : (
+                /* ========== Fallback: legacy three-column layout ========== */
+                <div className={styles.deliveryBody}>
+                  <div className={styles.treeBody}>
+                    <div className={styles.deliveryBodyHeader}>
+                      <div className={styles.bodyHeaderItem}>
+                        <div className={styles.headerItemTitle}>
+                          文件目录
+                        </div>
+                        <DownLoadButton />
+                      </div>
+                    </div>
+                    <div
+                      className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
+                    >
+                      {treeData.length === 0 ? (
+                        <div className={styles.emptyState}>
+                          <Empty description="暂无数据" />
+                        </div>
+                      ) : (
+                        <DirectoryTree
+                          multiple
+                          defaultExpandAll
+                          onSelect={onSelect}
+                          onExpand={onExpand}
+                          treeData={treeData}
+                          className={styles.customTree}
+                        />
+                      )}
                     </div>
                   </div>
-                  <div className={styles.deliveryDetail}>
-                    {fileItems.length === 0 ? (
-                      <div className={styles.emptyState}>
-                        <Empty description="暂无数据" />
+                  <div className={styles.fileBody}>
+                    <div className={styles.deliveryBodyHeader}>
+                      <div className={styles.bodyHeaderItem}>
+                        <div className={styles.headerItemTitle}>
+                          交付文件
+                        </div>
+                        <DownLoadButton />
                       </div>
-                    ) : (
-                      <>
-                        {fileItems.map((item) => {
-                          return (
-                            <div className={styles.fileItem} key={item.id}>
+                    </div>
+                    <div className={styles.deliveryDetail}>
+                      {fileItems.length === 0 ? (
+                        <div className={styles.emptyState}>
+                          <Empty description="暂无数据" />
+                        </div>
+                      ) : (
+                        <>
+                          {fileItems.map((item) => (
+                            <div
+                              className={styles.fileItem}
+                              key={item.id}
+                            >
                               <div className={styles.fileItemHeader}>
                                 <div className={styles.fileTypeName}>
                                   {item.name}
@@ -942,15 +1187,19 @@ const Delivery = () => {
                               </div>
                               {item.expanded && (
                                 <div
-                                  className={`${styles.deliveryFileList} ${
-                                    item.expanded ? styles.expanded : ""
-                                  }`}
+                                  className={`${styles.deliveryFileList} ${styles.expanded}`}
                                 >
-                                  <div className={styles.deliveryFileListInner}>
+                                  <div
+                                    className={
+                                      styles.deliveryFileListInner
+                                    }
+                                  >
                                     {item.files.map((file, index) => (
                                       <div
                                         key={file.id}
-                                        className={styles.deliveryFileItem}
+                                        className={
+                                          styles.deliveryFileItem
+                                        }
                                         style={
                                           {
                                             "--item-index": index,
@@ -968,7 +1217,9 @@ const Delivery = () => {
                                           />
                                         )}
                                         <div
-                                          className={styles.deliveryFileName}
+                                          className={
+                                            styles.deliveryFileName
+                                          }
                                         >
                                           {file.name}
                                         </div>
@@ -978,146 +1229,160 @@ const Delivery = () => {
                                 </div>
                               )}
                             </div>
-                          );
-                        })}
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className={styles.previewBody}>
-                  <div className={styles.deliveryBodyHeader}>
-                    <div className={styles.bodyHeaderItem}>
-                      <div className={styles.headerItemTitle}>
-                        Preview
-                        {pageEntries.length <= 1 && selectedArtifact && (
-                          <span className={styles.previewFileName}>
-                            {" "}
-                            - {selectedArtifact.file_name}
-                          </span>
-                        )}
-                      </div>
-                      {previewUrl && (
-                        <a
-                          href={previewUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={styles.previewLink}
-                        >
-                          在新窗口打开
-                        </a>
+                          ))}
+                        </>
                       )}
                     </div>
-                    {/* 多页面 tabs */}
-                    {pageEntries.length > 1 && (
-                      <div className={styles.pageTabs}>
-                        {pageEntries.map((entry) => (
-                          <button
-                            key={entry.id}
-                            className={`${styles.pageTab} ${
-                              selectedArtifact?.id === entry.id
-                                ? styles.pageTabActive
-                                : ""
-                            }`}
-                            onClick={() => handlePageTabClick(entry)}
-                          >
-                            {entry.file_name}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
-                  <div className={styles.previewContent}>
-                    {previewLoading ? (
-                      <div className={styles.emptyState}>
-                        <Spin tip="加载中..." />
-                      </div>
-                    ) : previewType === "website" && previewUrl ? (
-                      <iframe
-                        src={previewUrl}
-                        title="Website Preview"
-                        className={styles.previewIframe}
-                        sandbox="allow-scripts allow-same-origin"
-                      />
-                    ) : previewType === "website" &&
-                      !previewUrl &&
-                      previewSession?.preview_url &&
-                      previewSession.status === "running" ? (
-                      <div className={styles.emptyState}>
-                        <div style={{ textAlign: "center" }}>
-                          <div style={{ fontSize: 48, marginBottom: 16 }}>
-                            🚀
-                          </div>
-                          <div
-                            style={{
-                              fontSize: 16,
-                              fontWeight: 500,
-                              marginBottom: 8,
-                            }}
-                          >
-                            应用正在运行中
-                          </div>
-                          <div style={{ color: "#666", marginBottom: 16 }}>
-                            请点击上方「访问网站」按钮在新窗口中查看
-                          </div>
+                  <div className={styles.previewBody}>
+                    <div className={styles.deliveryBodyHeader}>
+                      <div className={styles.bodyHeaderItem}>
+                        <div className={styles.headerItemTitle}>
+                          Preview
+                          {pageEntries.length <= 1 &&
+                            selectedArtifact && (
+                              <span className={styles.previewFileName}>
+                                {" "}
+                                - {selectedArtifact.file_name}
+                              </span>
+                            )}
+                        </div>
+                        {previewUrl && (
                           <a
-                            href={previewSession.preview_url}
+                            href={previewUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{
-                              display: "inline-block",
-                              padding: "8px 24px",
-                              backgroundColor: "#1890ff",
-                              color: "#fff",
-                              borderRadius: 6,
-                              textDecoration: "none",
-                              fontSize: 14,
-                            }}
+                            className={styles.previewLink}
                           >
-                            访问网站
+                            在新窗口打开
                           </a>
+                        )}
+                      </div>
+                      {pageEntries.length > 1 && (
+                        <div className={styles.pageTabs}>
+                          {pageEntries.map((entry) => (
+                            <button
+                              key={entry.id}
+                              className={`${styles.pageTab} ${
+                                selectedArtifact?.id === entry.id
+                                  ? styles.pageTabActive
+                                  : ""
+                              }`}
+                              onClick={() => handlePageTabClick(entry)}
+                            >
+                              {entry.file_name}
+                            </button>
+                          ))}
                         </div>
-                      </div>
-                    ) : previewType === "image" && previewUrl ? (
-                      <div className={styles.imagePreview}>
-                        <img
+                      )}
+                    </div>
+                    <div className={styles.previewContent}>
+                      {previewLoading ? (
+                        <div className={styles.emptyState}>
+                          <Spin tip="加载中..." />
+                        </div>
+                      ) : previewType === "website" && previewUrl ? (
+                        <iframe
                           src={previewUrl}
-                          alt={selectedArtifact?.file_name || "Preview"}
-                          className={styles.previewImage}
+                          title="Website Preview"
+                          className={styles.previewIframe}
+                          sandbox="allow-scripts allow-same-origin"
                         />
-                      </div>
-                    ) : previewType === "pdf" && previewUrl ? (
-                      <iframe
-                        src={previewUrl}
-                        title="PDF Preview"
-                        className={styles.previewIframe}
-                      />
-                    ) : previewType === "markdown" && previewContent ? (
-                      <div className={styles.markdownPreview}>
-                        <ReactMarkdown>
-                          {extractMarkdownFromWrapper(previewContent)}
-                        </ReactMarkdown>
-                      </div>
-                    ) : (previewType === "code" || previewType === "text") &&
-                      previewContent ? (
-                      <div className={styles.codePreview}>
-                        <pre className={styles.codeContent}>
-                          <code>{previewContent}</code>
-                        </pre>
-                      </div>
-                    ) : (
-                      <div className={styles.emptyState}>
-                        <Empty
-                          description={
-                            artifacts.length > 0
-                              ? "点击左侧文件进行预览"
-                              : "暂无文件"
-                          }
+                      ) : previewType === "website" &&
+                        !previewUrl &&
+                        previewSession?.preview_url &&
+                        previewSession.status === "running" ? (
+                        <div className={styles.emptyState}>
+                          <div style={{ textAlign: "center" }}>
+                            <div
+                              style={{
+                                fontSize: 48,
+                                marginBottom: 16,
+                              }}
+                            >
+                              🚀
+                            </div>
+                            <div
+                              style={{
+                                fontSize: 16,
+                                fontWeight: 500,
+                                marginBottom: 8,
+                              }}
+                            >
+                              应用正在运行中
+                            </div>
+                            <div
+                              style={{
+                                color: "#666",
+                                marginBottom: 16,
+                              }}
+                            >
+                              请点击上方「访问网站」按钮在新窗口中查看
+                            </div>
+                            <a
+                              href={previewSession.preview_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: "inline-block",
+                                padding: "8px 24px",
+                                backgroundColor: "#1890ff",
+                                color: "#fff",
+                                borderRadius: 6,
+                                textDecoration: "none",
+                                fontSize: 14,
+                              }}
+                            >
+                              访问网站
+                            </a>
+                          </div>
+                        </div>
+                      ) : previewType === "image" && previewUrl ? (
+                        <div className={styles.imagePreview}>
+                          <img
+                            src={previewUrl}
+                            alt={
+                              selectedArtifact?.file_name || "Preview"
+                            }
+                            className={styles.previewImage}
+                          />
+                        </div>
+                      ) : previewType === "pdf" && previewUrl ? (
+                        <iframe
+                          src={previewUrl}
+                          title="PDF Preview"
+                          className={styles.previewIframe}
                         />
-                      </div>
-                    )}
+                      ) : previewType === "markdown" &&
+                        previewContent ? (
+                        <div className={styles.markdownPreview}>
+                          <ReactMarkdown>
+                            {extractMarkdownFromWrapper(previewContent)}
+                          </ReactMarkdown>
+                        </div>
+                      ) : (previewType === "code" ||
+                          previewType === "text") &&
+                        previewContent ? (
+                        <div className={styles.codePreview}>
+                          <pre className={styles.codeContent}>
+                            <code>{previewContent}</code>
+                          </pre>
+                        </div>
+                      ) : (
+                        <div className={styles.emptyState}>
+                          <Empty
+                            description={
+                              artifacts.length > 0
+                                ? "点击左侧文件进行预览"
+                                : "暂无文件"
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </PageTransition>
