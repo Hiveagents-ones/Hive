@@ -35,6 +35,7 @@
   border: 1px solid rgba(32, 228, 254, 0.1);
   overflow: auto;
 }
+
 .linear-gradient {
   width: 80%; /* 和你的设计宽度匹配 */
   height: 1px;
@@ -495,4 +496,25 @@
   font-size: 20px;
   height: 56px;
   font-weight: bold;
+}
+/* 预付费卡片左侧渐变竖线 */
+.plan-card.prepaid-card {
+  position: relative;
+}
+
+.plan-card.prepaid-card::before {
+  content: "";
+  position: absolute;
+  left: -30px;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to bottom,
+    rgba(32, 228, 254, 0.2) 0%,
+    rgba(32, 228, 254, 1) 50%,
+    rgba(32, 228, 254, 0.2) 100%
+  );
+  z-index: 1;
 }

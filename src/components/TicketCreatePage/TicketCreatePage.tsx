@@ -49,7 +49,6 @@ export const TicketCreatePage: React.FC = () => {
           0.8
         );
       });
-
       // 恢复弹框显示
       setModalVisible(true);
       return blob;

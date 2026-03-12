@@ -289,7 +289,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
               return (
                 <div
                   key={plan.id}
-                  className={`plan-card ${activePlan === plan.id ? "active" : ""}`}
+                  /* 给预付费卡片添加专属类名 */
+                  className={`plan-card ${activePlan === plan.id ? "active" : ""} ${plan.id === "prepaid" && layoutMode !== "singleCardWithPanel" ? "prepaid-card" : ""}`}
                 >
                   <div
                     className="recommended-card-content"
