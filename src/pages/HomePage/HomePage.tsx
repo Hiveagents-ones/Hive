@@ -23,7 +23,7 @@ import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
-import type { Deliverable } from "@/api/conversation";
+import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
 import { conversationApi } from "@/api";
 import { uploadFile } from "@/api/file";
@@ -173,6 +173,8 @@ export function HomePage({ className }: HomePageProps) {
   const [streamingRequirementIndex, setStreamingRequirementIndex] = useState<
     number | null
   >(null);
+  // 当前分析阶段（loading 指示器）
+  const [analysisPhase, setAnalysisPhase] = useState<AnalysisPhase | null>(null);
   // 存储正在流式传输的需求的原始 JSON 内容
   // const streamingRequirementJsonRef = useRef<Map<number, string>>(new Map());
   const mainContentRef = useRef<HTMLElement>(null);
@@ -557,6 +559,7 @@ export function HomePage({ className }: HomePageProps) {
     const messageContent = inputValue.trim();
 
     setIsSending(true);
+    setAnalysisPhase('preparing');
     streamingContentRef.current = "";
 
     if (messages.length === 0) {
@@ -677,6 +680,10 @@ export function HomePage({ className }: HomePageProps) {
         currentConversationId,
         messageContent,
         {
+          onStatus: (data) => {
+            setAnalysisPhase(data.phase);
+          },
+
           onToken: (token) => {
             streamingContentRef.current += token;
             const cleanedContent = cleanStreamingContent(
@@ -977,11 +984,13 @@ export function HomePage({ className }: HomePageProps) {
 
             setLoading(false);
             setIsSending(false);
+            setAnalysisPhase(null);
           },
 
           onError: (error) => {
             console.error("Stream error:", error);
             antMessage.error("发送消息失败，请稍后重试");
+            setAnalysisPhase(null);
 
             setMessages((prev) => {
               return prev.map((msg) =>
@@ -1159,6 +1168,7 @@ export function HomePage({ className }: HomePageProps) {
               onInputChange={setInputValue}
               onSendMessage={handleSendMessage}
               isSending={isSending}
+              analysisPhase={analysisPhase}
               fileList={fileList}
               onFileChange={handleChange}
               onNewConversation={handleNewConversation}

@@ -342,11 +342,20 @@ export interface ChatStreamDesignErrorEvent {
   error: string;
 }
 
+// Status/phase events for loading indicator
+export type AnalysisPhase = 'preparing' | 'thinking' | 'streaming' | 'extracting';
+
+export interface ChatStreamStatusEvent {
+  phase: AnalysisPhase;
+  message: string;
+}
+
 export async function chatStream(
   conversationId: number,
   content: string,
   callbacks: {
     onToken?: (token: string) => void;
+    onStatus?: (data: ChatStreamStatusEvent) => void;
     onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
     onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
     onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
@@ -446,7 +455,12 @@ export async function chatStream(
           // End of event, process it
           try {
             const data = JSON.parse(eventData);
-            if (eventType === "token") {
+            if (eventType === "status") {
+              callbacks.onStatus?.({
+                phase: data.phase,
+                message: data.message,
+              });
+            } else if (eventType === "token") {
               callbacks.onToken?.(data.content);
             } else if (eventType === "requirement_start") {
               // New requirement object started
@@ -567,6 +581,7 @@ function _dispatchChatCentrifugoMessage(
   data: Record<string, unknown>,
   callbacks: {
     onToken?: (token: string) => void;
+    onStatus?: (data: ChatStreamStatusEvent) => void;
     onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
     onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
     onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
@@ -585,6 +600,12 @@ function _dispatchChatCentrifugoMessage(
   const eventType = data.type as string;
   try {
     switch (eventType) {
+      case 'status':
+        callbacks.onStatus?.({
+          phase: data.phase as AnalysisPhase,
+          message: data.message as string,
+        });
+        break;
       case 'token':
         callbacks.onToken?.(data.content as string);
         break;

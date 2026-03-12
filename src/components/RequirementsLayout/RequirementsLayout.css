@@ -1595,3 +1595,78 @@
   .requirements-layout-v2__back-to-bottom {
   bottom: 30px; /* 展开状态时位置稍高 */
 }
+
+/* ========================================
+ * Typing Indicator (分析阶段 Loading)
+ * ======================================== */
+.requirements-layout__typing-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  animation: typingFadeIn 0.3s ease-out;
+}
+
+.requirements-layout__typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--color-bg-tag);
+  color: var(--color-text-heading);
+}
+
+.theme-dark .requirements-layout__typing-indicator {
+  background: rgba(13, 61, 66, 0.8);
+}
+
+.requirements-layout__typing-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.requirements-layout__typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  animation: typingBounce 1.4s infinite ease-in-out;
+}
+
+.requirements-layout__typing-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.requirements-layout__typing-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.requirements-layout__typing-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes typingFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -10,7 +10,7 @@ import {
   MessageSquarePlus,
   FileText,
 } from "lucide-react";
-import type { Deliverable } from "@/api/conversation";
+import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import ReactMarkdown from "react-markdown";
 import { Upload } from "antd";
 import { DownCircleOutlined } from "@ant-design/icons";
@@ -56,6 +56,7 @@ export interface RequirementsLayoutProps {
   onInputChange?: (value: string) => void; // 输入框变化
   onSendMessage?: () => void; // 发送消息
   isSending?: boolean; // 发送中状态
+  analysisPhase?: AnalysisPhase | null; // 当前分析阶段
   fileList?: UploadFile[]; // 上传文件列表
   onFileChange?: UploadProps["onChange"]; // 文件变化回调
   onNewConversation?: () => void; // 新建对话回调
@@ -89,6 +90,7 @@ export function RequirementsLayout({
   onInputChange,
   onSendMessage,
   isSending,
+  analysisPhase,
   fileList,
   onFileChange,
   onNewConversation,
@@ -387,7 +389,7 @@ export function RequirementsLayout({
   // 监听消息列表变化，DOM更新完成后自动滚动
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, analysisPhase]);
 
   useEffect(() => {
     if (requirements.length > 0) {
@@ -409,6 +411,41 @@ export function RequirementsLayout({
   const allExpanded =
     expandableIds.length > 0 &&
     expandableIds.every((id) => expandedRequirements.has(id));
+
+  // 分析阶段文字映射
+  const phaseMessages: Record<AnalysisPhase, string> = {
+    preparing: "正在准备上下文...",
+    thinking: "正在分析需求...",
+    streaming: "正在生成回复...",
+    extracting: "正在提取需求列表...",
+  };
+
+  // 判断是否应该显示 typing indicator
+  // 当 analysisPhase 存在，且最后一条消息是空的 assistant 消息时显示
+  const shouldShowTyping =
+    analysisPhase &&
+    (analysisPhase === "preparing" || analysisPhase === "thinking") &&
+    isSending;
+
+  // 渲染 typing indicator
+  const renderTypingIndicator = () => {
+    if (!shouldShowTyping || !analysisPhase) return null;
+    return (
+      <div className="requirements-layout__typing-wrapper">
+        <Avatar fallback="AI" className="requirements-layout__message-avatar" />
+        <div className="requirements-layout__typing-indicator">
+          <div className="requirements-layout__typing-dots">
+            <span className="requirements-layout__typing-dot" />
+            <span className="requirements-layout__typing-dot" />
+            <span className="requirements-layout__typing-dot" />
+          </div>
+          <span className="requirements-layout__typing-label">
+            {phaseMessages[analysisPhase]}
+          </span>
+        </div>
+      </div>
+    );
+  };
 
   // V2 布局：包含原型预览和可收起的对话面板
   if (useV2Layout) {
@@ -522,6 +559,7 @@ export function RequirementsLayout({
                       </div>
                     </div>
                   ))}
+                  {renderTypingIndicator()}
                   {/* 返回底部按钮 - 放在消息列表内部底部 */}
                   {showBackToBottom && (
                     <div className="requirements-layout__back-to-bottom">
@@ -808,6 +846,7 @@ export function RequirementsLayout({
               </div>
             </div>
           ))}
+          {renderTypingIndicator()}
           {showBackToBottom && (
             <div className="requirements-layout-v2__back-to-bottom">
               <button
