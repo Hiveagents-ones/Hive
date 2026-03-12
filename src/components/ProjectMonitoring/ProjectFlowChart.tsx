@@ -429,10 +429,11 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
 
   // ── Row 2: Agent TaskBoard (子任务，按 Agent 分组) ──
 
-  // 按 agent_name 分组
+  // 按 agent_name 分组（排除无 parent_reqs 的节点，如 scaffold）
   const agentGroups: Record<string, TopologyNode[]> = {};
   const agentOrder: string[] = [];
   for (const node of subtaskNodes) {
+    if (!node.parent_reqs?.length) continue;
     const key = node.agent_name || "_unassigned";
     if (!agentGroups[key]) {
       agentGroups[key] = [];
