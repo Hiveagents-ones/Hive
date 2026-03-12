@@ -257,9 +257,19 @@ export function useExecutionStream(
               },
             } : prev.executionData;
           }
+
+          // Preserve usage stats from previous progress when new event lacks them,
+          // so that progress events without token info don't reset the displayed value.
+          const mergedData = {
+            ...data,
+            totalTokens: data.totalTokens ?? prev.progress?.totalTokens,
+            totalCostUsd: data.totalCostUsd ?? prev.progress?.totalCostUsd,
+            totalLlmCalls: data.totalLlmCalls ?? prev.progress?.totalLlmCalls,
+          };
+
           return {
             ...prev,
-            progress: data,
+            progress: mergedData,
             status: data.status as ExecutionStreamState['status'],
             executionData: updatedExecutionData,
           };

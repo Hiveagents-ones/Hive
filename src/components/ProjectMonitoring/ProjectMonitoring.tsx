@@ -48,6 +48,7 @@ import type {
   TaskBoardEvent,
   CollaborationEvent,
   TopologyResponse,
+  TopologyNode,
   RoundCompletedEvent,
   RequirementChangedEvent,
   FiletreeUpdatedEvent,
@@ -146,14 +147,115 @@ function isOverallAcceptanceFormat(
 }
 
 /**
+ * 从 topology 数据中推导每个需求的状态
+ * 利用 subtask 节点的 parent_reqs 字段映射到需求 ID，
+ * 再根据子节点状态推导父需求状态。
+ */
+function deriveReqStatusFromTopology(
+  topologyData: TopologyResponse | null | undefined,
+): Record<string, RequirementStatus> {
+  const result: Record<string, RequirementStatus> = {};
+  if (!topologyData) return result;
+
+  // 收集 exec 阶段的子任务节点
+  const execStage = topologyData.pipeline.find((s) => s.id === "exec");
+  const subtaskNodes: TopologyNode[] = execStage?.nodes ?? [];
+
+  // 构建 reqId → children 映射
+  const reqChildMap: Record<string, TopologyNode[]> = {};
+  for (const n of subtaskNodes) {
+    for (const rid of n.parent_reqs ?? []) {
+      if (!reqChildMap[rid]) reqChildMap[rid] = [];
+      reqChildMap[rid].push(n);
+    }
+  }
+
+  // 同时处理 requirements 顶层节点（如果有的话）
+  const reqNodes = topologyData.requirements ?? [];
+  const allReqIds = new Set<string>();
+  for (const r of reqNodes) allReqIds.add(r.id);
+  for (const rid of Object.keys(reqChildMap)) allReqIds.add(rid);
+
+  for (const rid of allReqIds) {
+    const children = reqChildMap[rid] ?? [];
+    // 如果有 requirement 顶层节点且有显式状态，也纳入判断
+    const reqNode = reqNodes.find((r) => r.id === rid);
+
+    if (children.length === 0 && reqNode) {
+      // 没有子任务，直接使用 requirement 节点本身状态
+      result[rid] = mapTopologyStatusToReqStatus(reqNode.status);
+    } else if (children.length === 0) {
+      result[rid] = "pending";
+    } else if (children.some((c) => c.status === "failed")) {
+      result[rid] = "failed";
+    } else if (
+      children.every((c) =>
+        ["completed", "merged", "skipped"].includes(c.status),
+      )
+    ) {
+      result[rid] = "passed";
+    } else if (
+      children.some((c) =>
+        ["running", "coding", "merging"].includes(c.status),
+      )
+    ) {
+      // 有子任务正在执行，取最具体的状态
+      const runningChild = children.find((c) =>
+        ["coding", "merging", "running"].includes(c.status),
+      );
+      if (runningChild?.status === "coding") {
+        result[rid] = "coding";
+      } else if (runningChild?.status === "merging") {
+        result[rid] = "merging";
+      } else {
+        result[rid] = "in_progress";
+      }
+    } else {
+      result[rid] = "pending";
+    }
+  }
+
+  return result;
+}
+
+/**
+ * 将 TopologyNode 的 status 映射为 RequirementStatus
+ */
+function mapTopologyStatusToReqStatus(
+  topoStatus: TopologyNode["status"],
+): RequirementStatus {
+  switch (topoStatus) {
+    case "waiting":
+      return "pending";
+    case "running":
+      return "in_progress";
+    case "completed":
+      return "passed";
+    case "failed":
+      return "failed";
+    case "coding":
+      return "coding";
+    case "merging":
+      return "merging";
+    case "merged":
+      return "merged";
+    case "skipped":
+      return "passed";
+    default:
+      return "pending";
+  }
+}
+
+/**
  * 从项目的 Requirement[] 构建 RequirementStatusItem 列表
- * 结合 acceptance_map 显示验收状态
+ * 结合 acceptance_map 和 topology 数据显示验收状态
  */
 function buildRequirementStatusList(
   requirements: ApiRequirement[],
   acceptanceMap: AcceptanceMap | null,
   currentRequirementId?: string,
   nodeStatuses?: Record<string, string>,
+  topologyData?: TopologyResponse | null,
 ): RequirementStatusItem[] {
   if (!requirements || requirements.length === 0) {
     return [];
@@ -165,9 +267,12 @@ function buildRequirementStatusList(
   const overallPassed = overallResult?.passed ?? false;
   const overallScore = overallResult?.score ?? 0;
 
+  // 从 topology 数据推导需求状态
+  const topoReqStatuses = deriveReqStatusFromTopology(topologyData);
+
   return requirements.map((req, index) => {
-    // 需求 ID 格式与后端一致: req-001, req-002, ...
-    const reqId = `req-${String(index + 1).padStart(3, "0")}`;
+    // 需求 ID 使用后端实际 DB ID，与 topology 数据一致: req-57, req-58, ...
+    const reqId = `req-${req.id}`;
     const isCurrentExecuting = reqId === currentRequirementId;
 
     let status: RequirementStatus = "pending";
@@ -183,14 +288,25 @@ function buildRequirementStatusList(
       acceptance = acceptanceMap[reqId];
       status = acceptance?.is_passed ? "passed" : "failed";
     } else if (nodeStatuses && reqId in nodeStatuses) {
-      // 细分节点状态
+      // 细分节点状态（来自 SSE progress 事件）
       const ns = nodeStatuses[reqId];
       if (["coding", "code_complete", "merging", "merged"].includes(ns)) {
         status = ns as RequirementStatus;
       }
+    } else if (topoReqStatuses[reqId]) {
+      // 从 topology 数据推导的需求状态（核心修复）
+      status = topoReqStatuses[reqId];
     }
 
     // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
+    // 当需求状态非 pending 时，交付标准也同步更新
+    const derivedDsStatus: RequirementStatus =
+      status === "passed"
+        ? "passed"
+        : status === "failed"
+          ? "failed"
+          : "pending";
+
     const deliveryStandards: DeliveryStandardStatusItem[] =
       req.deliveryStandards.map((ds, dsIndex) => {
         let criteriaStatus: RequirementStatus = "pending";
@@ -212,6 +328,13 @@ function buildRequirementStatusList(
           const criteriaResult = acceptance.criteria_results[dsIndex];
           criteriaStatus = criteriaResult.passed ? "passed" : "failed";
           reason = criteriaResult.reason;
+        } else if (
+          derivedDsStatus !== "pending" &&
+          !isCurrentExecuting &&
+          ["passed", "failed"].includes(derivedDsStatus)
+        ) {
+          // 无细粒度验收数据时，交付标准跟随需求整体状态
+          criteriaStatus = derivedDsStatus;
         }
 
         return { content: ds.content, status: criteriaStatus, reason };
@@ -491,6 +614,7 @@ export function ProjectMonitoring({
         const reqs = requirementsData as ApiRequirement[];
         setProjectRequirements(reqs);
         if (reqs.length > 0) {
+          // 初始化时 topology 数据通常还未到达，后续由 topologyData useEffect 驱动更新
           const statusList = buildRequirementStatusList(reqs, null);
           setRequirementStatusList(statusList);
           // console.log("[ProjectMonitoring] 从项目获取需求列表:", {
@@ -515,10 +639,14 @@ export function ProjectMonitoring({
   }, [currentProjectId]);
 
   const progressBarPercent = useMemo(() => {
+    // 优先使用 topology 进度数据
+    if (topologyData?.progress) {
+      return Math.min(100, Math.max(0, topologyData.progress.percent));
+    }
     const progress = stats?.progress ?? 0;
     const total = stats?.progressTotal ?? 1;
     return Math.min(100, Math.max(0, (progress / total) * 100));
-  }, [stats?.progress, stats?.progressTotal]);
+  }, [stats?.progress, stats?.progressTotal, topologyData?.progress]);
 
   //获取返回的轮次数量
   const getListExecutionRounds = async () => {
@@ -559,6 +687,7 @@ export function ProjectMonitoring({
             roundData.acceptance_map,
             sseProgress?.currentRequirementId,
             sseProgress?.nodeStatuses,
+            topologyData,
           );
           setRequirementStatusList(statusList);
         }
@@ -590,7 +719,7 @@ export function ProjectMonitoring({
     fetchExecutionRound();
   }, [roundId, projectRequirements, sseStatus]);
 
-  // 当 SSE 进度更新时，更新当前执行的需求高亮
+  // 当 SSE 进度更新或 topology 变化时，更新需求状态
   useEffect(() => {
     if (projectRequirements.length === 0) return;
     const statusList = buildRequirementStatusList(
@@ -598,6 +727,7 @@ export function ProjectMonitoring({
       executionRoundData?.acceptance_map || null,
       sseProgress?.currentRequirementId,
       sseProgress?.nodeStatuses,
+      topologyData,
     );
     setRequirementStatusList(statusList);
   }, [
@@ -605,6 +735,7 @@ export function ProjectMonitoring({
     sseProgress?.nodeStatuses,
     projectRequirements,
     executionRoundData,
+    topologyData,
   ]);
 
   // 当收到需求变更 SSE 事件时，重新拉取需求列表并刷新状态
@@ -619,6 +750,7 @@ export function ProjectMonitoring({
           executionRoundData?.acceptance_map || null,
           sseProgress?.currentRequirementId,
           sseProgress?.nodeStatuses,
+          topologyData,
         );
         setRequirementStatusList(statusList);
       })
@@ -802,15 +934,19 @@ export function ProjectMonitoring({
   // 是否使用实时计时（有开始时间就使用实时计时）
   const isRealTimeTimer = !!startedAt;
 
-  // 优先使用 SSE 实时进度数据
-  const progressPercent =
-    sseProgress?.progressPercent ??
-    (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0);
+  // 优先使用 topology 进度 > SSE 实时进度 > 静态数据
+  const progressPercent = topologyData?.progress
+    ? Math.round(topologyData.progress.percent)
+    : sseProgress?.progressPercent ??
+      (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0);
 
-  // SSE 实时数据覆盖静态数据
-  const displayProgress = sseProgress?.completedTasks ?? stats?.progress ?? 0;
-  const displayProgressTotal =
-    sseProgress?.totalTasks ?? stats?.progressTotal ?? 0;
+  // SSE 实时数据覆盖静态数据，topology 优先级最高
+  const displayProgress = topologyData?.progress
+    ? topologyData.progress.completed_nodes
+    : sseProgress?.completedTasks ?? stats?.progress ?? 0;
+  const displayProgressTotal = topologyData?.progress
+    ? topologyData.progress.total_nodes
+    : sseProgress?.totalTasks ?? stats?.progressTotal ?? 0;
 
   // 调试日志
   console.log("SSE 状态:", {

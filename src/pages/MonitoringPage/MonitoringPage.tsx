@@ -79,7 +79,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             round.status
           );
           if (round.status === "completed") {
-            navigate("/delivery", { state: { executionRoundId: stateExecutionRoundId, projectId } });
+            navigate(`/delivery?executionRoundId=${stateExecutionRoundId}&projectId=${projectId}`);
             return;
           }
         } catch (error) {
@@ -101,7 +101,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
               latestRound.status
             );
             if (latestRound.status === "completed") {
-              navigate("/delivery", { state: { executionRoundId: latestRound.id, projectId } });
+              navigate(`/delivery?executionRoundId=${latestRound.id}&projectId=${projectId}`);
               return;
             }
             setResolvedExecutionRoundId(latestRound.id);
@@ -163,7 +163,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       message.success("项目执行完成");
       // 跳转到交付页面
       setTimeout(() => {
-        navigate("/delivery", { state: { executionRoundId: data.id || executionRoundId, projectId } });
+        navigate(`/delivery?executionRoundId=${data.id || executionRoundId}&projectId=${projectId}`);
       }, 1500);
     },
     onFailed: (data) => {
@@ -231,7 +231,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           clearInterval(timer);
           message.success("项目执行完成");
           setTimeout(() => {
-            navigate("/delivery", { state: { executionRoundId, projectId } });
+            navigate(`/delivery?executionRoundId=${executionRoundId}&projectId=${projectId}`);
           }, 1500);
         } else if (round.status === "failed") {
           clearInterval(timer);

@@ -3,7 +3,8 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* 弹框遮罩层 */
@@ -13,7 +14,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--color-bg-card);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -23,17 +24,29 @@
 
 /* 弹框主体 */
 .pricing-modal {
-   width: 100%;
+  width: 100%;
   height: 100%;
   /* max-width: 1100px; */
-  background: #121A1A;
+  background: var(--color-bg-card);
   border-radius: 20px;
   padding: 24px 32px;
   position: relative;
-  color: #FFFFFF;
+  color: var(--color-brand-primary);
   border: 1px solid rgba(32, 228, 254, 0.1);
+  overflow: auto;
 }
-
+.linear-gradient {
+  width: 80%; /* 和你的设计宽度匹配 */
+  height: 1px;
+  /* 核心：从透明过渡到深色再过渡到透明 */
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--color-brand-primary-active),
+    /* 中间深色 */ transparent
+  );
+  margin: 24px auto; /* 上下间距 + 水平居中 */
+}
 /* 关闭按钮 */
 .modal-close {
   position: absolute;
@@ -45,7 +58,7 @@
   transition: color 0.3s;
 }
 .modal-close:hover {
-  color: #20E4FE;
+  color: var(--color-brand-primary);
 }
 
 /* 顶部标题 */
@@ -54,24 +67,33 @@
   margin-bottom: 28px;
 }
 .pricing-tag {
-display: inline-block;
+  display: inline-block;
   background: rgba(32, 228, 254, 0.1);
-  color: #20e4fe;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  margin-bottom: 12px;
-  font-weight: 500;
+  color: var(--color-brand-primary);
+  padding: 5px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+  height: 33px;
+  width: 89px;
+  display: flex;
+  justify-content: space-between;
+  margin: 20px auto;
+  border: 1px solid var(--color-bg-flow-three-card);
+}
+.pricing-tag img {
+  height: 16px;
+  width: 16px;
+  margin-top: 5px;
 }
 .modal-header h2 {
- font-size: 28px;
+  font-size: 40px;
   margin: 0 0 8px 0;
-  color: #ffffff;
+  color: var(--color-brand-primary-active);
   font-weight: 600;
 }
 .modal-header p {
-  font-size: 14px;
-  color: #88b0b0;
+  font-size: 16px;
+  color: var(--color-brand-primary-active);
   margin: 0;
 }
 
@@ -84,55 +106,48 @@ display: inline-block;
   justify-content: center;
 }
 .modal-body.singleCardWithPanel {
-  align-items: flex-start;
+  width: 90%;
+  margin: 0 auto; /* 水平居中核心 */
+  box-sizing: border-box; /* 可选：防止宽度包含内边距导致溢出 */
 }
 
 /* 卡片容器 */
 .card-container {
-display: flex;         /* 保持弹性布局 */
-  flex-wrap: wrap;        /* 卡片显示不下时自动换行 */
+  display: flex; /* 保持弹性布局 */
+  flex-wrap: wrap; /* 卡片显示不下时自动换行 */
+  justify-content: flex-start;
   justify-content: center; /* 核心：左对齐（覆盖默认/居中） */
-  align-items: flex-start; /* 可选：垂直方向也左对齐，避免卡片居中 */
+  /* align-items: flex-start; */
   gap: 16px; /* 子元素间距（替代margin，避免换行间距问题） */
   width: 100%; /* 必须设宽度，否则无法对齐 */
-  margin-top: 30px;
 }
 .modal-body.singleCardWithPanel .card-container {
-   min-width: 457px;       /* 最小宽度，保证自适应 */
-  max-width: 457px;       /* 可选：限制最大宽度，避免卡片过宽 */
+  max-width: 457px; /* 可选：限制最大宽度，避免卡片过宽 */
   flex-direction: column;
 }
 
 /* 套餐卡片 */
 .plan-card {
-  min-width: 457px;       /* 最小宽度，保证自适应 */
-  max-width: 457px;       /* 可选：限制最大宽度，避免卡片过宽 */
-  background: linear-gradient(135deg, #00d4ff22, #00d4ff05);
+  width: 100%;
+  min-width: 300px; /* 最小宽度，保证小屏不挤压 */
+  flex: 1; /* 多个卡片时均分宽度 */
+  background: var(--color-avatar-bg);
   position: relative;
   transition: all 0.3s ease;
-  box-shadow: 0 10px 30px rgba(32, 228, 254, 0.15);
-  flex: 1;
   min-height: 814px;
-  min-width:300px;
   border-radius: 16px;
-  margin: 0 20px;
-  margin-top: 20px;
-  transition: all 0.3s ease;
+  margin: 50px 20px 0; 
   border: none;
-  box-shadow: none;
   display: flex;
   flex-direction: column;
-   box-shadow: 0 0 25px rgba(32, 228, 254, 0.2);
+  /* box-shadow: 0 0 25px rgba(32, 228, 254, 0.2); */
   transform: translateY(-4px);
-  /* justify-content: center; */
- 
-  
+  border: 1px solid var(--color-bg-flow-three-card);
 }
 .plan-card.active {
-  border-color: #20E4FE;
-  box-shadow: 0 0 25px rgba(32, 228, 254, 0.2);
+  /* border-color:var(--color-brand-primary); */
   transform: translateY(-4px);
-  min-width: 457px;       /* 最小宽度，保证自适应 */
+  /* 激活态不再固定宽度，继承父类的自适应宽度 */
 }
 .recommended-card-content {
   justify-content: space-between;
@@ -143,35 +158,52 @@ display: flex;         /* 保持弹性布局 */
   position: absolute;
   top: 12px;
   right: 12px;
-  background: #20E4FE;
-  color: #121A1A;
-  font-size: 10px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  font-weight: 600;
+  background: var(--color-avatar-bg);
+  color: var(--color-brand-primary);
+  font-size: 16px;
+  padding: 5px 15px;
+  border-radius: 16px;
+  height: 33px;
+  width: 95px;
+  text-align: center;
+  display: flex;
+  justify-content: space-around;
 }
-
+.recommend-tag img {
+  width: 16px;
+  height: 16px;
+  margin-top: 4px;
+}
 /* 卡片内容 */
 .plan-title {
-  font-size: 18px;
+  font-size: 28px;
   font-weight: 600;
   margin-bottom: 12px;
+  color: var(--color-brand-primary-active);
+  margin-top: 80px;
 }
 .plan-price {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 36px;
   margin-bottom: 16px;
+ color: var(--color-brand-primary-active);
+}
+.plan-price span {
+  font-size: 18px;
+  color: var(--color-brand-primary);
 }
 .plan-button {
   width: 100%;
-  padding: 20px 16px;
-  background: rgba(0, 0, 0, 0.3) !important;
-  border: none !important;
+  padding: 25px 16px;
+  background: var(--color-avatar-bg) !important;
+  border: 1px solid var(--color-brand-primary);
   border-radius: 8px !important;
-  color: #E0F7F7 !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
+  color: var(--color-brand-primary-active) !important;
+  font-size: 20px !important;
+  /* font-weight: 500 !important; */
 }
+/* .ant-btn-variant-outlined:disabled, .ant-btn-variant-dashed:disabled, .ant-btn-variant-outlined.ant-btn-disabled, .ant-btn-variant-dashed.ant-btn-disabled{
+  border: 1px solid var(--color-brand-primary);
+} */
 .plan-button:hover {
   background: rgba(32, 228, 254, 0.2) !important;
 }
@@ -180,10 +212,10 @@ display: flex;         /* 保持弹性布局 */
 .plan-features {
   padding: 20px 30px;
   list-style: none;
-  font-size: 12px;
-  color: #A0D0D0;
+  font-size: 18px;
+  color: var(--color-brand-primary-active);
   margin-top: auto; /* 使列表靠底 */
-   min-height:451px
+  min-height: 451px;
 }
 .plan-features li {
   display: flex;
@@ -192,8 +224,8 @@ display: flex;         /* 保持弹性布局 */
   line-height: 1.4;
 }
 .feat-icon {
-  color: #20E4FE;
-  font-size: 11px;
+  color: var(--color-brand-primary-active);
+  font-size: 18px;
   margin-right: 8px;
   margin-top: 2px;
 }
@@ -205,12 +237,14 @@ display: flex;         /* 保持弹性布局 */
   /* min-width: 380px;
   min-width: 1128px; */
   min-height: 840px;
-  background: #1F2F2F;
+  background: var(--color-avatar-bg);
   border-radius: 16px;
   padding: 16px 0;
   opacity: 0;
   transform: translateX(20px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
   border: 1px solid rgba(32, 228, 254, 0.2);
 }
 .right-panel.fade-in {
@@ -225,7 +259,19 @@ display: flex;         /* 保持弹性布局 */
   flex-direction: column;
   align-items: center;
   margin-top: 50px;
+  opacity: 0;
+  animation: customIn 3s ease-out 0.2s forwards;
 }
+
+@keyframes customIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .login-icon-wrapper {
   margin-bottom: 24px;
 }
@@ -233,19 +279,19 @@ display: flex;         /* 保持弹性布局 */
   width: 48px;
   height: 48px;
   margin: 0 auto;
-  border: 2px solid #20E4FE;
+  border: 2px solid #20e4fe;
   border-radius: 50%;
   position: relative;
 }
 .login-icon::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   width: 20px;
   height: 20px;
-  border: 2px solid #20E4FE;
+  border: 2px solid #20e4fe;
   border-bottom-color: transparent;
   border-radius: 50%;
 }
@@ -253,43 +299,53 @@ display: flex;         /* 保持弹性布局 */
   font-size: 18px;
   margin-bottom: 28px;
   font-weight: 600;
-  color: #20E4FE;
+ color: var(--color-brand-primary);
 }
 
 /* 支付面板 */
 .payment-panel {
   padding: 20px;
- margin:  0 auto;
+  margin: 0 auto;
+  opacity: 0;
+  animation: customIn 3s ease-out 0.2s forwards;
 }
 
 .custom-amount {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #E0F7F7;
+  color: var(--color-brand-primary);
 }
 
 .cancel-btn {
   background: transparent !important;
-  border: 1px solid #3F4F4F !important;
+  border: 1px solid #3f4f4f !important;
   border-radius: 20px !important;
-  color: #88B0B0 !important;
+  color: var(--color-brand-primary) !important;
   padding: 8px 24px !important;
 }
 
-/* 响应式适配 */
-@media (max-width: 768px) {
-  .modal-body {
-    flex-direction: column;
-  }
-  .right-panel {
-    min-width: 100%;
-  }
-  .modal-body.singleCardWithPanel .card-container {
-    width: 100%;
-  }
+@media (min-width: 1200px) {
   .plan-card {
-    width: 100%;
+    max-width: 400px;
+  }
+}
+
+/* 平板（768-1199px）：自动收缩，不设固定宽度 */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .plan-card,
+  .plan-card.active {
+    max-width: 400px; /* 所有卡片统一宽度，自适应 */
+  }
+}
+
+/* 移动端（≤767px）：占满屏幕，完全自适应 */
+@media (max-width: 767px) {
+  .plan-card,
+  .plan-card.active {
+    max-width: 100%;
+    min-height: auto;
+    margin: 20px 0 0 0;
   }
 }
 /* 支付面板 - 金额选择 */
@@ -304,26 +360,47 @@ display: flex;         /* 保持弹性布局 */
   margin-right: auto;
   margin-top: 100px;
 }
+
 .amount-btn {
-  background: rgba(0, 0, 0, 0.3) !important;
+  background: var(--color-brand-primary-lighter) !important;
   border: none !important;
   border-radius: 8px !important;
-  color: #E0F7F7 !important;
+  color: #fff !important;
   font-size: 32px !important;
-  width: 180px;
-  height: 93px;
+  width: auto;
+  min-width: 180px;
+  max-width: 180px;
+  height: auto;
+  padding: 20px 40px;
   margin: 30px 60px 30px 0;
-}
-.amount-btn.selected {
-  background: rgba(32, 228, 254, 0.2) !important;
-  color: #20E4FE !important;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0px 10px 5px rgba(34, 34, 34, 0.1), 0 10px 5px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
 }
 
- .amount-input .ant-input {
+/* 响应式断点：小屏自动收缩内边距/字号 */
+@media (max-width: 767px) {
+  .amount-btn {
+    font-size: 24px !important; /* 小屏字号缩小 */
+    padding: 15px 30px; /* 内边距收缩，宽度自然变小 */
+    margin: 20px 20px 20px 0; /* 小屏间距缩小 */
+    min-width: 100px; /* 移动端最小宽度 */
+  }
+}
+.amount-btn.selected {
+  background: var(--color-brand-primary-hover) !important;
+  color: #fff!important;
+  /* box-shadow: 0 0 15px rgba(32, 228, 254, 0.2); */
+  border-color: transparent !important;
+}
+
+.amount-input .ant-input {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid #88B0B0 !important;
-  color: #E0F7F7 !important;
+  border-bottom: 1px solid #88b0b0 !important;
+  color: var(--color-brand-primary) !important;
   font-size: 16px !important;
 }
 .amount-input .ant-input-group-addon {
@@ -346,11 +423,11 @@ display: flex;         /* 保持弹性布局 */
 }
 .pay-btn.alipay {
   background: #5B9EDD !important;
-  color: #FFFFFF !important;
+  color: #fff !important;
 }
 .pay-btn.wechat {
   background: #006F12 !important;
-  color: #FFFFFF !important;
+ color: #fff !important;
   margin-right: 60px;
 }
 
@@ -366,7 +443,7 @@ display: flex;         /* 保持弹性布局 */
 }
 .qr-pay-panel .sub-title {
   font-size: 18px;
-  color: #88B0B0;
+  color: var(--color-brand-primary);
   margin-bottom: 32px;
   margin-left: 50px;
   cursor: pointer;
@@ -377,18 +454,18 @@ display: flex;         /* 保持弹性布局 */
   margin-bottom: 100px;
 }
 .pri-code {
-   width: 275px;
+  width: 275px;
   height: 275px;
-  background: #FFFFFF;
+  background: #ffffff;
   margin: 0 auto 16px;
-  border-radius: 8px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .qr-desc {
   font-size: 16px;
-  color: #C7FFFE;
+  color: var(--color-brand-primary);
   font-weight: bold;
   text-align: center;
 }
@@ -398,8 +475,8 @@ display: flex;         /* 保持弹性布局 */
   gap: 24px;
 }
 .paid-btn {
-  background: #16B746 !important;
-  color: #C7FFFE !important;
+  background: #16b746 !important;
+  color: #fff !important;
   border: none !important;
   border-radius: 16px !important;
   padding: 10px 24px !important;
@@ -409,13 +486,13 @@ display: flex;         /* 保持弹性布局 */
   font-weight: bold;
 }
 .cancel-pay-btn {
-  background: #2A86DB !important;
-  color: #C7FFFE !important;
+  background: #2a86db !important;
+  color: #fff !important;
   border: none !important;
   border-radius: 16px !important;
   padding: 10px 24px !important;
-   width: 225px;
-   font-size: 20px;
+  width: 225px;
+  font-size: 20px;
   height: 56px;
-   font-weight: bold;
+  font-weight: bold;
 }
