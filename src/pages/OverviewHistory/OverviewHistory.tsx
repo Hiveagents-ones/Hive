@@ -91,6 +91,7 @@ export function OverviewHistory() {
     creditsRemaining: 20000,
   });
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
   // 头像悬停状态
   const [avatarHover, setAvatarHover] = useState(false);
@@ -116,6 +117,7 @@ export function OverviewHistory() {
     async function fetchData() {
       try {
         setLoading(true);
+        setFetchError(null);
         // 并行获取项目列表和所有任务
         const [projectsData, tasksData] = await Promise.all([
           projectApi.getProjects(),
@@ -126,25 +128,39 @@ export function OverviewHistory() {
         const projectDisplays: ProjectDisplay[] = await Promise.all(
           projectsData.map(async (p: ProjectListItem) => {
             // 获取每个项目的详细统计
-            const stats = await projectApi.getProjectStats(p.id);
-            const projectTasks = tasksData.filter(
-              (t: Task) =>
-                t.id && projectsData.some((proj) => proj.id === p.id),
-            );
-            const workingCount = projectTasks.filter(
-              (t: Task) => t.status === "Working",
-            ).length;
+            try {
+              const stats = await projectApi.getProjectStats(p.id);
+              const projectTasks = tasksData.filter(
+                (t: Task) =>
+                  t.id && projectsData.some((proj) => proj.id === p.id),
+              );
+              const workingCount = projectTasks.filter(
+                (t: Task) => t.status === "Working",
+              ).length;
 
-            return {
-              id: p.id,
-              title: p.name,
-              agents: stats.memberCount,
-              workingAgents: workingCount || Math.floor(stats.memberCount / 2),
-              runtime: stats.runTime,
-              credits: stats.creditsUsage.toLocaleString(),
-              progress: p.progress,
-              phase: p.phase,
-            };
+              return {
+                id: p.id,
+                title: p.name,
+                agents: stats.memberCount,
+                workingAgents: workingCount || Math.floor(stats.memberCount / 2),
+                runtime: stats.runTime,
+                credits: stats.creditsUsage.toLocaleString(),
+                progress: p.progress,
+                phase: p.phase,
+              };
+            } catch {
+              // 单个项目统计获取失败不阻塞整体
+              return {
+                id: p.id,
+                title: p.name,
+                agents: 0,
+                workingAgents: 0,
+                runtime: "0h",
+                credits: "0",
+                progress: p.progress,
+                phase: p.phase,
+              };
+            }
           }),
         );
 
@@ -170,6 +186,8 @@ export function OverviewHistory() {
         });
       } catch (err) {
         console.error("Failed to fetch data:", err);
+        setFetchError("数据加载失败，请刷新页面重试");
+        message.error("数据加载失败，请刷新页面重试");
       } finally {
         setLoading(false);
       }
@@ -264,6 +282,30 @@ export function OverviewHistory() {
     return (
       <div className="overview">
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div className="overview">
+        <HeaderSearch />
+        <div style={{ textAlign: "center", padding: "80px 0" }}>
+          <p style={{ fontSize: "16px", color: "#999", marginBottom: "16px" }}>{fetchError}</p>
+          <button
+            onClick={() => window.location.reload()}
+            style={{
+              padding: "8px 24px",
+              borderRadius: "6px",
+              border: "1px solid #d9d9d9",
+              background: "#fff",
+              cursor: "pointer",
+              fontSize: "14px",
+            }}
+          >
+            重新加载
+          </button>
+        </div>
       </div>
     );
   }
@@ -565,6 +607,11 @@ export function OverviewHistory() {
         </div>
 
         <Row style={{ display: "flex", justifyContent: "space-between" }}>
+          {filteredProjects.length === 0 && (
+            <div style={{ width: "100%", textAlign: "center", padding: "60px 0", color: "#999" }}>
+              暂无项目数据
+            </div>
+          )}
           {filteredProjects.map((project) => {
             const coverInfo = generateProjectCover(project.id, project.title);
             return (

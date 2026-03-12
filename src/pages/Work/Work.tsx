@@ -273,29 +273,48 @@ const Work: React.FC<WorkProps> = ({
   // 处理treeData，添加自定义渲染
   const customTreeData = renderTreeNodes(treeData);
 
+  // 恢复原始文件列表
+  const restoreOriginalFiles = async () => {
+    if (!projectId) return;
+    try {
+      if (executionRoundId) {
+        const artifacts = await executionApi.getExecutionArtifacts(executionRoundId);
+        setDocItems(convertArtifactsToDocItems(artifacts));
+      } else {
+        const filesData = await fileApi.getPreviewFiles({ project: projectId, page: 1 });
+        setDocItems(convertToDocItems(filesData));
+      }
+    } catch (err) {
+      console.error("Failed to restore file list:", err);
+    }
+  };
+
   const searchFile = async (name: string) => {
     if (!projectId) {
+      return;
+    }
+    // 搜索内容为空时恢复原始列表
+    if (!name.trim()) {
+      await restoreOriginalFiles();
       return;
     }
     setSearchLoading(true);
     try {
       const file = await fileApi.searchPreviewFiles(name, projectId);
-      // console.log("files:", file);
       if (file.length > 0) {
         setDocItems(convertToDocItems(file));
-        setSearchLoading(false);
       } else {
         messageApi.warning("未找到该文件");
-        setSearchLoading(false);
       }
     } catch (err) {
       console.error("Failed to fetch file data:", err);
+      messageApi.error("搜索失败，请重试");
+    } finally {
       setSearchLoading(false);
     }
   };
 
   const onSearch = (value: string) => {
-    // console.log("搜索内容:", value);
     searchFile(value);
   };
 
@@ -417,8 +436,15 @@ const Work: React.FC<WorkProps> = ({
                   <Input
                     placeholder="输入搜索的内容"
                     value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
+                    onChange={(e) => {
+                      setSearchText(e.target.value);
+                      // 清空输入时恢复原始列表
+                      if (!e.target.value.trim()) {
+                        restoreOriginalFiles();
+                      }
+                    }}
                     onPressEnter={() => onSearch(searchText)}
+                    allowClear
                     disabled={searchLoading}
                     suffix={
                       searchLoading ? (
