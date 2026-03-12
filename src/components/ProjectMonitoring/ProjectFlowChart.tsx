@@ -398,7 +398,7 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
       const status = deriveReqStatus(req.id);
       const style = getNodeStyle(status);
       nodes.push({
-        id: req.id,
+        id: `proj-${req.id}`,
         shape: "rect",
         x: reqX,
         y: reqRowContentY,
@@ -589,7 +589,7 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
       const isActive = subtask && ["running", "coding", "merging"].includes(subtask.status);
       const isDone = subtask && ["completed", "merged", "skipped"].includes(subtask.status);
       edges.push({
-        source: { cell: edge.from, anchor: { name: "bottom" } },
+        source: { cell: `proj-${edge.from}`, anchor: { name: "bottom" } },
         target: { cell: edge.to, anchor: { name: "top" } },
         attrs: {
           line: {
@@ -994,7 +994,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         ? reqList.map((r) => r.id)
         : Object.keys(reqChildMap);
       for (const rid of reqIds) {
-        const cell = graph.getCellById(rid);
+        const cell = graph.getCellById(`proj-${rid}`);
         if (!cell?.isNode()) continue;
         const status = deriveReqStatus(rid);
         const style = getNodeStyle(status);
