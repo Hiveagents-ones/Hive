@@ -200,6 +200,7 @@ export type SSEEventType =
   | 'topology_update'
   | 'requirement_changed'
   | 'filetree_updated'
+  | 'delivery_ready'
   | 'heartbeat'
   | 'error';
 
@@ -417,7 +418,53 @@ export interface FiletreeUpdatedEvent {
   agentName: string;
 }
 
+/**
+ * AA proposal change during execution
+ */
+export interface AAProposalChange {
+  requirementId: number | null;
+  action: 'create' | 'update' | 'cancel' | 'keep';
+  currentContent?: string;
+  currentStatus?: string;
+  newContent?: string;
+  newDeliveryStandards?: string[];
+  reason?: string;
+  impact?: string;
+}
+
+/**
+ * AA proposal event from ECS orchestrator
+ */
+export interface AAProposalEvent {
+  proposalId: string;
+  version: number;
+  explanation: string;
+  changes: AAProposalChange[];
+}
+
 // ============ API Functions ============
+
+/**
+ * Send a message to AA during active execution (PokeBall chat)
+ */
+export async function sendExecChat(
+  conversationId: number,
+  content: string,
+): Promise<void> {
+  await apiClient.post(`/conversations/${conversationId}/chat-exec/`, { content });
+}
+
+/**
+ * Confirm an AA proposal for requirement changes
+ */
+export async function confirmProposal(
+  conversationId: number,
+  proposalId: string,
+): Promise<void> {
+  await apiClient.post(`/conversations/${conversationId}/confirm-proposal/`, {
+    proposal_id: proposalId,
+  });
+}
 
 /**
  * Start project execution
@@ -945,10 +992,13 @@ type ExecutionHandlers = {
     onCompleted?: (data: ExecutionStatus) => void;
     onFailed?: (data: ExecutionStatus) => void;
     onCancelled?: (data: ExecutionStatus) => void;
+    onDeliveryReady?: (data: { executionRoundId: string; projectId: string }) => void;
     onTopologyInit?: (data: TopologyResponse) => void;
     onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
     onRequirementChanged?: (data: RequirementChangedEvent) => void;
     onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
+    onAAProposal?: (data: AAProposalEvent) => void;
+    onAAChatToken?: (data: { token: string }) => void;
     onError?: (error: Error) => void;
     onHeartbeat?: () => void;
 };
@@ -1046,13 +1096,27 @@ function dispatchCentrifugoMessage(
       case 'filetree_updated':
         handlers.onFiletreeUpdated?.(transformFiletreeUpdatedData(rawData));
         break;
+      case 'aa_proposal':
+        handlers.onAAProposal?.(rawData as unknown as AAProposalEvent);
+        break;
+      case 'aa_chat_token':
+        handlers.onAAChatToken?.({ token: String(rawData.token || '') });
+        break;
       case 'status_change':
         handlers.onStatusChange?.(transformConnectedData(rawData));
+        break;
+      case 'delivery_ready':
+        handlers.onDeliveryReady?.({
+          executionRoundId: String(rawData.execution_round_id || ''),
+          projectId: String(rawData.project_id || ''),
+        });
+        closeConnection();
         break;
       case 'execution_completed': {
         const d = transformConnectedData(rawData);
         handlers.onCompleted?.(d);
-        closeConnection();
+        // Do NOT close — wait for delivery_ready
+        setTimeout(() => closeConnection(), 30000);
         break;
       }
       case 'execution_failed': {
@@ -1379,6 +1443,24 @@ export function subscribeToExecution(
     }
   });
 
+  eventSource.addEventListener('aa_proposal', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onAAProposal?.(rawData as AAProposalEvent);
+    } catch (e) {
+      console.error('Failed to parse aa_proposal event:', e);
+    }
+  });
+
+  eventSource.addEventListener('aa_chat_token', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onAAChatToken?.({ token: String(rawData.token || '') });
+    } catch (e) {
+      console.error('Failed to parse aa_chat_token event:', e);
+    }
+  });
+
   eventSource.addEventListener('status_change', (event) => {
     try {
       const rawData = JSON.parse(event.data);
@@ -1389,13 +1471,30 @@ export function subscribeToExecution(
     }
   });
 
+  eventSource.addEventListener('delivery_ready', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onDeliveryReady?.({
+        executionRoundId: String(rawData.execution_round_id || ''),
+        projectId: String(rawData.project_id || ''),
+      });
+    } catch (e) {
+      console.error('Failed to parse delivery_ready event:', e);
+    }
+    // Close connection after delivery_ready — this is the true terminal event
+    closeEventSource();
+  });
+
   eventSource.addEventListener('execution_completed', (event) => {
     try {
       const rawData = JSON.parse(event.data);
       const data = transformConnectedData(rawData);
       console.log('SSE completed (transformed):', data);
       handlers.onCompleted?.(data);
-      closeEventSource();
+      // Do NOT close here — wait for delivery_ready so the frontend
+      // can safely navigate to the delivery page with artifacts in DB.
+      // Fallback: close after 30s if delivery_ready never arrives.
+      setTimeout(() => closeEventSource(), 30000);
     } catch (e) {
       console.error('Failed to parse completed event:', e);
     }

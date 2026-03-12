@@ -1,0 +1,70 @@
+.proposalCard {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+}
+
+.explanation {
+  font-size: 13px;
+  color: var(--v-ball-chat-message-color, #333);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.changeList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.changeItem {
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.changeHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.reason {
+  font-size: 12px;
+  color: #999;
+  font-style: italic;
+}
+
+.changeContent {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--v-ball-chat-message-color, #333);
+}
+
+.strikethrough {
+  text-decoration: line-through;
+  color: #999;
+}
+
+.newContent {
+  color: var(--v-ball-chat-message-color, #333);
+}
+
+.impact {
+  font-size: 11px;
+  color: #888;
+  margin-top: 4px;
+  padding-left: 4px;
+  border-left: 2px solid #ddd;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}

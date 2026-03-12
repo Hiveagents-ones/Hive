@@ -270,7 +270,7 @@ function buildRequirementStatusList(
   // 从 topology 数据推导需求状态
   const topoReqStatuses = deriveReqStatusFromTopology(topologyData);
 
-  return requirements.map((req, index) => {
+  return requirements.map((req) => {
     // 需求 ID 使用后端实际 DB ID，与 topology 数据一致: req-57, req-58, ...
     const reqId = `req-${req.id}`;
     const isCurrentExecuting = reqId === currentRequirementId;
