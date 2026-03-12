@@ -36,7 +36,7 @@ function formatAgentMessage(
     const notesMatch = message.match(/notes='([^']*(?:\\'[^']*)*)'/);
     if (notesMatch) {
       // 还原转义的换行符和引号
-      let notes = notesMatch[1].replace(/\\n/g, "\n").replace(/\\'/g, "'");
+      const notes = notesMatch[1].replace(/\\n/g, "\n").replace(/\\'/g, "'");
 
       // 如果内容太长，截取需求标题部分（第一行）
       const firstLine = notes.split("\n")[0].trim();
@@ -224,10 +224,10 @@ const PreviewContainer: React.FC<PreviewContainerProps> = ({
                               ? output.slice(0, 500) + "..."
                               : output
                             : prompt
-                            ? prompt.length > 500
-                              ? prompt.slice(0, 500) + "..."
-                              : prompt
-                            : ""}
+                              ? prompt.length > 500
+                                ? prompt.slice(0, 500) + "..."
+                                : prompt
+                              : ""}
                         </div>
                       )}
                     </div>
@@ -539,7 +539,7 @@ const WorkDetail: React.FC<WorkDetailProps> = ({
       }
     }
     fetchData();
-  }, [agentId]);
+  }, [agentId, projectId]);
 
   const handleChange = (key: string) => {
     setActiveKey(key);

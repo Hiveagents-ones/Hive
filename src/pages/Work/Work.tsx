@@ -21,7 +21,7 @@ import type { GetProps, TreeDataNode } from "antd";
 import { DndContext } from "@dnd-kit/core";
 import styles from "./Work.module.css";
 import type { CheckboxChangeEvent } from "antd/es/checkbox";
-import type { WorkProps, DocItemProps } from "@/type/work";
+import type { WorkProps, DocItemProps, CustomTreeNodeProps } from "@/type/work";
 import { fileApi, executionApi, getArtifactContent } from "@/api";
 import type { File as ApiFile, ExecutionArtifact, ArtifactEvent } from "@/api";
 import Loading from "@/components/Loading/Loading";
@@ -38,19 +38,24 @@ type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 const { DirectoryTree } = Tree;
 
 // 自定义树节点渲染
-const renderTreeNodes = (data: any[]) => {
+const renderTreeNodes = (data: TreeDataNode[]): TreeDataNode[] => {
   return data.map((item) => {
-    const nodeProps = {
+    // 安全地访问可能的 icon 属性
+    const itemWithIcon = item as Partial<CustomTreeNodeProps>;
+
+    const nodeProps: TreeDataNode = {
       ...item,
       title: (
         <div className={styles.treeNode}>
           <span className={styles.treeNodeContent}>
             {/* 原有的图标和标题容器，确保不换行 */}
             <span className={styles.treeNodeIconTitle}>
-              {item.icon && (
-                <span className={styles.treeNodeIcon}>{item.icon}</span>
+              {itemWithIcon.icon && (
+                <span className={styles.treeNodeIcon}>{itemWithIcon.icon}</span>
               )}
-              <span className={styles.treeNodeTitle}>{item.title}</span>
+              <span className={styles.treeNodeTitle}>
+                {item.title as string}
+              </span>
             </span>
             {/* 下载按钮容器，默认隐藏 */}
             <span className={styles.treeNodeActions}>
@@ -70,7 +75,8 @@ const renderTreeNodes = (data: any[]) => {
       ),
     };
 
-    if (item.children) {
+    // 递归处理子节点
+    if (item.children && item.children.length > 0) {
       nodeProps.children = renderTreeNodes(item.children);
     }
 
@@ -98,7 +104,7 @@ function convertToDocItems(files: ApiFile[]): DocItemProps[] {
 
 // 将执行产物转换为文档列表格式
 function convertArtifactsToDocItems(
-  artifacts: ExecutionArtifact[]
+  artifacts: ExecutionArtifact[],
 ): DocItemProps[] {
   return artifacts.map((artifact, index) => ({
     id: index + 1,
@@ -118,7 +124,7 @@ function convertArtifactsToDocItems(
 
 // 将 SSE ArtifactEvent 转换为文档列表格式（运行中的文件，无法下载）
 function convertSseArtifactsToDocItems(
-  artifacts: ArtifactEvent[]
+  artifacts: ArtifactEvent[],
 ): DocItemProps[] {
   return artifacts.map((artifact, index) => ({
     id: -(index + 1), // 使用负数 ID 区分 SSE 文件
@@ -231,9 +237,8 @@ const Work: React.FC<WorkProps> = ({
 
         // 如果有 executionRoundId，优先从执行产物获取文件
         if (executionRoundId) {
-          const artifacts = await executionApi.getExecutionArtifacts(
-            executionRoundId
-          );
+          const artifacts =
+            await executionApi.getExecutionArtifacts(executionRoundId);
           console.log("Loaded execution artifacts:", artifacts);
 
           // 转换为树形数据
@@ -253,7 +258,7 @@ const Work: React.FC<WorkProps> = ({
           // 转换文件树
           const convertedTree = convertToTreeData(
             fileTreeData.folders,
-            fileTreeData.rootFiles
+            fileTreeData.rootFiles,
           );
           setTreeData(convertedTree);
           setFileCount(fileTreeData.totalFiles);
@@ -334,8 +339,8 @@ const Work: React.FC<WorkProps> = ({
 
       setDocItems((prevItems) =>
         prevItems.map((item) =>
-          item.id === itemId ? { ...item, checked: checked } : item
-        )
+          item.id === itemId ? { ...item, checked: checked } : item,
+        ),
       );
     };
   };
@@ -359,7 +364,7 @@ const Work: React.FC<WorkProps> = ({
       prevItems.map((item) => ({
         ...item,
         preview: item.id === id,
-      }))
+      })),
     );
   };
 
@@ -368,7 +373,7 @@ const Work: React.FC<WorkProps> = ({
       prevItems.map((item) => ({
         ...item,
         preview: item.id === id ? !item.preview : item.preview,
-      }))
+      })),
     );
   };
 

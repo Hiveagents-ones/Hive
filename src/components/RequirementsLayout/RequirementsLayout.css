@@ -311,11 +311,15 @@
   border-radius: 24px;
   background: transparent;
   width: 100%;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .theme-dark .requirements-layout__input-card {
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.3),
+    0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
 .requirements-layout__input-content {
@@ -973,7 +977,8 @@
   height: 48px;
   min-height: 48px;
   border-top: 1px solid var(--color-border-divider);
-  transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+  transition:
+    height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     min-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   display: flex;
@@ -1005,7 +1010,9 @@
   cursor: pointer;
   flex-shrink: 0;
   border-bottom: 1px solid transparent;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
   user-select: none;
 }
 
@@ -1068,6 +1075,7 @@
 
 /* 消息列表 */
 .requirements-layout-v2__messages {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   padding: 12px 32px;
@@ -1285,11 +1293,15 @@
   border-radius: 24px;
   background: transparent;
   width: 100%;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .theme-dark .requirements-layout-v2__input-card {
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.3),
+    0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
 .requirements-layout-v2__input-content {
@@ -1382,7 +1394,9 @@
   border-left: 1px solid var(--color-border-divider);
   overflow: hidden;
   animation: panelSlideIn 0.4s ease-out 0.1s both;
-  transition: flex 0.3s ease, opacity 0.3s ease;
+  transition:
+    flex 0.3s ease,
+    opacity 0.3s ease;
 }
 
 @keyframes panelSlideIn {
@@ -1450,4 +1464,134 @@
     min-height: 150px;
     max-height: 250px;
   }
+}
+
+.requirements-layout__back-to-bottom {
+  position: sticky;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  animation: fadeInUp 0.3s ease;
+}
+
+.requirements-layout__back-to-bottom-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  color: white;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(20, 201, 201, 0.3);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.requirements-layout__back-to-bottom-btn:hover {
+  background: var(--color-brand-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(20, 201, 201, 0.4);
+}
+
+.requirements-layout__back-to-bottom-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(20, 201, 201, 0.3);
+}
+
+/* 按钮呼吸效果 */
+.requirements-layout__back-to-bottom-btn::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--color-brand-primary-light);
+  opacity: 0;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.requirements-layout-v2__back-to-bottom {
+  position: sticky;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  animation: fadeInUp 0.3s ease;
+}
+
+.requirements-layout-v2__back-to-bottom-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  color: white;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(20, 201, 201, 0.3);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.requirements-layout-v2__back-to-bottom-btn:hover {
+  background: var(--color-brand-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(20, 201, 201, 0.4);
+}
+
+.requirements-layout-v2__back-to-bottom-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(20, 201, 201, 0.3);
+}
+
+/* V2 收起状态下的按钮位置调整 */
+.requirements-layout-v2__chat--expanded
+  .requirements-layout-v2__back-to-bottom {
+  bottom: 30px; /* 展开状态时位置稍高 */
 }

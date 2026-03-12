@@ -348,10 +348,14 @@ export function LoginComponent({}: LoginComponentProps) {
 
   useEffect(() => {
     if (localStorage.getItem(REMEMBER) === "true") {
-      setPhone(localStorage.getItem(PHONE_NUMBER) || "");
+      const savedPhone = localStorage.getItem(PHONE_NUMBER) || "";
+      setPhone(savedPhone);
       setRememberStatus(true);
+
+      // 同步更新表单中的手机号字段
+      form.setFieldsValue({ phone: savedPhone });
     }
-  }, []);
+  }, [form]);
   return (
     <div className="login-section">
       {" "}

@@ -8,6 +8,7 @@ import type {
   CollaborationEvent,
   FiletreeUpdatedEvent,
 } from "@/api/execution";
+import type { DataNode } from "antd/es/tree";
 
 export interface WorkProps {
   onClosePage: () => void;
@@ -256,7 +257,7 @@ export interface CollaborationNodeData {
 
 /** node.data 类型 — PaginationNode（分页按钮节点） */
 export interface PaginationNodeData {
-  position: 'top' | 'bottom';
+  position: "top" | "bottom";
   currentPage: number;
   totalPages: number;
   totalRounds: number;
@@ -270,4 +271,10 @@ export interface TaskBoardNodeData {
   taskCount: number;
   completedCount: number;
   inProgressCount: number;
+}
+
+export interface CustomTreeNodeProps extends DataNode {
+  icon?: React.ReactNode;
+  title?: React.ReactNode;
+  children?: CustomTreeNodeProps[];
 }

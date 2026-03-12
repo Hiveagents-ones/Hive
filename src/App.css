@@ -255,7 +255,11 @@
  *  首次登录弹窗
  * ======================================== */
   --v-first-login-bg-color: #f9f9f9;
-  --v-first-login-header-bg-color: #288c8c;
+  --v-first-login-header-bg-color: linear-gradient(
+    90deg,
+    #008787 0%,
+    #c7fffe 100%
+  );
   --v-first-login-back-color: #42d3d3;
   --v-first-login-title-text-color: #5e5e5e;
   --v-first-login-instruction-item-corner-border-color: #7de7fd;
@@ -404,7 +408,12 @@
  *  首次登录弹窗
  * ======================================== */
   --v-first-login-bg-color: #09090b;
-  --v-first-login-header-bg-color: #2fa09f;
+  --v-first-login-header-bg-color: linear-gradient(
+    90deg,
+    #008787 0%,
+    #c7fffe 100%
+  );
+
   --v-first-login-back-color: #a1cecd;
   --v-first-login-title-text-color: #9f9fa9;
   /* instructionItem */

@@ -35,7 +35,7 @@ import {
 function extractMarkdownFromWrapper(content: string): string {
   // 尝试匹配 Python dict 格式: {'type': 'result', 'result': '...'}
   const pythonResultMatch = content.match(
-    /['"]result['"]\s*:\s*['"]([\s\S]*)['"]\s*\}/
+    /['"]result['"]\s*:\s*['"]([\s\S]*)['"]\s*\}/,
   );
   if (pythonResultMatch) {
     // 处理转义字符
@@ -65,7 +65,14 @@ function extractMarkdownFromWrapper(content: string): string {
 }
 
 // 预览类型
-type PreviewType = "website" | "image" | "pdf" | "code" | "text" | "markdown" | "none";
+type PreviewType =
+  | "website"
+  | "image"
+  | "pdf"
+  | "code"
+  | "text"
+  | "markdown"
+  | "none";
 
 // 根据文件扩展名判断预览类型
 function getPreviewType(fileName: string): PreviewType {
@@ -117,7 +124,6 @@ function getPreviewType(fileName: string): PreviewType {
   return "none";
 }
 
-
 const formatter: StatisticProps["formatter"] = (value) => (
   <CountUp end={value as number} separator="," />
 );
@@ -130,7 +136,6 @@ const costFormatter: StatisticProps["formatter"] = (value) => (
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
 const { DirectoryTree } = Tree;
-
 
 // 根据文件扩展名判断类型
 function getFileTypeGroup(fileName: string): "pdf" | "excel" | "other" {
@@ -164,10 +169,9 @@ function groupFilesByType(files: ApiFile[]): fileGroupProps[] {
   return Object.values(groups).filter((g) => g.files.length > 0);
 }
 
-
 // 将执行工件按类型分组
 function groupArtifactsByType(
-  artifacts: ExecutionArtifact[]
+  artifacts: ExecutionArtifact[],
 ): fileGroupProps[] {
   const groups: Record<string, fileGroupProps> = {
     pdf: { id: 1, type: "pdf", name: "Pdf Type", expanded: true, files: [] },
@@ -206,7 +210,7 @@ function groupArtifactsByType(
       });
     } else if (
       ["py", "js", "ts", "tsx", "jsx", "html", "css", "json"].includes(
-        ext || ""
+        ext || "",
       )
     ) {
       groups.other.files.push({
@@ -236,12 +240,11 @@ const Delivery = () => {
   const initialExecutionRoundId =
     searchParams.get("executionRoundId") || stateData.executionRoundId;
   const [executionRoundId, setExecutionRoundId] = useState<string | undefined>(
-    initialExecutionRoundId
+    initialExecutionRoundId,
   );
-  const stateProjectId =
-    searchParams.get("projectId")
-      ? parseInt(searchParams.get("projectId")!, 10)
-      : stateData.projectId;
+  const stateProjectId = searchParams.get("projectId")
+    ? parseInt(searchParams.get("projectId")!, 10)
+    : stateData.projectId;
 
   console.log("Delivery 页面参数:", {
     executionRoundId,
@@ -271,10 +274,10 @@ const Delivery = () => {
   // 网站访问链接（静态网站或框架网站）
   const [websiteUrl, setWebsiteUrl] = useState<string | null>(null);
   const [websiteType, setWebsiteType] = useState<"static" | "dynamic" | null>(
-    null
+    null,
   );
   const [previewSession, setPreviewSession] = useState<PreviewSession | null>(
-    null
+    null,
   );
 
   const prevProjectIdRef = useRef<number | null>(null);
@@ -299,16 +302,24 @@ const Delivery = () => {
 
       // 对于网站类型
       if (type === "website") {
-        if (previewSession?.preview_url && previewSession.status === "running") {
+        if (
+          previewSession?.preview_url &&
+          previewSession.status === "running"
+        ) {
           // 动态应用：preview 服务在 HTTP 端口运行，
           // HTTPS 页面无法在 iframe 中加载 HTTP URL（mixed content），
           // 不设置 previewUrl，渲染区会显示引导提示
-          console.log("动态应用预览运行中，引导用户点击访问网站:", previewSession.preview_url);
+          console.log(
+            "动态应用预览运行中，引导用户点击访问网站:",
+            previewSession.preview_url,
+          );
           setPreviewUrl(null);
           return;
         }
         // 回退到 CDN URL（纯静态站点）
-        const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+        const url =
+          artifact.download_url ||
+          (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
         if (url) {
           console.log("使用 CDN URL:", url);
           setPreviewUrl(url);
@@ -318,7 +329,9 @@ const Delivery = () => {
 
       // 对于图片、PDF，使用 CDN URL
       if (type === "image" || type === "pdf") {
-        const url = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+        const url =
+          artifact.download_url ||
+          (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
         if (url) {
           setPreviewUrl(url);
           return;
@@ -335,7 +348,9 @@ const Delivery = () => {
         } catch (err) {
           console.error("获取文件内容失败:", err);
           // 回退到 CDN URL
-          const fallbackUrl = artifact.download_url || (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
+          const fallbackUrl =
+            artifact.download_url ||
+            (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
           if (fallbackUrl) {
             setPreviewUrl(fallbackUrl);
           }
@@ -344,7 +359,7 @@ const Delivery = () => {
         }
       }
     },
-    [cdnBaseUrl, previewSession]
+    [cdnBaseUrl, previewSession],
   );
 
   // 点击页面 tab 时同步切换预览和 websiteUrl
@@ -359,7 +374,7 @@ const Delivery = () => {
         if (url) setWebsiteUrl(url);
       }
     },
-    [handleSelectArtifact, websiteType, cdnBaseUrl]
+    [handleSelectArtifact, websiteType, cdnBaseUrl],
   );
 
   // 当 project 变化时更新 projectId，优先使用 state 传递的 projectId
@@ -374,27 +389,40 @@ const Delivery = () => {
   // 当 project 更新时，获取执行快照
   useEffect(() => {
     if (project?.executionSnapshot) {
+      const snapshot = project.executionSnapshot;
+      const timelineEvents = snapshot.timelineEvents || [];
+
+      // 定义 TimelineEvent 类型（如果需要）
+      type TimelineEvent = {
+        eventType: string;
+        message?: string;
+        timestamp: string;
+        agentName?: string;
+        [key: string]: unknown;
+      };
+
+      const recentAgentEvents = timelineEvents
+        .filter(
+          (event: TimelineEvent) =>
+            event.eventType === "agent_start" ||
+            event.eventType === "agent_end",
+        )
+        .slice(0, 5)
+        .map((event: TimelineEvent) => ({
+          type: event.eventType,
+          message: event.message || "",
+          timestamp: event.timestamp,
+        }));
+
       console.log("Delivery 页面执行数据快照:", {
-        executionRoundId: project.executionSnapshot.executionRoundId,
-        status: project.executionSnapshot.status,
-        totalTokens: project.executionSnapshot.totalTokens,
-        timelineEventsCount:
-          project.executionSnapshot.timelineEvents?.length || 0,
-        executionRecordsCount:
-          project.executionSnapshot.executionRecords?.length || 0,
-        artifactsCount: project.executionSnapshot.artifacts?.length || 0,
-        // 示例：显示最近的 agent 事件
-        recentAgentEvents: (project.executionSnapshot.timelineEvents || [])
-          .filter(
-            (e: any) =>
-              e.eventType === "agent_start" || e.eventType === "agent_end"
-          )
-          .slice(0, 5)
-          .map((e: any) => ({
-            type: e.eventType,
-            message: e.message,
-            timestamp: e.timestamp,
-          })),
+        executionRoundId: snapshot.executionRoundId,
+        status: snapshot.status,
+        totalTokens: snapshot.totalTokens,
+        totalCostUsd: snapshot.totalCostUsd,
+        timelineEventsCount: timelineEvents.length,
+        executionRecordsCount: snapshot.executionRecords?.length || 0,
+        artifactsCount: snapshot.artifacts?.length || 0,
+        recentAgentEvents,
       });
     }
   }, [project]);
@@ -439,7 +467,10 @@ const Delivery = () => {
             previewData.status === "running" &&
             previewData.preview_type !== "static"
           ) {
-            console.log("使用后端预览 URL (动态应用):", previewData.preview_url);
+            console.log(
+              "使用后端预览 URL (动态应用):",
+              previewData.preview_url,
+            );
             setWebsiteUrl(previewData.preview_url);
             setWebsiteType("dynamic");
           }
@@ -478,7 +509,7 @@ const Delivery = () => {
                 const found = artifactsData.find(
                   (a) =>
                     a.file_path.endsWith(entryFile) ||
-                    a.file_name === entryFile
+                    a.file_name === entryFile,
                 );
                 if (found) entries.push(found);
               }
@@ -511,9 +542,7 @@ const Delivery = () => {
             ) {
               const siteUrl =
                 entryHtml.download_url ||
-                (entryHtml.s3_key
-                  ? `${cdnBaseUrl}/${entryHtml.s3_key}`
-                  : null);
+                (entryHtml.s3_key ? `${cdnBaseUrl}/${entryHtml.s3_key}` : null);
               if (siteUrl) {
                 console.log("使用 CDN 静态网站 URL:", siteUrl);
                 setWebsiteUrl(siteUrl);
@@ -526,7 +555,7 @@ const Delivery = () => {
               handleSelectArtifact(entryHtml);
             } else {
               const previewable = artifactsData.find(
-                (a) => getPreviewType(a.file_name) !== "none"
+                (a) => getPreviewType(a.file_name) !== "none",
               );
               if (previewable) {
                 handleSelectArtifact(previewable);
@@ -566,10 +595,12 @@ const Delivery = () => {
         console.log("使用 projectId 查最新 execution round:", projectIdToUse);
 
         // 尝试获取最新 execution round，用它走 execution 数据路径
-        const latestRound = await getLatestExecutionRound(projectIdToUse).catch((err) => {
-          console.warn("获取最新执行轮次失败:", err);
-          return null;
-        });
+        const latestRound = await getLatestExecutionRound(projectIdToUse).catch(
+          (err) => {
+            console.warn("获取最新执行轮次失败:", err);
+            return null;
+          },
+        );
 
         if (latestRound?.id) {
           console.log("找到最新 execution round:", latestRound.id);
@@ -580,7 +611,10 @@ const Delivery = () => {
         }
 
         // 最终 fallback: 使用 projectId 的老文件 API
-        console.log("无 execution round，使用 projectId 获取文件:", projectIdToUse);
+        console.log(
+          "无 execution round，使用 projectId 获取文件:",
+          projectIdToUse,
+        );
 
         const [statsData, fileTreeData, filesData] = await Promise.all([
           projectApi.getProjectStats(projectIdToUse).catch((err) => {
@@ -610,7 +644,7 @@ const Delivery = () => {
           fileTreeData?.folders || [],
           fileTreeData?.rootFiles || [],
           fileTreeData?.artifactFolders || [],
-          fileTreeData?.artifactFiles || []
+          fileTreeData?.artifactFiles || [],
         );
         setTreeData(convertedTree);
 
@@ -636,7 +670,7 @@ const Delivery = () => {
         (a) =>
           a.id === selectedKey ||
           a.file_path === selectedKey ||
-          `artifact-${a.id}` === selectedKey
+          `artifact-${a.id}` === selectedKey,
       );
       if (artifact) {
         handleSelectArtifact(artifact);
@@ -651,8 +685,8 @@ const Delivery = () => {
   const toggleExpand = (id: number) => {
     setFileItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, expanded: !item.expanded } : item
-      )
+        item.id === id ? { ...item, expanded: !item.expanded } : item,
+      ),
     );
   };
 
@@ -1004,11 +1038,22 @@ const Delivery = () => {
                         className={styles.previewIframe}
                         sandbox="allow-scripts allow-same-origin"
                       />
-                    ) : previewType === "website" && !previewUrl && previewSession?.preview_url && previewSession.status === "running" ? (
+                    ) : previewType === "website" &&
+                      !previewUrl &&
+                      previewSession?.preview_url &&
+                      previewSession.status === "running" ? (
                       <div className={styles.emptyState}>
                         <div style={{ textAlign: "center" }}>
-                          <div style={{ fontSize: 48, marginBottom: 16 }}>🚀</div>
-                          <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 8 }}>
+                          <div style={{ fontSize: 48, marginBottom: 16 }}>
+                            🚀
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 16,
+                              fontWeight: 500,
+                              marginBottom: 8,
+                            }}
+                          >
                             应用正在运行中
                           </div>
                           <div style={{ color: "#666", marginBottom: 16 }}>
