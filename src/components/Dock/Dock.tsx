@@ -215,7 +215,7 @@ export function Dock({
   const getSmartPosition = (
     x: number,
     y: number,
-    isCollapsedMode: boolean
+    isCollapsedMode: boolean,
   ): DockPosition => {
     const container = getContainerElement();
     const containerRect = container.getBoundingClientRect();
@@ -290,8 +290,8 @@ export function Dock({
       const containerRect = container.getBoundingClientRect();
       const rect = dockRef.current.getBoundingClientRect();
 
-      let x = rect.left - containerRect.left;
-      let y = rect.top - containerRect.top;
+      const x = rect.left - containerRect.left;
+      const y = rect.top - containerRect.top;
 
       // 确保切换前的位置是安全的
       const safePosition = getSmartPosition(x, y, isCollapsed);
@@ -318,7 +318,7 @@ export function Dock({
 
   const handleDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
-    _info: PanInfo
+    _info: PanInfo,
   ) => {
     setIsDragging(false);
 
@@ -354,7 +354,7 @@ export function Dock({
     const safePosition = getSmartPosition(
       currentPosition.x,
       currentPosition.y,
-      isCollapsed
+      isCollapsed,
     );
 
     return {
@@ -399,7 +399,7 @@ export function Dock({
           "dock dock--collapsed",
           draggable && "dock--draggable",
           isDragging && "dock--dragging",
-          className
+          className,
         )}
         style={getPositionStyle()}
         {...dragProps}
@@ -441,7 +441,7 @@ export function Dock({
           direction === "bottom" && "dock--bottom",
           draggable && "dock--draggable",
           isDragging && "dock--dragging",
-          className
+          className,
         )}
         style={getPositionStyle()}
         {...dragProps}
@@ -498,7 +498,7 @@ export function DockIcon({
   const sizeTransform = useTransform(
     distanceCalc,
     [-finalDistance, 0, finalDistance],
-    [finalSize, targetSize, finalSize]
+    [finalSize, targetSize, finalSize],
   );
 
   const scaleSize = useSpring(sizeTransform, {
