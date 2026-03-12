@@ -61,7 +61,7 @@ jobs:
             echo "OSS_BUCKET=pro-hive" >> $GITHUB_ENV
             echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=生产环境" >> $GITHUB_ENV
-            echo "CDN_DOMAIN=www.yisuitec.com" >> $GITHUB_ENV
+            echo "CDN_DOMAIN=bit.yisuitec.com" >> $GITHUB_ENV
           else
             echo "OSS_BUCKET=test-hives" >> $GITHUB_ENV
             echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
