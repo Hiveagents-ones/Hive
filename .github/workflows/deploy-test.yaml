@@ -100,13 +100,17 @@ jobs:
         run: |
           ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
 
+      - name: Install Aliyun CLI
+        if: env.DEPLOY == 'true'
+        run: |
+          curl -sL https://aliyuncli.alicdn.com/aliyuncli-linux-3.2.93.tar.gz -o /tmp/aliyuncli.tar.gz
+          tar -xzf /tmp/aliyuncli.tar.gz -C ${{ github.workspace }}
+
       - name: Refresh CDN
         if: env.DEPLOY == 'true'
         run: |
-          aliyun cdn RefreshObjectCaches --ObjectPath "https://bittest.yisuitec.com/*" --ObjectType "Directory"
-        env:
-          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
-          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+          ${{ github.workspace }}/aliyun configure set --access-key-id ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }} --access-key-secret ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }} --region cn-hangzhou --profile default
+          ${{ github.workspace }}/aliyun cdn RefreshObjectCaches --ObjectPath "https://bittest.yisuitec.com/*" --ObjectType "Directory"
 
       - name: Send Feishu Notification
         if: always()
