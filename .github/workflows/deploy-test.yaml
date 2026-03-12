@@ -61,12 +61,12 @@ jobs:
             echo "OSS_BUCKET=pro-hive" >> $GITHUB_ENV
             echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=生产环境" >> $GITHUB_ENV
-            echo "CDN_DOMAIN=www.yisuitec.com" >> $GITHUB_ENV  # 生产 CDN 域名
+            echo "CDN_DOMAIN=www.yisuitec.com" >> $GITHUB_ENV
           else
             echo "OSS_BUCKET=test-hives" >> $GITHUB_ENV
             echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=测试环境" >> $GITHUB_ENV
-            echo "CDN_DOMAIN=bittest.yisuitec.com" >> $GITHUB_ENV  # 测试 CDN 域名
+            echo "CDN_DOMAIN=bittest.yisuitec.com" >> $GITHUB_ENV
           fi
 
       - name: Setup Node.js
@@ -103,31 +103,38 @@ jobs:
           ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
 
       # ==================== 新增：CDN 刷新 ====================
-      - name: Setup aliyun CLI
+      - name: Install aliyun-cli
         if: env.DEPLOY == 'true'
-        uses: aliyun/setup-aliyun-cli@v1
-        with:
-          access-key-id: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
-          access-key-secret: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
-          region: ${{ env.OSS_REGION }}
+        run: |
+          curl -L -o aliyun-cli-linux-latest-amd64.tgz https://aliyuncli.alicdn.com/aliyun-cli-linux-latest-amd64.tgz
+          tar -xzf aliyun-cli-linux-latest-amd64.tgz
+          sudo mv aliyun /usr/local/bin/
+          aliyun --version
+
+      - name: Configure aliyun-cli
+        if: env.DEPLOY == 'true'
+        run: |
+          aliyun configure set \
+            --access-key-id "${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}" \
+            --access-key-secret "${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}" \
+            --region "${{ env.OSS_REGION }}"
 
       - name: Refresh CDN Cache
         if: env.DEPLOY == 'true'
         run: |
           echo "正在刷新 CDN 缓存: ${{ env.CDN_DOMAIN }}"
           
-          # 刷新根目录
           aliyun cdn RefreshObjectCaches \
-            --ObjectPath https://${{ env.CDN_DOMAIN }}/ \
-            --ObjectType Directory
+            --ObjectPath "https://${{ env.CDN_DOMAIN }}/" \
+            --ObjectType Directory \
+            --accept-format json
           
-          # 可选：刷新关键文件（如 index.html）
           aliyun cdn RefreshObjectCaches \
-            --ObjectPath https://${{ env.CDN_DOMAIN }}/index.html \
-            --ObjectType File
+            --ObjectPath "https://${{ env.CDN_DOMAIN }}/index.html" \
+            --ObjectType File \
+            --accept-format json
           
           echo "CDN 刷新完成"
-
       # =====================================================
 
       - name: Send Feishu Notification
@@ -136,8 +143,6 @@ jobs:
           WEBHOOK_URL_TEST: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
           WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
         run: |
-
-          # 根据渠道选择 webhook
           if [ "$FEISHU_CHANNEL" == "1" ]; then
             WEBHOOK_URL="$WEBHOOK_URL_PROD"
           else
@@ -177,7 +182,6 @@ jobs:
           
           COMMIT_MSG=$(echo "$COMMIT_MSG" | tr '\n' ' ' | cut -c1-100)
 
-          # 使用 printf 生成带换行的消息
           MESSAGE=$(printf "%s %s\n项目：%s\n编号：#%s\n分支：%s\n提交信息：%s\n作者：%s\n版本：%s\n目标：%s\n失效：%s\n详情：https://github.com/%s/actions/runs/%s " \
             "$EMOJI" "$TITLE" \
             "${{ github.repository }}" \
@@ -190,7 +194,6 @@ jobs:
             "$INVALIDATION_LINE" \
             "${{ github.repository }}" \
             "${{ github.run_id }}")
-
 
           curl -X POST "$WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
