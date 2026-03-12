@@ -1,0 +1,193 @@
+name: Deploy to OSS
+
+on:
+  push:
+    branches: [main, test]
+  pull_request:
+    branches: [main, test]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: '部署环境'
+        type: choice
+        options:
+          - test
+          - prod
+        default: 'prod'
+      
+
+
+env:
+  NODE_VERSION: '20.12.2'
+  OSS_REGION: oss-cn-hangzhou
+  # 飞书通知渠道 (1=生产，通知到前端群, 2=测试，通话到自己的测试群)
+  FEISHU_CHANNEL: '2' 
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine Environment
+        id: env
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
+            echo "DEPLOY=true" >> $GITHUB_ENV
+          elif [ "${{ github.event_name }}" == "pull_request" ]; then
+            if [ "${{ github.base_ref }}" == "main" ]; then
+              echo "ENV=prod" >> $GITHUB_ENV
+            else
+              echo "ENV=test" >> $GITHUB_ENV
+            fi
+            echo "DEPLOY=false" >> $GITHUB_ENV
+          elif [ "${{ github.ref_name }}" == "main" ]; then
+            echo "ENV=prod" >> $GITHUB_ENV
+            echo "DEPLOY=true" >> $GITHUB_ENV
+          else
+            echo "ENV=test" >> $GITHUB_ENV
+            echo "DEPLOY=true" >> $GITHUB_ENV
+          fi
+
+      - name: Set Environment Variables
+        run: |
+          if [ "$ENV" == "prod" ]; then
+            echo "OSS_BUCKET=pro-hive" >> $GITHUB_ENV
+            echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
+            echo "ENV_NAME=生产环境" >> $GITHUB_ENV
+            echo "CDN_DOMAIN=www.yisuitec.com" >> $GITHUB_ENV
+          else
+            echo "OSS_BUCKET=test-hives" >> $GITHUB_ENV
+            echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
+            echo "ENV_NAME=测试环境" >> $GITHUB_ENV
+            echo "CDN_DOMAIN=bittest.yisuitec.com" >> $GITHUB_ENV
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Prepare Environment File
+        run: |
+          cp .env.example .env
+          if [ "$ENV" == "prod" ]; then
+            sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1 |g' .env
+          else
+            sed -i 's|http://localhost:8000/api/v1|https://testapi.yisuitec.com/api/v1 |g' .env
+          fi
+          
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup ossutil
+        if: env.DEPLOY == 'true'
+        uses: manyuanrong/setup-ossutil@v3.0
+        with:
+          endpoint: ${{ env.OSS_REGION }}.aliyuncs.com
+          access-key-id: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+
+      - name: Deploy to OSS
+        if: env.DEPLOY == 'true'
+        run: |
+          ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
+
+      # ==================== 新增：CDN 刷新 ====================
+      - name: Install aliyun-cli
+        if: env.DEPLOY == 'true'
+        run: |
+          curl -L -o aliyun-cli-linux-latest-amd64.tgz https://aliyuncli.alicdn.com/aliyun-cli-linux-latest-amd64.tgz
+          tar -xzf aliyun-cli-linux-latest-amd64.tgz
+          sudo mv aliyun /usr/local/bin/
+          aliyun --version
+
+      - name: Configure aliyun-cli
+        if: env.DEPLOY == 'true'
+        run: |
+          aliyun configure set \
+            --access-key-id "${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}" \
+            --access-key-secret "${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}" \
+            --region "${{ env.OSS_REGION }}"
+
+      - name: Refresh CDN Cache
+        if: env.DEPLOY == 'true'
+        run: |
+          echo "正在刷新 CDN 缓存: ${{ env.CDN_DOMAIN }}"
+          
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${{ env.CDN_DOMAIN }}/" \
+            --ObjectType Directory 
+
+      # =====================================================
+
+      - name: Send Feishu Notification
+        if: always()
+        env:
+          WEBHOOK_URL_TEST: ${{ secrets.FEISHU_WEBHOOK_URL_TEST }}
+          WEBHOOK_URL_PROD: ${{ secrets.FEISHU_WEBHOOK_URL }}
+        run: |
+          if [ "$FEISHU_CHANNEL" == "1" ]; then
+            WEBHOOK_URL="$WEBHOOK_URL_PROD"
+          else
+            WEBHOOK_URL="$WEBHOOK_URL_TEST"
+          fi
+
+          STATUS="${{ job.status }}"
+          IS_PR="${{ github.event_name == 'pull_request' }}"
+          
+          if [ "$IS_PR" == "true" ]; then
+            if [ "$STATUS" == "success" ]; then
+              EMOJI="📦"
+              TITLE="PR 构建成功（预览模式，未部署）"
+            else
+              EMOJI="❌"
+              TITLE="PR 构建失败"
+            fi
+            COMMIT_MSG="${{ github.event.pull_request.title }}"
+            COMMIT_AUTHOR="${{ github.event.pull_request.user.login }}"
+            COMMIT_HASH="${{ github.event.pull_request.head.sha }}"
+            BRANCH="${{ github.head_ref }} → ${{ github.base_ref }}"
+            INVALIDATION_LINE="无"
+          else
+            if [ "$STATUS" == "success" ]; then
+              EMOJI="✅"
+              TITLE="${{ env.ENV_NAME }} 部署成功"
+            else
+              EMOJI="❌"
+              TITLE="${{ env.ENV_NAME }} 部署失败"
+            fi
+            COMMIT_MSG="${{ github.event.head_commit.message || 'manual trigger' }}"
+            COMMIT_AUTHOR="${{ github.actor }}"
+            COMMIT_HASH="${{ github.sha }}"
+            BRANCH="${{ github.ref_name }}"
+            INVALIDATION_LINE="CDN 已刷新"
+          fi
+          
+          COMMIT_MSG=$(echo "$COMMIT_MSG" | tr '\n' ' ' | cut -c1-100)
+
+          MESSAGE=$(printf "%s %s\n项目：%s\n编号：#%s\n分支：%s\n提交信息：%s\n作者：%s\n版本：%s\n目标：%s\n失效：%s\n详情：https://github.com/%s/actions/runs/%s " \
+            "$EMOJI" "$TITLE" \
+            "${{ github.repository }}" \
+            "${{ github.run_number }}" \
+            "$BRANCH" \
+            "$COMMIT_MSG" \
+            "$COMMIT_AUTHOR" \
+            "${COMMIT_HASH:0:7}" \
+            "${{ env.OSS_BUCKET }}" \
+            "$INVALIDATION_LINE" \
+            "${{ github.repository }}" \
+            "${{ github.run_id }}")
+
+          curl -X POST "$WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg text "$MESSAGE" '{msg_type:"text",content:{text:$text}}')"
