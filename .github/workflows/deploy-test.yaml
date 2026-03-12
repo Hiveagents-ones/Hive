@@ -128,13 +128,6 @@ jobs:
             --ObjectPath "https://${{ env.CDN_DOMAIN }}/" \
             --ObjectType Directory 
 
-          
-          aliyun cdn RefreshObjectCaches \
-            --ObjectPath "https://${{ env.CDN_DOMAIN }}/index.html" \
-            --ObjectType File 
-
-          
-          echo "CDN 刷新完成"
       # =====================================================
 
       - name: Send Feishu Notification
