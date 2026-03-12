@@ -61,10 +61,12 @@ jobs:
             echo "OSS_BUCKET=pro-hive" >> $GITHUB_ENV
             echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=生产环境" >> $GITHUB_ENV
+            echo "CDN_DOMAIN=www.yisuitec.com" >> $GITHUB_ENV  # 生产 CDN 域名
           else
             echo "OSS_BUCKET=test-hives" >> $GITHUB_ENV
             echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
             echo "ENV_NAME=测试环境" >> $GITHUB_ENV
+            echo "CDN_DOMAIN=bittest.yisuitec.com" >> $GITHUB_ENV  # 测试 CDN 域名
           fi
 
       - name: Setup Node.js
@@ -100,17 +102,33 @@ jobs:
         run: |
           ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
 
-      - name: Install Aliyun CLI
+      # ==================== 新增：CDN 刷新 ====================
+      - name: Setup aliyun CLI
         if: env.DEPLOY == 'true'
-        run: |
-          curl -sL https://aliyuncli.alicdn.com/aliyuncli-linux-3.2.93.tar.gz -o /tmp/aliyuncli.tar.gz
-          tar -xzf /tmp/aliyuncli.tar.gz -C ${{ github.workspace }}
+        uses: aliyun/setup-aliyun-cli@v1
+        with:
+          access-key-id: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
+          access-key-secret: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+          region: ${{ env.OSS_REGION }}
 
-      - name: Refresh CDN
+      - name: Refresh CDN Cache
         if: env.DEPLOY == 'true'
         run: |
-          ${{ github.workspace }}/aliyun configure set --access-key-id ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }} --access-key-secret ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }} --region cn-hangzhou --profile default
-          ${{ github.workspace }}/aliyun cdn RefreshObjectCaches --ObjectPath "https://bittest.yisuitec.com/*" --ObjectType "Directory"
+          echo "正在刷新 CDN 缓存: ${{ env.CDN_DOMAIN }}"
+          
+          # 刷新根目录
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath https://${{ env.CDN_DOMAIN }}/ \
+            --ObjectType Directory
+          
+          # 可选：刷新关键文件（如 index.html）
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath https://${{ env.CDN_DOMAIN }}/index.html \
+            --ObjectType File
+          
+          echo "CDN 刷新完成"
+
+      # =====================================================
 
       - name: Send Feishu Notification
         if: always()
@@ -154,7 +172,7 @@ jobs:
             COMMIT_AUTHOR="${{ github.actor }}"
             COMMIT_HASH="${{ github.sha }}"
             BRANCH="${{ github.ref_name }}"
-            INVALIDATION_LINE="无"
+            INVALIDATION_LINE="CDN 已刷新"
           fi
           
           COMMIT_MSG=$(echo "$COMMIT_MSG" | tr '\n' ' ' | cut -c1-100)
