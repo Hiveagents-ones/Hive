@@ -427,26 +427,6 @@ export function RequirementsLayout({
     (analysisPhase === "preparing" || analysisPhase === "thinking") &&
     isSending;
 
-  // 渲染 typing indicator
-  const renderTypingIndicator = () => {
-    if (!shouldShowTyping || !analysisPhase) return null;
-    return (
-      <div className="requirements-layout__typing-wrapper">
-        <Avatar fallback="AI" className="requirements-layout__message-avatar" />
-        <div className="requirements-layout__typing-indicator">
-          <div className="requirements-layout__typing-dots">
-            <span className="requirements-layout__typing-dot" />
-            <span className="requirements-layout__typing-dot" />
-            <span className="requirements-layout__typing-dot" />
-          </div>
-          <span className="requirements-layout__typing-label">
-            {phaseMessages[analysisPhase]}
-          </span>
-        </div>
-      </div>
-    );
-  };
-
   // V2 布局：包含原型预览和可收起的对话面板
   if (useV2Layout) {
     return (
@@ -531,35 +511,66 @@ export function RequirementsLayout({
                   ref={internalMessagesRef}
                   className="requirements-layout-v2__messages"
                 >
-                  {messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={cn(
-                        "requirements-layout-v2__message-wrapper",
-                        message.type === "user"
-                          ? "requirements-layout-v2__message-wrapper--user"
-                          : "requirements-layout-v2__message-wrapper--assistant",
-                      )}
-                    >
-                      {message.type === "assistant" && (
-                        <Avatar
-                          fallback="AI"
-                          className="requirements-layout-v2__message-avatar"
-                        />
-                      )}
+                  {messages.map((message) => {
+                    // 空的 assistant 消息 + typing 状态：渲染 typing indicator 替代空气泡
+                    const isEmptyAssistant =
+                      message.type === "assistant" && !message.content;
+                    if (isEmptyAssistant && shouldShowTyping) {
+                      return (
+                        <div
+                          key={message.id}
+                          className="requirements-layout__typing-wrapper"
+                        >
+                          <Avatar
+                            fallback="AI"
+                            className="requirements-layout-v2__message-avatar"
+                          />
+                          <div className="requirements-layout__typing-indicator">
+                            <div className="requirements-layout__typing-dots">
+                              <span className="requirements-layout__typing-dot" />
+                              <span className="requirements-layout__typing-dot" />
+                              <span className="requirements-layout__typing-dot" />
+                            </div>
+                            <span className="requirements-layout__typing-label">
+                              {analysisPhase
+                                ? phaseMessages[analysisPhase]
+                                : ""}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    // 空的 assistant 消息但没有 typing 状态：跳过渲染
+                    if (isEmptyAssistant) return null;
+                    return (
                       <div
+                        key={message.id}
                         className={cn(
-                          "requirements-layout-v2__message",
+                          "requirements-layout-v2__message-wrapper",
                           message.type === "user"
-                            ? "requirements-layout-v2__message--user"
-                            : "requirements-layout-v2__message--assistant",
+                            ? "requirements-layout-v2__message-wrapper--user"
+                            : "requirements-layout-v2__message-wrapper--assistant",
                         )}
                       >
-                        <ReactMarkdown>{message.content}</ReactMarkdown>
+                        {message.type === "assistant" && (
+                          <Avatar
+                            fallback="AI"
+                            className="requirements-layout-v2__message-avatar"
+                          />
+                        )}
+                        <div
+                          className={cn(
+                            "requirements-layout-v2__message",
+                            message.type === "user"
+                              ? "requirements-layout-v2__message--user"
+                              : "requirements-layout-v2__message--assistant",
+                          )}
+                        >
+                          <ReactMarkdown>{message.content}</ReactMarkdown>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                  {renderTypingIndicator()}
+                    );
+                  })}
                   {/* 返回底部按钮 - 放在消息列表内部底部 */}
                   {showBackToBottom && (
                     <div className="requirements-layout__back-to-bottom">
@@ -818,35 +829,62 @@ export function RequirementsLayout({
             !messagesAtTop && "requirements-layout__messages--has-more-above",
           )}
         >
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={cn(
-                "requirements-layout__message-wrapper",
-                message.type === "user"
-                  ? "requirements-layout__message-wrapper--user"
-                  : "requirements-layout__message-wrapper--assistant",
-              )}
-            >
-              {message.type === "assistant" && (
-                <Avatar
-                  fallback="AI"
-                  className="requirements-layout__message-avatar"
-                />
-              )}
+          {messages.map((message) => {
+            const isEmptyAssistant =
+              message.type === "assistant" && !message.content;
+            if (isEmptyAssistant && shouldShowTyping) {
+              return (
+                <div
+                  key={message.id}
+                  className="requirements-layout__typing-wrapper"
+                >
+                  <Avatar
+                    fallback="AI"
+                    className="requirements-layout__message-avatar"
+                  />
+                  <div className="requirements-layout__typing-indicator">
+                    <div className="requirements-layout__typing-dots">
+                      <span className="requirements-layout__typing-dot" />
+                      <span className="requirements-layout__typing-dot" />
+                      <span className="requirements-layout__typing-dot" />
+                    </div>
+                    <span className="requirements-layout__typing-label">
+                      {analysisPhase ? phaseMessages[analysisPhase] : ""}
+                    </span>
+                  </div>
+                </div>
+              );
+            }
+            if (isEmptyAssistant) return null;
+            return (
               <div
+                key={message.id}
                 className={cn(
-                  "requirements-layout__message",
+                  "requirements-layout__message-wrapper",
                   message.type === "user"
-                    ? "requirements-layout__message--user"
-                    : "requirements-layout__message--assistant",
+                    ? "requirements-layout__message-wrapper--user"
+                    : "requirements-layout__message-wrapper--assistant",
                 )}
               >
-                <ReactMarkdown>{message.content}</ReactMarkdown>
+                {message.type === "assistant" && (
+                  <Avatar
+                    fallback="AI"
+                    className="requirements-layout__message-avatar"
+                  />
+                )}
+                <div
+                  className={cn(
+                    "requirements-layout__message",
+                    message.type === "user"
+                      ? "requirements-layout__message--user"
+                      : "requirements-layout__message--assistant",
+                  )}
+                >
+                  <ReactMarkdown>{message.content}</ReactMarkdown>
+                </div>
               </div>
-            </div>
-          ))}
-          {renderTypingIndicator()}
+            );
+          })}
           {showBackToBottom && (
             <div className="requirements-layout-v2__back-to-bottom">
               <button
