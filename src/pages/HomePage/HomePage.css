@@ -45,7 +45,9 @@
   text-align: center;
   margin-bottom: auto;
   margin-top: 15vh;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
   pointer-events: none;
 }
 
@@ -90,7 +92,9 @@
   top: 30px;
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
   pointer-events: none;
 }
 
@@ -117,7 +121,9 @@
   padding: 0;
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
   pointer-events: none;
 }
 
@@ -128,7 +134,6 @@
 .confirm-button-container--visible {
   opacity: 1;
   transform: translateY(0);
-
 }
 
 /* Input Container */
@@ -162,8 +167,11 @@
   min-width: 0; /* 允许 flex 收缩 */
   max-width: 857px; /* 有 Agent Group 时的最大宽度 */
   height: 197px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
-  transition: max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 1px 4px rgba(0, 0, 0, 0.04);
+  transition:
+    max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1),
     height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -178,7 +186,9 @@
 }
 
 .theme-dark .input-card {
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.3),
+    0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
 .input-card__content {
@@ -430,13 +440,17 @@
   width: 458px;
   flex-shrink: 0;
   height: 197px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 1px 4px rgba(0, 0, 0, 0.04);
   /* 动画：淡入 */
   opacity: 0;
   transform: translateX(20px) scale(0.95);
   animation: groupFadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   animation-delay: 0.35s; /* 等待输入框宽度变化后再淡入 */
-  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
 }
 
 /* Agent Group 淡出状态 */

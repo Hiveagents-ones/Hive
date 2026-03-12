@@ -30,7 +30,7 @@ import { uploadFile } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
-  DownCircleOutlined,
+  // DownCircleOutlined,
 } from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
@@ -1171,6 +1171,9 @@ export function HomePage({ className }: HomePageProps) {
               onFileChange={handleChange}
               onNewConversation={handleNewConversation}
               isUploading={isUploading}
+              // 新增返回底部按钮 props
+              showBackToBottom={showBackToBottom}
+              onBackToBottom={scrollToBottom}
             />
             {showRequirements && requirements.length > 0 && (
               <div
@@ -1194,7 +1197,7 @@ export function HomePage({ className }: HomePageProps) {
         </>
       )}
 
-      {showRequirements && showBackToBottom && (
+      {/* {showRequirements && showBackToBottom && (
         <div className="back-to-bottom-container">
           <button
             className="back-to-bottom-button"
@@ -1204,7 +1207,7 @@ export function HomePage({ className }: HomePageProps) {
             <DownCircleOutlined />
           </button>
         </div>
-      )}
+      )} */}
       {/* Confirm Button - 只在有需求列表时显示 */}
 
       {/* Input Area - 需求模式下隐藏（输入框内嵌到对话面板），欢迎页显示 */}
