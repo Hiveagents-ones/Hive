@@ -132,7 +132,7 @@ jobs:
           aliyun cdn RefreshObjectCaches \
             --ObjectPath "https://${{ env.CDN_DOMAIN }}/index.html" \
             --ObjectType File \
-            --accept-format json
+
           
           echo "CDN 刷新完成"
       # =====================================================
