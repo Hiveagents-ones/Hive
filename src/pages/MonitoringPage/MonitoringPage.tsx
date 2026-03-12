@@ -19,7 +19,6 @@ import type {
   ExecutionStatus,
   AgentEvent,
   ArtifactEvent,
-  AAProposalEvent,
 } from "@/api/execution";
 
 export interface MonitoringPageProps {
