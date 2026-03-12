@@ -39,6 +39,7 @@ import type {
   TopologyNode,
   RequirementChangedEvent,
   FiletreeUpdatedEvent,
+  AAProposalEvent,
 } from '@/api/execution';
 
 /** Agent status type for UI display */
@@ -75,6 +76,10 @@ export interface ExecutionStreamState {
   requirementChanges: RequirementChangedEvent[];
   /** List of filetree update events */
   filetreeUpdates: FiletreeUpdatedEvent[];
+  /** Latest AA proposal for requirement changes */
+  aaProposal: AAProposalEvent | null;
+  /** Accumulated AA chat streaming tokens */
+  aaChatTokens: string;
 }
 
 export interface UseExecutionStreamOptions {
@@ -106,6 +111,10 @@ export interface UseExecutionStreamOptions {
   onRequirementChanged?: (data: RequirementChangedEvent) => void;
   /** Callback when filetree is updated by an agent */
   onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
+  /** Callback when AA proposal arrives */
+  onAAProposal?: (data: AAProposalEvent) => void;
+  /** Callback when AA chat token arrives */
+  onAAChatToken?: (data: { token: string }) => void;
   /** Callback when delivery artifacts are ready in DB (safe to navigate) */
   onDeliveryReady?: (data: { executionRoundId: string; projectId: string }) => void;
   /** Maximum number of agent events to keep in history */
@@ -146,6 +155,8 @@ export function useExecutionStream(
     onTopologyUpdate,
     onRequirementChanged,
     onFiletreeUpdated,
+    onAAProposal,
+    onAAChatToken,
     onDeliveryReady,
     maxAgentEvents = 50,
     maxArtifacts = 100,
@@ -170,6 +181,8 @@ export function useExecutionStream(
     topologyData: null,
     requirementChanges: [],
     filetreeUpdates: [],
+    aaProposal: null,
+    aaChatTokens: '',
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -188,6 +201,8 @@ export function useExecutionStream(
     onTopologyUpdate,
     onRequirementChanged,
     onFiletreeUpdated,
+    onAAProposal,
+    onAAChatToken,
     onDeliveryReady,
   });
 
@@ -208,9 +223,11 @@ export function useExecutionStream(
       onTopologyUpdate,
       onRequirementChanged,
       onFiletreeUpdated,
+      onAAProposal,
+      onAAChatToken,
       onDeliveryReady,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate, onRequirementChanged, onFiletreeUpdated, onDeliveryReady]);
+  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate, onRequirementChanged, onFiletreeUpdated, onAAProposal, onAAChatToken, onDeliveryReady]);
 
   useEffect(() => {
     if (!executionRoundId) {
@@ -235,6 +252,8 @@ export function useExecutionStream(
       topologyData: null,
       requirementChanges: [],
       filetreeUpdates: [],
+      aaProposal: null,
+      aaChatTokens: '',
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -472,6 +491,23 @@ export function useExecutionStream(
           filetreeUpdates: [...prev.filetreeUpdates.slice(-49), data],
         }));
         callbacksRef.current.onFiletreeUpdated?.(data);
+      },
+
+      onAAProposal: (data) => {
+        setState((prev) => ({
+          ...prev,
+          aaProposal: data,
+          aaChatTokens: '',
+        }));
+        callbacksRef.current.onAAProposal?.(data);
+      },
+
+      onAAChatToken: (data) => {
+        setState((prev) => ({
+          ...prev,
+          aaChatTokens: prev.aaChatTokens + data.token,
+        }));
+        callbacksRef.current.onAAChatToken?.(data);
       },
 
       onDeliveryReady: (data) => {

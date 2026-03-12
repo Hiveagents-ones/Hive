@@ -418,7 +418,53 @@ export interface FiletreeUpdatedEvent {
   agentName: string;
 }
 
+/**
+ * AA proposal change during execution
+ */
+export interface AAProposalChange {
+  requirementId: number | null;
+  action: 'create' | 'update' | 'cancel' | 'keep';
+  currentContent?: string;
+  currentStatus?: string;
+  newContent?: string;
+  newDeliveryStandards?: string[];
+  reason?: string;
+  impact?: string;
+}
+
+/**
+ * AA proposal event from ECS orchestrator
+ */
+export interface AAProposalEvent {
+  proposalId: string;
+  version: number;
+  explanation: string;
+  changes: AAProposalChange[];
+}
+
 // ============ API Functions ============
+
+/**
+ * Send a message to AA during active execution (PokeBall chat)
+ */
+export async function sendExecChat(
+  conversationId: number,
+  content: string,
+): Promise<void> {
+  await apiClient.post(`/conversations/${conversationId}/chat-exec/`, { content });
+}
+
+/**
+ * Confirm an AA proposal for requirement changes
+ */
+export async function confirmProposal(
+  conversationId: number,
+  proposalId: string,
+): Promise<void> {
+  await apiClient.post(`/conversations/${conversationId}/confirm-proposal/`, {
+    proposal_id: proposalId,
+  });
+}
 
 /**
  * Start project execution
@@ -951,6 +997,8 @@ type ExecutionHandlers = {
     onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
     onRequirementChanged?: (data: RequirementChangedEvent) => void;
     onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
+    onAAProposal?: (data: AAProposalEvent) => void;
+    onAAChatToken?: (data: { token: string }) => void;
     onError?: (error: Error) => void;
     onHeartbeat?: () => void;
 };
@@ -1047,6 +1095,12 @@ function dispatchCentrifugoMessage(
         break;
       case 'filetree_updated':
         handlers.onFiletreeUpdated?.(transformFiletreeUpdatedData(rawData));
+        break;
+      case 'aa_proposal':
+        handlers.onAAProposal?.(rawData as unknown as AAProposalEvent);
+        break;
+      case 'aa_chat_token':
+        handlers.onAAChatToken?.({ token: String(rawData.token || '') });
         break;
       case 'status_change':
         handlers.onStatusChange?.(transformConnectedData(rawData));
@@ -1386,6 +1440,24 @@ export function subscribeToExecution(
       handlers.onFiletreeUpdated?.(data);
     } catch (e) {
       console.error('Failed to parse filetree_updated event:', e);
+    }
+  });
+
+  eventSource.addEventListener('aa_proposal', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onAAProposal?.(rawData as AAProposalEvent);
+    } catch (e) {
+      console.error('Failed to parse aa_proposal event:', e);
+    }
+  });
+
+  eventSource.addEventListener('aa_chat_token', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onAAChatToken?.({ token: String(rawData.token || '') });
+    } catch (e) {
+      console.error('Failed to parse aa_chat_token event:', e);
     }
   });
 

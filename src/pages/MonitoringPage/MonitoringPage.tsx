@@ -8,12 +8,18 @@ import { useLocation, useParams, useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "../../components";
 import { useAppContext } from "../../contexts/AppContext";
 import { projectApi } from "@/api";
-import { getLatestExecutionRound, getExecutionRound } from "@/api/execution";
+import {
+  getLatestExecutionRound,
+  getExecutionRound,
+  sendExecChat,
+  confirmProposal,
+} from "@/api/execution";
 import { useExecutionStream } from "@/hooks/useExecutionStream";
 import type {
   ExecutionStatus,
   AgentEvent,
   ArtifactEvent,
+  AAProposalEvent,
 } from "@/api/execution";
 
 export interface MonitoringPageProps {
@@ -126,6 +132,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     y: 100,
   });
   const [pokeVisible, setPokeVisible] = useState(true);
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [isWaitingAA, setIsWaitingAA] = useState(false);
   const { setProject } = useAppContext();
   const [isLoading, setIsLoading] = useState(!!executionRoundId); // 有 executionRoundId 时默认加载中
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
@@ -153,6 +161,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     roundResult,
     requirementChanges,
     filetreeUpdates,
+    aaProposal,
+    aaChatTokens,
   } = useExecutionStream(executionRoundId ?? null, {
     onCompleted: (data) => {
       console.log("执行完成:", data);
@@ -355,9 +365,44 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     []
   );
 
-  const handleMessageSend = useCallback((content: string) => {
-    console.log("发送消息:", content);
-  }, []);
+  const handleMessageSend = useCallback(
+    async (content: string) => {
+      if (!conversationId) {
+        console.warn("No conversationId — cannot send exec chat");
+        return;
+      }
+      try {
+        setIsWaitingAA(true);
+        await sendExecChat(conversationId, content);
+      } catch (err) {
+        console.error("Failed to send exec chat:", err);
+        message.error("发送消息失败");
+        setIsWaitingAA(false);
+      }
+    },
+    [conversationId],
+  );
+
+  // Clear waiting state when AA responds with proposal or streaming tokens
+  useEffect(() => {
+    if (aaProposal || aaChatTokens) {
+      setIsWaitingAA(false);
+    }
+  }, [aaProposal, aaChatTokens]);
+
+  const handleConfirmProposal = useCallback(
+    async (proposalId: string) => {
+      if (!conversationId) return;
+      try {
+        await confirmProposal(conversationId, proposalId);
+        message.success("变更已确认");
+      } catch (err) {
+        console.error("Failed to confirm proposal:", err);
+        message.error("确认变更失败");
+      }
+    },
+    [conversationId],
+  );
 
   const handleConfirmClick = useCallback(() => {
     console.log("确认需求按钮被点击");
@@ -375,6 +420,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         console.log("获取项目详情:", projectId);
         const projectDetail = await projectApi.getProject(projectId);
         setProject(projectDetail);
+        if (projectDetail.mainConversation) {
+          setConversationId(
+            typeof projectDetail.mainConversation === "number"
+              ? projectDetail.mainConversation
+              : (projectDetail.mainConversation as { id: number }).id,
+          );
+        }
         console.log("已将项目保存到全局状态:", projectDetail.name);
       } else {
         // 没有 projectId 时，fallback 到获取项目列表
@@ -534,9 +586,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         onCloseChat={handlePokeChatClose}
         onMessageSend={handleMessageSend}
         onConfirmClick={handleConfirmClick}
+        onConfirmProposal={handleConfirmProposal}
         pokePosition={pokePosition}
         draggable={true}
         onRecordDialogPositionChange={updateRecordDialogPosition}
+        streamingText={aaChatTokens}
+        proposal={aaProposal}
+        isWaitingAA={isWaitingAA}
       />
     </main>
   );

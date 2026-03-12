@@ -1,8 +1,9 @@
 import { Button, Input, Avatar, message as antdMessage } from "antd";
-import { ArrowUpOutlined, CloseCircleFilled } from "@ant-design/icons";
+import { ArrowUpOutlined, CloseCircleFilled, LoadingOutlined } from "@ant-design/icons";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Rnd } from "react-rnd";
 import styles from "./PokeChat.module.css";
+import ProposalCard from "./ProposalCard";
 import type {
   messageProps,
   PokeChatProps,
@@ -49,10 +50,14 @@ const PokeChat: React.FC<PokeChatProps> = ({
   initialMessages = defaultInitialMessages,
   onMessageSend,
   onConfirmClick,
+  onConfirmProposal,
   pokePosition = { x: 20, y: 100 },
   draggable = true,
   resizable = true,
   onRecordDialogPositionChange,
+  streamingText,
+  proposal,
+  isWaitingAA = false,
 }) => {
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState(initialMessages);
@@ -242,17 +247,6 @@ const PokeChat: React.FC<PokeChatProps> = ({
 
     setInputValue("");
     setMessageId((prev) => prev + 1);
-
-    setTimeout(() => {
-      const aiResponse: messageProps = {
-        id: messageId + 1,
-        content: `收到您的消息："${inputValue}"。我会尽快为您处理。`,
-        sender: "assistant",
-        avatar: "A",
-      };
-      setMessages((prev) => [...prev, aiResponse]);
-      setMessageId((prev) => prev + 2);
-    }, 1000);
   };
 
   // 处理键盘事件
@@ -263,12 +257,33 @@ const PokeChat: React.FC<PokeChatProps> = ({
     }
   };
 
+  // When proposal arrives with explanation, append as assistant message
+  useEffect(() => {
+    if (proposal?.explanation) {
+      const aiMsg: messageProps = {
+        id: messageId,
+        content: proposal.explanation,
+        sender: "assistant",
+        avatar: "A",
+      };
+      setMessages((prev) => [...prev, aiMsg]);
+      setMessageId((prev) => prev + 1);
+    }
+  }, [proposal?.proposalId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleConfirmProposal = useCallback(
+    (proposalId: string) => {
+      onConfirmProposal?.(proposalId);
+    },
+    [onConfirmProposal],
+  );
+
   // 滚动到底部
   useEffect(() => {
     if (chatBodyRef.current) {
       chatBodyRef.current.scrollTop = chatBodyRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, streamingText, proposal]);
 
   // 确认需求按钮点击处理
   const handleConfirm = () => {
@@ -592,18 +607,78 @@ const PokeChat: React.FC<PokeChatProps> = ({
                   )}
                 </div>
               ))}
+
+              {/* Streaming AA response */}
+              {streamingText && (
+                <div
+                  className={`${styles.messageContainer} ${styles.assistantMessage}`}
+                >
+                  <div className={styles.avatarContainer}>
+                    <Avatar
+                      size="small"
+                      style={{ backgroundColor: "#1b8dfb" }}
+                    >
+                      A
+                    </Avatar>
+                  </div>
+                  <div className={styles.messageContent}>
+                    <div className={styles.messageBubble}>
+                      <div className={styles.messageText}>
+                        {streamingText}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Waiting indicator */}
+              {isWaitingAA && !streamingText && (
+                <div
+                  className={`${styles.messageContainer} ${styles.assistantMessage}`}
+                >
+                  <div className={styles.avatarContainer}>
+                    <Avatar
+                      size="small"
+                      style={{ backgroundColor: "#1b8dfb" }}
+                    >
+                      A
+                    </Avatar>
+                  </div>
+                  <div className={styles.messageContent}>
+                    <div className={styles.messageBubble}>
+                      <div className={styles.messageText}>
+                        <LoadingOutlined style={{ marginRight: 8 }} />
+                        正在分析...
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* AA Proposal card */}
+              {proposal && (
+                <ProposalCard
+                  proposal={proposal}
+                  onConfirm={handleConfirmProposal}
+                  onContinueEdit={() => {
+                    // Focus the input to let user continue typing
+                  }}
+                />
+              )}
             </div>
 
-            <div className={styles.confimBtnBody}>
-              <Button
-                type="primary"
-                onClick={handleConfirm}
-                className={styles.confimBtn}
-                disabled={!hasUserMessages} // 没有用户消息时禁用按钮
-              >
-                确认需求
-              </Button>
-            </div>
+            {!proposal ? (
+              <div className={styles.confimBtnBody}>
+                <Button
+                  type="primary"
+                  onClick={handleConfirm}
+                  className={styles.confimBtn}
+                  disabled={!hasUserMessages}
+                >
+                  确认需求
+                </Button>
+              </div>
+            ) : null}
 
             {/* 输入区域 */}
             <div className={styles.inputContainer}>
