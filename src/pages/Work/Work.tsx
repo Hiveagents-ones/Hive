@@ -382,7 +382,7 @@ const Work: React.FC<WorkProps> = ({
 
     try {
       let blob: Blob;
-      let fileName = item.name;
+      const fileName = item.name;
 
       if (item.url) {
         // 有 download_url，直接从 S3/CloudFront 下载
