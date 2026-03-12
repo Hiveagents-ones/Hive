@@ -4,7 +4,6 @@ import {
   Row,
   Progress,
   Typography,
-  // Space,
   Drawer,
   Button,
   Avatar,
@@ -15,8 +14,6 @@ import {
   Spin,
 } from "antd";
 import {
-  // RightOutlined,
-  // UserOutlined,
   DownOutlined,
   UpOutlined,
   BellOutlined,
@@ -24,10 +21,7 @@ import {
 } from "@ant-design/icons";
 
 import CountUp from "react-countup";
-import {
-  cn,
-  //  normalizeAvatarUrl
-} from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import folderPart1 from "../../assets/folder-part1.png";
 import folderPart2 from "../../assets/folder-part2.png";
 import notebook from "../../assets/notebook.png";
@@ -35,7 +29,6 @@ import pen from "../../assets/pen.png";
 import file from "../../assets/file.png";
 import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
-// import WorkDetail from "@/pages/Work/WorkDetail";
 import { projectApi } from "@/api";
 import type { TeamMember, ProjectStats, MemberStatus } from "@/api";
 import type { ProgressProps, StatisticProps } from "antd";
@@ -195,9 +188,7 @@ function deriveReqStatusFromTopology(
     ) {
       result[rid] = "passed";
     } else if (
-      children.some((c) =>
-        ["running", "coding", "merging"].includes(c.status),
-      )
+      children.some((c) => ["running", "coding", "merging"].includes(c.status))
     ) {
       // 有子任务正在执行，取最具体的状态
       const runningChild = children.find((c) =>
@@ -617,15 +608,6 @@ export function ProjectMonitoring({
           // 初始化时 topology 数据通常还未到达，后续由 topologyData useEffect 驱动更新
           const statusList = buildRequirementStatusList(reqs, null);
           setRequirementStatusList(statusList);
-          // console.log("[ProjectMonitoring] 从项目获取需求列表:", {
-          //   conversationId: project?.mainConversation,
-          //   requirementsCount: reqs.length,
-          //   requirements: reqs.map((r) => ({
-          //     id: r.id,
-          //     content: r.content,
-          //     dsCount: r.deliveryStandards.length,
-          //   })),
-          // });
         }
       } catch (err) {
         console.error("Failed to fetch project data:", err);
@@ -665,7 +647,7 @@ export function ProjectMonitoring({
 
   useEffect(() => {
     getListExecutionRounds();
-  }, [currentProjectId,getListExecutionRounds]);
+  }, [currentProjectId, getListExecutionRounds]);
 
   // 获取执行轮次数据（用于获取 acceptance_map）
   useEffect(() => {
@@ -937,16 +919,16 @@ export function ProjectMonitoring({
   // 优先使用 topology 进度 > SSE 实时进度 > 静态数据
   const progressPercent = topologyData?.progress
     ? Math.round(topologyData.progress.percent)
-    : sseProgress?.progressPercent ??
-      (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0);
+    : (sseProgress?.progressPercent ??
+      (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0));
 
   // SSE 实时数据覆盖静态数据，topology 优先级最高
   const displayProgress = topologyData?.progress
     ? topologyData.progress.completed_nodes
-    : sseProgress?.completedTasks ?? stats?.progress ?? 0;
+    : (sseProgress?.completedTasks ?? stats?.progress ?? 0);
   const displayProgressTotal = topologyData?.progress
     ? topologyData.progress.total_nodes
-    : sseProgress?.totalTasks ?? stats?.progressTotal ?? 0;
+    : (sseProgress?.totalTasks ?? stats?.progressTotal ?? 0);
 
   // 调试日志
   console.log("SSE 状态:", {
@@ -998,8 +980,8 @@ export function ProjectMonitoring({
     // fallback 到 API 数据
     return member.status;
   };
-  console.log("getAgentStatus",getAgentStatus);
-  
+  console.log("getAgentStatus", getAgentStatus);
+
   // 获取 agent 的实时进度
   // const getAgentProgress = (member: TeamMember): { progress: number; total: number } => {
   //   // 如果执行已完成，所有 agent 都应该是 100%

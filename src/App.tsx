@@ -45,25 +45,12 @@ function AppContent() {
     requirements?: Requirement[];
   };
 
-  // Dock显示逻辑：等header渐隐完成后再显示
-  // useEffect(() => {
-  //   console.log("headerHidden:", headerHidden);
-
-  //   if (headerHidden) {
-  //     const timer = setTimeout(() => {
-  //       setShowDock(true);
-  //     }, 300); // 等header渐隐完成
-  //     return () => clearTimeout(timer);
-  //   } else {
-  //     // setShowDock(false);
-  //   }
-  // }, [headerHidden]);
-
   useEffect(() => {
     const hiddenDock =
       location.pathname === "/" ||
       location.pathname === "/overviewHistory" ||
       location.pathname === "/teamFormTree";
+      // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
     setIsLogin(login);
@@ -78,7 +65,7 @@ function AppContent() {
   //全局搜索
   return (
     <div ref={appRef} className="app">
-      <TicketCreatePage/>  {/* 反馈弹框 */}
+      <TicketCreatePage /> {/* 反馈弹框 */}
       <ThemeInitializer />
       <InteractiveGridPattern
         width={40}
@@ -88,10 +75,8 @@ function AppContent() {
       />
       {/* 头部dock */}
       {/* {!showDock && !isLogin && <HeaderSearch />} */}
-
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
       {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
-
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
@@ -116,14 +101,12 @@ function AppContent() {
           element={<OAuthCallbackPage />}
         />
       </Routes>
-
       {/* File Preview Dialog */}
       <FilePreviewDialog
         open={showFilePreview}
         onClose={() => setShowFilePreview(false)}
         file={DEMO_FILE}
       />
-
       {/* Login Modal - 401 时自动弹出 */}
       {showLoginModal && (
         <LoginPage

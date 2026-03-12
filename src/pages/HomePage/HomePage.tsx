@@ -209,6 +209,7 @@ export function HomePage({ className }: HomePageProps) {
   const [designEpgzUrl, setDesignEpgzUrl] = useState<string | null>(null);
   const [showDesignPreview, setShowDesignPreview] = useState(false);
   const [isDesignGenerating, setIsDesignGenerating] = useState(false);
+  const [uploadFileButton] = useState(false);
   // 用于强制 DesignStreamViewer 重新挂载的 key
   const [designViewerKey, setDesignViewerKey] = useState(0);
   // 追踪 design_session_ready 是否已收到，防止 onDesignDone 闭包中重复设置
@@ -1025,13 +1026,7 @@ export function HomePage({ className }: HomePageProps) {
       setLoading(false);
       setIsSending(false);
     }
-  }, [
-    inputValue,
-    isSending,
-    messages.length,
-    conversationId,
-    fileList,
-  ]);
+  }, [inputValue, isSending, messages.length, conversationId, fileList]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1211,7 +1206,7 @@ export function HomePage({ className }: HomePageProps) {
       {!showRequirements && (
         <div ref={inputContainerRef} className="input-container">
           {/* 隐藏四个快捷按钮 */}
-          { !showRequirements && (
+          {uploadFileButton && !showRequirements && (
             <div style={{ margin: "15px 60px" }}>
               <Button
                 className="HomePage-button"

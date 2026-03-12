@@ -181,7 +181,7 @@ export function RequirementsLayout({
     if (externalMessagesRef && internalMessagesRef.current) {
       externalMessagesRef.current = internalMessagesRef.current;
     }
-  }, [externalMessagesRef, internalMessagesRef.current]);
+  }, [externalMessagesRef, internalMessagesRef]);
 
   // 只在组件卸载时清理
   useEffect(() => {
@@ -199,10 +199,8 @@ export function RequirementsLayout({
       setShouldKeepPanelExpanded(false);
       return;
     }
-
     // 如果有需求（无论是否展开），保持面板展开
     setShouldKeepPanelExpanded(true);
-
     // 检查是否所有需求都已完成且没有展开的需求
     const allCompleted = requirements.every((req) => !req.isStreaming);
     const noExpanded = expandedRequirements.size === 0;
