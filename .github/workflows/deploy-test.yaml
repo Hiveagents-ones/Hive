@@ -100,6 +100,14 @@ jobs:
         run: |
           ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
 
+      - name: Refresh CDN
+        if: env.DEPLOY == 'true'
+        run: |
+          aliyun cdn RefreshObjectCaches --ObjectPath "https://bittest.yisuitec.com/*" --ObjectType "Directory"
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_OSS_ACCESS_KEY_SECRET }}
+
       - name: Send Feishu Notification
         if: always()
         env:
