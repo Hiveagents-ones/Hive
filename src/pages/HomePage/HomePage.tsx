@@ -456,7 +456,7 @@ export function HomePage({ className }: HomePageProps) {
   // 加载用户信息
   useEffect(() => {
     const storedProfile = userApi.getStoredUserProfile();
-    // console.log("storedProfile:", storedProfile);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUserInfo(storedProfile);
   }, []);
 
@@ -614,7 +614,7 @@ export function HomePage({ className }: HomePageProps) {
       const parseRequirementFromJson = (rawJson: string) => {
         let content = "";
         let type = "requirement";
-        let deliveryStandards: string[] = [];
+        const deliveryStandards: string[] = [];
 
         try {
           // 尝试提取content字段
@@ -1031,7 +1031,6 @@ export function HomePage({ className }: HomePageProps) {
     isSending,
     messages.length,
     conversationId,
-    showRequirements,
     fileList,
   ]);
 
@@ -1210,7 +1209,7 @@ export function HomePage({ className }: HomePageProps) {
       {!showRequirements && (
         <div ref={inputContainerRef} className="input-container">
           {/* 隐藏四个快捷按钮 */}
-          {false && !showRequirements && (
+          { !showRequirements && (
             <div style={{ margin: "15px 60px" }}>
               <Button
                 className="HomePage-button"

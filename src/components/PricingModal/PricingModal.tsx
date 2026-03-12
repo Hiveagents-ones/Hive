@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef,useCallback } from "react";
 import {
   CheckOutlined,
   CloseOutlined,
@@ -42,7 +42,9 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   const [loginStatus, setLoginStatus] = useState<LoginStatus>("loggedOut");
   const [activePlan, setActivePlan] = useState<PlanType>("free");
   const [rightPanelType, setRightPanelType] = useState<RightPanelType>("login");
-  const [qrContent, setQrContent] = useState<string>(`pay_${Date.now()}`); // 初始二维码内容（带时间戳）
+  const [qrContent, setQrContent] = useState<string>(() => {
+    return `pay_${Date.now()}`; // 仅首次挂载生成时间戳
+  });
   const [customAmount, setCustomAmount] = useState<string>(""); // 自定义输入金额
   const [layoutMode, setLayoutMode] = useState<
     "multiCard" | "singleCardWithPanel"
@@ -109,11 +111,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   }, [selectedPayMethod]);
 
   // 清除二维码相关定时器
-  const clearQrTimers = () => {
-    if (qrTimerRef.current) clearTimeout(qrTimerRef.current);
-    if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-  };
-
+  
+const clearQrTimers = useCallback(() => {
+  if (qrTimerRef.current) {
+    clearTimeout(qrTimerRef.current);
+    qrTimerRef.current = null;
+  }
+  if (countdownTimerRef.current) {
+    clearInterval(countdownTimerRef.current);
+    countdownTimerRef.current = null;
+  }
+}, []); // 空依赖 → 函数引用始终稳定
   // 重置/刷新二维码
   const resetQrCode = () => {
     // 清除旧定时器
@@ -248,7 +256,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20A8FF 20%, var(--color-avatar-bg) 80%)",
     },
   ];
-
   // 过滤显示的卡片：多卡片显示全部，单卡片只显示激活的
   const displayPlans = layoutMode === "multiCard" ? orderedPlans : [activePlan];
 
@@ -289,7 +296,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
               return (
                 <div
                   key={plan.id}
-                  className={`plan-card ${activePlan === plan.id ? "active" : ""}`}
+                  /* 给预付费卡片添加专属类名 */
+                  className={`plan-card ${activePlan === plan.id ? "active" : ""} ${plan.id === "prepaid" && layoutMode !== "singleCardWithPanel" ? "prepaid-card" : ""}`}
                 >
                   <div
                     className="recommended-card-content"

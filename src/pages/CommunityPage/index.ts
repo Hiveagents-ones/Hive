@@ -1,2 +1,2 @@
-export { CommunityPage, type CommunityPageProps } from './CommunityPage';
+export { CommunityPage } from './CommunityPage';
 export { default } from './CommunityPage';

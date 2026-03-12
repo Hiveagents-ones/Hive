@@ -1,2 +1,2 @@
-export { StartUsingPage, type StartUsingPageProps } from './StartUsingPage';
+export { StartUsingPage } from './StartUsingPage';
 export { default } from './StartUsingPage';

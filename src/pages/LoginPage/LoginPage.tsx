@@ -72,13 +72,16 @@ export function LoginPage({ open, onClose }: LoginPageProps) {
   }, []);
 
   // 清理验证码倒计时定时器
-  useEffect(() => {
+useEffect(() => {
+    const timer = codeTimerRef.current;
     return () => {
-      if (codeTimerRef.current) {
-        clearInterval(codeTimerRef.current);
+      if (timer) {
+        clearInterval(timer);
       }
+      codeTimerRef.current = null;
     };
   }, []);
+  
 
   const handleOk = () => {
     setIsModalOpen(false);

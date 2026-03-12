@@ -31,11 +31,6 @@ export interface Requirement {
   deliveryStandards?: string[];
 }
 
-export interface TeamFormTreeProps {
-  // messages: Message[];
-  // requirements: Requirement[];
-  // projectId: number;
-}
 
 export interface FlowModeProps {
   isEditMode?: boolean;

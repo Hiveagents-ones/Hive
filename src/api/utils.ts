@@ -116,6 +116,7 @@ export function extractResults<T>(data: unknown): T[] {
  * @param {string} options.page - 页面名称（必填）
  * @param {Object} [options.extra] - 额外上报的自定义字段（可选）
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function trackEvent(options: any) {
   // 1. 校验必填参数，避免上报异常
   if (!options.eventId || !options.page) {

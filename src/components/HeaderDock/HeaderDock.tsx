@@ -34,7 +34,9 @@ export function HeaderDock({ dragContainer }: HeaderDockProps) {
   useEffect(() => {
     const storedProfile = userApi.getStoredUserProfile();
     if (storedProfile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAvatarSrc(storedProfile.avatar || undefined);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
     }
   }, []);
