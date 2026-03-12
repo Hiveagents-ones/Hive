@@ -200,6 +200,7 @@ export type SSEEventType =
   | 'topology_update'
   | 'requirement_changed'
   | 'filetree_updated'
+  | 'delivery_ready'
   | 'heartbeat'
   | 'error';
 
@@ -945,6 +946,7 @@ type ExecutionHandlers = {
     onCompleted?: (data: ExecutionStatus) => void;
     onFailed?: (data: ExecutionStatus) => void;
     onCancelled?: (data: ExecutionStatus) => void;
+    onDeliveryReady?: (data: { executionRoundId: string; projectId: string }) => void;
     onTopologyInit?: (data: TopologyResponse) => void;
     onTopologyUpdate?: (data: TopologyUpdateEvent) => void;
     onRequirementChanged?: (data: RequirementChangedEvent) => void;
@@ -1049,10 +1051,18 @@ function dispatchCentrifugoMessage(
       case 'status_change':
         handlers.onStatusChange?.(transformConnectedData(rawData));
         break;
+      case 'delivery_ready':
+        handlers.onDeliveryReady?.({
+          executionRoundId: String(rawData.execution_round_id || ''),
+          projectId: String(rawData.project_id || ''),
+        });
+        closeConnection();
+        break;
       case 'execution_completed': {
         const d = transformConnectedData(rawData);
         handlers.onCompleted?.(d);
-        closeConnection();
+        // Do NOT close — wait for delivery_ready
+        setTimeout(() => closeConnection(), 30000);
         break;
       }
       case 'execution_failed': {
@@ -1389,13 +1399,30 @@ export function subscribeToExecution(
     }
   });
 
+  eventSource.addEventListener('delivery_ready', (event) => {
+    try {
+      const rawData = JSON.parse(event.data);
+      handlers.onDeliveryReady?.({
+        executionRoundId: String(rawData.execution_round_id || ''),
+        projectId: String(rawData.project_id || ''),
+      });
+    } catch (e) {
+      console.error('Failed to parse delivery_ready event:', e);
+    }
+    // Close connection after delivery_ready — this is the true terminal event
+    closeEventSource();
+  });
+
   eventSource.addEventListener('execution_completed', (event) => {
     try {
       const rawData = JSON.parse(event.data);
       const data = transformConnectedData(rawData);
       console.log('SSE completed (transformed):', data);
       handlers.onCompleted?.(data);
-      closeEventSource();
+      // Do NOT close here — wait for delivery_ready so the frontend
+      // can safely navigate to the delivery page with artifacts in DB.
+      // Fallback: close after 30s if delivery_ready never arrives.
+      setTimeout(() => closeEventSource(), 30000);
     } catch (e) {
       console.error('Failed to parse completed event:', e);
     }

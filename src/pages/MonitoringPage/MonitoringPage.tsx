@@ -161,10 +161,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         setIsLoading(false);
       }, 3000);
       message.success("项目执行完成");
-      // 跳转到交付页面
-      setTimeout(() => {
-        navigate(`/delivery?executionRoundId=${data.id || executionRoundId}&projectId=${projectId}`);
-      }, 1500);
+    },
+    onDeliveryReady: (data) => {
+      console.log("交付就绪:", data);
+      navigate(`/delivery?executionRoundId=${data.executionRoundId || executionRoundId}&projectId=${data.projectId || projectId}`);
     },
     onFailed: (data) => {
       console.error("执行失败:", data);

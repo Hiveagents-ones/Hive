@@ -106,6 +106,8 @@ export interface UseExecutionStreamOptions {
   onRequirementChanged?: (data: RequirementChangedEvent) => void;
   /** Callback when filetree is updated by an agent */
   onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
+  /** Callback when delivery artifacts are ready in DB (safe to navigate) */
+  onDeliveryReady?: (data: { executionRoundId: string; projectId: string }) => void;
   /** Maximum number of agent events to keep in history */
   maxAgentEvents?: number;
   /** Maximum number of artifacts to track */
@@ -144,6 +146,7 @@ export function useExecutionStream(
     onTopologyUpdate,
     onRequirementChanged,
     onFiletreeUpdated,
+    onDeliveryReady,
     maxAgentEvents = 50,
     maxArtifacts = 100,
     maxToolEvents = 200,
@@ -185,6 +188,7 @@ export function useExecutionStream(
     onTopologyUpdate,
     onRequirementChanged,
     onFiletreeUpdated,
+    onDeliveryReady,
   });
 
   // Update callback refs
@@ -204,8 +208,9 @@ export function useExecutionStream(
       onTopologyUpdate,
       onRequirementChanged,
       onFiletreeUpdated,
+      onDeliveryReady,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate, onRequirementChanged, onFiletreeUpdated]);
+  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate, onRequirementChanged, onFiletreeUpdated, onDeliveryReady]);
 
   useEffect(() => {
     if (!executionRoundId) {
@@ -467,6 +472,10 @@ export function useExecutionStream(
           filetreeUpdates: [...prev.filetreeUpdates.slice(-49), data],
         }));
         callbacksRef.current.onFiletreeUpdated?.(data);
+      },
+
+      onDeliveryReady: (data) => {
+        callbacksRef.current.onDeliveryReady?.(data);
       },
 
       onStatusChange: (data) => {
