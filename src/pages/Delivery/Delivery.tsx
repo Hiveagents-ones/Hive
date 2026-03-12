@@ -17,7 +17,6 @@ import {
   getArtifactContent,
   getExecutionPreview,
   getLatestExecutionRound,
-  reanalyzeDelivery,
 } from "@/api/execution";
 import type {
   ExecutionArtifact,
