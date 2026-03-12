@@ -285,7 +285,7 @@ const nodeTypes: NodeTypes = {
 // ========== 动态计算节点位置 ==========
 const calculateNodePositions = (
   nodeElements: Map<string, number>,
-  showSideNodes: boolean = false
+  showSideNodes: boolean = false,
 ) => {
   const positions = new Map();
 
@@ -445,7 +445,7 @@ const getInitialNodes = (showSideNodes: boolean = false) => {
           list: ["[CLAUDE_CODE_EDIT] 调用"],
         },
         type: "CollaborationSideNode",
-      }
+      },
     );
   }
 
@@ -530,7 +530,7 @@ const getEdges = (showSideNodes: boolean = false) => {
         type: "default",
         style: { stroke: "#939698", strokeWidth: 2, strokeLinecap: "round" },
         markerEnd: { type: "arrow", color: "#939698" },
-      }
+      },
     );
   }
 
@@ -538,10 +538,10 @@ const getEdges = (showSideNodes: boolean = false) => {
 };
 
 // ========== 内部组件 ==========
-const WorkTreeContent: React.FC = ({}) => {
+const WorkTreeContent: React.FC = () => {
   const [isSideNodesVisible, setIsSideNodesVisible] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState(
-    getInitialNodes(false)
+    getInitialNodes(false),
   );
   const [edges, setEdges, onEdgesChange] = useEdgesState(getEdges(false));
   const [isInitialized, setIsInitialized] = useState(false);
@@ -549,7 +549,7 @@ const WorkTreeContent: React.FC = ({}) => {
 
   const onConnect = useCallback(
     (params: Connection) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges]
+    [setEdges],
   );
 
   // 处理协作历史节点点击
@@ -592,7 +592,7 @@ const WorkTreeContent: React.FC = ({}) => {
       animated: false,
       type: "straight" as const,
     }),
-    []
+    [],
   );
 
   // 更新节点类型以传递点击处理函数
@@ -607,7 +607,7 @@ const WorkTreeContent: React.FC = ({}) => {
         />
       ),
     }),
-    [handleCollaborationNodeClick, isSideNodesVisible]
+    [handleCollaborationNodeClick, isSideNodesVisible],
   );
 
   return (
@@ -633,7 +633,7 @@ const WorkTreeContent: React.FC = ({}) => {
 };
 
 // ========== 主组件 ==========
-const WorkTree: React.FC = ({}) => {
+const WorkTree: React.FC = () => {
   return (
     <ReactFlowProvider>
       <WorkTreeContent />

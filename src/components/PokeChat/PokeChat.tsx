@@ -1,7 +1,15 @@
 import { Button, Input, Avatar, message as antdMessage } from "antd";
 import { ArrowUpOutlined, CloseCircleFilled, LoadingOutlined } from "@ant-design/icons";
-import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useMemo,
+  useLayoutEffect,
+} from "react";
 import { Rnd } from "react-rnd";
+import type { DraggableData, Position, ResizableDelta } from "react-rnd";
 import styles from "./PokeChat.module.css";
 import ProposalCard from "./ProposalCard";
 import type {
@@ -74,7 +82,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const [showRecordDialog, setShowRecordDialog] = useState(externalShowRecord);
   const [chatOpacity, setChatOpacity] = useState(externalShowChat ? 1 : 0);
   const [recordOpacity, setRecordOpacity] = useState(
-    externalShowRecord ? 1 : 0
+    externalShowRecord ? 1 : 0,
   );
   const [chatVisible, setChatVisible] = useState(externalShowChat);
   const [recordVisible, setRecordVisible] = useState(externalShowRecord);
@@ -98,10 +106,13 @@ const PokeChat: React.FC<PokeChatProps> = ({
     x: pokePosition.x,
     y: pokePosition.y,
   });
-  const recordSize = {
-    width: RECORD_DIALOG_DEFAULT.width,
-    height: RECORD_DIALOG_DEFAULT.height,
-  };
+  const recordSize = useMemo(
+    () => ({
+      width: RECORD_DIALOG_DEFAULT.width,
+      height: RECORD_DIALOG_DEFAULT.height,
+    }),
+    [],
+  );
 
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -194,7 +205,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
         setRecordVisible(false);
       }, 300);
     }
-  }, [externalShowChat, externalShowRecord]);
+  }, [externalShowChat, externalShowRecord, showChatDialog, showRecordDialog]);
 
   // 当initialMessages变化时
   useEffect(() => {
@@ -205,23 +216,31 @@ const PokeChat: React.FC<PokeChatProps> = ({
   }, [initialMessages]);
 
   // 当pokePosition变化时更新位置
-  useEffect(() => {
+  useLayoutEffect(() => {
     // 只有当对话框显示且没有正在缩放时才更新位置
     if (showChatDialog && !isResizing) {
-      updateChatPosition();
+      // 使用 requestAnimationFrame 延迟更新，避免同步渲染
+      requestAnimationFrame(() => {
+        updateChatPosition();
+      });
     }
-  }, [pokePosition, showChatDialog, updateChatPosition]);
+  }, [pokePosition, showChatDialog, updateChatPosition, isResizing]);
 
   // 当聊天对话框位置变化时更新记录对话框位置
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // 只在必要时更新位置
     if (showRecordDialog && showChatDialog && !isResizing) {
-      updateRecordPosition();
+      // 使用 requestAnimationFrame 优化
+      requestAnimationFrame(() => {
+        updateRecordPosition();
+      });
     }
   }, [
     chatPosition,
     chatSize,
     showRecordDialog,
     showChatDialog,
+    isResizing, // 添加缺失的依赖
     updateRecordPosition,
   ]);
 
@@ -387,16 +406,20 @@ const PokeChat: React.FC<PokeChatProps> = ({
   };
 
   // 处理聊天对话框拖拽/缩放
-  const handleChatDragStop = (_e: any, d: any) => {
+  const handleChatDragStop = (
+    _e: Parameters<
+      NonNullable<React.ComponentProps<typeof Rnd>["onDragStop"]>
+    >[0],
+    d: DraggableData,
+  ) => {
     setChatPosition({ x: d.x, y: d.y });
   };
-
   const handleChatResizeStop = (
-    _e: any,
-    _direction: any,
-    ref: any,
-    _delta: any,
-    position: any
+    _e: MouseEvent | TouchEvent,
+    _direction: string,
+    ref: HTMLElement,
+    _delta: ResizableDelta,
+    position: Position,
   ) => {
     const newWidth = parseInt(ref.style.width);
     const newHeight = parseInt(ref.style.height);
@@ -404,11 +427,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
     setChatSize({
       width: Math.max(
         CHAT_DIALOG_DEFAULT.minWidth,
-        Math.min(CHAT_DIALOG_DEFAULT.maxWidth, newWidth)
+        Math.min(CHAT_DIALOG_DEFAULT.maxWidth, newWidth),
       ),
       height: Math.max(
         CHAT_DIALOG_DEFAULT.minHeight,
-        Math.min(CHAT_DIALOG_DEFAULT.maxHeight, newHeight)
+        Math.min(CHAT_DIALOG_DEFAULT.maxHeight, newHeight),
       ),
     });
 
@@ -419,13 +442,17 @@ const PokeChat: React.FC<PokeChatProps> = ({
   };
 
   // 处理记录对话框拖拽/缩放
-  const handleRecordDragStop = (_e: any, d: any) => {
-    const newPosition = { x: d.x, y: d.y };
-    setRecordPosition(newPosition);
+  const handleRecordDragStop: React.ComponentProps<typeof Rnd>["onDragStop"] = (
+    _e,
+    d,
+  ) => {
+    if (d) {
+      const newPosition = { x: d.x, y: d.y };
+      setRecordPosition(newPosition);
 
-    // 通知父组件记录对话框位置变化
-    if (onRecordDialogPositionChange) {
-      onRecordDialogPositionChange(newPosition);
+      if (onRecordDialogPositionChange) {
+        onRecordDialogPositionChange(newPosition);
+      }
     }
   };
 
@@ -443,7 +470,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
     return null;
   }
 
-  const onRecordMouseDown = (e: any) => {
+  const onRecordMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!draggable) return;
 
     // 阻止事件冒泡
@@ -470,7 +497,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
       newX = Math.max(20, Math.min(screenWidth - recordSize.width - 20, newX));
       newY = Math.max(
         20,
-        Math.min(screenHeight - recordSize.height - 20, newY)
+        Math.min(screenHeight - recordSize.height - 20, newY),
       );
 
       // 更新位置

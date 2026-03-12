@@ -61,6 +61,13 @@ export async function getCurrentUser(): Promise<UserProfile> {
   return response.data;
 }
 
+export function triggerUserUpdate() {
+  const event = new CustomEvent("user:update", {
+    detail: getStoredUserProfile(),
+  });
+  window.dispatchEvent(event);
+}
+
 /**
  * Update current user profile
  *
@@ -68,11 +75,13 @@ export async function getCurrentUser(): Promise<UserProfile> {
  * @returns Updated user profile
  */
 export async function updateProfile(
-  data: UpdateProfileRequest
+  data: UpdateProfileRequest,
 ): Promise<UserProfile> {
   const response = await apiClient.patch<UserProfile>("/auth/oauth/me/", data);
   // Update cached profile
   storeUserProfile(response.data);
+  // 触发更新事件
+  triggerUserUpdate();
   return response.data;
 }
 
@@ -85,11 +94,11 @@ export async function updateProfile(
  */
 export async function getAvatarUploadUrl(
   filename: string,
-  contentType: string
+  contentType: string,
 ): Promise<AvatarUploadResponse> {
   const response = await apiClient.post<AvatarUploadResponse>(
     "/auth/oauth/avatar/",
-    { filename, contentType }
+    { filename, contentType },
   );
   return response.data;
 }
@@ -109,7 +118,7 @@ export async function uploadAvatar(file: File): Promise<UserProfile> {
   // Get presigned URL
   const { uploadUrl, avatarUrl } = await getAvatarUploadUrl(
     file.name,
-    file.type
+    file.type,
   );
 
   // Upload to S3

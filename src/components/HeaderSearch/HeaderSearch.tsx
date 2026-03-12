@@ -6,17 +6,24 @@ import {
   ClockCircleOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Header, AnimatedThemeToggler, Avatar, RainbowButton } from "../../components";
+import {
+  Header,
+  AnimatedThemeToggler,
+  Avatar,
+  RainbowButton,
+} from "../../components";
 import { useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "@/components";
 import { userApi, authApi } from "@/api";
 import LoginPage from "@/pages/LoginPage/LoginPage";
 import "./HeaderSearch.css"; // 自定义样式文件
+import { useUserProfile } from "@/hooks/useUserProfile";
 
 export interface HeaderSearchProps {}
 export function HeaderSearch({}: HeaderSearchProps) {
   // const { headerHidden } = useAppContext();
   const navigate = useNavigate();
+  const userInfo = useUserProfile();
   const [api, contextHolder] = notification.useNotification();
   const [searchText, setSearchText] = useState("");
   const { messages = [], requirements = [] } = {} as {
@@ -38,13 +45,17 @@ export function HeaderSearch({}: HeaderSearchProps) {
     setIsLoggedIn(authenticated);
 
     if (authenticated) {
-      const storedProfile = userApi.getStoredUserProfile();
-      if (storedProfile) {
-        setAvatarSrc(storedProfile.avatar || undefined);
-        setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+      // const storedProfile = userApi.getStoredUserProfile();
+      // if (storedProfile) {
+      //   setAvatarSrc(storedProfile.avatar || undefined);
+      //   setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+      // }
+      if (userInfo) {
+        setAvatarSrc(userInfo.avatar || undefined);
+        setAvatarFallback(userInfo.nickname || userInfo.username || "U");
       }
     }
-  }, []);
+  }, [userInfo]);
 
   const isMonitoringPage = location.pathname === "/monitoring";
   //消息提示弹框
@@ -163,7 +174,9 @@ export function HeaderSearch({}: HeaderSearchProps) {
           const storedProfile = userApi.getStoredUserProfile();
           if (storedProfile) {
             setAvatarSrc(storedProfile.avatar || undefined);
-            setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
+            setAvatarFallback(
+              storedProfile.nickname || storedProfile.username || "U",
+            );
           }
         }}
       />

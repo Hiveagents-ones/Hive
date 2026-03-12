@@ -13,6 +13,7 @@ import {
 import type { Deliverable } from "@/api/conversation";
 import ReactMarkdown from "react-markdown";
 import { Upload } from "antd";
+import { DownCircleOutlined } from "@ant-design/icons";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
 import { DesignStreamViewer } from "../DesignStreamViewer/DesignStreamViewer";
@@ -59,6 +60,8 @@ export interface RequirementsLayoutProps {
   onFileChange?: UploadProps["onChange"]; // 文件变化回调
   onNewConversation?: () => void; // 新建对话回调
   isUploading?: boolean; // 是否正在上传文件
+  showBackToBottom?: boolean; // 是否显示返回底部按钮
+  onBackToBottom?: () => void; // 返回底部点击回调
 }
 
 /**
@@ -90,10 +93,12 @@ export function RequirementsLayout({
   onFileChange,
   onNewConversation,
   isUploading,
+  showBackToBottom = false,
+  onBackToBottom,
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
-    [propsExternalMessagesRef]
+    [propsExternalMessagesRef],
   );
 
   // V2: 对话面板收起状态
@@ -103,10 +108,10 @@ export function RequirementsLayout({
   const prevMessagesLengthRef = useRef(messages.length);
 
   const [expandedRequirements, setExpandedRequirements] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
   const [expandedDeliverables, setExpandedDeliverables] = useState<Set<number>>(
-    new Set()
+    new Set(),
   );
   const [messagesAtBottom, setMessagesAtBottom] = useState(true);
   const [messagesAtTop, setMessagesAtTop] = useState(true);
@@ -127,13 +132,13 @@ export function RequirementsLayout({
   // 检查是否有需求
   const hasRequirements = useMemo(
     () => requirements.length > 0,
-    [requirements]
+    [requirements],
   );
 
   // 检查是否有展开的需求
   const hasExpanded = useMemo(
     () => expandedRequirements.size > 0,
-    [expandedRequirements]
+    [expandedRequirements],
   );
 
   // 检查是否有正在流式传输的需求
@@ -146,7 +151,9 @@ export function RequirementsLayout({
   useEffect(() => {
     if (isChatCollapsed && messages.length > prevMessagesLengthRef.current) {
       // 收起状态下有新消息，增加未读计数
-      setUnreadCount((prev) => prev + (messages.length - prevMessagesLengthRef.current));
+      setUnreadCount(
+        (prev) => prev + (messages.length - prevMessagesLengthRef.current),
+      );
     }
     prevMessagesLengthRef.current = messages.length;
   }, [messages.length, isChatCollapsed]);
@@ -166,7 +173,7 @@ export function RequirementsLayout({
         onSendMessage?.();
       }
     },
-    [onSendMessage]
+    [onSendMessage],
   );
 
   // 同步 ref 到外部
@@ -239,19 +246,21 @@ export function RequirementsLayout({
   const layoutClassNames = cn(
     useV2Layout ? "requirements-layout-v2" : "requirements-layout",
     // V1: 有需求时保持面板展开
-    !useV2Layout && shouldKeepPanelExpanded && "requirements-layout--has-requirements",
+    !useV2Layout &&
+      shouldKeepPanelExpanded &&
+      "requirements-layout--has-requirements",
     // V1: 有展开的需求时（可选）
     !useV2Layout && hasExpanded && "requirements-layout--has-expanded",
     // V1: 没有需求时只显示聊天
     !useV2Layout && !hasRequirements && "requirements-layout--chat-only",
-    className
+    className,
   );
 
   const checkScrollPosition = useCallback(
     (
       element: HTMLElement | null,
       setAtBottom: (value: boolean) => void,
-      setAtTop: (value: boolean) => void
+      setAtTop: (value: boolean) => void,
     ) => {
       if (!element) return;
       const { scrollTop, scrollHeight, clientHeight } = element;
@@ -260,7 +269,7 @@ export function RequirementsLayout({
       setAtBottom(isAtBottom);
       setAtTop(isAtTop);
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -273,7 +282,7 @@ export function RequirementsLayout({
       checkScrollPosition(
         requirementsEl,
         setRequirementsAtBottom,
-        setRequirementsAtTop
+        setRequirementsAtTop,
       );
 
     handleMessagesScroll();
@@ -306,7 +315,7 @@ export function RequirementsLayout({
     } else {
       // 查找第一个还在流式传输的需求
       streamingIndex = requirements.findIndex(
-        (req) => req.isStreaming === true
+        (req) => req.isStreaming === true,
       );
     }
 
@@ -393,10 +402,10 @@ export function RequirementsLayout({
     () =>
       requirements
         .filter(
-          (req) => req.deliveryStandards && req.deliveryStandards.length > 0
+          (req) => req.deliveryStandards && req.deliveryStandards.length > 0,
         )
         .map((req) => req.id),
-    [requirements]
+    [requirements],
   );
 
   const allExpanded =
@@ -412,7 +421,9 @@ export function RequirementsLayout({
           {/* 原型预览区域 */}
           <div className="requirements-layout-v2__preview">
             <div className="requirements-layout-v2__preview-header">
-              <h3 className="requirements-layout-v2__preview-title">设计预览</h3>
+              <h3 className="requirements-layout-v2__preview-title">
+                设计预览
+              </h3>
               <div className="requirements-layout-v2__preview-actions">
                 {designEpgzUrl && (
                   <a
@@ -451,7 +462,7 @@ export function RequirementsLayout({
           <div
             className={cn(
               "requirements-layout-v2__chat",
-              !isChatCollapsed && "requirements-layout-v2__chat--expanded"
+              !isChatCollapsed && "requirements-layout-v2__chat--expanded",
             )}
           >
             {/* 标题栏 - 点击切换 */}
@@ -471,7 +482,8 @@ export function RequirementsLayout({
                 size={20}
                 className={cn(
                   "requirements-layout-v2__collapse-icon",
-                  isChatCollapsed && "requirements-layout-v2__collapse-icon--collapsed"
+                  isChatCollapsed &&
+                    "requirements-layout-v2__collapse-icon--collapsed",
                 )}
               />
             </div>
@@ -480,7 +492,10 @@ export function RequirementsLayout({
             {!isChatCollapsed && (
               <div className="requirements-layout-v2__chat-body">
                 {/* 消息列表 */}
-                <div ref={internalMessagesRef} className="requirements-layout-v2__messages">
+                <div
+                  ref={internalMessagesRef}
+                  className="requirements-layout-v2__messages"
+                >
                   {messages.map((message) => (
                     <div
                       key={message.id}
@@ -488,7 +503,7 @@ export function RequirementsLayout({
                         "requirements-layout-v2__message-wrapper",
                         message.type === "user"
                           ? "requirements-layout-v2__message-wrapper--user"
-                          : "requirements-layout-v2__message-wrapper--assistant"
+                          : "requirements-layout-v2__message-wrapper--assistant",
                       )}
                     >
                       {message.type === "assistant" && (
@@ -502,13 +517,25 @@ export function RequirementsLayout({
                           "requirements-layout-v2__message",
                           message.type === "user"
                             ? "requirements-layout-v2__message--user"
-                            : "requirements-layout-v2__message--assistant"
+                            : "requirements-layout-v2__message--assistant",
                         )}
                       >
                         <ReactMarkdown>{message.content}</ReactMarkdown>
                       </div>
                     </div>
                   ))}
+                  {/* 返回底部按钮 - 放在消息列表内部底部 */}
+                  {showBackToBottom && (
+                    <div className="requirements-layout__back-to-bottom">
+                      <button
+                        className="requirements-layout__back-to-bottom-btn"
+                        onClick={onBackToBottom}
+                        title="返回底部"
+                      >
+                        <DownCircleOutlined />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* V2 内嵌输入框 - 与 V1 保持一致的设计 */}
@@ -539,7 +566,10 @@ export function RequirementsLayout({
                           showUploadList={false}
                           multiple
                         >
-                          <button className="requirements-layout-v2__action-btn" type="button">
+                          <button
+                            className="requirements-layout-v2__action-btn"
+                            type="button"
+                          >
                             <Plus size={18} />
                           </button>
                         </Upload>
@@ -556,7 +586,9 @@ export function RequirementsLayout({
                         <RainbowButton
                           className="requirements-layout-v2__submit-btn"
                           onClick={onSendMessage}
-                          disabled={isSending || isUploading || !inputValue?.trim()}
+                          disabled={
+                            isSending || isUploading || !inputValue?.trim()
+                          }
                         >
                           {isSending || isUploading ? (
                             <Loader2 size={16} className="animate-spin" />
@@ -612,7 +644,7 @@ export function RequirementsLayout({
                 !requirementsAtBottom &&
                   "requirements-layout__requirements--has-more-below",
                 !requirementsAtTop &&
-                  "requirements-layout__requirements--has-more-above"
+                  "requirements-layout__requirements--has-more-above",
               )}
             >
               {requirements.map((req, index) => (
@@ -747,7 +779,7 @@ export function RequirementsLayout({
             "requirements-layout__messages",
             !messagesAtBottom &&
               "requirements-layout__messages--has-more-below",
-            !messagesAtTop && "requirements-layout__messages--has-more-above"
+            !messagesAtTop && "requirements-layout__messages--has-more-above",
           )}
         >
           {messages.map((message) => (
@@ -757,7 +789,7 @@ export function RequirementsLayout({
                 "requirements-layout__message-wrapper",
                 message.type === "user"
                   ? "requirements-layout__message-wrapper--user"
-                  : "requirements-layout__message-wrapper--assistant"
+                  : "requirements-layout__message-wrapper--assistant",
               )}
             >
               {message.type === "assistant" && (
@@ -771,13 +803,24 @@ export function RequirementsLayout({
                   "requirements-layout__message",
                   message.type === "user"
                     ? "requirements-layout__message--user"
-                    : "requirements-layout__message--assistant"
+                    : "requirements-layout__message--assistant",
                 )}
               >
                 <ReactMarkdown>{message.content}</ReactMarkdown>
               </div>
             </div>
           ))}
+          {showBackToBottom && (
+            <div className="requirements-layout-v2__back-to-bottom">
+              <button
+                className="requirements-layout-v2__back-to-bottom-btn"
+                onClick={onBackToBottom}
+                title="返回底部"
+              >
+                <DownCircleOutlined />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* V1 内嵌输入框 - 需求模式下显示，与欢迎页输入框设计保持一致 */}
@@ -809,7 +852,10 @@ export function RequirementsLayout({
                     showUploadList={false}
                     multiple
                   >
-                    <button className="requirements-layout__action-btn" type="button">
+                    <button
+                      className="requirements-layout__action-btn"
+                      type="button"
+                    >
                       <Plus size={18} />
                     </button>
                   </Upload>
@@ -883,7 +929,7 @@ export function RequirementsLayout({
               !requirementsAtBottom &&
                 "requirements-layout__requirements--has-more-below",
               !requirementsAtTop &&
-                "requirements-layout__requirements--has-more-above"
+                "requirements-layout__requirements--has-more-above",
             )}
           >
             {requirements.map((req, index) => {
