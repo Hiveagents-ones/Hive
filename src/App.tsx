@@ -14,6 +14,7 @@ import {
   CommunityPage,
   LoginPage,
   TeamFormTree,
+  PricingPage,
 } from "./pages";
 import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
 import { TicketCreatePage } from "@/components/TicketCreatePage/TicketCreatePage";
@@ -49,7 +50,8 @@ function AppContent() {
     const hiddenDock =
       location.pathname === "/" ||
       location.pathname === "/overviewHistory" ||
-      location.pathname === "/teamFormTree";
+      location.pathname === "/teamFormTree" ||
+      location.pathname === "/pricing";
       // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
@@ -95,6 +97,7 @@ function AppContent() {
         <Route path="/communityProject" element={<CommunityProject />} />
         <Route path="/workTree" element={<AgentWorkTree />} />
         <Route path="/work" element={<WorkTree />} />
+        <Route path="/pricing" element={<PricingPage />} />
         {/* OAuth 回调 */}
         <Route
           path="/oauth/callback/:provider"
