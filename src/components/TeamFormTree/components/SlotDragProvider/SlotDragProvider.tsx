@@ -10,7 +10,7 @@ import type { SlotCardData, SlotDragContextValue, DraggingCardInfo } from "../..
 /**
  * 拖拽上下文
  */
-export const SlotDragContext = createContext<SlotDragContextValue | null>(null);
+export const SlotDragContext = createContext<SlotDragContextValue | undefined>(undefined);
 
 export interface SlotDragProviderProps {
   children: React.ReactNode;

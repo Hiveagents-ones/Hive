@@ -22,7 +22,7 @@ export interface SlotContainerProps {
   /** 拖拽离开回调 */
   onDragLeave?: (slotId: string) => void;
   /** 放置回调 */
-  onDrop?: (slotId: string, groupId: string, data: any) => void;
+  onDrop?: (slotId: string, groupId: string, data: unknown) => void;
 }
 
 /**

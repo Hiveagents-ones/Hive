@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect,  } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Plus, Send, Brain, Loader2, MessageSquarePlus } from "lucide-react";
 import {
@@ -151,10 +151,7 @@ export interface HomePageProps {
 export function HomePage({ className }: HomePageProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const routeState = location.state || {};
-  const routeMessages = routeState.messages || [];
-  const routeRequirements = routeState.requirements || [];
-  const is_new_user = routeState.is_new_user || false;
+  const is_new_user = location.state?.is_new_user || false;
   const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
   const [showRequirements, setShowRequirements] = useState(false);
@@ -174,7 +171,9 @@ export function HomePage({ className }: HomePageProps) {
     number | null
   >(null);
   // 当前分析阶段（loading 指示器）
-  const [analysisPhase, setAnalysisPhase] = useState<AnalysisPhase | null>(null);
+  const [analysisPhase, setAnalysisPhase] = useState<AnalysisPhase | null>(
+    null,
+  );
   // 存储正在流式传输的需求的原始 JSON 内容
   // const streamingRequirementJsonRef = useRef<Map<number, string>>(new Map());
   const mainContentRef = useRef<HTMLElement>(null);
@@ -381,6 +380,8 @@ export function HomePage({ className }: HomePageProps) {
   // 监听路由传参，同步到组件状态
   // 注意：只在有路由传参数据时更新状态，避免覆盖用户在首页直接发送消息后的状态
   useEffect(() => {
+    const routeMessages = location.state?.messages || [];
+    const routeRequirements = location.state?.requirements || [];
     if (routeMessages.length > 0) {
       setShowRequirements(true);
       setMessages(routeMessages);
@@ -388,7 +389,7 @@ export function HomePage({ className }: HomePageProps) {
     if (routeRequirements.length > 0) {
       setRequirements(routeRequirements);
     }
-  }, [routeMessages, routeRequirements]); // 依赖路由传参，确保参数变化时重新执行
+  }, [location.state,setMessages, setRequirements]); // 依赖路由传参，确保参数变化时重新执行
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {
@@ -559,7 +560,7 @@ export function HomePage({ className }: HomePageProps) {
     const messageContent = inputValue.trim();
 
     setIsSending(true);
-    setAnalysisPhase('preparing');
+    setAnalysisPhase("preparing");
     streamingContentRef.current = "";
 
     if (messages.length === 0) {
