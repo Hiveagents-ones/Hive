@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Statistic, Button } from "antd";
-import { RightOutlined } from "@ant-design/icons";
+import { Statistic, Button, Avatar, Input } from "antd";
+import { RightOutlined, UserOutlined, EditOutlined } from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps } from "antd";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
@@ -27,30 +27,42 @@ const detailData = [
     description:
       "零代码搭建智能体/团队，租用/买断分成，接入大厂Agent与特化模型。",
     imageBg: "#d9d9d9",
+    isShowEdit: false,
   },
   {
     id: 2,
     title: "说出需求，页面立现",
     description: "一句话澄清模糊需求，先给结果预期，再自动拆解任务。",
     imageBg: "#a1cecd",
+    isShowEdit: false,
   },
   {
     id: 3,
     title: "多智能体编排，协同作业",
     description: "并行/互问/委派协作，固定提示词+专家验证，输出可审计。",
     imageBg: "#cb252d",
+    isShowEdit: false,
   },
   {
     id: 4,
     title: "可复用团队",
     description: "经过验证的智能体团队，按场景复用，稳定交付。",
     imageBg: "#34a342",
+    isShowEdit: false,
   },
   {
     id: 5,
     title: "自动化验收和多轮次",
     description: "智能体自动验收，持续多轮迭代，直到做出你想要的效果。",
     imageBg: "#c28f03",
+    isShowEdit: false,
+  },
+  {
+    id: 5,
+    title: "",
+    description: "",
+    imageBg: "#18181c",
+    isShowEdit: true,
   },
 ];
 
@@ -113,7 +125,6 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
   const isDarkMode = useDarkModeValue();
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);
   const [currentDetailIndex, setCurrentDetailIndex] = useState(0);
-
   const isLastDetail = currentDetailIndex === detailData.length - 1;
 
   const handleMainButtonClick = () => {
@@ -152,6 +163,32 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
     onClose?.();
   };
 
+  const onUploadAvatar = () => {
+    console.log("上传头像");
+  };
+
+  const onChangeUserName = (e: React.ChangeEvent<HTMLInputElement>) => {
+    console.log("用户名：", e.target.value);
+  };
+
+  // 获取当前详情数据时动态处理
+  const getCurrentDetail = () => {
+    const detail = detailData[currentDetailIndex];
+
+    // 如果是最后一个且是编辑项，根据暗色模式返回不同的背景色
+    if (detail.id === 5 && detail.isShowEdit) {
+      return {
+        ...detail,
+        imageBg: isDarkMode ? "#18181c" : "#f3f3f3",
+      };
+    }
+
+    return detail;
+  };
+
+  // 在渲染时使用
+  const currentDetail = getCurrentDetail();
+
   return (
     <>
       <div className={styles.mask}></div>
@@ -173,8 +210,10 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
             <div className={styles.versionInfo}>Ones_version 0.8</div>
           </div>
         </div>
-        <div className={styles.back} onClick={handleClose}>
-          <RightOutlined />
+        <div className={styles.back}>
+          <div style={{ cursor: "pointer", width: "fit-content" }}>
+            <RightOutlined onClick={handleClose} />
+          </div>
         </div>
         <div className={styles.guidaceContent}>
           <div className={styles.guidanceTitle}>
@@ -281,20 +320,41 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
             <div
               className={`${styles.instructionDetail} ${
                 isDetailExpanded ? styles.detailShifted : ""
-              }`}
+              } ${currentDetail.isShowEdit ? styles.lastEditItem : ""}`}
             >
               <div
                 className={styles.detailImgBody}
                 style={{
-                  backgroundColor: detailData[currentDetailIndex].imageBg,
+                  backgroundColor: currentDetail.imageBg,
                 }}
-              ></div>
+              >
+                {currentDetail.isShowEdit && (
+                  <div className={styles.userEditBody}>
+                    <div className={styles.avatarEdit} onClick={onUploadAvatar}>
+                      <Avatar
+                        size={67}
+                        icon={<UserOutlined />}
+                        className={styles.avatar}
+                      />
+                      <div className={styles.avatarEditIcon}>
+                        <EditOutlined />
+                      </div>
+                    </div>
+                    <div className={styles.userNameEdit}>
+                      <span>你好，</span>
+                      <Input
+                        className={styles.userNameInput}
+                        placeholder="你的昵称"
+                        onChange={onChangeUserName}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
               <div className={styles.detailTextBody}>
-                <div className={styles.detailTitle}>
-                  {detailData[currentDetailIndex].title}
-                </div>
+                <div className={styles.detailTitle}>{currentDetail.title}</div>
                 <p className={styles.detailDescription}>
-                  {detailData[currentDetailIndex].description}
+                  {currentDetail.description}
                 </p>
               </div>
             </div>

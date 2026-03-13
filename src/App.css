@@ -275,6 +275,15 @@
   --v-first-login-guidance-footer-border-color: #3dc9c9;
   /* startButtonText */
   --v-first-login-guidance-start-button-text-color: #878787;
+  --v-first-login-guidance-user-edit-avatar-border-color: #ffffff;
+  /* avatarEditIcon */
+  --v-first-login-guidance-user-edit-avatar-icon-bg-color: #ffffff;
+  --v-first-login-guidance-user-edit-avatar-icon--color: #94979f;
+  /* userNameEdit */
+  --v-first-login-guidance-user-edit-user-name-text-color: #858585;
+  --v-first-login-guidance-user-name-input-border-color: #5a5a5a;
+  /* placeholder */
+  --v-first-login-guidance-user-name-input-placeholder-text-color: #d2d2d2;
 }
 
 [data-theme="dark"],
@@ -433,4 +442,11 @@
   /* guidaceFooter */
   --v-first-login-guidance-footer-border-color: #27272a;
   --v-first-login-guidance-start-button-text-color: #ffffff;
+  --v-first-login-guidance-user-edit-avatar-border-color: #525253;
+  --v-first-login-guidance-user-edit-avatar-icon-bg-color: #505051;
+  --v-first-login-guidance-user-edit-avatar-icon--color: #959596;
+  --v-first-login-guidance-user-edit-user-name-text-color: #525253;
+  /* userNameInput */
+  --v-first-login-guidance-user-name-input-border-color: #505051;
+  --v-first-login-guidance-user-name-input-placeholder-text-color: #353538;
 }
