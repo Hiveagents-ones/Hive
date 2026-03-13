@@ -1,0 +1,42 @@
+name: Check Tencent SMS Balance
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: '1 1 * * *'
+
+jobs:
+  check-balance:
+    runs-on: ubuntu-latest
+    env:
+      TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENT_SMS_SECRET_ID }}
+      TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENT_SMS_SECRET_KEY }}
+      TENCENT_SMS_SDK_APP_ID: ${{ secrets.TENCENT_SMS_SDK_APP_ID }}
+      FEISHU_SMS_WEBHOOK_URL: ${{ secrets.FEISHU_SMS_WEBHOOK_URL }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          pip install tencentcloud-sdk-python requests
+
+      - name: Run SMS balance check
+        run: python .github/workflows/get_TENCENTCLOUD_sms.py
+
+      - name: Send fallback Feishu notification on failure
+        if: failure()
+        env:
+          FEISHU_SMS_WEBHOOK_URL: ${{ secrets.FEISHU_SMS_WEBHOOK_URL }}
+        run: |
+          MESSAGE="❌ 腾讯云短信余量检查失败！\n项目：${{ github.repository }}\n工作流：Check SMS Balance\n详情：https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          curl -X POST "$FEISHU_SMS_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg text "$MESSAGE" '{msg_type:"text",content:{text:$text}}')"
