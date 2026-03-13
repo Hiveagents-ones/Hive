@@ -27,8 +27,20 @@ export const useDragContext = (): SlotDragContextValue => {
  *
  * @returns 拖拽上下文值或 null
  */
-export const useDragContextSafe = (): SlotDragContextValue | null => {
-  return useContext(SlotDragContext);
+
+export const useDragContextSafe = (): SlotDragContextValue => {
+  const context = useContext(SlotDragContext);
+  // 获取不到 Context 时抛出明确错误
+  if (context === undefined || context === null) {
+    throw new Error(
+      'useDragContextSafe 必须在 SlotDragProvider 组件内部使用！\n' +
+      '请检查：\n' +
+      '1. 是否包裹了 SlotDragProvider\n' +
+      '2. Provider 是否在当前组件的父级/祖先级'
+    );
+  }
+
+  return context;
 };
 
 export default useDragContext;
