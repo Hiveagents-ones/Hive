@@ -1,9 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { PricingModal } from "@/components/PricingModal";
 
-export interface PricingPageProps {}
 
-export function PricingPage({}: PricingPageProps) {
+export function PricingPage() {
   const navigate = useNavigate();
 
   const handleClose = () => {
