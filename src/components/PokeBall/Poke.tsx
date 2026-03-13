@@ -9,15 +9,16 @@ const Poke: React.FC<PokeProps> = ({
   initialPosition,
   visible = true,
 }) => {
-  // 添加一个标记来判断是否需要立即定位（无动画）
-  const [immediate, setImmediate] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [opacity, setOpacity] = useState(visible ? 1 : 0);
-  const [isMounted, setIsMounted] = useState(false);
+  const [isImmediate, setIsImmediate] = useState(false);
   const ballRef = useRef<HTMLDivElement>(null);
 
-  // 使用一个更简单的引用追踪拖动状态
+  const opacity = visible ? 1 : 0;
+
+  const [prevInitialPosition, setPrevInitialPosition] =
+    useState(initialPosition);
+
   const dragStateRef = useRef({
     isDragging: false,
     startX: 0,
@@ -27,53 +28,39 @@ const Poke: React.FC<PokeProps> = ({
     hasMoved: false,
   });
 
-  // 控制淡入淡出
-  useEffect(() => {
-    setIsMounted(true);
-
-    if (visible) {
-      setOpacity(1);
-    } else {
-      setOpacity(0);
-    }
-  }, [visible]);
-
-  // 当 initialPosition 变化时更新位置
-  useEffect(() => {
+  if (initialPosition !== prevInitialPosition) {
+    setPrevInitialPosition(initialPosition);
     if (initialPosition) {
-      // 立即跳转到新位置（无动画）
-      setImmediate(true);
+      // 开启立即模式
+      setIsImmediate(true);
       setPosition(initialPosition);
 
-      // 短暂延迟后关闭立即模式，以便后续拖动有动画
+      // 50ms 后关闭立即模式
       setTimeout(() => {
-        setImmediate(false);
+        setIsImmediate(false);
       }, 50);
     }
-  }, [initialPosition]);
+  }
 
-  // 初始位置
+  // 初始位置设置（当没有 initialPosition 时）
   useEffect(() => {
-    if (!isMounted) return;
-
     const updatePosition = () => {
       if (!ballRef.current) return;
 
       const rect = ballRef.current.getBoundingClientRect();
-      // const constraints = {
-      //   minX: 0,
-      //   minY: 0,
-      //   maxX: window.innerWidth - rect.width,
-      //   maxY: window.innerHeight - rect.height,
-      // };
 
       if (!initialPosition) {
-        setImmediate(true);
+        setIsImmediate(true);
         setPosition({
           x: 20,
           y: window.innerHeight - rect.height - 20,
         });
-        setTimeout(() => setImmediate(false), 50);
+
+        const timer = setTimeout(() => {
+          setIsImmediate(false);
+        }, 50);
+
+        return () => clearTimeout(timer);
       }
     };
 
@@ -84,7 +71,7 @@ const Poke: React.FC<PokeProps> = ({
       clearTimeout(timer);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [initialPosition, isMounted]);
+  }, [initialPosition]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -92,7 +79,6 @@ const Poke: React.FC<PokeProps> = ({
 
     if (!ballRef.current) return;
 
-    // const rect = ballRef.current.getBoundingClientRect();
     dragStateRef.current = {
       isDragging: true,
       startX: position.x,
@@ -132,11 +118,11 @@ const Poke: React.FC<PokeProps> = ({
 
       const boundedX = Math.max(
         constraints.minX,
-        Math.min(constraints.maxX, newX)
+        Math.min(constraints.maxX, newX),
       );
       const boundedY = Math.max(
         constraints.minY,
-        Math.min(constraints.maxY, newY)
+        Math.min(constraints.maxY, newY),
       );
 
       setPosition({ x: boundedX, y: boundedY });
@@ -167,11 +153,11 @@ const Poke: React.FC<PokeProps> = ({
 
       const boundedX = Math.max(
         constraints.minX,
-        Math.min(constraints.maxX, newX)
+        Math.min(constraints.maxX, newX),
       );
       const boundedY = Math.max(
         constraints.minY,
-        Math.min(constraints.maxY, newY)
+        Math.min(constraints.maxY, newY),
       );
 
       setPosition({ x: boundedX, y: boundedY });
@@ -232,11 +218,11 @@ const Poke: React.FC<PokeProps> = ({
 
       const boundedX = Math.max(
         constraints.minX,
-        Math.min(constraints.maxX, newX)
+        Math.min(constraints.maxX, newX),
       );
       const boundedY = Math.max(
         constraints.minY,
-        Math.min(constraints.maxY, newY)
+        Math.min(constraints.maxY, newY),
       );
 
       setPosition({ x: boundedX, y: boundedY });
@@ -254,6 +240,7 @@ const Poke: React.FC<PokeProps> = ({
     setIsDragging(false);
   };
 
+  // 清理全局事件监听
   useEffect(() => {
     return () => {
       document.removeEventListener("mousemove", handleMouseMoveGlobal);
@@ -261,7 +248,8 @@ const Poke: React.FC<PokeProps> = ({
     };
   }, []);
 
-  if (!visible && opacity === 0 && !isMounted) {
+  // 如果完全不可见且透明度为0，可以不渲染
+  if (!visible && opacity === 0) {
     return null;
   }
 
@@ -271,9 +259,9 @@ const Poke: React.FC<PokeProps> = ({
     position: "fixed",
     cursor: isDragging ? "grabbing" : "grab",
     zIndex: 10000,
-    // 如果是立即跳转或者是拖动状态，禁用过渡动画
+    // 如果是立即跳转或者是拖动状态，禁用位移的过渡动画
     transition:
-      immediate || isDragging
+      isImmediate || isDragging
         ? "opacity 0.3s ease"
         : "left 0.15s ease, top 0.15s ease, opacity 0.3s ease",
     userSelect: "none",

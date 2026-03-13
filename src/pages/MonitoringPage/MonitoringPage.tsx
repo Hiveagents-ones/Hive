@@ -58,7 +58,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   });
 
   // Resolve projectId from URL path param, query string, or state
-  const queryProjectId = new URLSearchParams(location.search).get('projectId');
+  const queryProjectId = new URLSearchParams(location.search).get("projectId");
   const projectId = urlProjectId
     ? parseInt(urlProjectId, 10)
     : queryProjectId
@@ -81,10 +81,12 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             "Execution from state:",
             stateExecutionRoundId,
             "status:",
-            round.status
+            round.status,
           );
           if (round.status === "completed") {
-            navigate(`/delivery?executionRoundId=${stateExecutionRoundId}&projectId=${projectId}`);
+            navigate(
+              `/delivery?executionRoundId=${stateExecutionRoundId}&projectId=${projectId}`,
+            );
             return;
           }
         } catch (error) {
@@ -103,10 +105,12 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
               "Found latest execution:",
               latestRound.id,
               "status:",
-              latestRound.status
+              latestRound.status,
             );
             if (latestRound.status === "completed") {
-              navigate(`/delivery?executionRoundId=${latestRound.id}&projectId=${projectId}`);
+              navigate(
+                `/delivery?executionRoundId=${latestRound.id}&projectId=${projectId}`,
+              );
               return;
             }
             setResolvedExecutionRoundId(latestRound.id);
@@ -173,7 +177,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     },
     onDeliveryReady: (data) => {
       console.log("交付就绪:", data);
-      navigate(`/delivery?executionRoundId=${data.executionRoundId || executionRoundId}&projectId=${data.projectId || projectId}`);
+      navigate(
+        `/delivery?executionRoundId=${data.executionRoundId || executionRoundId}&projectId=${data.projectId || projectId}`,
+      );
     },
     onFailed: (data) => {
       console.error("执行失败:", data);
@@ -240,7 +246,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           clearInterval(timer);
           message.success("项目执行完成");
           setTimeout(() => {
-            navigate(`/delivery?executionRoundId=${executionRoundId}&projectId=${projectId}`);
+            navigate(
+              `/delivery?executionRoundId=${executionRoundId}&projectId=${projectId}`,
+            );
           }, 1500);
         } else if (round.status === "failed") {
           clearInterval(timer);
@@ -280,7 +288,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         setPokeChatKey((prev) => prev + 1);
       }
     },
-    [pokeChatVisible]
+    [pokeChatVisible],
   );
 
   // 手动关闭对话框时的处理（点击关闭按钮）
@@ -314,7 +322,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         setPokeVisible(true);
       }, 10);
     },
-    []
+    [],
   );
 
   // 记录对话框自动关闭时的处理
@@ -361,7 +369,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     (position: { x: number; y: number }) => {
       recordDialogPositionRef.current = position;
     },
-    []
+    [],
   );
 
   const handleMessageSend = useCallback(
@@ -473,11 +481,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
       const safeX = Math.max(
         0,
-        Math.min(screenWidth - ballWidth, pokePosition.x)
+        Math.min(screenWidth - ballWidth, pokePosition.x),
       );
       const safeY = Math.max(
         0,
-        Math.min(screenHeight - ballHeight, pokePosition.y)
+        Math.min(screenHeight - ballHeight, pokePosition.y),
       );
 
       if (safeX !== pokePosition.x || safeY !== pokePosition.y) {

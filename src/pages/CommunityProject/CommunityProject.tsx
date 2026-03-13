@@ -22,7 +22,7 @@ const CommunityProject = () => {
     useState<projectItemProps[]>(projectList);
   const [clickedProjectId, setClickedProjectId] = useState<number | null>(null);
   const [clickedPosition, setClickedPosition] = useState<PositionProps | null>(
-    null
+    null,
   );
   const [clickedProjectData, setClickedProjectData] =
     useState<projectItemProps | null>(null);
@@ -38,8 +38,8 @@ const CommunityProject = () => {
   const [clickedCardOriginalWidth, setClickedCardOriginalWidth] =
     useState<number>(280);
   // 点赞动画效果
-  const [clickAnimation, setClickAnimation] = useState<number | null>(null);
-  const [pulseAnimation, setPulseAnimation] = useState<number | null>(null);
+  // const [clickAnimation, setClickAnimation] = useState<number | null>(null);
+  // const [pulseAnimation, setPulseAnimation] = useState<number | null>(null);
 
   const calculateClickedPosition = useCallback(
     (itemId: number): PositionProps | null => {
@@ -54,8 +54,8 @@ const CommunityProject = () => {
 
       const allItems = Array.from(
         listElement.querySelectorAll(
-          `.${styles.projectItem}:not(.${styles.hovered})`
-        )
+          `.${styles.projectItem}:not(.${styles.hovered})`,
+        ),
       );
       const currentItemIndex = allItems.findIndex((el) => el === itemElement);
 
@@ -66,13 +66,13 @@ const CommunityProject = () => {
       const gap = 16;
       const itemsPerRow = Math.max(
         1,
-        Math.floor((listWidth + gap) / (itemWidth + gap))
+        Math.floor((listWidth + gap) / (itemWidth + gap)),
       );
 
       const rowIndex = Math.floor(currentItemIndex / itemsPerRow);
       const rowItems = allItems.slice(
         rowIndex * itemsPerRow,
-        (rowIndex + 1) * itemsPerRow
+        (rowIndex + 1) * itemsPerRow,
       );
       if (rowItems.length === 0) return null;
 
@@ -111,7 +111,7 @@ const CommunityProject = () => {
         viewportLeft,
       };
     },
-    []
+    [],
   );
 
   const onSearch = (value: string) => {
@@ -123,24 +123,24 @@ const CommunityProject = () => {
       e.stopPropagation();
 
       // 设置点击动画
-      setClickAnimation(id);
+      // setClickAnimation(id);
 
       setProjectList((prevList) => {
         const newList = prevList.map((item) =>
-          item.id === id ? { ...item, liked: !item.liked } : item
+          item.id === id ? { ...item, liked: !item.liked } : item,
         );
 
         const newItem = newList.find((item) => item.id === id);
-        const isLiked = newItem?.liked;
+        // const isLiked = newItem?.liked;
 
         // 如果是点赞操作，添加脉动动画
-        if (isLiked) {
-          setPulseAnimation(id);
-          // 3秒后清除脉动动画类
-          setTimeout(() => {
-            setPulseAnimation(null);
-          }, 600);
-        }
+        // if (isLiked) {
+        //   // setPulseAnimation(id);
+        //   // 3秒后清除脉动动画类
+        //   setTimeout(() => {
+        //     // setPulseAnimation(null);
+        //   }, 600);
+        // }
 
         if (id === clickedProjectId) {
           setClickedProjectData(newItem || null);
@@ -150,11 +150,11 @@ const CommunityProject = () => {
       });
 
       // 300ms后清除点击动画类
-      setTimeout(() => {
-        setClickAnimation(null);
-      }, 300);
+      // setTimeout(() => {
+      //   // setClickAnimation(null);
+      // }, 300);
     },
-    [clickedProjectId]
+    [clickedProjectId],
   );
 
   const handleProjectClick = useCallback(
@@ -195,7 +195,12 @@ const CommunityProject = () => {
         }, 50);
       }
     },
-    [clickedProjectId, calculateClickedPosition, projectListParams]
+    [
+      clickedProjectId,
+      projectListParams,
+      calculateClickedPosition,
+      setClickedCardOriginalWidth,
+    ],
   );
 
   // 统一的关闭所有函数
@@ -238,7 +243,7 @@ const CommunityProject = () => {
         }
       }
     },
-    [showAgentDetail, clickedProjectId]
+    [showAgentDetail, clickedProjectId],
   );
 
   // 遮罩层点击处理 - 总是关闭所有
@@ -257,7 +262,7 @@ const CommunityProject = () => {
       // 直接关闭，不经过中间状态
       closeAll(true); // 立即关闭
     },
-    [closeAll]
+    [closeAll],
   );
 
   // 切换Agent详情
@@ -286,7 +291,7 @@ const CommunityProject = () => {
         }, 300);
       }
     },
-    [showAgentDetail, clickedProjectId]
+    [showAgentDetail, clickedProjectId],
   );
 
   // 点击外部关闭处理
@@ -297,7 +302,7 @@ const CommunityProject = () => {
       const isClickingAgentDetail = agentDetailRef.current?.contains(target);
       const isClickingGlobalCard = globalCardRef.current?.contains(target);
       const isClickingProjectDetail = target.closest(
-        `.${styles.projectDetailContainer}`
+        `.${styles.projectDetailContainer}`,
       );
       const isClickingAgentLink = target.closest(`.${styles.agentLink}`);
 
@@ -346,7 +351,7 @@ const CommunityProject = () => {
         delete itemRefs.current[id];
       }
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -393,8 +398,6 @@ const CommunityProject = () => {
     setItemRef,
     handleProjectClick,
     changeProjectLiked,
-    clickAnimation,
-    pulseAnimation,
   ]);
 
   const renderGlobalClickedCard = useCallback(() => {
@@ -406,14 +409,15 @@ const CommunityProject = () => {
       showAgentDetail
     )
       return null;
-    // 使用保存的原始宽度
+
+    // ✅ 使用了 clickedCardOriginalWidth
     const globalCardStyle: React.CSSProperties = {
       position: "fixed",
       top: `${clickedPosition.viewportTop}px`,
       left: `${clickedPosition.viewportLeft}px`,
       zIndex: 9999,
-      width: `${clickedCardOriginalWidth}px`,
-      minWidth: `${clickedCardOriginalWidth}px`,
+      width: `${clickedCardOriginalWidth}px`, // 这里使用了
+      minWidth: `${clickedCardOriginalWidth}px`, // 这里使用了
       height: "420px",
       pointerEvents: "auto",
       transform: "translateZ(0)",
@@ -459,6 +463,9 @@ const CommunityProject = () => {
     cardAnimateActive,
     changeProjectLiked,
     showAgentDetail,
+    clickedCardOriginalWidth, // ✅ 添加缺失的依赖
+    globalCardRef, // 如果 globalCardRef 可能会变化，也需要添加
+    handleProjectClick, // 添加 handleProjectClick 依赖
   ]);
 
   const handMenu: MenuProps["onClick"] = (e) => {
