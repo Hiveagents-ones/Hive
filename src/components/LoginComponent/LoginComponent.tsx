@@ -42,8 +42,10 @@ const PHONE_NUMBER = "phone_number";
 /**
  * LoginComponent - 首页
  */
-export interface LoginComponentProps {}
-export function LoginComponent({}: LoginComponentProps) {
+export interface LoginComponentProps {
+  onLoginSuccess?: () => void;
+}
+export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
   const [form] = Form.useForm();
   const [messageApi] = messageAnt.useMessage();
   const navigate = useNavigate();
@@ -329,9 +331,13 @@ export function LoginComponent({}: LoginComponentProps) {
     try {
       const updatedProfile = await userApi.updateProfile({});
       console.log("Updated profile:", updatedProfile);
-      navigate("/", {
-        state: { messages, requirements, is_new_user: isNewUser },
-      });
+      if (onLoginSuccess) {
+        onLoginSuccess();
+      } else {
+        navigate("/", {
+          state: { messages, requirements, is_new_user: isNewUser },
+        });
+      }
     } catch (err) {
       console.error("Failed to update profile:", err);
     }

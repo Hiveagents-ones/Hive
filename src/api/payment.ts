@@ -45,6 +45,7 @@ export async function createPaymentOrder(
   const response = await apiClient.post(
     '/payments/create-order/',
     keysToSnakeCase(data),
+    { _skipGlobalAuth: true } as Record<string, unknown>,
   );
   return keysToCamelCase<PaymentOrder>(response.data);
 }

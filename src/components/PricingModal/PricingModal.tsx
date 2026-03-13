@@ -15,6 +15,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { LoginComponent } from "../../components";
 import { createPaymentOrder, getPaymentOrderStatus } from "../../api/payment";
 import type { PaymentOrder } from "../../api/payment";
+import type { AxiosError } from "axios";
 import SVG from "../../../src/assets/SVG.png";
 import tagOne from "../../../src/assets/tag-01.png";
 import "./PricingModal.css";
@@ -25,7 +26,6 @@ export interface PlanCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 // --- 类型定义 ---
 type PlanType = "free" | "pro" | "max" | "prepaid";
-type LoginStatus = "loggedOut" | "loggedIn";
 type RightPanelType = "login" | "payment";
 
 // 固定初始卡片顺序
@@ -42,9 +42,9 @@ interface Plan {
 }
 
 export const PricingModal: React.FC<PlanCardProps> = (props) => {
-  const [loginStatus, setLoginStatus] = useState<LoginStatus>("loggedOut");
   const [activePlan, setActivePlan] = useState<PlanType>("free");
-  const [rightPanelType, setRightPanelType] = useState<RightPanelType>("login");
+  const [rightPanelType, setRightPanelType] = useState<RightPanelType>("payment");
+  const [pendingPayMethod, setPendingPayMethod] = useState<"alipay" | "wechat" | null>(null);
   const [customAmount, setCustomAmount] = useState<string>(""); // 自定义输入金额
   const [layoutMode, setLayoutMode] = useState<
     "multiCard" | "singleCardWithPanel"
@@ -69,12 +69,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   // 定时器引用
   const qrTimerRef = useRef<NodeJS.Timeout | null>(null);
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // 从 localStorage 判断登录状态
-  useEffect(() => {
-    const hasKey = localStorage.getItem("refresh_token");
-    setLoginStatus(hasKey ? "loggedIn" : "loggedOut");
-  }, []);
 
   useEffect(() => {
     if (customAmount) {
@@ -195,9 +189,16 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       startPolling(order.orderNo);
     } catch (err: unknown) {
       setSelectedPayMethod(null);
-      const errorMsg =
-        err instanceof Error ? err.message : "创建订单失败，请重试";
-      message.error(errorMsg);
+      // 401 → 未登录，切到右侧登录面板
+      const axiosErr = err as AxiosError;
+      if (axiosErr?.response?.status === 401) {
+        setPendingPayMethod(method);
+        setRightPanelType("login");
+      } else {
+        const errorMsg =
+          err instanceof Error ? err.message : "创建订单失败，请重试";
+        message.error(errorMsg);
+      }
     } finally {
       setIsCreatingOrder(false);
     }
@@ -211,6 +212,16 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     }
   };
 
+  // 登录成功后回到支付面板，自动重试下单
+  const handleLoginSuccess = useCallback(() => {
+    setRightPanelType("payment");
+    if (pendingPayMethod) {
+      setPendingPayMethod(null);
+      // 延迟一帧让状态更新后再发起请求
+      setTimeout(() => handleCreateOrder(pendingPayMethod), 0);
+    }
+  }, [pendingPayMethod]);
+
   // 完全重置状态
   const resetFullState = () => {
     clearAllTimers();
@@ -222,6 +233,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setCurrentOrder(null);
     setIsQrExpired(false);
     setPaymentSuccess(false);
+    setRightPanelType("payment");
+    setPendingPayMethod(null);
     setOrderedPlans([...INITIAL_PLAN_ORDER]);
   };
 
@@ -238,7 +251,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setLayoutMode("singleCardWithPanel");
     setSelectedAmount("");
     setCustomAmount("");
-    setRightPanelType(loginStatus === "loggedOut" ? "login" : "payment");
     setSelectedPayMethod(null);
     setCurrentOrder(null);
     clearAllTimers();
@@ -420,21 +432,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
           {/* 右侧面板区域 */}
           {layoutMode === "singleCardWithPanel" && (
             <div className={`right-panel ${panelVisible ? "fade-in" : ""}`}>
-              {/* 登录面板 */}
+              {/* 登录面板 — 由 create-order 401 触发 */}
               {rightPanelType === "login" && (
                 <div className="login-panel">
-                  <LoginComponent />
+                  <LoginComponent onLoginSuccess={handleLoginSuccess} />
                   <Text className="agreement-text">
                     通过注册表明您同意
-                    <span
-                      style={{ textDecoration: "underline", cursor: "pointer" }}
-                    >
+                    <span style={{ textDecoration: "underline", cursor: "pointer" }}>
                       用户协议
                     </span>
                     和
-                    <span
-                      style={{ textDecoration: "underline", cursor: "pointer" }}
-                    >
+                    <span style={{ textDecoration: "underline", cursor: "pointer" }}>
                       隐私政策
                     </span>
                   </Text>

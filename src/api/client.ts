@@ -133,7 +133,10 @@ apiClient.interceptors.response.use(
       refreshSubscribers = [];
       console.error('Token refresh failed - clearing tokens and triggering login modal');
       clearTokens();
-      emitAuthRequired();
+      // Allow callers to handle 401 locally (e.g. inline login panel)
+      if (!(originalRequest as Record<string, unknown>)._skipGlobalAuth) {
+        emitAuthRequired();
+      }
       return Promise.reject(error);
     }
 
