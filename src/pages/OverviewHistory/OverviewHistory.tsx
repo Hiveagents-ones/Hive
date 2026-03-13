@@ -320,7 +320,7 @@ export function OverviewHistory() {
       return;
     }
 
-    // Navigate based on project phase
+    // Navigate based on project phase — all use URL params for refresh safety
     switch (project.phase) {
       case "working":
         navigate(`/monitoring/${projectId}`);
@@ -329,13 +329,12 @@ export function OverviewHistory() {
         navigate(`/delivery?projectId=${projectId}`);
         break;
       case "team_building":
-        navigate(`/team`, { state: { projectId } });
+        navigate(`/teamFormTree?projectId=${projectId}`);
         break;
       case "conversation":
-        navigate(`/login`, { state: { projectId } });
+        navigate(`/?projectId=${projectId}`);
         break;
       default:
-        // Default to monitoring page
         navigate(`/monitoring/${projectId}`);
     }
   };

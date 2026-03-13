@@ -1,5 +1,5 @@
-import { useState, useCallback, useRef, useEffect,  } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { Plus, Send, Brain, Loader2, MessageSquarePlus } from "lucide-react";
 import {
   MagicCard,
@@ -25,7 +25,7 @@ import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
-import { conversationApi } from "@/api";
+import { conversationApi, projectApi } from "@/api";
 import { uploadFile } from "@/api/file";
 import {
   FilePdfOutlined,
@@ -151,6 +151,8 @@ export interface HomePageProps {
 export function HomePage({ className }: HomePageProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get("projectId");
   const is_new_user = location.state?.is_new_user || false;
   const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
@@ -389,7 +391,51 @@ export function HomePage({ className }: HomePageProps) {
     if (routeRequirements.length > 0) {
       setRequirements(routeRequirements);
     }
-  }, [location.state,setMessages, setRequirements]); // 依赖路由传参，确保参数变化时重新执行
+  }, [location.state, setMessages, setRequirements]); // 依赖路由传参，确保参数变化时重新执行
+
+  // 从 URL ?projectId= 加载已有对话（历史页面返回）
+  useEffect(() => {
+    if (!projectIdFromUrl) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const proj = await projectApi.getProject(Number(projectIdFromUrl));
+        if (cancelled || !proj.mainConversation) return;
+        const conv = await conversationApi.getConversation(proj.mainConversation);
+        if (cancelled) return;
+
+        // 恢复对话消息
+        const restoredMessages: Message[] = (conv.messages || []).map(
+          (m: any) => ({
+            id: String(m.id),
+            type: m.role === "user" ? "user" : "assistant",
+            content: m.content || "",
+          }),
+        );
+        // 恢复需求
+        const restoredReqs: Requirement[] = (conv.requirements || []).map(
+          (r: any) => ({
+            id: String(r.id),
+            content: r.content,
+            type: r.type || "需求",
+            deliveryStandards: r.deliveryStandards || [],
+          }),
+        );
+
+        setMessages(restoredMessages);
+        setConversationId(conv.id);
+        if (restoredReqs.length > 0) {
+          setRequirements(restoredReqs);
+        }
+        if (restoredMessages.length > 0) {
+          setShowRequirements(true);
+        }
+      } catch (err) {
+        console.error("Failed to load project conversation:", err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [projectIdFromUrl]);
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {

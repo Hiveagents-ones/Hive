@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Layout,
   Typography,
@@ -162,18 +162,29 @@ const DeliveryTooltip: React.FC<{
   );
 };
 
+/** Generate [0, 1, ..., n-1] */
+function list_range(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => i);
+}
+
 export function TeamForm() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get("projectId");
   const {
     messages = [],
-    requirements = [],
-    conversationId,
+    requirements: stateRequirements = [],
+    conversationId: stateConversationId,
   } = (location.state || {}) as {
     messages?: Record<string, unknown>[];
     requirements?: Requirement[];
     conversationId?: number | null;
   };
+
+  // 支持从 URL 参数或 state 获取数据
+  const [requirements, setRequirements] = useState<Requirement[]>(stateRequirements);
+  const [conversationId, setConversationId] = useState<number | null>(stateConversationId ?? null);
 
   // API 状态
   const [loading, setLoading] = useState<boolean>(true);
@@ -450,8 +461,147 @@ export function TeamForm() {
     [requirements, totalRoles, setNodeList, setEdges],
   );
 
+  // 从 team_plan 恢复流程图（跳过 SSE）
+  const restoreFromTeamPlan = useCallback(
+    (
+      config: StreamingLayoutConfig,
+      teamPlan: RoleSuggestion[],
+      reqs: Requirement[],
+    ) => {
+      const totalCount = teamPlan.length;
+      totalRolesRef.current = totalCount;
+      setTotalRoles(totalCount);
+
+      let allRoleNodes: CustomFlowNode[] = [];
+      let allRoleEdges: Edge[] = [];
+
+      for (let i = 0; i < teamPlan.length; i++) {
+        const s = teamPlan[i];
+        // team_plan 经过 keysToCamelCase，字段已是 camelCase
+        const parentIndices: number[] =
+          (s as any).parentRequirementIndices ??
+          list_range(reqs.filter((r) => !r.type || r.type === "需求").length);
+
+        const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
+          config,
+          i,
+          totalCount,
+          s.role,
+          s.metasoAgent,
+          s.libraryAgent,
+          s.defaultIsMetaso,
+          reqs,
+          parentIndices,
+          {
+            isEditMode,
+            onBrowseModeClick: handleBrowseModeClick,
+          },
+        );
+        allRoleNodes = [...allRoleNodes, ...roleNodes];
+        allRoleEdges = [...allRoleEdges, ...roleEdges];
+      }
+
+      setNodeList((prev) => {
+        const newNodes = [...prev, ...allRoleNodes];
+        setInitialNodes(newNodes);
+        return newNodes;
+      });
+      setEdges((prev) => {
+        const newEdges = [...prev, ...allRoleEdges];
+        setInitialEdges(newEdges);
+        return newEdges;
+      });
+      setMatchedRoles(totalCount);
+      setRoleSuggestions(teamPlan);
+      setLoading(false);
+      setLoadingPhase("团队组建完成！");
+      setTimeout(() => setIsSunLoding(false), 2000);
+    },
+    [setNodeList, setEdges, setInitialNodes, setInitialEdges, isEditMode],
+  );
+
   // 加载 API 数据（流式版本）
   const fetchData = useCallback(async () => {
+    // 从 URL 参数加载项目（历史页面/刷新恢复）
+    if (projectIdFromUrl && requirements.length === 0) {
+      try {
+        setLoading(true);
+        setLoadingPhase("正在加载项目...");
+        const proj = await projectApi.getProject(Number(projectIdFromUrl));
+        setProjectId(proj.id);
+
+        // 从 main_conversation 获取 requirements
+        if (proj.mainConversation) {
+          const conv = await conversationApi.getConversation(proj.mainConversation);
+          const convReqs: Requirement[] = (conv.requirements || []).map(
+            (r: any) => ({
+              id: r.id,
+              content: r.content,
+              type: r.type,
+              deliveryStandards: r.deliveryStandards || [],
+            }),
+          );
+          if (convReqs.length > 0) {
+            setRequirements(convReqs);
+            setConversationId(conv.id);
+          }
+
+          // 初始化布局
+          const config: StreamingLayoutConfig = {
+            flowId: "flow1",
+            baseX: 600,
+            baseY: 100,
+            roleSpacing: 450,
+            reqSpacing: 200,
+          };
+          layoutConfigRef.current = config;
+
+          const initNodes = generateInitialNodes(config, convReqs);
+          const initEdges = generateInitialEdges(config, convReqs);
+          setInitialNodes(initNodes);
+          setInitialEdges(initEdges);
+          setNodeList(initNodes);
+          setEdges(initEdges);
+
+          // 如果有 team_plan，直接恢复；否则走 SSE
+          if (proj.teamPlan && proj.teamPlan.length > 0) {
+            restoreFromTeamPlan(config, proj.teamPlan, convReqs);
+            return;
+          }
+
+          // 无 team_plan，走 SSE
+          setLoadingPhase("正在连接 AI 服务...");
+          const reqItems = convReqs.filter(
+            (r) => (!r.type || r.type === "需求") && r.content,
+          );
+          const controller = projectApi.suggestAgentsStream(
+            proj.id,
+            {
+              requirements: reqItems.map((req) => ({
+                id: String(req.id),
+                content: req.content,
+              })),
+            },
+            handleSSEEvent,
+            (error) => {
+              setError(error.message || "流式加载失败，请重试");
+              setLoading(false);
+            },
+          );
+          abortControllerRef.current = controller;
+          return;
+        }
+
+        setError("项目没有关联对话，无法加载需求数据");
+        setLoading(false);
+        return;
+      } catch (err: any) {
+        setError(err?.message || "加载项目失败");
+        setLoading(false);
+        return;
+      }
+    }
+
     if (!requirements || requirements.length === 0) {
       setError("未获取到需求数据，请返回首页重新输入需求");
       setLoading(false);
@@ -488,12 +638,14 @@ export function TeamForm() {
           name: `项目 ${Date.now()}`,
           description: requirements.map((r) => r.content).join("\n"),
           phase: "team_building",
+          mainConversation: conversationId || undefined,
         });
         currentProjectId = project.id;
       }
       setProjectId(currentProjectId);
 
-      // 2. 初始化布局配置
+      // 检查项目是否已有 team_plan（刷新恢复场景）
+      const proj = await projectApi.getProject(currentProjectId);
       const config: StreamingLayoutConfig = {
         flowId: "flow1",
         baseX: 600,
@@ -503,23 +655,24 @@ export function TeamForm() {
       };
       layoutConfigRef.current = config;
 
-      // 3. 生成初始节点（根节点 + 需求节点）
+      // 2. 生成初始节点（根节点 + 需求节点）
       const initialNodes = generateInitialNodes(config, requirements);
-
       const initialEdges = generateInitialEdges(config, requirements);
 
-      // 保存初始状态
       setInitialNodes(initialNodes);
       setInitialEdges(initialEdges);
-
       setNodeList(initialNodes);
       setEdges(initialEdges);
+
+      // 3. 如果有 team_plan，直接恢复
+      if (proj.teamPlan && proj.teamPlan.length > 0) {
+        restoreFromTeamPlan(config, proj.teamPlan, requirements);
+        return;
+      }
 
       setLoadingPhase("正在连接 AI 服务...");
 
       // 4. 启动 SSE 流式加载
-      // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
-      // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
         (r) => (!r.type || r.type === "需求") && r.content,
       );
@@ -543,7 +696,7 @@ export function TeamForm() {
       setError(err?.message || "加载失败，请重试");
       setLoading(false);
     }
-  }, [requirements, setNodeList, setEdges, handleSSEEvent]);
+  }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan]);
 
   // 启动项目执行
   const handleStartProject = useCallback(async () => {
