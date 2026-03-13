@@ -6,11 +6,12 @@ import {
   WechatOutlined,
   LeftOutlined,
   CloudOutlined,
+  ReloadOutlined,
   LoadingOutlined,
   CheckCircleFilled,
 } from "@ant-design/icons";
 import { Button, Input, Typography, message } from "antd";
-import { useSearchParams } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import { LoginComponent } from "../../components";
 import { createPaymentOrder, getPaymentOrderStatus } from "../../api/payment";
 import type { PaymentOrder } from "../../api/payment";
@@ -41,7 +42,6 @@ interface Plan {
 }
 
 export const PricingModal: React.FC<PlanCardProps> = (props) => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [activePlan, setActivePlan] = useState<PlanType>("free");
   const [rightPanelType, setRightPanelType] = useState<RightPanelType>("payment");
   const [pendingPayMethod, setPendingPayMethod] = useState<"alipay" | "wechat" | null>(null);
@@ -60,13 +60,14 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     "alipay" | "wechat" | null
   >(null);
 
-  // 订单状态
+  // 订单与二维码状态
   const [currentOrder, setCurrentOrder] = useState<PaymentOrder | null>(null);
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
+  const [isQrExpired, setIsQrExpired] = useState<boolean>(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
-  const [waitingForPayment, setWaitingForPayment] = useState(false);
 
   // 定时器引用
+  const qrTimerRef = useRef<NodeJS.Timeout | null>(null);
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -87,53 +88,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   // 清理定时器（组件卸载时）
   useEffect(() => {
     return () => {
+      if (qrTimerRef.current) clearTimeout(qrTimerRef.current);
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
   }, []);
 
-  // 从 return_url 回来时自动查询订单状态
-  useEffect(() => {
-    const orderNo = searchParams.get("order_no");
-    if (orderNo) {
-      // 清除 URL 中的 order_no 参数
-      searchParams.delete("order_no");
-      setSearchParams(searchParams, { replace: true });
-
-      // 进入等待支付状态并查询
-      setActivePlan("prepaid");
-      setLayoutMode("singleCardWithPanel");
-      setSelectedPayMethod("alipay");
-      setWaitingForPayment(true);
-
-      (async () => {
-        try {
-          const status = await getPaymentOrderStatus(orderNo);
-          if (status.status === "paid") {
-            setPaymentSuccess(true);
-            message.success("充值成功！");
-            setTimeout(() => {
-              if (props.handleShowModal) props.handleShowModal();
-              resetFullState();
-            }, 3000);
-          } else if (status.status === "pending") {
-            // 还在等待，继续轮询
-            startPolling(orderNo);
-          } else {
-            message.info("支付未完成或已过期");
-            setWaitingForPayment(false);
-            setSelectedPayMethod(null);
-          }
-        } catch {
-          message.error("查询订单状态失败");
-          setWaitingForPayment(false);
-          setSelectedPayMethod(null);
-        }
-      })();
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 清除轮询定时器
+  // 清除所有定时器
   const clearAllTimers = useCallback(() => {
+    if (qrTimerRef.current) {
+      clearTimeout(qrTimerRef.current);
+      qrTimerRef.current = null;
+    }
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
@@ -160,7 +125,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
 
           if (status.status === "paid") {
             clearAllTimers();
-            setWaitingForPayment(false);
             setPaymentSuccess(true);
             message.success("充值成功！");
 
@@ -173,10 +137,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
             }, 3000);
           } else if (status.status === "expired" || status.status === "failed") {
             clearAllTimers();
-            setWaitingForPayment(false);
-            message.info("支付已过期或失败，请重新发起");
-            setSelectedPayMethod(null);
-            setCurrentOrder(null);
+            setIsQrExpired(true);
           }
         } catch {
           // Polling error, silently continue
@@ -208,15 +169,23 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         paymentMethod: method,
       });
       setCurrentOrder(order);
+      setIsQrExpired(false);
       setPaymentSuccess(false);
-      setWaitingForPayment(true);
 
-      // 在新窗口打开支付宝收银台页面
-      if (order.qrCodeUrl) {
-        window.open(order.qrCodeUrl, "_blank");
+      // 计算过期倒计时（从 expiredAt 计算）
+      const expireMs =
+        new Date(order.expiredAt).getTime() - Date.now();
+      if (expireMs > 0) {
+        qrTimerRef.current = setTimeout(() => {
+          setIsQrExpired(true);
+          if (pollTimerRef.current) {
+            clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+          }
+        }, expireMs);
       }
 
-      // 开始轮询支付状态
+      // 开始轮询
       startPolling(order.orderNo);
     } catch (err: unknown) {
       setSelectedPayMethod(null);
@@ -232,6 +201,14 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       }
     } finally {
       setIsCreatingOrder(false);
+    }
+  };
+
+  // 刷新二维码（重新创建订单）
+  const handleRefreshQr = async () => {
+    clearAllTimers();
+    if (selectedPayMethod) {
+      await handleCreateOrder(selectedPayMethod);
     }
   };
 
@@ -254,8 +231,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setSelectedAmount("");
     setCustomAmount("");
     setCurrentOrder(null);
+    setIsQrExpired(false);
     setPaymentSuccess(false);
-    setWaitingForPayment(false);
     setRightPanelType("payment");
     setPendingPayMethod(null);
     setOrderedPlans([...INITIAL_PLAN_ORDER]);
@@ -277,8 +254,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setSelectedPayMethod(null);
     setCurrentOrder(null);
     clearAllTimers();
+    setIsQrExpired(false);
     setPaymentSuccess(false);
-    setWaitingForPayment(false);
   };
 
   // 回到初始 4 卡片状态
@@ -288,8 +265,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setSelectedPayMethod(null);
     setCurrentOrder(null);
     setOrderedPlans([...INITIAL_PLAN_ORDER]);
+    setIsQrExpired(false);
     setPaymentSuccess(false);
-    setWaitingForPayment(false);
   };
 
   // --- 套餐数据 ---
@@ -387,8 +364,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
           <h2>
             {paymentSuccess
               ? "充值成功"
-              : waitingForPayment
-                ? "等待支付完成"
+              : selectedPayMethod
+                ? "扫码支付"
                 : "找到适合你的套餐"}
           </h2>
           <p>按需调用，随时扩容，成本可控</p>
@@ -569,7 +546,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       </p>
                     </div>
                   ) : (
-                    // 等待支付面板
+                    // 二维码面板
                     <div className="qr-pay-panel">
                       <div
                         className="sub-title"
@@ -578,7 +555,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           setSelectedPayMethod(null);
                           setSelectedAmount("");
                           setCurrentOrder(null);
-                          setWaitingForPayment(false);
+                          setIsQrExpired(false);
                         }}
                       >
                         {" "}
@@ -592,30 +569,74 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       </div>
                       <div className="pri-code-wrapper">
                         <div
-                          style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            padding: "40px 0",
-                          }}
+                          className="pri-code"
+                          style={{ position: "relative" }}
                         >
-                          {isCreatingOrder ? (
-                            <LoadingOutlined
-                              style={{ fontSize: "48px", color: "#1890ff", marginBottom: "24px" }}
-                            />
-                          ) : (
-                            <AlipayOutlined
-                              style={{ fontSize: "64px", color: "#1677ff", marginBottom: "24px" }}
+                          {/* 加载中 */}
+                          {isCreatingOrder && (
+                            <div
+                              style={{
+                                width: "250px",
+                                height: "250px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                background: "#fff",
+                                borderRadius: "8px",
+                              }}
+                            >
+                              <LoadingOutlined
+                                style={{ fontSize: "40px", color: "#1890ff" }}
+                              />
+                            </div>
+                          )}
+
+                          {/* 二维码主体 */}
+                          {!isCreatingOrder && currentOrder?.qrCodeUrl && (
+                            <QRCodeSVG
+                              value={currentOrder.qrCodeUrl}
+                              size={250}
+                              bgColor="#fff"
+                              fgColor={isQrExpired ? "#999" : "#000"}
+                              level="M"
                             />
                           )}
-                          <p style={{ fontSize: "18px", color: "#fff", marginBottom: "8px" }}>
-                            {isCreatingOrder ? "正在创建订单..." : "已跳转到支付宝收银台"}
-                          </p>
-                          {!isCreatingOrder && (
-                            <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)" }}>
-                              请在新窗口中完成支付，支付完成后此页面将自动更新
-                            </p>
+
+                          {/* 二维码过期遮罩 */}
+                          {isQrExpired && !isCreatingOrder && (
+                            <div
+                              style={{
+                                position: "absolute",
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                background: "rgba(255,255,255,0.8)",
+                                borderRadius: "8px",
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                              }}
+                              onClick={handleRefreshQr}
+                            >
+                              <ReloadOutlined
+                                style={{
+                                  fontSize: "40px",
+                                  color: "var(--color-brand-primary)",
+                                  marginBottom: "8px",
+                                }}
+                              />
+                              <span
+                                style={{
+                                  color: "var(--color-brand-primary)",
+                                  fontSize: "16px",
+                                }}
+                              >
+                                二维码已过期，点击刷新
+                              </span>
+                            </div>
                           )}
                         </div>
                         <p className="qr-desc">
@@ -623,13 +644,13 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           {selectedPayMethod === "alipay"
                             ? "支付宝"
                             : "微信支付"}{" "}
-                          — {currentOrder ? `¥${currentOrder.amountCny}` : (selectedAmount || `¥${customAmount}`)}
+                          — {selectedAmount || `¥${customAmount}`}
                         </p>
                       </div>
                       <div className="qr-actions">
                         <Button
                           className="paid-btn"
-                          disabled={isCreatingOrder}
+                          disabled={isQrExpired || isCreatingOrder}
                           onClick={async () => {
                             if (!currentOrder) return;
                             try {
@@ -638,7 +659,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                               );
                               if (status.status === "paid") {
                                 clearAllTimers();
-                                setWaitingForPayment(false);
                                 setPaymentSuccess(true);
                                 message.success("充值成功！");
                               } else {
@@ -649,19 +669,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                             }
                           }}
                         >
-                          我已完成支付
-                        </Button>
-                        <Button
-                          className="cancel-pay-btn"
-                          style={{ marginTop: "8px" }}
-                          disabled={isCreatingOrder}
-                          onClick={() => {
-                            if (currentOrder?.qrCodeUrl) {
-                              window.open(currentOrder.qrCodeUrl, "_blank");
-                            }
-                          }}
-                        >
-                          重新打开支付页面
+                          已支付
                         </Button>
                         {/* 取消支付 */}
                         <Button
