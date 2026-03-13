@@ -297,6 +297,23 @@ export {
   refreshUserProfile,
 } from './user';
 
+// Payment API
+import * as paymentApi from './payment';
+export { paymentApi };
+
+// Payment types
+export type {
+  CreatePaymentOrderRequest,
+  PaymentOrder,
+  PaymentOrderStatus,
+} from './payment';
+
+// Payment functions
+export {
+  createPaymentOrder,
+  getPaymentOrderStatus,
+} from './payment';
+
 // Observability API
 import * as observabilityApi from './observability';
 export { observabilityApi };

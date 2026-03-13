@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef,useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   CheckOutlined,
   CloseOutlined,
@@ -7,13 +7,16 @@ import {
   LeftOutlined,
   CloudOutlined,
   ReloadOutlined,
+  LoadingOutlined,
+  CheckCircleFilled,
 } from "@ant-design/icons";
-import { Button, Input, Typography } from "antd";
+import { Button, Input, Typography, message } from "antd";
 import { QRCodeSVG } from "qrcode.react";
 import { LoginComponent } from "../../components";
+import { createPaymentOrder, getPaymentOrderStatus } from "../../api/payment";
+import type { PaymentOrder } from "../../api/payment";
 import SVG from "../../../src/assets/SVG.png";
 import tagOne from "../../../src/assets/tag-01.png";
-// import Cookies from 'js-cookie';
 import "./PricingModal.css";
 
 const { Text } = Typography;
@@ -42,9 +45,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   const [loginStatus, setLoginStatus] = useState<LoginStatus>("loggedOut");
   const [activePlan, setActivePlan] = useState<PlanType>("free");
   const [rightPanelType, setRightPanelType] = useState<RightPanelType>("login");
-  const [qrContent, setQrContent] = useState<string>(() => {
-    return `pay_${Date.now()}`; // 仅首次挂载生成时间戳
-  });
   const [customAmount, setCustomAmount] = useState<string>(""); // 自定义输入金额
   const [layoutMode, setLayoutMode] = useState<
     "multiCard" | "singleCardWithPanel"
@@ -60,16 +60,18 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     "alipay" | "wechat" | null
   >(null);
 
-  // 二维码过期相关状态
-  const [isQrExpired, setIsQrExpired] = useState<boolean>(false); // 二维码是否过期
-  const [, setCountdown] = useState<number>(60); // 60秒倒计时
-  // 定时器引用（避免组件重渲染丢失）
-  const qrTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
+  // 订单与二维码状态
+  const [currentOrder, setCurrentOrder] = useState<PaymentOrder | null>(null);
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false);
+  const [isQrExpired, setIsQrExpired] = useState<boolean>(false);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
 
-  // 从Cookie判断登录状态
+  // 定时器引用
+  const qrTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 从 localStorage 判断登录状态
   useEffect(() => {
-    // const hasKey = Cookies.get('auth_key');
     const hasKey = localStorage.getItem("refresh_token");
     setLoginStatus(hasKey ? "loggedIn" : "loggedOut");
   }, []);
@@ -89,104 +91,170 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     }
   }, [layoutMode]);
 
-  // 清理定时器（组件卸载/支付方式切换时）
+  // 清理定时器（组件卸载时）
   useEffect(() => {
     return () => {
       if (qrTimerRef.current) clearTimeout(qrTimerRef.current);
-      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+      if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
   }, []);
 
-  // 支付方式切换时重置二维码状态
-  useEffect(() => {
-    if (selectedPayMethod) {
-      // 选择支付方式后，初始化二维码
-      resetQrCode();
-    } else {
-      // 取消支付方式，清理定时器
-      clearQrTimers();
-      setIsQrExpired(false);
-      setCountdown(60);
+  // 清除所有定时器
+  const clearAllTimers = useCallback(() => {
+    if (qrTimerRef.current) {
+      clearTimeout(qrTimerRef.current);
+      qrTimerRef.current = null;
     }
-  }, [selectedPayMethod]);
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
 
-  // 清除二维码相关定时器
-  
-const clearQrTimers = useCallback(() => {
-  if (qrTimerRef.current) {
-    clearTimeout(qrTimerRef.current);
-    qrTimerRef.current = null;
-  }
-  if (countdownTimerRef.current) {
-    clearInterval(countdownTimerRef.current);
-    countdownTimerRef.current = null;
-  }
-}, []); // 空依赖 → 函数引用始终稳定
-  // 重置/刷新二维码
-  const resetQrCode = () => {
-    // 清除旧定时器
-    clearQrTimers();
-    // 生成新的二维码内容（带时间戳保证唯一性）
-    setQrContent(`pay_${Date.now()}_${selectedAmount || `¥${customAmount}`}`);
-    // 重置过期状态和倒计时
-    setIsQrExpired(false);
-    setCountdown(60);
+  // 获取实际金额（数字，单位: 元）
+  const getAmountCny = (): number => {
+    if (customAmount) {
+      return parseInt(customAmount, 10) || 0;
+    }
+    // 从预设金额解析，如 "¥5" -> 5
+    return parseInt(selectedAmount.replace("¥", ""), 10) || 0;
+  };
 
-    // 30秒后标记二维码过期
-    qrTimerRef.current = setTimeout(() => {
-      setIsQrExpired(true);
-    }, 60 * 1000);
+  // 开始轮询订单状态
+  const startPolling = useCallback(
+    (orderNo: string) => {
+      if (pollTimerRef.current) clearInterval(pollTimerRef.current);
 
-    // 倒计时更新
-    countdownTimerRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(countdownTimerRef.current!);
-          return 0;
+      pollTimerRef.current = setInterval(async () => {
+        try {
+          const status = await getPaymentOrderStatus(orderNo);
+
+          if (status.status === "paid") {
+            clearAllTimers();
+            setPaymentSuccess(true);
+            message.success("充值成功！");
+
+            // 3 秒后自动关闭
+            setTimeout(() => {
+              if (props.handleShowModal) {
+                props.handleShowModal();
+              }
+              resetFullState();
+            }, 3000);
+          } else if (status.status === "expired" || status.status === "failed") {
+            clearAllTimers();
+            setIsQrExpired(true);
+          }
+        } catch {
+          // Polling error, silently continue
         }
-        return prev - 1;
+      }, 3000);
+    },
+    [clearAllTimers, props],
+  );
+
+  // 创建支付订单
+  const handleCreateOrder = async (method: "alipay" | "wechat") => {
+    if (method === "wechat") {
+      message.info("微信支付即将上线，敬请期待");
+      return;
+    }
+
+    const amountCny = getAmountCny();
+    if (amountCny <= 0) {
+      message.warning("请选择或输入充值金额");
+      return;
+    }
+
+    setIsCreatingOrder(true);
+    setSelectedPayMethod(method);
+
+    try {
+      const order = await createPaymentOrder({
+        amountCny,
+        paymentMethod: method,
       });
-    }, 1000);
+      setCurrentOrder(order);
+      setIsQrExpired(false);
+      setPaymentSuccess(false);
+
+      // 计算过期倒计时（从 expiredAt 计算）
+      const expireMs =
+        new Date(order.expiredAt).getTime() - Date.now();
+      if (expireMs > 0) {
+        qrTimerRef.current = setTimeout(() => {
+          setIsQrExpired(true);
+          if (pollTimerRef.current) {
+            clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
+          }
+        }, expireMs);
+      }
+
+      // 开始轮询
+      startPolling(order.orderNo);
+    } catch (err: unknown) {
+      setSelectedPayMethod(null);
+      const errorMsg =
+        err instanceof Error ? err.message : "创建订单失败，请重试";
+      message.error(errorMsg);
+    } finally {
+      setIsCreatingOrder(false);
+    }
+  };
+
+  // 刷新二维码（重新创建订单）
+  const handleRefreshQr = async () => {
+    clearAllTimers();
+    if (selectedPayMethod) {
+      await handleCreateOrder(selectedPayMethod);
+    }
+  };
+
+  // 完全重置状态
+  const resetFullState = () => {
+    clearAllTimers();
+    setLayoutMode("multiCard");
+    setPanelVisible(false);
+    setSelectedPayMethod(null);
+    setSelectedAmount("");
+    setCustomAmount("");
+    setCurrentOrder(null);
+    setIsQrExpired(false);
+    setPaymentSuccess(false);
+    setOrderedPlans([...INITIAL_PLAN_ORDER]);
   };
 
   const handleClickClose = () => {
     if (props.handleShowModal) {
-      props.handleShowModal(); // 调用父组件传的关闭方法
+      props.handleShowModal();
     }
-    // 清理二维码定时器
-    clearQrTimers();
-    setLayoutMode("multiCard");
-    setPanelVisible(false);
-    setSelectedPayMethod(null); // 重置支付方式
-    setOrderedPlans([...INITIAL_PLAN_ORDER]); // 强制恢复初始卡片顺序
-    setIsQrExpired(false);
-    setCountdown(30);
+    resetFullState();
   };
 
-  // 点击卡片按钮：切换单卡片+面板，但保留初始排序（仅视觉隐藏）
+  // 点击卡片按钮
   const handleCardButtonClick = (planId: PlanType) => {
     setActivePlan(planId);
     setLayoutMode("singleCardWithPanel");
     setSelectedAmount("");
-    // 根据登录状态切换面板
+    setCustomAmount("");
     setRightPanelType(loginStatus === "loggedOut" ? "login" : "payment");
-    // 重置支付状态（避免再次打开支付面板直接显示二维码）
     setSelectedPayMethod(null);
-    // 重置二维码状态
-    clearQrTimers();
+    setCurrentOrder(null);
+    clearAllTimers();
     setIsQrExpired(false);
-    setCountdown(30);
+    setPaymentSuccess(false);
   };
 
-  // 回到初始4卡片状态
+  // 回到初始 4 卡片状态
   const resetToMultiCard = () => {
-    // 清理二维码定时器
-    clearQrTimers();
+    clearAllTimers();
     setLayoutMode("multiCard");
-    setSelectedPayMethod(null); // 重置支付方式
-    setOrderedPlans([...INITIAL_PLAN_ORDER]); // 强制恢复初始卡片顺序
+    setSelectedPayMethod(null);
+    setCurrentOrder(null);
+    setOrderedPlans([...INITIAL_PLAN_ORDER]);
     setIsQrExpired(false);
-    setCountdown(30);
+    setPaymentSuccess(false);
   };
 
   // --- 套餐数据 ---
@@ -256,24 +324,22 @@ const clearQrTimers = useCallback(() => {
         "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20A8FF 20%, var(--color-avatar-bg) 80%)",
     },
   ];
-  // 过滤显示的卡片：多卡片显示全部，单卡片只显示激活的
+  // 过滤显示的卡片
   const displayPlans = layoutMode === "multiCard" ? orderedPlans : [activePlan];
 
   const handleCustomAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^0-9]/g, ""); // 过滤非数字
+    const value = e.target.value.replace(/[^0-9]/g, "");
     setCustomAmount(value);
-    // 输入时同步更新选中金额
     if (value) {
       setSelectedAmount(`¥${value}`);
     } else {
-      setSelectedAmount("¥100"); // 清空输入时恢复默认选中
+      setSelectedAmount("¥100");
     }
   };
 
   return (
     <div className="pricing-modal-overlay">
       <div className="pricing-modal">
-        {/* 关闭按钮：回到4卡片状态 */}
         <CloseOutlined className="modal-close" onClick={handleClickClose} />
 
         {/* 顶部标题 */}
@@ -283,7 +349,13 @@ const clearQrTimers = useCallback(() => {
             <img src={tagOne} />
             <span>Pricing</span>
           </span>
-          <h2>{selectedPayMethod ? "扫码支付" : "找到适合你的套餐"}</h2>
+          <h2>
+            {paymentSuccess
+              ? "充值成功"
+              : selectedPayMethod
+                ? "扫码支付"
+                : "找到适合你的套餐"}
+          </h2>
           <p>按需调用，随时扩容，成本可控</p>
         </div>
 
@@ -296,7 +368,6 @@ const clearQrTimers = useCallback(() => {
               return (
                 <div
                   key={plan.id}
-                  /* 给预付费卡片添加专属类名 */
                   className={`plan-card ${activePlan === plan.id ? "active" : ""} ${plan.id === "prepaid" && layoutMode !== "singleCardWithPanel" ? "prepaid-card" : ""}`}
                 >
                   <div
@@ -382,7 +453,7 @@ const clearQrTimers = useCallback(() => {
                             className={`amount-btn ${selectedAmount === amount ? "selected" : ""}`}
                             onClick={() => {
                               setSelectedAmount(amount);
-                              setCustomAmount(""); // 点击预设金额清空自定义输入
+                              setCustomAmount("");
                             }}
                           >
                             {amount}
@@ -390,7 +461,7 @@ const clearQrTimers = useCallback(() => {
                         ))}
                         <div
                           className={`amount-btn ${
-                            customAmount ? "selected" : "" // 输入时激活容器样式
+                            customAmount ? "selected" : ""
                           }`}
                         >
                           <Input
@@ -418,19 +489,53 @@ const clearQrTimers = useCallback(() => {
                       <div className="payment-methods">
                         <Button
                           className="pay-btn alipay"
-                          onClick={() => setSelectedPayMethod("alipay")}
-                          disabled={!selectedAmount && !customAmount}
+                          onClick={() => handleCreateOrder("alipay")}
+                          disabled={
+                            (!selectedAmount && !customAmount) || isCreatingOrder
+                          }
+                          loading={isCreatingOrder}
                         >
                           <AlipayOutlined style={{ fontSize: "41px" }} />
                         </Button>
                         <Button
                           className="pay-btn wechat"
-                          onClick={() => setSelectedPayMethod("wechat")}
-                          disabled={!selectedAmount && !customAmount}
+                          onClick={() => handleCreateOrder("wechat")}
+                          disabled={true}
+                          title="微信支付即将上线"
                         >
                           <WechatOutlined style={{ fontSize: "41px" }} />
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              opacity: 0.7,
+                              display: "block",
+                              marginTop: "4px",
+                            }}
+                          >
+                            即将上线
+                          </span>
                         </Button>
                       </div>
+                    </div>
+                  ) : paymentSuccess ? (
+                    // 支付成功面板
+                    <div
+                      className="qr-pay-panel"
+                      style={{ textAlign: "center", paddingTop: "40px" }}
+                    >
+                      <CheckCircleFilled
+                        style={{
+                          fontSize: "80px",
+                          color: "#52c41a",
+                          marginBottom: "24px",
+                        }}
+                      />
+                      <p style={{ fontSize: "20px", color: "#fff" }}>
+                        充值成功
+                      </p>
+                      <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)" }}>
+                        已充值 {currentOrder?.amountCny} 元 (≈ ${currentOrder?.amountUsd} USD)
+                      </p>
                     </div>
                   ) : (
                     // 二维码面板
@@ -438,12 +543,11 @@ const clearQrTimers = useCallback(() => {
                       <div
                         className="sub-title"
                         onClick={() => {
+                          clearAllTimers();
                           setSelectedPayMethod(null);
                           setSelectedAmount("");
-                          // 重置二维码
-                          clearQrTimers();
+                          setCurrentOrder(null);
                           setIsQrExpired(false);
-                          setCountdown(30);
                         }}
                       >
                         {" "}
@@ -460,17 +564,38 @@ const clearQrTimers = useCallback(() => {
                           className="pri-code"
                           style={{ position: "relative" }}
                         >
+                          {/* 加载中 */}
+                          {isCreatingOrder && (
+                            <div
+                              style={{
+                                width: "250px",
+                                height: "250px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                background: "#fff",
+                                borderRadius: "8px",
+                              }}
+                            >
+                              <LoadingOutlined
+                                style={{ fontSize: "40px", color: "#1890ff" }}
+                              />
+                            </div>
+                          )}
+
                           {/* 二维码主体 */}
-                          <QRCodeSVG
-                            value={qrContent}
-                            size={250}
-                            bgColor="#fff"
-                            fgColor={isQrExpired ? "#999" : "#000"}
-                            level="M"
-                          />
+                          {!isCreatingOrder && currentOrder?.qrCodeUrl && (
+                            <QRCodeSVG
+                              value={currentOrder.qrCodeUrl}
+                              size={250}
+                              bgColor="#fff"
+                              fgColor={isQrExpired ? "#999" : "#000"}
+                              level="M"
+                            />
+                          )}
 
                           {/* 二维码过期遮罩 */}
-                          {isQrExpired && (
+                          {isQrExpired && !isCreatingOrder && (
                             <div
                               style={{
                                 position: "absolute",
@@ -486,7 +611,7 @@ const clearQrTimers = useCallback(() => {
                                 justifyContent: "center",
                                 cursor: "pointer",
                               }}
-                              onClick={resetQrCode}
+                              onClick={handleRefreshQr}
                             >
                               <ReloadOutlined
                                 style={{
@@ -517,7 +642,24 @@ const clearQrTimers = useCallback(() => {
                       <div className="qr-actions">
                         <Button
                           className="paid-btn"
-                          disabled={isQrExpired} // 过期后禁用已支付按钮
+                          disabled={isQrExpired || isCreatingOrder}
+                          onClick={async () => {
+                            if (!currentOrder) return;
+                            try {
+                              const status = await getPaymentOrderStatus(
+                                currentOrder.orderNo,
+                              );
+                              if (status.status === "paid") {
+                                clearAllTimers();
+                                setPaymentSuccess(true);
+                                message.success("充值成功！");
+                              } else {
+                                message.info("暂未检测到支付，请稍后再试");
+                              }
+                            } catch {
+                              message.error("查询失败，请稍后再试");
+                            }
+                          }}
                         >
                           已支付
                         </Button>
