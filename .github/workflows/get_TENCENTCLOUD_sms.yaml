@@ -1,6 +1,8 @@
 name: Check Tencent SMS Balance
 
 on:
+  push:
+    branches: test
   workflow_dispatch:
 
   # 可选：每天北京时间 9 点自动运行
