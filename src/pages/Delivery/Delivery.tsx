@@ -674,7 +674,7 @@ const Delivery = () => {
     }
 
     fetchData();
-  }, [executionRoundId, currentProjectId]);
+  }, [executionRoundId, currentProjectId,cdnBaseUrl,handleSelectArtifact]);
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);

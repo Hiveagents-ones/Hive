@@ -23,8 +23,8 @@
  * ```
  */
 
-import { useState, useEffect, useRef } from 'react';
-import { subscribeToExecution } from '@/api/execution';
+import { useState, useEffect, useRef } from "react";
+import { subscribeToExecution } from "@/api/execution";
 import type {
   ExecutionStatus,
   ExecutionProgressEvent,
@@ -40,14 +40,14 @@ import type {
   RequirementChangedEvent,
   FiletreeUpdatedEvent,
   AAProposalEvent,
-} from '@/api/execution';
+} from "@/api/execution";
 
 /** Agent status type for UI display */
-export type AgentStatusType = 'awaiting' | 'working' | 'completed' | 'error';
+export type AgentStatusType = "awaiting" | "working" | "completed" | "error";
 
 export interface ExecutionStreamState {
   /** Current execution status */
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | null;
+  status: "pending" | "running" | "completed" | "failed" | "cancelled" | null;
   /** Current progress details */
   progress: ExecutionProgressEvent | null;
   /** Full execution status data */
@@ -116,7 +116,10 @@ export interface UseExecutionStreamOptions {
   /** Callback when AA chat token arrives */
   onAAChatToken?: (data: { token: string }) => void;
   /** Callback when delivery artifacts are ready in DB (safe to navigate) */
-  onDeliveryReady?: (data: { executionRoundId: string; projectId: string }) => void;
+  onDeliveryReady?: (data: {
+    executionRoundId: string;
+    projectId: string;
+  }) => void;
   /** Maximum number of agent events to keep in history */
   maxAgentEvents?: number;
   /** Maximum number of artifacts to track */
@@ -138,7 +141,7 @@ export interface UseExecutionStreamOptions {
  */
 export function useExecutionStream(
   executionRoundId: string | null,
-  options: UseExecutionStreamOptions = {}
+  options: UseExecutionStreamOptions = {},
 ): ExecutionStreamState {
   const {
     onCompleted,
@@ -182,7 +185,7 @@ export function useExecutionStream(
     requirementChanges: [],
     filetreeUpdates: [],
     aaProposal: null,
-    aaChatTokens: '',
+    aaChatTokens: "",
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -227,12 +230,32 @@ export function useExecutionStream(
       onAAChatToken,
       onDeliveryReady,
     };
-  }, [onCompleted, onFailed, onCancelled, onProgress, onAgentStart, onAgentComplete, onArtifactCreated, onToolCalled, onTaskBoardUpdate, onRoundCompleted, onTopologyInit, onTopologyUpdate, onRequirementChanged, onFiletreeUpdated, onAAProposal, onAAChatToken, onDeliveryReady]);
+  }, [
+    onCompleted,
+    onFailed,
+    onCancelled,
+    onProgress,
+    onAgentStart,
+    onAgentComplete,
+    onArtifactCreated,
+    onToolCalled,
+    onTaskBoardUpdate,
+    onRoundCompleted,
+    onTopologyInit,
+    onTopologyUpdate,
+    onRequirementChanged,
+    onFiletreeUpdated,
+    onAAProposal,
+    onAAChatToken,
+    onDeliveryReady,
+  ]);
 
   useEffect(() => {
     if (!executionRoundId) {
-      setState((prev) => ({ ...prev, isConnected: false }));
-      return;
+      const timer = setTimeout(() => {
+        setState((prev) => ({ ...prev, isConnected: false }));
+      }, 0);
+      return () => clearTimeout(timer);
     }
 
     // Reset state when execution round changes
@@ -253,7 +276,7 @@ export function useExecutionStream(
       requirementChanges: [],
       filetreeUpdates: [],
       aaProposal: null,
-      aaChatTokens: '',
+      aaChatTokens: "",
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -261,7 +284,7 @@ export function useExecutionStream(
         setState((prev) => ({
           ...prev,
           isConnected: true,
-          status: data.status as ExecutionStreamState['status'],
+          status: data.status as ExecutionStreamState["status"],
           executionData: data,
           error: null,
         }));
@@ -271,15 +294,26 @@ export function useExecutionStream(
         setState((prev) => {
           // Update executionData.usage if stats are available in progress event
           let updatedExecutionData = prev.executionData;
-          if (data.totalTokens !== undefined || data.totalCostUsd !== undefined || data.totalLlmCalls !== undefined) {
-            updatedExecutionData = prev.executionData ? {
-              ...prev.executionData,
-              usage: {
-                totalTokens: data.totalTokens ?? prev.executionData.usage.totalTokens,
-                totalCostUsd: data.totalCostUsd ?? prev.executionData.usage.totalCostUsd,
-                totalLlmCalls: data.totalLlmCalls ?? prev.executionData.usage.totalLlmCalls,
-              },
-            } : prev.executionData;
+          if (
+            data.totalTokens !== undefined ||
+            data.totalCostUsd !== undefined ||
+            data.totalLlmCalls !== undefined
+          ) {
+            updatedExecutionData = prev.executionData
+              ? {
+                  ...prev.executionData,
+                  usage: {
+                    totalTokens:
+                      data.totalTokens ?? prev.executionData.usage.totalTokens,
+                    totalCostUsd:
+                      data.totalCostUsd ??
+                      prev.executionData.usage.totalCostUsd,
+                    totalLlmCalls:
+                      data.totalLlmCalls ??
+                      prev.executionData.usage.totalLlmCalls,
+                  },
+                }
+              : prev.executionData;
           }
 
           // Preserve usage stats from previous progress when new event lacks them,
@@ -294,7 +328,7 @@ export function useExecutionStream(
           return {
             ...prev,
             progress: mergedData,
-            status: data.status as ExecutionStreamState['status'],
+            status: data.status as ExecutionStreamState["status"],
             executionData: updatedExecutionData,
           };
         });
@@ -303,26 +337,30 @@ export function useExecutionStream(
 
       onAgentStart: (data) => {
         // 确保 task 是字符串，避免显示 [object Object]
-        const taskStr = typeof data.task === 'object' && data.task !== null
-          ? ((data.task as Record<string, unknown>)?.notes as string)
-            || ((data.task as Record<string, unknown>)?.content as string)
-            || JSON.stringify(data.task)
-          : String(data.task || '');
+        const taskStr =
+          typeof data.task === "object" && data.task !== null
+            ? ((data.task as Record<string, unknown>)?.notes as string) ||
+              ((data.task as Record<string, unknown>)?.content as string) ||
+              JSON.stringify(data.task)
+            : String(data.task || "");
 
         const enrichedData = {
           ...data,
-          eventType: 'agent_started' as const,
+          eventType: "agent_started" as const,
           message: taskStr || `${data.agentName} 开始执行任务`,
           timestamp: new Date().toISOString(),
           nodeId: data.nodeId,
         };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          agentEvents: [
+            ...prev.agentEvents.slice(-(maxAgentEvents - 1)),
+            enrichedData,
+          ],
           // Update agent status map to 'working'
           agentStatusMap: {
             ...prev.agentStatusMap,
-            [data.agentName]: 'working',
+            [data.agentName]: "working",
           },
         }));
         callbacksRef.current.onAgentStart?.(enrichedData);
@@ -331,17 +369,20 @@ export function useExecutionStream(
       onAgentComplete: (data) => {
         const enrichedData = {
           ...data,
-          eventType: 'agent_completed' as const,
+          eventType: "agent_completed" as const,
           message: data.output || `${data.agentName} 完成任务`,
           timestamp: new Date().toISOString(),
         };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          agentEvents: [
+            ...prev.agentEvents.slice(-(maxAgentEvents - 1)),
+            enrichedData,
+          ],
           // Update agent status map to 'completed'
           agentStatusMap: {
             ...prev.agentStatusMap,
-            [data.agentName]: 'completed',
+            [data.agentName]: "completed",
           },
         }));
         callbacksRef.current.onAgentComplete?.(enrichedData);
@@ -350,17 +391,20 @@ export function useExecutionStream(
       onAgentError: (data) => {
         const enrichedData = {
           ...data,
-          eventType: 'agent_error' as const,
+          eventType: "agent_error" as const,
           message: data.error || `${data.agentName} 执行出错`,
           timestamp: new Date().toISOString(),
         };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          agentEvents: [
+            ...prev.agentEvents.slice(-(maxAgentEvents - 1)),
+            enrichedData,
+          ],
           // Update agent status map to 'error'
           agentStatusMap: {
             ...prev.agentStatusMap,
-            [data.agentName]: 'error',
+            [data.agentName]: "error",
           },
         }));
       },
@@ -368,12 +412,15 @@ export function useExecutionStream(
       onThinking: (data) => {
         const enrichedData = {
           ...data,
-          eventType: 'thinking' as const,
+          eventType: "thinking" as const,
           timestamp: data.timestamp || new Date().toISOString(),
         };
         setState((prev) => ({
           ...prev,
-          agentEvents: [...prev.agentEvents.slice(-(maxAgentEvents - 1)), enrichedData],
+          agentEvents: [
+            ...prev.agentEvents.slice(-(maxAgentEvents - 1)),
+            enrichedData,
+          ],
         }));
       },
 
@@ -383,7 +430,10 @@ export function useExecutionStream(
           // Find the last thinking event for this agent to append to
           let lastIdx = -1;
           for (let i = events.length - 1; i >= 0; i--) {
-            if (events[i].agentName === data.agentName && events[i].eventType === 'thinking') {
+            if (
+              events[i].agentName === data.agentName &&
+              events[i].eventType === "thinking"
+            ) {
               lastIdx = i;
               break;
             }
@@ -392,15 +442,15 @@ export function useExecutionStream(
             // Append delta to existing thinking event
             events[lastIdx] = {
               ...events[lastIdx],
-              message: (events[lastIdx].message || '') + data.delta,
+              message: (events[lastIdx].message || "") + data.delta,
             };
           } else {
             // No existing thinking event — create one
             events.push({
               executionRoundId: data.executionRoundId,
               agentName: data.agentName,
-              task: '',
-              eventType: 'thinking',
+              task: "",
+              eventType: "thinking",
               message: data.delta,
               timestamp: data.timestamp,
               nodeId: data.nodeId,
@@ -429,7 +479,10 @@ export function useExecutionStream(
       onTaskBoardUpdate: (data) => {
         setState((prev) => ({
           ...prev,
-          taskBoardEvents: [...prev.taskBoardEvents.slice(-(maxTaskBoardEvents - 1)), data],
+          taskBoardEvents: [
+            ...prev.taskBoardEvents.slice(-(maxTaskBoardEvents - 1)),
+            data,
+          ],
         }));
         callbacksRef.current.onTaskBoardUpdate?.(data);
       },
@@ -445,7 +498,10 @@ export function useExecutionStream(
       onCollaborationMessage: (data) => {
         setState((prev) => ({
           ...prev,
-          collaborationEvents: [...prev.collaborationEvents.slice(-(maxCollaborationEvents - 1)), data],
+          collaborationEvents: [
+            ...prev.collaborationEvents.slice(-(maxCollaborationEvents - 1)),
+            data,
+          ],
         }));
       },
 
@@ -465,9 +521,10 @@ export function useExecutionStream(
             for (const stage of updated.pipeline) {
               const node = stage.nodes.find((n) => n.id === update.node_id);
               if (node) {
-                node.status = update.status as TopologyNode['status'];
+                node.status = update.status as TopologyNode["status"];
                 if (update.started_at) node.started_at = update.started_at;
-                if (update.completed_at) node.completed_at = update.completed_at;
+                if (update.completed_at)
+                  node.completed_at = update.completed_at;
               }
             }
           }
@@ -497,7 +554,7 @@ export function useExecutionStream(
         setState((prev) => ({
           ...prev,
           aaProposal: data,
-          aaChatTokens: '',
+          aaChatTokens: "",
         }));
         callbacksRef.current.onAAProposal?.(data);
       },
@@ -517,7 +574,7 @@ export function useExecutionStream(
       onStatusChange: (data) => {
         setState((prev) => ({
           ...prev,
-          status: data.status as ExecutionStreamState['status'],
+          status: data.status as ExecutionStreamState["status"],
           executionData: data,
         }));
       },
@@ -525,7 +582,7 @@ export function useExecutionStream(
       onCompleted: (data) => {
         setState((prev) => ({
           ...prev,
-          status: 'completed',
+          status: "completed",
           executionData: data,
           isConnected: false,
         }));
@@ -535,7 +592,7 @@ export function useExecutionStream(
       onFailed: (data) => {
         setState((prev) => ({
           ...prev,
-          status: 'failed',
+          status: "failed",
           executionData: data,
           isConnected: false,
         }));
@@ -545,7 +602,7 @@ export function useExecutionStream(
       onCancelled: (data) => {
         setState((prev) => ({
           ...prev,
-          status: 'cancelled',
+          status: "cancelled",
           executionData: data,
           isConnected: false,
         }));
@@ -567,7 +624,14 @@ export function useExecutionStream(
 
     // Cleanup on unmount or when execution round changes
     return cleanup;
-  }, [executionRoundId, maxAgentEvents, maxArtifacts, maxToolEvents, maxTaskBoardEvents, maxCollaborationEvents]);
+  }, [
+    executionRoundId,
+    maxAgentEvents,
+    maxArtifacts,
+    maxToolEvents,
+    maxTaskBoardEvents,
+    maxCollaborationEvents,
+  ]);
 
   return state;
 }

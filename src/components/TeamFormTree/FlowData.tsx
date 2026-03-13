@@ -15,7 +15,7 @@ export interface CustomFlowNode extends Node {
   isVisible: boolean; // 节点可见状态，控制淡入动画触发
   position: { x: number; y: number };
   originalPosition?: { x: number; y: number };
-
+  [key: string]: unknown;
   // data: { label: string | JSX.Element };
 }
 export interface Message {
@@ -31,7 +31,6 @@ export interface Requirement {
   deliveryStandards?: string[];
 }
 
-
 export interface FlowModeProps {
   isEditMode?: boolean;
   onBrowseModeClick?: (e?: React.MouseEvent) => void;
@@ -40,7 +39,7 @@ export interface FlowModeProps {
 export const generateFlowNodesLeft = (
   flowId: string,
   baseX: number,
-  baseY: number
+  baseY: number,
 ): CustomFlowNode[] => {
   return [
     // 根节点：团建策划需求展示
@@ -153,7 +152,7 @@ export const generateFlowNodes = (
   flowId: string,
   baseX: number,
   baseY: number,
-  isEditMode: boolean = true
+  isEditMode: boolean = true,
 ): CustomFlowNode[] => {
   return [
     // 根节点：团建策划需求展示
@@ -715,7 +714,7 @@ export const generateUnifiedNodes = (
   baseY: number,
   requirements: Requirement[],
   suggestions: RoleSuggestion[],
-  modeProps?: FlowModeProps
+  modeProps?: FlowModeProps,
 ): CustomFlowNode[] => {
   const { isEditMode = true, onBrowseModeClick } = modeProps || {};
   const nodes: CustomFlowNode[] = [];
@@ -887,7 +886,7 @@ export const generateUnifiedNodes = (
 export const generateUnifiedEdges = (
   flowId: string,
   requirements: Requirement[],
-  suggestions: RoleSuggestion[]
+  suggestions: RoleSuggestion[],
 ) => {
   const edges: any[] = [];
   const edgeStyle = {
@@ -1010,7 +1009,7 @@ export interface StreamingLayoutConfig {
  */
 export const generateInitialNodes = (
   config: StreamingLayoutConfig,
-  requirements: Requirement[]
+  requirements: Requirement[],
   // modeProps?: FlowModeProps
 ): CustomFlowNode[] => {
   const { flowId, baseX, baseY, reqSpacing } = config;
@@ -1066,7 +1065,7 @@ export const generateInitialNodes = (
  */
 export const generateInitialEdges = (
   config: StreamingLayoutConfig,
-  requirements: Requirement[]
+  requirements: Requirement[],
 ) => {
   const { flowId } = config;
   const edges: any[] = [];
@@ -1094,7 +1093,7 @@ export const generateInitialEdges = (
 export const generateRolePlaceholderNode = (
   config: StreamingLayoutConfig,
   roleIndex: number,
-  totalRoles: number
+  totalRoles: number,
 ): CustomFlowNode => {
   const { flowId, baseX, baseY, roleSpacing } = config;
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
@@ -1117,7 +1116,7 @@ export const generateRolePlaceholderNode = (
  * 更新角色节点（role_end 时调用）
  */
 export const updateRoleNodeData = (
-  roleName: string
+  roleName: string,
 ): Partial<CustomFlowNode["data"]> => {
   return {
     label: roleName,
@@ -1141,7 +1140,7 @@ export const generateRoleNodeGroup = (
   defaultIsMetaso: boolean,
   requirements: Requirement[],
   parentRequirementIndices?: number[],
-  modeProps?: FlowModeProps
+  modeProps?: FlowModeProps,
 ): { nodes: CustomFlowNode[]; edges: any[] } => {
   const { flowId, baseX, baseY, roleSpacing } = config;
   const { isEditMode = true } = modeProps || {};
