@@ -30,8 +30,7 @@ export const useDragContext = (): SlotDragContextValue => {
 
 export const useDragContextSafe = (): SlotDragContextValue => {
   const context = useContext(SlotDragContext);
-  
-  // 核心优化：获取不到 Context 时抛出明确错误，而非返回 null
+  // 获取不到 Context 时抛出明确错误
   if (context === undefined || context === null) {
     throw new Error(
       'useDragContextSafe 必须在 SlotDragProvider 组件内部使用！\n' +
