@@ -291,6 +291,14 @@ const Delivery = () => {
     useState<DeliveryManifest | null>(null);
   const [sourceFilesExpanded, setSourceFilesExpanded] = useState(false);
 
+  // 项目信息
+  const [projectName, setProjectName] = useState<string>("");
+  const [completedAt, setCompletedAt] = useState<string | null>(null);
+  const [requirementsPassed, setRequirementsPassed] = useState<{
+    passed: number;
+    total: number;
+  } | null>(null);
+
   const prevProjectIdRef = useRef<number | null>(null);
 
   // CDN 基础 URL
@@ -388,14 +396,18 @@ const Delivery = () => {
     [handleSelectArtifact, websiteType, cdnBaseUrl],
   );
 
-  // 当 project 变化时更新 projectId，优先使用 state 传递的 projectId
+  // 当 project 变化时更新 projectId 和项目名称
   useEffect(() => {
     const targetProjectId = stateProjectId || project?.id;
     if (targetProjectId && targetProjectId !== prevProjectIdRef.current) {
       setCurrentProjectId(targetProjectId);
       prevProjectIdRef.current = targetProjectId;
     }
-  }, [project, stateProjectId]);
+    // 从 project 上下文补充名称（如果 executionRound 没有提供）
+    if (project?.name && !projectName) {
+      setProjectName(project.name);
+    }
+  }, [project, stateProjectId, projectName]);
 
   // 当 project 更新时，获取执行快照
   useEffect(() => {
@@ -484,6 +496,18 @@ const Delivery = () => {
             );
             setWebsiteUrl(previewData.preview_url);
             setWebsiteType("dynamic");
+          }
+
+          // 存储项目信息
+          if (executionRoundData) {
+            setProjectName(executionRoundData.project_name || "");
+            setCompletedAt(executionRoundData.completed_at);
+            if (executionRoundData.total_requirements > 0) {
+              setRequirementsPassed({
+                passed: executionRoundData.passed_requirements || 0,
+                total: executionRoundData.total_requirements,
+              });
+            }
           }
 
           // 存储 delivery manifest
@@ -732,7 +756,39 @@ const Delivery = () => {
         <PageTransition>
           <div className={styles.deliveryContainer} ref={appRef}>
             <div className={styles.deliveryBox}>
-              {/* header */}
+              {/* 项目信息 */}
+              {projectName && (
+                <div className={styles.projectInfo}>
+                  <h1 className={styles.projectName}>{projectName}</h1>
+                  <div className={styles.projectMetaRow}>
+                    {completedAt && (
+                      <span className={styles.metaItem}>
+                        {new Date(completedAt).toLocaleDateString("zh-CN", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        {" 完成"}
+                      </span>
+                    )}
+                    {requirementsPassed && (
+                      <span className={styles.metaItem}>
+                        需求通过 {requirementsPassed.passed}/
+                        {requirementsPassed.total}
+                      </span>
+                    )}
+                    {artifacts.length > 0 && (
+                      <span className={styles.metaItem}>
+                        {artifacts.length} 个文件
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 统计头部 */}
               <div className={styles.deliveryHeader}>
                 <div className={styles.headerItem}>
                   <div className={styles.headerItemNumber}>
@@ -790,34 +846,6 @@ const Delivery = () => {
                   />
                   <div className={styles.headerItemText}>Credits Usage</div>
                 </div>
-                {/* <div className={styles.headerItem}>
-                  <div className={styles.headerItemBody}>
-                    <div className={styles.headerItemUnit}>$</div>
-                    <Statistic
-                      value={stats?.totalCost ?? 0}
-                      valueStyle={{
-                        fontSize: "50px",
-                        fontWeight: "600",
-                        color: "var(--v-text-primary-color)",
-                      }}
-                      formatter={formatter}
-                    />
-                  </div>
-
-                  <div className={styles.headerItemText}>Run Time</div>
-                </div>
-                <div className={styles.headerItem}>
-                  <Statistic
-                    value={stats?.creditsUsage ?? 0}
-                    valueStyle={{
-                      fontSize: "50px",
-                      fontWeight: "600",
-                      color: "var(--v-text-primary-color)",
-                    }}
-                    formatter={formatter}
-                  />
-                  <div className={styles.headerItemText}>Credits Usage</div>
-                </div> */}
                 <div className={styles.headerItem}>
                   <div className={styles.headerItemBody}>
                     <div className={styles.headerItemUnit}>$</div>
@@ -901,111 +929,148 @@ const Delivery = () => {
               {deliveryManifest?.status === "analyzed" &&
               deliveryManifest.deliverables.length > 0 ? (
                 <div className={styles.manifestBody}>
-                  {deliveryManifest.deliverables.map(
-                    (deliverable: DeliveryDeliverable) => (
-                      <div
-                        key={deliverable.id}
-                        className={styles.deliverableCard}
-                      >
-                        <div className={styles.deliverableHeader}>
-                          <div className={styles.deliverableTitle}>
-                            {deliverable.title}
+                  {/* 左侧：交付物列表 + 源文件 */}
+                  <div className={styles.manifestSidebar}>
+                    {deliveryManifest.deliverables.map(
+                      (deliverable: DeliveryDeliverable) => (
+                        <div
+                          key={deliverable.id}
+                          className={styles.deliverableCard}
+                        >
+                          <div className={styles.deliverableHeader}>
+                            <div className={styles.deliverableTitle}>
+                              {deliverable.title}
+                            </div>
+                            <div className={styles.deliverableDesc}>
+                              {deliverable.description}
+                            </div>
                           </div>
-                          <div className={styles.deliverableDesc}>
-                            {deliverable.description}
+                          <div className={styles.deliverableItems}>
+                            {deliverable.items.map(
+                              (item: DeliveryItemEntry, idx: number) => {
+                                if (item.type === "summary" && item.content) {
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className={styles.summaryContent}
+                                    >
+                                      <ReactMarkdown>
+                                        {item.content}
+                                      </ReactMarkdown>
+                                    </div>
+                                  );
+                                }
+                                if (item.type === "link" && item.url) {
+                                  return (
+                                    <a
+                                      key={idx}
+                                      href={item.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className={styles.deliveryActionBtn}
+                                    >
+                                      {item.label}
+                                    </a>
+                                  );
+                                }
+                                if (
+                                  item.type === "preview" &&
+                                  item.artifact_id
+                                ) {
+                                  const artifact = artifacts.find(
+                                    (a) => a.id === item.artifact_id,
+                                  );
+                                  return (
+                                    <button
+                                      key={idx}
+                                      className={styles.deliveryActionBtn}
+                                      onClick={() => {
+                                        if (artifact)
+                                          handleSelectArtifact(artifact);
+                                      }}
+                                    >
+                                      {item.label}
+                                    </button>
+                                  );
+                                }
+                                if (
+                                  item.type === "document" &&
+                                  item.artifact_id
+                                ) {
+                                  const artifact = artifacts.find(
+                                    (a) => a.id === item.artifact_id,
+                                  );
+                                  return (
+                                    <button
+                                      key={idx}
+                                      className={styles.deliveryActionBtn}
+                                      onClick={() => {
+                                        if (artifact)
+                                          handleSelectArtifact(artifact);
+                                      }}
+                                    >
+                                      {item.label}
+                                    </button>
+                                  );
+                                }
+                                if (item.type === "download") {
+                                  return (
+                                    <button
+                                      key={idx}
+                                      className={styles.deliveryActionBtn}
+                                      onClick={() => {
+                                        /* TODO: batch download */
+                                      }}
+                                    >
+                                      {item.label}
+                                    </button>
+                                  );
+                                }
+                                return null;
+                              },
+                            )}
                           </div>
                         </div>
-                        <div className={styles.deliverableItems}>
-                          {deliverable.items.map(
-                            (item: DeliveryItemEntry, idx: number) => {
-                              if (item.type === "summary" && item.content) {
-                                return (
-                                  <div
-                                    key={idx}
-                                    className={styles.summaryContent}
-                                  >
-                                    <ReactMarkdown>
-                                      {item.content}
-                                    </ReactMarkdown>
-                                  </div>
-                                );
-                              }
-                              if (item.type === "link" && item.url) {
-                                return (
-                                  <a
-                                    key={idx}
-                                    href={item.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={styles.deliveryActionBtn}
-                                  >
-                                    {item.label}
-                                  </a>
-                                );
-                              }
-                              if (
-                                item.type === "preview" &&
-                                item.artifact_id
-                              ) {
-                                const artifact = artifacts.find(
-                                  (a) => a.id === item.artifact_id,
-                                );
-                                return (
-                                  <button
-                                    key={idx}
-                                    className={styles.deliveryActionBtn}
-                                    onClick={() => {
-                                      if (artifact)
-                                        handleSelectArtifact(artifact);
-                                    }}
-                                  >
-                                    {item.label}
-                                  </button>
-                                );
-                              }
-                              if (
-                                item.type === "document" &&
-                                item.artifact_id
-                              ) {
-                                const artifact = artifacts.find(
-                                  (a) => a.id === item.artifact_id,
-                                );
-                                return (
-                                  <button
-                                    key={idx}
-                                    className={styles.deliveryActionBtn}
-                                    onClick={() => {
-                                      if (artifact)
-                                        handleSelectArtifact(artifact);
-                                    }}
-                                  >
-                                    {item.label}
-                                  </button>
-                                );
-                              }
-                              if (item.type === "download") {
-                                return (
-                                  <button
-                                    key={idx}
-                                    className={styles.deliveryActionBtn}
-                                    onClick={() => {
-                                      /* TODO: batch download */
-                                    }}
-                                  >
-                                    {item.label}
-                                  </button>
-                                );
-                              }
-                              return null;
-                            },
-                          )}
-                        </div>
-                      </div>
-                    ),
-                  )}
+                      ),
+                    )}
 
-                  {/* Preview area for selected artifact */}
-                  {(selectedArtifact || previewUrl || previewContent) && (
+                    {/* Collapsible source files */}
+                    <div className={styles.sourceFilesSection}>
+                      <div
+                        className={styles.sourceFilesHeader}
+                        onClick={() =>
+                          setSourceFilesExpanded(!sourceFilesExpanded)
+                        }
+                      >
+                        <span>
+                          全部源文件 ({artifacts.length})
+                        </span>
+                        <span className={styles.sourceFilesToggle}>
+                          {sourceFilesExpanded ? (
+                            <UpOutlined />
+                          ) : (
+                            <DownOutlined />
+                          )}
+                        </span>
+                        <DownLoadButton />
+                      </div>
+                      {sourceFilesExpanded && treeData.length > 0 && (
+                        <div className={styles.sourceFilesTree}>
+                          <DirectoryTree
+                            multiple
+                            defaultExpandAll
+                            onSelect={onSelect}
+                            onExpand={onExpand}
+                            treeData={treeData}
+                            className={styles.customTree}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 右侧：预览区 */}
+                  <div className={styles.manifestMain}>
                     <div className={styles.manifestPreview}>
                       <div className={styles.deliveryBodyHeader}>
                         <div className={styles.bodyHeaderItem}>
@@ -1070,43 +1135,19 @@ const Delivery = () => {
                               <code>{previewContent}</code>
                             </pre>
                           </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Collapsible source files */}
-                  <div className={styles.sourceFilesSection}>
-                    <div
-                      className={styles.sourceFilesHeader}
-                      onClick={() =>
-                        setSourceFilesExpanded(!sourceFilesExpanded)
-                      }
-                    >
-                      <span>
-                        全部源文件 ({artifacts.length})
-                      </span>
-                      <span className={styles.sourceFilesToggle}>
-                        {sourceFilesExpanded ? (
-                          <UpOutlined />
                         ) : (
-                          <DownOutlined />
+                          <div className={styles.emptyState}>
+                            <Empty
+                              description={
+                                artifacts.length > 0
+                                  ? "点击左侧交付物进行预览"
+                                  : "暂无文件"
+                              }
+                            />
+                          </div>
                         )}
-                      </span>
-                      <DownLoadButton />
-                    </div>
-                    {sourceFilesExpanded && treeData.length > 0 && (
-                      <div className={styles.sourceFilesTree}>
-                        <DirectoryTree
-                          multiple
-                          defaultExpandAll
-                          onSelect={onSelect}
-                          onExpand={onExpand}
-                          treeData={treeData}
-                          className={styles.customTree}
-                        />
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               ) : deliveryManifest?.status === "analyzing" ? (
