@@ -29,7 +29,7 @@ jobs:
           pip install tencentcloud-sdk-python requests
 
       - name: Run SMS balance check
-        run: python .github/workflows/get_TENCENTCLOUD_sms.py
+        run: python .github/workflows/get_tencentcloud_sms.py
 
       - name: Send fallback Feishu notification on failure
         if: failure()
