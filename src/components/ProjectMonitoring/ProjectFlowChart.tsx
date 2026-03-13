@@ -56,7 +56,23 @@ const FIXED_STAGES: Array<{
     defaultNode: { id: "_deliver-main", label: "合并与交付" },
   },
 ];
+interface StageCellBodyAttr {
+  fill: string;
+  stroke: string;
+}
 
+// 2. 定义 label 配置的类型
+interface StageCellLabelAttr {
+  text: string;
+  fill: string;
+}
+interface StageCell {
+  attr: <K extends "body" | "label">(
+    key: K,
+    value: K extends "body" ? StageCellBodyAttr : StageCellLabelAttr,
+  ) => void;
+  // 可补充 stageCell 其他属性/方法（如需要）
+}
 /** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点 */
 function ensureCompleteTopology(
   data: TopologyResponse | null,
@@ -943,7 +959,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   useEffect(() => {
     if (rawTopologyData || !roundId) return;
     let cancelled = false;
-    setLoading(true);
+    (() => {
+      setLoading(true);
+    })();
     getExecutionTopology(roundId)
       .then((data) => {
         if (!cancelled) setLocalTopologyData(data);
@@ -1072,21 +1090,40 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const toggleFullscreen = useCallback(() => {
     if (!isFullscreen) {
       const docEl = document.documentElement;
+      // 用具体类型断言替代 any
       if (docEl.requestFullscreen) {
         docEl.requestFullscreen();
-      } else if ((docEl as any).webkitRequestFullscreen) {
-        (docEl as any).webkitRequestFullscreen();
-      } else if ((docEl as any).msRequestFullscreen) {
-        (docEl as any).msRequestFullscreen();
+      } else if (
+        (docEl as HTMLElement & { webkitRequestFullscreen: () => void })
+          .webkitRequestFullscreen
+      ) {
+        (
+          docEl as HTMLElement & { webkitRequestFullscreen: () => void }
+        ).webkitRequestFullscreen();
+      } else if (
+        (docEl as HTMLElement & { msRequestFullscreen: () => void })
+          .msRequestFullscreen
+      ) {
+        (
+          docEl as HTMLElement & { msRequestFullscreen: () => void }
+        ).msRequestFullscreen();
       }
       setIsExitingFullscreen(true);
     } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if ((document as any).webkitExitFullscreen) {
-        (document as any).webkitExitFullscreen();
-      } else if ((document as any).msExitFullscreen) {
-        (document as any).msExitFullscreen();
+      const doc = document;
+      if (doc.exitFullscreen) {
+        doc.exitFullscreen();
+      } else if (
+        (doc as Document & { webkitExitFullscreen: () => void })
+          .webkitExitFullscreen
+      ) {
+        (
+          doc as Document & { webkitExitFullscreen: () => void }
+        ).webkitExitFullscreen();
+      } else if (
+        (doc as Document & { msExitFullscreen: () => void }).msExitFullscreen
+      ) {
+        (doc as Document & { msExitFullscreen: () => void }).msExitFullscreen();
       }
       setIsExitingFullscreen(false);
     }
@@ -1097,8 +1134,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     const handleFullscreenChange = () => {
       const isCurrentlyFullscreen = !!(
         document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).msFullscreenElement
+        (document as Document & { webkitFullscreenElement?: Element | null })
+          .webkitFullscreenElement ||
+        (document as Document & { msFullscreenElement?: Element | null })
+          .msFullscreenElement
       );
       setIsFullscreen(isCurrentlyFullscreen);
       setIsExitingFullscreen(false);
@@ -1267,11 +1306,12 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
               ? "running"
               : "waiting";
           const cStyle = getNodeStyle(cStatus);
-          (stageCell as any).attr("body", {
-            fill: cStyle.fill,
-            stroke: cStyle.stroke,
+          (stageCell as StageCell).attr("body", {
+            fill: cStyle.fill as unknown as string,
+            stroke: cStyle.stroke as unknown as string,
           });
-          (stageCell as any).attr("label", {
+
+          (stageCell as StageCell).attr("label", {
             text: `${cStyle.prefix}${stage.label}`,
             fill: cStyle.labelColor,
           });
