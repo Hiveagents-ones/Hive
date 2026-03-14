@@ -383,63 +383,62 @@ export async function chatStream(
   const channel = `chat:${conversationId}:${streamId}`;
 
   // Subscribe to Centrifugo channel BEFORE sending POST to avoid missing events
-  let centrifugoCleanup: (() => void) | null = null;
+  let centrifugoCleanup: (() => void) | undefined;
   try {
     const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
     const client = await getRealtimeClient();
 
-    // Wrap subscription in a promise that resolves on "done" or "error" events
-    await new Promise<void>((resolve, reject) => {
-      centrifugoCleanup = subscribeToChannel(
-        client,
-        channel,
-        (data: Record<string, unknown>) => {
-          _dispatchChatCentrifugoMessage(data, callbacks);
+    // Track stream completion
+    let resolveStream: () => void;
+    const streamDone = new Promise<void>((r) => { resolveStream = r; });
 
-          // Resolve when the stream is complete
-          const eventType = data.type as string;
-          if (eventType === 'done') {
-            resolve();
-          } else if (eventType === 'error') {
-            resolve(); // Don't reject — error already dispatched via callback
-          }
+    // Subscribe — assign cleanup outside the Promise executor for TS control flow
+    centrifugoCleanup = subscribeToChannel(
+      client,
+      channel,
+      (data: Record<string, unknown>) => {
+        _dispatchChatCentrifugoMessage(data, callbacks);
+
+        const eventType = data.type as string;
+        if (eventType === 'done' || eventType === 'error') {
+          resolveStream!();
+        }
+      },
+    );
+
+    // Fire the POST request to trigger backend processing
+    const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {
+      content,
+      stream_id: streamId,
+    };
+    if (fileIds && fileIds.length > 0) {
+      requestBody.file_ids = fileIds;
+    }
+
+    fetch(
+      `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      );
-
-      // Fire the POST request to trigger backend processing
-      const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {
-        content,
-        stream_id: streamId,
-      };
-      if (fileIds && fileIds.length > 0) {
-        requestBody.file_ids = fileIds;
+        body: JSON.stringify(requestBody),
       }
-
-      fetch(
-        `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(requestBody),
-        }
-      ).then(async (response) => {
-        if (!response.ok) {
-          const error = await response.text();
-          callbacks.onError?.(`HTTP ${response.status}: ${error}`);
-          resolve();
-        }
-        // Backend returns JsonResponse { stream_id, user_message, channel }
-        // All streaming events come via Centrifugo — no response body to read
-      }).catch((err) => {
-        callbacks.onError?.(err instanceof Error ? err.message : String(err));
-        reject(err);
-      });
+    ).then(async (response) => {
+      if (!response.ok) {
+        const error = await response.text();
+        callbacks.onError?.(`HTTP ${response.status}: ${error}`);
+        resolveStream!();
+      }
+    }).catch((err) => {
+      callbacks.onError?.(err instanceof Error ? err.message : String(err));
+      resolveStream!();
     });
+
+    // Wait for stream to complete
+    await streamDone;
   } catch (err) {
-    // Centrifugo connection failed — cannot proceed
     callbacks.onError?.(
       `Centrifugo connection failed: ${err instanceof Error ? err.message : String(err)}`
     );
