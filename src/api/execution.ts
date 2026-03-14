@@ -826,12 +826,10 @@ export async function getExecutionTopology(roundId: string): Promise<TopologyRes
   return response.data;
 }
 
-// ============ SSE Subscription ============
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
+// ============ Real-time Subscription (Centrifugo) ============
 
 /**
- * Transform backend SSE data (snake_case, nested) to frontend format (camelCase, flat)
+ * Transform backend event data (snake_case, nested) to frontend format (camelCase, flat)
  */
 function transformConnectedData(data: Record<string, unknown>): ExecutionStatus {
   const progress = data.progress as Record<string, unknown> | null;
@@ -1194,491 +1192,88 @@ function dispatchCentrifugoMessage(
   }
 }
 
-/**
- * Try to subscribe via Centrifugo. Returns cleanup function if successful, null otherwise.
- */
-function trySubscribeViaCentrifugo(
-  roundId: string,
-  handlers: ExecutionHandlers,
-): (() => void) | null {
-  try {
-    // Dynamic import to avoid hard dependency
-    const { getRealtimeClient, subscribeToChannel } = require('../api/realtime');
-    let cleanup: (() => void) | null = null;
-    let cancelled = false;
-
-    getRealtimeClient()
-      .then((client: import('centrifuge').Centrifuge) => {
-        if (cancelled) return;
-
-        cleanup = subscribeToChannel(
-          client,
-          `execution:${roundId}`,
-          (data: Record<string, unknown>) => {
-            dispatchCentrifugoMessage(data, handlers, () => {
-              cleanup?.();
-            });
-          },
-          (recovered: boolean) => {
-            console.log(`[Centrifugo] execution:${roundId} recovered: ${recovered}`);
-          },
-        );
-      })
-      .catch((err: Error) => {
-        console.warn('[Centrifugo] Failed to connect, SSE will be used:', err.message);
-        handlers.onError?.(err);
-      });
-
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  } catch {
-    return null;
-  }
-}
-
 export function subscribeToExecution(
   roundId: string,
   handlers: ExecutionHandlers,
 ): () => void {
-  // Try Centrifugo first (async, may fall back to SSE)
-  const centrifugoCleanup = trySubscribeViaCentrifugo(roundId, handlers);
+  let cleanup: (() => void) | null = null;
+  let cancelled = false;
 
-  // Always set up SSE as fallback / parallel source during migration
-  const token = localStorage.getItem('auth_token');
-  let url = `${API_BASE_URL}/execution/rounds/${roundId}/stream/`;
-  if (token) {
-    url += `?token=${encodeURIComponent(token)}`;
-  }
-
-  const eventSource = new EventSource(url);
-  const closeEventSource = () => {
-    if (eventSource.readyState !== EventSource.CLOSED) {
-      eventSource.close();
-    }
-  };
-
-  eventSource.addEventListener('connected', (event) => {
+  // Fetch initial state via REST API, then subscribe to Centrifugo for live updates
+  (async () => {
     try {
-      const rawData = JSON.parse(event.data);
-      const data = transformConnectedData(rawData);
-      console.log('SSE connected (transformed):', data);
-      handlers.onConnected?.(data);
+      // 1. Fetch current round state so the UI has initial data immediately
+      const roundData = await getExecutionRound(roundId);
+      if (cancelled) return;
 
-      // Also emit initial progress from connected data (including usage stats)
-      if (rawData.progress || rawData.total_tokens !== undefined) {
+      const initialStatus = transformConnectedData(
+        roundData as unknown as Record<string, unknown>,
+      );
+      handlers.onConnected?.(initialStatus);
+
+      // Emit initial progress (including usage stats) from REST response
+      if (roundData.progress || roundData.total_tokens !== undefined) {
         const progressData: ExecutionProgressEvent = {
-          executionRoundId: data.id,
-          status: data.status,
-          phase: data.progress?.currentPhase || '',
-          currentAgent: data.progress?.currentAgent || '',
-          currentTask: data.progress?.currentTask || '',
-          progressPercent: data.progress?.progressPercent || 0,
-          completedTasks: data.progress?.completedTasks || 0,
-          totalTasks: data.progress?.totalTasks || 0,
+          executionRoundId: initialStatus.id,
+          status: initialStatus.status,
+          phase: initialStatus.progress?.currentPhase || '',
+          currentAgent: initialStatus.progress?.currentAgent || '',
+          currentTask: initialStatus.progress?.currentTask || '',
+          progressPercent: initialStatus.progress?.progressPercent || 0,
+          completedTasks: initialStatus.progress?.completedTasks || 0,
+          totalTasks: initialStatus.progress?.totalTasks || 0,
           message: '',
-          // Include usage stats from connected event (来源: sse.py:277-279)
-          totalTokens: rawData.total_tokens !== undefined ? Number(rawData.total_tokens) : undefined,
-          totalCostUsd: rawData.total_cost_usd !== undefined ? Number(rawData.total_cost_usd) : undefined,
-          totalLlmCalls: rawData.total_llm_calls !== undefined ? Number(rawData.total_llm_calls) : undefined,
-          nodeStatuses: rawData.node_statuses as Record<string, string> | undefined,
+          totalTokens: roundData.total_tokens !== undefined ? Number(roundData.total_tokens) : undefined,
+          totalCostUsd: roundData.total_cost_usd !== undefined ? Number(roundData.total_cost_usd) : undefined,
+          totalLlmCalls: roundData.total_llm_calls !== undefined ? Number(roundData.total_llm_calls) : undefined,
+          nodeStatuses: (roundData as unknown as Record<string, unknown>).node_statuses as Record<string, string> | undefined,
         };
         handlers.onProgress?.(progressData);
       }
 
-      if (data.status === 'completed') {
-        handlers.onCompleted?.(data);
-        closeEventSource();
-      } else if (data.status === 'failed') {
-        handlers.onFailed?.(data);
-        closeEventSource();
-      } else if (data.status === 'cancelled') {
-        handlers.onCancelled?.(data);
-        closeEventSource();
+      // If already terminal, notify and skip Centrifugo subscription
+      if (initialStatus.status === 'completed') {
+        handlers.onCompleted?.(initialStatus);
+        return;
+      } else if (initialStatus.status === 'failed') {
+        handlers.onFailed?.(initialStatus);
+        return;
+      } else if (initialStatus.status === 'cancelled') {
+        handlers.onCancelled?.(initialStatus);
+        return;
       }
-    } catch (e) {
-      console.error('Failed to parse connected event:', e);
-    }
-  });
 
-  eventSource.addEventListener('execution_progress', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformProgressData(rawData);
-      console.log('SSE progress (transformed):', data);
-      handlers.onProgress?.(data);
-    } catch (e) {
-      console.error('Failed to parse progress event:', e);
-    }
-  });
+      // 2. Subscribe to Centrifugo for real-time updates
+      const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
+      if (cancelled) return;
 
-  eventSource.addEventListener('agent_started', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformAgentEventData(rawData);
-      console.log('SSE agent_started (transformed):', data);
-      handlers.onAgentStart?.(data);
-    } catch (e) {
-      console.error('Failed to parse agent_started event:', e);
-    }
-  });
+      const client = await getRealtimeClient();
+      if (cancelled) return;
 
-  eventSource.addEventListener('agent_completed', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformAgentEventData(rawData);
-      console.log('SSE agent_completed (transformed):', data);
-      handlers.onAgentComplete?.(data);
-    } catch (e) {
-      console.error('Failed to parse agent_completed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('agent_error', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformAgentEventData(rawData);
-      console.log('SSE agent_error (transformed):', data);
-      handlers.onAgentError?.(data);
-    } catch (e) {
-      console.error('Failed to parse agent_error event:', e);
-    }
-  });
-
-  eventSource.addEventListener('agent_thinking', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data: AgentEvent = {
-        executionRoundId: rawData.execution_round_id || '',
-        agentName: rawData.agent_name || 'Unknown',
-        task: '',
-        eventType: 'thinking',
-        message: rawData.thinking_content || rawData.content || '',
-        timestamp: new Date().toISOString(),
-        nodeId: rawData.node_id as string | undefined,
-      };
-      handlers.onThinking?.(data);
-    } catch (e) {
-      console.error('Failed to parse agent_thinking event:', e);
-    }
-  });
-
-  eventSource.addEventListener('agent_thinking_delta', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      handlers.onThinkingDelta?.({
-        executionRoundId: rawData.execution_round_id || '',
-        agentName: rawData.agent_name || 'Unknown',
-        delta: rawData.delta || '',
-        nodeId: rawData.node_id as string | undefined,
-        timestamp: new Date().toISOString(),
-      });
-    } catch (e) {
-      console.error('Failed to parse agent_thinking_delta event:', e);
-    }
-  });
-
-  eventSource.addEventListener('artifact_created', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handlers.onArtifactCreated?.(data);
-    } catch (e) {
-      console.error('Failed to parse artifact_created event:', e);
-    }
-  });
-
-  // A2A agent_artifact: batch file delivery from an agent
-  eventSource.addEventListener('agent_artifact', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const files = (rawData.files || []) as string[];
-      // Convert each file path to an ArtifactEvent for the existing UI
-      for (const filePath of files.slice(0, 20)) {
-        const fileName = filePath.split('/').pop() || filePath;
-        const ext = fileName.includes('.') ? fileName.split('.').pop() || '' : '';
-        handlers.onArtifactCreated?.({
-          executionRoundId: String(rawData.execution_round_id || ''),
-          artifactType: 'file',
-          filePath,
-          fileName,
-          language: ext,
-          sizeBytes: 0,
-          generatedBy: String(rawData.agent_name || ''),
-        });
+      cleanup = subscribeToChannel(
+        client,
+        `execution:${roundId}`,
+        (data: Record<string, unknown>) => {
+          dispatchCentrifugoMessage(data, handlers, () => {
+            cleanup?.();
+          });
+        },
+        (recovered: boolean) => {
+          console.log(`[Centrifugo] execution:${roundId} recovered: ${recovered}`);
+        },
+      );
+    } catch (err) {
+      if (!cancelled) {
+        console.error('[Centrifugo] Failed to subscribe:', err);
+        handlers.onError?.(err instanceof Error ? err : new Error(String(err)));
       }
-    } catch (e) {
-      console.error('Failed to parse agent_artifact event:', e);
     }
-  });
-
-  eventSource.addEventListener('tool_called', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformToolEventData(rawData);
-      console.log('SSE tool_called (transformed):', data);
-      handlers.onToolCalled?.(data);
-    } catch (e) {
-      console.error('Failed to parse tool_called event:', e);
-    }
-  });
-
-  eventSource.addEventListener('task_board_updated', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformTaskBoardEventData(rawData);
-      console.log('SSE task_board_updated (transformed):', data);
-      handlers.onTaskBoardUpdate?.(data);
-    } catch (e) {
-      console.error('Failed to parse task_board_updated event:', e);
-    }
-  });
-
-  eventSource.addEventListener('round_completed', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformRoundCompletedData(rawData);
-      console.log('SSE round_completed (transformed):', data);
-      handlers.onRoundCompleted?.(data);
-    } catch (e) {
-      console.error('Failed to parse round_completed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('collaboration_message', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformCollaborationEventData(rawData);
-      handlers.onCollaborationMessage?.(data);
-    } catch (e) {
-      console.error('Failed to parse collaboration_message event:', e);
-    }
-  });
-
-  eventSource.addEventListener('topology_init', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      console.log('SSE topology_init:', data);
-      handlers.onTopologyInit?.(data);
-    } catch (e) {
-      console.error('Failed to parse topology_init event:', e);
-    }
-  });
-
-  eventSource.addEventListener('topology_update', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      console.log('SSE topology_update:', data);
-      handlers.onTopologyUpdate?.(data);
-    } catch (e) {
-      console.error('Failed to parse topology_update event:', e);
-    }
-  });
-
-  eventSource.addEventListener('requirement_changed', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformRequirementChangedData(rawData);
-      console.log('SSE requirement_changed:', data);
-      handlers.onRequirementChanged?.(data);
-    } catch (e) {
-      console.error('Failed to parse requirement_changed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('filetree_updated', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformFiletreeUpdatedData(rawData);
-      console.log('SSE filetree_updated:', data);
-      handlers.onFiletreeUpdated?.(data);
-    } catch (e) {
-      console.error('Failed to parse filetree_updated event:', e);
-    }
-  });
-
-  eventSource.addEventListener('aa_proposal', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      handlers.onAAProposal?.(rawData as AAProposalEvent);
-    } catch (e) {
-      console.error('Failed to parse aa_proposal event:', e);
-    }
-  });
-
-  eventSource.addEventListener('aa_chat_token', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      handlers.onAAChatToken?.({ token: String(rawData.token || '') });
-    } catch (e) {
-      console.error('Failed to parse aa_chat_token event:', e);
-    }
-  });
-
-  eventSource.addEventListener('status_change', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformConnectedData(rawData);
-      handlers.onStatusChange?.(data);
-    } catch (e) {
-      console.error('Failed to parse status_change event:', e);
-    }
-  });
-
-  eventSource.addEventListener('delivery_ready', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      handlers.onDeliveryReady?.({
-        executionRoundId: String(rawData.execution_round_id || ''),
-        projectId: String(rawData.project_id || ''),
-      });
-    } catch (e) {
-      console.error('Failed to parse delivery_ready event:', e);
-    }
-    // Close connection after delivery_ready — this is the true terminal event
-    closeEventSource();
-  });
-
-  eventSource.addEventListener('execution_completed', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformConnectedData(rawData);
-      console.log('SSE completed (transformed):', data);
-      handlers.onCompleted?.(data);
-      // Do NOT close here — wait for delivery_ready so the frontend
-      // can safely navigate to the delivery page with artifacts in DB.
-      // Fallback: close after 30s if delivery_ready never arrives.
-      setTimeout(() => closeEventSource(), 30000);
-    } catch (e) {
-      console.error('Failed to parse completed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('execution_failed', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformConnectedData(rawData);
-      handlers.onFailed?.(data);
-      closeEventSource();
-    } catch (e) {
-      console.error('Failed to parse failed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('execution_cancelled', (event) => {
-    try {
-      const rawData = JSON.parse(event.data);
-      const data = transformConnectedData(rawData);
-      handlers.onCancelled?.(data);
-      closeEventSource();
-    } catch (e) {
-      console.error('Failed to parse cancelled event:', e);
-    }
-  });
-
-  eventSource.addEventListener('heartbeat', () => {
-    handlers.onHeartbeat?.();
-  });
-
-  eventSource.addEventListener('error', (event) => {
-    const errorMsg = `SSE connection failed for execution ${roundId}. The execution may have completed or does not exist.`;
-    handlers.onError?.(new Error(errorMsg));
-    console.log('SSE error:', errorMsg, event);
-  });
-
-  eventSource.onerror = () => {
-    // Silent error handling - execution may be completed or inactive
-    handlers.onError?.(new Error(`Execution ${roundId} is not active or has completed`));
-  };
+  })();
 
   // Return cleanup function
   return () => {
-    centrifugoCleanup?.();
-    eventSource.close();
-  };
-}
-
-/**
- * Subscribe to all active executions for the tenant
- *
- * @param handlers - Event handlers
- * @param projectId - Optional project filter
- * @returns Cleanup function
- */
-export function subscribeToActiveExecutions(
-  handlers: {
-    onConnected?: (data: { activeExecutions: ExecutionRound[] }) => void;
-    onExecutionStarted?: (data: ExecutionStartResponse) => void;
-    onProgress?: (data: ExecutionProgressEvent) => void;
-    onCompleted?: (data: ExecutionStatus) => void;
-    onFailed?: (data: ExecutionStatus) => void;
-    onError?: (error: Error) => void;
-    onHeartbeat?: () => void;
-  },
-  projectId?: number
-): () => void {
-  let url = `${API_BASE_URL}/execution/stream/`;
-  if (projectId) {
-    url += `?project=${projectId}`;
-  }
-
-  const eventSource = new EventSource(url);
-
-  eventSource.addEventListener('connected', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handlers.onConnected?.(data);
-    } catch (e) {
-      console.error('Failed to parse connected event:', e);
-    }
-  });
-
-  eventSource.addEventListener('execution_started', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handlers.onExecutionStarted?.(data);
-    } catch (e) {
-      console.error('Failed to parse execution_started event:', e);
-    }
-  });
-
-  eventSource.addEventListener('execution_progress', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handlers.onProgress?.(data);
-    } catch (e) {
-      console.error('Failed to parse progress event:', e);
-    }
-  });
-
-  eventSource.addEventListener('execution_completed', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handlers.onCompleted?.(data);
-    } catch (e) {
-      console.error('Failed to parse completed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('execution_failed', (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      handlers.onFailed?.(data);
-    } catch (e) {
-      console.error('Failed to parse failed event:', e);
-    }
-  });
-
-  eventSource.addEventListener('heartbeat', () => {
-    handlers.onHeartbeat?.();
-  });
-
-  eventSource.onerror = () => {
-    handlers.onError?.(new Error('SSE connection failed'));
-  };
-
-  return () => {
-    eventSource.close();
+    cancelled = true;
+    cleanup?.();
   };
 }
 
@@ -1694,5 +1289,4 @@ export default {
   getExecutionArtifacts,
   getExecutionLogs,
   subscribeToExecution,
-  subscribeToActiveExecutions,
 };

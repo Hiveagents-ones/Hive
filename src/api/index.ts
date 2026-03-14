@@ -163,10 +163,9 @@ export type {
   DeliveryItemType,
 } from './execution';
 
-// SSE subscription functions
+// Real-time subscription functions (Centrifugo)
 export {
   subscribeToExecution,
-  subscribeToActiveExecutions,
 } from './execution';
 
 // Artifact functions
