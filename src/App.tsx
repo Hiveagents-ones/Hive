@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import {
   FilePreviewDialog,
@@ -26,6 +26,19 @@ import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
+
+// Admin pages (lazy loaded)
+const AdminApp = lazy(() => import("@/pages/Admin/AdminApp"));
+const AdminDashboard = lazy(() => import("@/pages/Admin/Dashboard/AdminDashboard"));
+const UserList = lazy(() => import("@/pages/Admin/Users/UserList"));
+const UserDetail = lazy(() => import("@/pages/Admin/Users/UserDetail"));
+const ProjectList = lazy(() => import("@/pages/Admin/Projects/ProjectList"));
+const ProjectDetail = lazy(() => import("@/pages/Admin/Projects/ProjectDetail"));
+const OperationsPage = lazy(() => import("@/pages/Admin/Operations/OperationsPage"));
+const ExecutionDetail = lazy(() => import("@/pages/Admin/Operations/ExecutionDetail"));
+const FinancePage = lazy(() => import("@/pages/Admin/Finance/FinancePage"));
+const AgentList = lazy(() => import("@/pages/Admin/Agents/AgentList"));
+const TicketList = lazy(() => import("@/pages/Admin/Tickets/TicketList"));
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
   url: "data:text/plain;base64,IyBQcm9qZWN0IE92ZXJ2aWV3CgpUaGlzIGlzIGEgZGVtbyBtYXJrZG93biBmaWxlLgoKIyMgRmVhdHVyZXMKCi0gRmVhdHVyZSAxCi0gRmVhdHVyZSAyCi0gRmVhdHVyZSAz",
@@ -46,12 +59,15 @@ function AppContent() {
     requirements?: Requirement[];
   };
 
+  const isAdminRoute = location.pathname.startsWith("/admin");
+
   useEffect(() => {
     const hiddenDock =
       location.pathname === "/" ||
       location.pathname === "/overviewHistory" ||
       location.pathname === "/teamFormTree" ||
-      location.pathname === "/pricing";
+      location.pathname === "/pricing" ||
+      isAdminRoute;
       // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
@@ -67,14 +83,16 @@ function AppContent() {
   //全局搜索
   return (
     <div ref={appRef} className="app">
-      <TicketCreatePage /> {/* 反馈弹框 */}
-      <ThemeInitializer />
-      <InteractiveGridPattern
-        width={40}
-        height={40}
-        squares={[50, 30]}
-        className="app__grid "
-      />
+      {!isAdminRoute && <TicketCreatePage />} {/* 反馈弹框 */}
+      {!isAdminRoute && <ThemeInitializer />}
+      {!isAdminRoute && (
+        <InteractiveGridPattern
+          width={40}
+          height={40}
+          squares={[50, 30]}
+          className="app__grid "
+        />
+      )}
       {/* 头部dock */}
       {/* {!showDock && !isLogin && <HeaderSearch />} */}
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
@@ -103,6 +121,19 @@ function AppContent() {
           path="/oauth/callback/:provider"
           element={<OAuthCallbackPage />}
         />
+        {/* Admin 管理后台 */}
+        <Route path="/admin" element={<Suspense fallback={null}><AdminApp /></Suspense>}>
+          <Route index element={<Suspense fallback={null}><AdminDashboard /></Suspense>} />
+          <Route path="users" element={<Suspense fallback={null}><UserList /></Suspense>} />
+          <Route path="users/:id" element={<Suspense fallback={null}><UserDetail /></Suspense>} />
+          <Route path="projects" element={<Suspense fallback={null}><ProjectList /></Suspense>} />
+          <Route path="projects/:id" element={<Suspense fallback={null}><ProjectDetail /></Suspense>} />
+          <Route path="operations" element={<Suspense fallback={null}><OperationsPage /></Suspense>} />
+          <Route path="executions/:id" element={<Suspense fallback={null}><ExecutionDetail /></Suspense>} />
+          <Route path="finance" element={<Suspense fallback={null}><FinancePage /></Suspense>} />
+          <Route path="agents" element={<Suspense fallback={null}><AgentList /></Suspense>} />
+          <Route path="tickets" element={<Suspense fallback={null}><TicketList /></Suspense>} />
+        </Route>
       </Routes>
       {/* File Preview Dialog */}
       <FilePreviewDialog
