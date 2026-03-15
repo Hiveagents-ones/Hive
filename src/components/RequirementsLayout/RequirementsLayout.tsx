@@ -474,23 +474,27 @@ export function RequirementsLayout({
           </div>
 
           {/* 悬浮对话面板 - 右下角叠加在预览上方 */}
-          {isChatCollapsed ? (
-            /* 收起态：小按钮 */
-            <button
-              className="requirements-layout-v2__chat-fab"
-              onClick={() => setIsChatCollapsed(false)}
-              title="展开对话"
-            >
-              <MessageSquarePlus size={20} />
-              {unreadCount > 0 && (
-                <span className="requirements-layout-v2__fab-badge">
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              )}
-            </button>
-          ) : (
-          /* 展开态：悬浮面板 */
-          <div className="requirements-layout-v2__chat requirements-layout-v2__chat--floating">
+          {/* FAB 按钮（收起态） */}
+          <button
+            className={cn(
+              "requirements-layout-v2__chat-fab",
+              !isChatCollapsed && "requirements-layout-v2__chat-fab--hidden",
+            )}
+            onClick={() => setIsChatCollapsed(false)}
+            title="展开对话"
+          >
+            <MessageSquarePlus size={20} />
+            {unreadCount > 0 && (
+              <span className="requirements-layout-v2__fab-badge">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
+          </button>
+          {/* 悬浮面板（展开态） */}
+          <div className={cn(
+            "requirements-layout-v2__chat requirements-layout-v2__chat--floating",
+            isChatCollapsed && "requirements-layout-v2__chat--collapsed",
+          )}>
             {/* 标题栏 - 点击收起 */}
             <div
               className="requirements-layout-v2__chat-header"
@@ -655,7 +659,6 @@ export function RequirementsLayout({
               </div>
             )}
           </div>
-          )}
         </div>
 
         {/* 右侧需求面板 */}

@@ -990,14 +990,26 @@
   justify-content: center;
   cursor: pointer;
   color: var(--color-text-secondary);
-  transition: all 0.2s ease;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .requirements-layout-v2__chat-fab:hover {
   background: var(--color-bg-hover);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   color: var(--color-text-heading);
-  transform: scale(1.05);
+  transform: scale(1.08);
+}
+
+.requirements-layout-v2__chat-fab--hidden {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
 }
 
 .theme-dark .requirements-layout-v2__chat-fab {
@@ -1026,6 +1038,12 @@
   align-items: center;
   justify-content: center;
   line-height: 1;
+  animation: badgePop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes badgePop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 
 /* ========================================
@@ -1045,18 +1063,18 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: chatFloatIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@keyframes chatFloatIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+/* 收起态：面板缩小淡出 */
+.requirements-layout-v2__chat--collapsed {
+  opacity: 0;
+  transform: translateY(12px) scale(0.92);
+  pointer-events: none;
 }
 
 .theme-dark .requirements-layout-v2__chat--floating {
@@ -1171,6 +1189,18 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  animation: messageFadeIn 0.3s ease-out;
+}
+
+@keyframes messageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .requirements-layout-v2__message-wrapper--user {
