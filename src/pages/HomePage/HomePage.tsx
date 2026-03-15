@@ -884,12 +884,17 @@ export function HomePage({ className }: HomePageProps) {
 
           // 设计会话就绪事件（包含 sessionId，在 LLM 生成前发送）
           onDesignSessionReady: (data) => {
-            console.log("[design_session_ready] sessionId:", data.sessionId);
+            console.log("[design_session_ready] sessionId:", data.sessionId, "action:", data.action);
             if (data.sessionId) {
               designSessionReadyRef.current = true;
-              setDesignSessionId(data.sessionId);
-              // 强制 DesignStreamViewer 挂载以建立 Design SSE 连接
-              setDesignViewerKey((prev) => prev + 1);
+              // Only remount viewer when session ID changes (create).
+              // For modify, keep existing component so state is preserved.
+              setDesignSessionId((prev) => {
+                if (prev !== data.sessionId) {
+                  setDesignViewerKey((k) => k + 1);
+                }
+                return data.sessionId!;
+              });
             }
           },
 
