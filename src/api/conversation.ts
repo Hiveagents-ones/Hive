@@ -391,6 +391,7 @@ export async function chatStream(
     // Track stream completion
     let resolveStream: () => void;
     const streamDone = new Promise<void>((r) => { resolveStream = r; });
+    let _waitingForDesign = false;
 
     // Subscribe — assign cleanup outside the Promise executor for TS control flow
     centrifugoCleanup = subscribeToChannel(
@@ -400,7 +401,26 @@ export async function chatStream(
         _dispatchChatCentrifugoMessage(data, callbacks);
 
         const eventType = data.type as string;
-        if (eventType === 'done' || eventType === 'error') {
+
+        // If design prototype is pending, keep subscription open
+        // until design_done/design_error arrives.
+        if (eventType === 'done') {
+          const decisions = (data as Record<string, unknown>).decisions as Record<string, unknown> | undefined;
+          // Check if we already received a feature_decisions with generate_prototype
+          if (_waitingForDesign) {
+            // Don't close yet — design events still coming
+          } else {
+            resolveStream!();
+          }
+        } else if (eventType === 'feature_decisions') {
+          const decisions = data.decisions as Record<string, unknown> | undefined;
+          if (decisions?.generate_prototype || decisions?.generatePrototype) {
+            _waitingForDesign = true;
+          }
+        } else if (eventType === 'design_done' || eventType === 'design_error') {
+          _waitingForDesign = false;
+          resolveStream!();
+        } else if (eventType === 'error') {
           resolveStream!();
         }
       },
