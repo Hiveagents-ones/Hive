@@ -433,7 +433,7 @@ export function RequirementsLayout({
       <div ref={containerRef} className={layoutClassNames}>
         {/* 左侧主区域 */}
         <div className="requirements-layout-v2__left">
-          {/* 原型预览区域 */}
+          {/* 原型预览区域 - 占满左侧全高 */}
           <div className="requirements-layout-v2__preview">
             <div className="requirements-layout-v2__preview-header">
               <h3 className="requirements-layout-v2__preview-title">
@@ -473,33 +473,35 @@ export function RequirementsLayout({
             </div>
           </div>
 
-          {/* 对话面板（可收起） */}
-          <div
-            className={cn(
-              "requirements-layout-v2__chat",
-              !isChatCollapsed && "requirements-layout-v2__chat--expanded",
-            )}
-          >
-            {/* 标题栏 - 点击切换 */}
+          {/* 悬浮对话面板 - 右下角叠加在预览上方 */}
+          {isChatCollapsed ? (
+            /* 收起态：小按钮 */
+            <button
+              className="requirements-layout-v2__chat-fab"
+              onClick={() => setIsChatCollapsed(false)}
+              title="展开对话"
+            >
+              <MessageSquarePlus size={20} />
+              {unreadCount > 0 && (
+                <span className="requirements-layout-v2__fab-badge">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
+          ) : (
+          /* 展开态：悬浮面板 */
+          <div className="requirements-layout-v2__chat requirements-layout-v2__chat--floating">
+            {/* 标题栏 - 点击收起 */}
             <div
               className="requirements-layout-v2__chat-header"
-              onClick={() => setIsChatCollapsed(!isChatCollapsed)}
+              onClick={() => setIsChatCollapsed(true)}
             >
               <div className="requirements-layout-v2__chat-header-left">
                 <h3 className="requirements-layout-v2__chat-title">对话</h3>
-                {isChatCollapsed && unreadCount > 0 && (
-                  <span className="requirements-layout-v2__unread-badge">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
               </div>
               <ChevronDown
                 size={20}
-                className={cn(
-                  "requirements-layout-v2__collapse-icon",
-                  isChatCollapsed &&
-                    "requirements-layout-v2__collapse-icon--collapsed",
-                )}
+                className="requirements-layout-v2__collapse-icon"
               />
             </div>
 
@@ -653,6 +655,7 @@ export function RequirementsLayout({
               </div>
             )}
           </div>
+          )}
         </div>
 
         {/* 右侧需求面板 */}
