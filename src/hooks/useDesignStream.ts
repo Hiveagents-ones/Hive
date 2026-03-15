@@ -215,6 +215,9 @@ export function useDesignStream(
           ...prev,
           state: applyOperation(prev.state, data.operation),
           version: data.version,
+          // Auto-connect on first operation (design_connected may not be sent)
+          isConnected: true,
+          isStreaming: true,
         }));
         callbacksRef.current.onOperation?.(data.operation);
       },
@@ -224,6 +227,8 @@ export function useDesignStream(
           ...prev,
           state: applyOperation(prev.state, data.operation),
           version: data.version,
+          isConnected: true,
+          isStreaming: true,
         }));
         callbacksRef.current.onOperation?.(data.operation);
       },
