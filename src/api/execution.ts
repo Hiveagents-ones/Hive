@@ -259,7 +259,7 @@ export interface ExecutionProgressEvent {
   message: string;
   /** Total tokens used (from SSE extra_data) */
   totalTokens?: number;
-  /** Total cost in USD (from SSE extra_data) */
+  /** Total cost in CNY (from SSE extra_data, converted from USD) */
   totalCostUsd?: number;
   /** Total LLM calls (from SSE extra_data) */
   totalLlmCalls?: number;

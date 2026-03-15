@@ -381,7 +381,7 @@ function convertToTabData(members: TeamMember[]): TabItemProps[] {
     status: member.status,
     workerName: member.agent.name,
     workerPosition: member.role || member.agent.duty,
-    workerDescription: `${member.agent.duty} - 每分钟成本: $${member.agent.costPerMin}`,
+    workerDescription: `${member.agent.duty} - 每分钟成本: ¥${member.agent.costPerMin}`,
     workerDepartment: member.agent.agentNo,
   }));
 }

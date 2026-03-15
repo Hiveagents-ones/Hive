@@ -561,7 +561,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         充值成功
                       </p>
                       <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.6)" }}>
-                        已充值 {currentOrder?.amountCny} 元 (≈ ${currentOrder?.amountUsd} USD)
+                        已充值 ¥{currentOrder?.amountCny} 元
                       </p>
                     </div>
                   ) : (

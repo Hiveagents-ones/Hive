@@ -32,7 +32,7 @@ const ProjectDetail = ({
           <div className={styles.infoFooter}>
             {!showAgentDetail ? (
               <div className={styles.footerBody}>
-                <div className={styles.footerCost}>$14</div>
+                <div className={styles.footerCost}>¥100</div>
                 <Button className={styles.tryBtn}>立即试用</Button>
               </div>
             ) : (
@@ -40,7 +40,7 @@ const ProjectDetail = ({
                 <Button className={styles.tryBtnFull}>
                   <div className={styles.buttonContent}>
                     <span className={styles.mainText}>立即试用</span>
-                    <span className={styles.subText}>$140 / 轮</span>
+                    <span className={styles.subText}>¥999 / 轮</span>
                   </div>
                 </Button>
               </div>

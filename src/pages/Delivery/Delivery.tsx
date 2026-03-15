@@ -848,7 +848,7 @@ const Delivery = () => {
                 </div>
                 <div className={styles.headerItem}>
                   <div className={styles.headerItemBody}>
-                    <div className={styles.headerItemUnit}>$</div>
+                    <div className={styles.headerItemUnit}>¥</div>
                     <Statistic
                       value={stats?.totalCost ?? 0}
                       valueStyle={{

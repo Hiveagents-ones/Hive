@@ -1764,7 +1764,7 @@ export function ProjectMonitoring({
                           style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
                         >
                           <Text className={cn("project-linear-task")}>
-                            花费: $ {Math.floor(member.cost)}
+                            花费: ¥{Math.floor(member.cost)}
                           </Text>
                         </div>
                         <div className={cn("project-linear-div")}>
