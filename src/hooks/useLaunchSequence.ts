@@ -105,6 +105,28 @@ async function runSequence(
   const { projectId, conversationId, slotCards, requirementText } = input;
 
   try {
+    // === Pre-check: skip if project already has a completed/running execution ===
+    try {
+      const latestRound = await executionApi.getLatestExecutionRound(projectId);
+      if (latestRound?.id) {
+        const skipPhase = latestRound.status === "completed" || latestRound.status === "running";
+        if (skipPhase) {
+          console.log("[LaunchSequence] Project already has execution:", latestRound.id, latestRound.status);
+          setState((s) => ({
+            ...s,
+            phase: "subscribing",
+            progress: 80,
+            executionRoundId: latestRound.id,
+            message: latestRound.status === "completed" ? "执行已完成" : "执行进行中...",
+            slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
+          }));
+          return;
+        }
+      }
+    } catch {
+      // No existing round, proceed normally
+    }
+
     // === Phase A: confirmTeam + Centrifugo preheat (parallel) ===
     setState((s) => ({
       ...s,
