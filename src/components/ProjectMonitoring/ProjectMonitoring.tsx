@@ -54,7 +54,7 @@ import type {
   AcceptanceMap,
   RequirementAcceptanceResult,
 } from "@/type/projectMonitoring";
-import { getExecutionRound, listExecutionRounds } from "@/api/execution";
+import { getExecutionRound, getExecutionTopology, listExecutionRounds } from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";
 import { getRequirements } from "@/api/requirement";
 import type { Requirement as ApiRequirement } from "@/api/types";
@@ -503,6 +503,8 @@ export function ProjectMonitoring({
     ExecutionRound[]
   >([]);
   const [roundId, setRoundId] = useState<string | undefined>(undefined);
+  // REST fallback for topology when SSE topology_init was missed
+  const [restTopologyData, setRestTopologyData] = useState<TopologyResponse | null>(null);
   // 验收报告状态
   const [acceptanceReportContent, setAcceptanceReportContent] = useState<
     string | null
@@ -719,6 +721,31 @@ export function ProjectMonitoring({
     // Using isExecutionDone (derived from sseStatus) avoids refetching on every progress update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId, projectRequirements, isExecutionDone]);
+
+  // Topology REST fallback: when SSE topology_init was missed, poll from API
+  useEffect(() => {
+    if (!roundId || topologyData) return; // SSE already has topology
+    let cancelled = false;
+    const fetchTopology = async () => {
+      try {
+        const topo = await getExecutionTopology(roundId);
+        if (!cancelled && topo?.pipeline) {
+          setRestTopologyData(topo);
+        }
+      } catch {
+        // topology endpoint may 404 if not ready yet
+      }
+    };
+    fetchTopology();
+    // Poll every 10s while SSE topology is missing
+    const interval = setInterval(fetchTopology, 10000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [roundId, topologyData]);
+
+  // Effective topology: SSE prop takes priority, REST fallback otherwise
+  // Reassign to shadow the prop so all downstream code uses the merged value
+  // eslint-disable-next-line no-param-reassign
+  topologyData = topologyData || restTopologyData;
 
   // 当 SSE 进度更新或 topology 变化时，更新需求状态
   useEffect(() => {
