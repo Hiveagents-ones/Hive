@@ -145,19 +145,30 @@ async function runSequence(
       message: "正在启动执行环境...",
     }));
 
-    const execResult = await executionApi.startExecution(projectId, {
-      requirement: requirementText,
-      maxRounds: 3,
-      parallel: true,
-      prMode: true,
-      skipValidation: false,
-      editMode: false,
-    });
-
-    const roundId =
-      execResult.executionRoundId ||
-      (execResult as unknown as { execution_round_id: string })
-        .execution_round_id;
+    let roundId: string;
+    try {
+      const execResult = await executionApi.startExecution(projectId, {
+        requirement: requirementText,
+        maxRounds: 3,
+        parallel: true,
+        prMode: true,
+        skipValidation: false,
+        editMode: false,
+      });
+      roundId =
+        execResult.executionRoundId ||
+        (execResult as unknown as { execution_round_id: string })
+          .execution_round_id;
+    } catch (execErr: unknown) {
+      // 409 = already has active execution — extract existing round ID
+      const axiosErr = execErr as { response?: { status?: number; data?: Record<string, unknown> } };
+      if (axiosErr.response?.status === 409 && axiosErr.response.data?.execution_round_id) {
+        roundId = axiosErr.response.data.execution_round_id as string;
+        console.log("[LaunchSequence] Execution already active, using existing round:", roundId);
+      } else {
+        throw execErr;
+      }
+    }
 
     // === Phase C: expose executionRoundId, wait for external SSE connection ===
     setState((s) => ({

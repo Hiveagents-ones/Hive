@@ -109,7 +109,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   // Skip when launchData is present (launch sequence handles this)
   useEffect(() => {
     async function fetchLatestExecution() {
-      if (launchData) return; // Launch sequence handles executionRoundId
+      // Launch sequence handles executionRoundId, unless it failed
+      if (launchData && launchSeq.phase !== "error") return;
       if (stateExecutionRoundId) {
         // Check if the execution from state is already completed
         try {
@@ -160,7 +161,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
     fetchLatestExecution();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, stateExecutionRoundId, navigateToDelivery]);
+  }, [projectId, stateExecutionRoundId, navigateToDelivery, launchSeq.phase]);
 
   // Use resolved executionRoundId
   const executionRoundId = resolvedExecutionRoundId;
