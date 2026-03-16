@@ -237,6 +237,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       }, 500);
       return () => clearTimeout(timer);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnected, launchSeq.setReady]);
 
   // 超时兜底：防止任何步骤卡住导致 ProgressBar 永久显示

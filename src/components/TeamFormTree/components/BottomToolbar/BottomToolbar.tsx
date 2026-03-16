@@ -1,6 +1,5 @@
 import {
   useState,
-  useEffect,
   useRef,
   useCallback,
   useMemo,
@@ -28,58 +27,18 @@ import magicPen from "@/assets/tool-bar-magic-pen.png";
 import greetings from "@/assets/tool-bar-greetings.png";
 import darkMagicPen from "@/assets/tool-bar-dark-magic-pen.png";
 import darkGreetings from "@/assets/tool-bar-dark-greetings.png";
+import type {
+  ToolType,
+  ToolModelType,
+  BottomToolbarProps,
+  BottomToolbarRef,
+} from "./BottomToolbar.types";
 
-export type ToolType =
-  | "setting"
-  | "history"
-  | "home"
-  | "theme"
-  | "reset"
-  | "help"
-  | "";
-
-export type ToolModelType = "edit" | "view";
-
-export interface BottomToolbarProps {
-  // 初始选中的工具
-  defaultSelectedTool?: ToolType;
-  // 当前Slider值（受控模式）
-  sliderValue?: number;
-  // 工具点击回调（参数为点击后的新状态，如果是取消则返回空字符串）
-  onToolClick?: (toolName: ToolType) => void;
-  // 模式切换
-  onToolModelChange?: (model: ToolModelType) => void;
-  // Slider值变化回调
-  onSliderChange?: (value: number) => void;
-  // 确认按钮点击回调
-  onConfirmClick?: () => void;
-  // 是否显示确认按钮
-  showConfirmButton?: boolean;
-  // 确认按钮文本
-  confirmButtonText?: string;
-  // 是否禁用确认按钮
-  confirmButtonDisabled?: boolean;
-  // 是否允许取消选中（点击已选中的工具时取消选中）
-  allowDeselect?: boolean;
-  // 权重值
-  zIndex?: number;
-  // 图标默认大小
-  iconSize?: number;
-  // 图标放大大小
-  iconMagnification?: number;
-  // 放大效果影响距离
-  iconDistance?: number;
-  // 外部控制 model 状态
-  model?: ToolModelType;
-}
-
-export interface BottomToolbarRef {
-  getModelSwitchRect: () => DOMRect | null;
-}
-
-const DEFAULT_ICON_SIZE = 40;
-const DEFAULT_MAGNIFICATION = 60;
-const DEFAULT_DISTANCE = 180;
+import {
+  DEFAULT_ICON_SIZE,
+  DEFAULT_MAGNIFICATION,
+  DEFAULT_DISTANCE,
+} from "./BottomToolbar.constants";
 
 // DockIcon 组件 - 实现类似Dock的放大效果
 interface DockIconProps {
@@ -149,7 +108,7 @@ function DockIcon({
         alignItems: "center",
         justifyContent: "center",
         cursor: "pointer",
-        transition: "none", // 禁用原有的CSS过渡
+        transition: "none",
       }}
     >
       {children}
@@ -157,20 +116,16 @@ function DockIcon({
   );
 }
 
-// 禁用动画的ThemeToggler包装器 - 这是一个独立的组件
+// 禁用动画的ThemeToggler包装器
 function DisabledAnimationThemeToggler({
   iconSize,
   iconColor,
 }: {
   iconSize: number;
   iconColor: string;
-  onClick?: () => void;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
   return (
     <div
-      ref={containerRef}
       style={{
         display: "flex",
         alignItems: "center",
@@ -178,13 +133,12 @@ function DisabledAnimationThemeToggler({
         width: "100%",
         height: "100%",
         cursor: "pointer",
-        pointerEvents: "auto", // 确保可以点击
+        pointerEvents: "auto",
       }}
     >
       <AnimatedThemeToggler
         iconSize={iconSize}
         iconColor={iconColor}
-        // 使用内联样式完全禁用所有动画效果
         style={{
           cursor: "pointer",
           transition: "none",
@@ -244,8 +198,10 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
   (
     {
       defaultSelectedTool = "",
+      selectedTool: externalSelectedTool,
       sliderValue: externalSliderValue,
       onToolClick,
+      onSelectedToolChange,
       onToolModelChange,
       onSliderChange,
       onConfirmClick,
@@ -262,31 +218,32 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
     ref,
   ) => {
     const isDarkMode = useDarkModeValue();
-    const [selectedTool, setSelectedTool] = useState<ToolType>(
-      defaultSelectedTool as ToolType,
-    );
+
+    // 判断是否为受控模式
+    const isSelectedToolControlled = externalSelectedTool !== undefined;
+    const isModelControlled = externalModel !== undefined;
+    const isSliderControlled = externalSliderValue !== undefined;
 
     // 内部状态用于非受控模式
+    const [internalSelectedTool, setInternalSelectedTool] = useState<ToolType>(
+      defaultSelectedTool as ToolType,
+    );
     const [internalModel, setInternalModel] = useState<ToolModelType>("edit");
-
-    // 判断是否受控模式
-    const isModelControlled = externalModel !== undefined;
-    const model = isModelControlled ? externalModel : internalModel;
-
-    // 使用 motion 的鼠标位置追踪
-    const mouseX = useMotionValue(Infinity);
-
-    // 内部状态用于受控/非受控模式切换
     const [internalSliderValue, setInternalSliderValue] = useState<number>(30);
 
-    // 判断是否受控模式
-    const isControlled = externalSliderValue !== undefined;
-    const sliderValue = isControlled
+    // 确定当前使用的值
+    const selectedTool = isSelectedToolControlled
+      ? externalSelectedTool
+      : internalSelectedTool;
+
+    const model = isModelControlled ? externalModel : internalModel;
+
+    const sliderValue = isSliderControlled
       ? externalSliderValue
       : internalSliderValue;
 
-    //画布的模式
-    // const [model, setModel] = useState<ToolModelType>("edit");
+    // 使用 motion 的鼠标位置追踪
+    const mouseX = useMotionValue(Infinity);
 
     // 模式切换区域的ref
     const modelSwitchRef = useRef<HTMLDivElement>(null);
@@ -301,41 +258,36 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
       },
     }));
 
-    // 当外部传入的默认值变化时更新内部状态
-    useEffect(() => {
-      setSelectedTool(defaultSelectedTool as ToolType);
-    }, [defaultSelectedTool]);
-
-    useEffect(() => {
-      if (externalSliderValue !== undefined) {
-        setInternalSliderValue(externalSliderValue);
-      }
-    }, [externalSliderValue]);
-
     const handleToolClick = useCallback(
       async (toolName: ToolType) => {
-        // 特殊处理 theme 工具 - 点击时只切换主题，不改变选中状态
+        // 特殊处理 theme 工具
         if (toolName === "theme") {
-          // 这里只是调用 toggleTheme，不改变 selectedTool
-          // 实际的主题切换由 AnimatedThemeToggler 组件处理
           return;
         }
 
         const newSelectedTool =
           allowDeselect && selectedTool === toolName ? "" : toolName;
 
+        // 根据受控/非受控模式处理状态更新
+        if (isSelectedToolControlled) {
+          // 受控模式：只调用回调，不更新内部状态
+          onSelectedToolChange?.(newSelectedTool);
+        } else {
+          // 非受控模式：更新内部状态
+          setInternalSelectedTool(newSelectedTool);
+        }
+
+        // 总是调用外部回调（兼容旧API）
+        onToolClick?.(newSelectedTool);
+
         // 使用 View Transitions API 实现圆形扩散动画
         if (document.startViewTransition) {
           await document.startViewTransition(() => {
             flushSync(() => {
-              setSelectedTool(newSelectedTool);
-              if (onToolClick) {
-                onToolClick(newSelectedTool);
-              }
+              // 不需要在这里更新状态
             });
           }).ready;
 
-          // 使用一个默认的位置
           const x = window.innerWidth / 2;
           const y = window.innerHeight;
           const maxRadius = Math.hypot(x, y);
@@ -353,30 +305,26 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
               pseudoElement: "::view-transition-new(root)",
             },
           );
-        } else {
-          // 降级方案
-          setSelectedTool(newSelectedTool);
-          if (onToolClick) {
-            onToolClick(newSelectedTool);
-          }
         }
       },
-      [selectedTool, allowDeselect, onToolClick],
+      [
+        selectedTool,
+        allowDeselect,
+        isSelectedToolControlled,
+        onSelectedToolChange,
+        onToolClick,
+      ],
     );
 
     const handleSliderChange = (value: number) => {
-      if (!isControlled) {
+      if (!isSliderControlled) {
         setInternalSliderValue(value);
       }
-      if (onSliderChange) {
-        onSliderChange(value);
-      }
+      onSliderChange?.(value);
     };
 
     const handleConfirmClick = () => {
-      if (onConfirmClick) {
-        onConfirmClick();
-      }
+      onConfirmClick?.();
     };
 
     // 处理鼠标移动
@@ -393,9 +341,7 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
       if (!isModelControlled) {
         setInternalModel(newModel);
       }
-      if (onToolModelChange) {
-        onToolModelChange(newModel);
-      }
+      onToolModelChange?.(newModel);
     };
 
     // 自定义Slider样式
@@ -461,14 +407,14 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
                 <HomeOutlined style={{ fontSize: 20 }} />
               </DockIcon>
 
-              {/* Theme Toggler - 特殊处理 */}
+              {/* Theme Toggler */}
               <DockIcon
                 toolName="theme"
                 mouseX={mouseX}
                 iconSize={iconSize}
                 iconMagnification={iconMagnification}
                 iconDistance={iconDistance}
-                disableMagnification={false} // 仍然参与放大动画
+                disableMagnification={false}
                 isSelected={selectedTool === "theme"}
                 className={styles.themeIconWrapper}
               >
@@ -499,7 +445,7 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
                 />
               </DockIcon>
 
-              {/* 模式切换 - 使用导出的组件 */}
+              {/* 模式切换 */}
               <ModelSwitch
                 ref={modelSwitchRef}
                 model={model}
@@ -550,13 +496,10 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
                   {confirmButtonText.split("，")[0]}，
                 </span>
                 {confirmButtonText.split("，")[1]}
-                {/* 小圆点在按钮外部 */}
                 {[...Array(20)].map((_, index) => (
                   <span key={index} className={styles.dot} />
                 ))}
-                {/* 左上角菱形星星 */}
                 <div className={styles.diamondLeftTop}></div>
-                {/* 右下角菱形星星 */}
                 <div className={styles.diamondRightBottom}></div>
               </Button>
             </div>
@@ -568,38 +511,5 @@ const BottomToolbar = forwardRef<BottomToolbarRef, BottomToolbarProps>(
 );
 
 BottomToolbar.displayName = "BottomToolbar";
-
-// 为了方便使用，暴露一个hook来获取工具栏的状态
-export const useBottomToolbar = (
-  initialTool: ToolType = "",
-  initialSlider: number = 30,
-) => {
-  const [selectedTool, setSelectedTool] = useState<ToolType>(initialTool);
-  const [sliderValue, setSliderValue] = useState<number>(initialSlider);
-
-  // 切换工具选中状态的方法
-  const toggleTool = (toolName: ToolType) => {
-    setSelectedTool((prev) => (prev === toolName ? "" : toolName));
-  };
-
-  // 取消选中所有工具的方法
-  const deselectAll = () => {
-    setSelectedTool("");
-  };
-
-  return {
-    // 状态
-    selectedTool,
-    sliderValue,
-
-    // 设置方法
-    setSelectedTool,
-    setSliderValue,
-
-    // 操作方法
-    toggleTool,
-    deselectAll,
-  };
-};
 
 export default BottomToolbar;

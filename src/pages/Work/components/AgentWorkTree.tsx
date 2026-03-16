@@ -1,5 +1,5 @@
-import { useEffect, useRef, useCallback, useState, useMemo } from "react";
-import { Graph } from "@antv/x6";
+import { useEffect, useRef, useCallback, useState, useMemo, type ReactNode } from "react";
+import { Graph, Node, type NodeMetadata, type EdgeMetadata } from "@antv/x6";
 import { register } from "@antv/x6-react-shape";
 import "@antv/x6-react-shape";
 import { Avatar } from "antd";
@@ -32,7 +32,7 @@ import { useAgentTimeline, ROUNDS_PER_PAGE } from "@/hooks/useAgentTimeline";
  * Base component that measures actual DOM size of X6 React shape nodes,
  * and re-measures whenever the data-driven content changes length.
  */
-const BaseNodeComponent = ({ node, children }: any) => {
+const BaseNodeComponent = ({ node, children }: { node: Node; children: ReactNode }) => {
   const nodeRef = useRef<HTMLDivElement>(null);
   const prevContentLenRef = useRef(0);
   const { id } = node || {};
@@ -112,7 +112,7 @@ const BaseNodeComponent = ({ node, children }: any) => {
 };
 
 // ----- AgentNode (绿) -----
-const AgentNode = ({ node }: any) => {
+const AgentNode = ({ node }: { node: Node }) => {
   const data: AgentNodeData = node?.getData?.() || node?.data || {};
   const { title = "Agent", status, isSide } = data;
 
@@ -144,7 +144,7 @@ const AgentNode = ({ node }: any) => {
 };
 
 // ----- ThinkNode (黄) -----
-const ThinkNode = ({ node }: any) => {
+const ThinkNode = ({ node }: { node: Node }) => {
   const data: ThinkNodeData = node?.getData?.() || node?.data || {};
   const { items = [], isSide } = data;
 
@@ -196,7 +196,7 @@ const ThinkNode = ({ node }: any) => {
 };
 
 // ----- ToolNode (蓝) — 支持折叠/展开 -----
-const ToolNode = ({ node }: any) => {
+const ToolNode = ({ node }: { node: Node }) => {
   const data: ToolNodeData = node?.getData?.() || node?.data || {};
   const { items = [], artifacts = [], isSide, collapsed = false, itemCount } = data;
 
@@ -281,7 +281,7 @@ const msgTypeLabel: Record<string, string> = {
   task_progress: "进度更新",
 };
 
-const CollaborationNode = ({ node }: any) => {
+const CollaborationNode = ({ node }: { node: Node }) => {
   const data: CollaborationNodeData = node?.getData?.() || node?.data || {};
   const { collaborators = [], messages = [], isSide } = data;
 
@@ -349,7 +349,7 @@ const CollaborationNode = ({ node }: any) => {
 };
 
 // ----- TaskBoardNode (橙) -----
-const TaskBoardNode = ({ node }: any) => {
+const TaskBoardNode = ({ node }: { node: Node }) => {
   const data: TaskBoardNodeData = node?.getData?.() || node?.data || {};
   const { tasks = [], taskCount = 0, completedCount = 0 } = data;
 
@@ -387,7 +387,7 @@ const TaskBoardNode = ({ node }: any) => {
 };
 
 // ----- PaginationNode (灰) -----
-const PaginationNode = ({ node }: any) => {
+const PaginationNode = ({ node }: { node: Node }) => {
   const data: PaginationNodeData = node?.getData?.() || node?.data || {};
   const { position, currentPage, totalPages, totalRounds, isLoading } = data;
 
@@ -681,7 +681,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   // 节点注册
   const registerNodes = useCallback(() => {
     try {
-      if ((window as any).__X6_NODES_REGISTERED_V3__) return;
+      if ((window as unknown as Record<string, boolean>).__X6_NODES_REGISTERED_V3__) return;
 
       Object.entries({
         "agent-node": {
@@ -708,7 +708,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           component: TaskBoardNode,
           ...DEFAULT_NODE_SIZES.TaskBoardNode,
         },
-      }).forEach(([shape, config]: any) => {
+      }).forEach(([shape, config]) => {
         register({
           shape,
           width: config.width,
@@ -731,7 +731,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         });
       });
 
-      (window as any).__X6_NODES_REGISTERED_V3__ = true;
+      (window as unknown as Record<string, boolean>).__X6_NODES_REGISTERED_V3__ = true;
     } catch (error) {
       console.error("节点注册失败:", error);
     }
@@ -1098,7 +1098,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         const { positions, sizes } = calculateNodePositions(showSideNodes);
 
         // ---- 构建节点 ----
-        const nodes: any[] = [
+        const nodes: NodeMetadata[] = [
           {
             id: "main-agent",
             shape: "agent-node",
@@ -1113,7 +1113,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         ];
 
         // ---- 构建边 ----
-        const edges: any[] = [];
+        const edges: EdgeMetadata[] = [];
 
         // 主树动态 N 轮 Think→Tool→(Collab) 节点
         let prevNodeId = "main-agent";

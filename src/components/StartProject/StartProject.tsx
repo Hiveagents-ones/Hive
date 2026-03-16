@@ -369,7 +369,7 @@ export function StartProject({
   };
 
   // 鼠标移入到二级表格显示右边的对勾按钮
-  const handSeleKey = (key: any) => {
+  const handSeleKey = (key: React.Key) => {
     setSelectRowKey(key);
     setHandleRowMouseLeave(true);
   };

@@ -1,5 +1,9 @@
 import { Button, Input, Avatar, message as antdMessage } from "antd";
-import { ArrowUpOutlined, CloseCircleFilled, LoadingOutlined } from "@ant-design/icons";
+import {
+  ArrowUpOutlined,
+  CloseCircleFilled,
+  LoadingOutlined,
+} from "@ant-design/icons";
 import {
   useState,
   useRef,
@@ -10,6 +14,7 @@ import {
 } from "react";
 import { Rnd } from "react-rnd";
 import type { DraggableData, Position, ResizableDelta } from "react-rnd";
+import type { DraggableEventHandler } from "react-draggable";
 import styles from "./PokeChat.module.css";
 import ProposalCard from "./ProposalCard";
 import type {
@@ -68,16 +73,10 @@ const PokeChat: React.FC<PokeChatProps> = ({
   isWaitingAA = false,
 }) => {
   const [inputValue, setInputValue] = useState("");
-  const [messages, setMessages] = useState(initialMessages);
-  const [messageId, setMessageId] = useState(initialMessages.length + 1);
+  const [messages, setMessages] = useState(() => initialMessages);
+  const [messageId, setMessageId] = useState(() => initialMessages.length + 1);
 
-  // 跟踪用户是否发送过消息
-  const [hasUserMessages, setHasUserMessages] = useState(() => {
-    // 检查初始消息中是否包含用户消息
-    return initialMessages.some((msg) => msg.sender === "user");
-  });
-
-  // 对话框显示状态
+  // 对话框显示状态 - 直接使用 props 初始化
   const [showChatDialog, setShowChatDialog] = useState(externalShowChat);
   const [showRecordDialog, setShowRecordDialog] = useState(externalShowRecord);
   const [chatOpacity, setChatOpacity] = useState(externalShowChat ? 1 : 0);
@@ -88,9 +87,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const [recordVisible, setRecordVisible] = useState(externalShowRecord);
   const [isResizing, setIsResizing] = useState(false);
 
-  const handleChatResizeStart = () => {
-    setIsResizing(true);
-  };
+  const [prevExternalShowChat, setPrevExternalShowChat] =
+    useState(externalShowChat);
+  const [prevExternalShowRecord, setPrevExternalShowRecord] =
+    useState(externalShowRecord);
+  const [prevProposalId, setPrevProposalId] = useState(proposal?.proposalId);
 
   // 对话框位置和尺寸状态
   const [chatPosition, setChatPosition] = useState<DialogPositionProps>({
@@ -101,11 +102,19 @@ const PokeChat: React.FC<PokeChatProps> = ({
     width: CHAT_DIALOG_DEFAULT.width,
     height: CHAT_DIALOG_DEFAULT.height,
   });
-
   const [recordPosition, setRecordPosition] = useState<DialogPositionProps>({
     x: pokePosition.x,
     y: pokePosition.y,
   });
+
+  // Refs
+  const chatBodyRef = useRef<HTMLDivElement>(null);
+  const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hasUserMessages = useMemo(() => {
+    return messages.some((msg) => msg.sender === "user");
+  }, [messages]);
+
   const recordSize = useMemo(
     () => ({
       width: RECORD_DIALOG_DEFAULT.width,
@@ -114,170 +123,54 @@ const PokeChat: React.FC<PokeChatProps> = ({
     [],
   );
 
-  const chatBodyRef = useRef<HTMLDivElement>(null);
-  const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // 组件挂载时初始化记录对话框位置
-  useEffect(() => {
-    if (showRecordDialog && onRecordDialogPositionChange) {
-      onRecordDialogPositionChange(recordPosition);
-    }
-  }, []); // 空依赖数组，只在组件挂载时执行一次
-
-  // 当记录对话框位置变化时通知父组件
-  useEffect(() => {
-    if (showRecordDialog && onRecordDialogPositionChange) {
-      onRecordDialogPositionChange(recordPosition);
-    }
-  }, [recordPosition, showRecordDialog, onRecordDialogPositionChange]);
-
-  // 获取所有用户发送的消息（用于显示在记录对话框中）
-  const getUserMessages = () => {
+  const userMessages = useMemo(() => {
     return messages.filter((msg) => msg.sender === "user");
-  };
+  }, [messages]);
 
-  // 更新聊天对话框位置（基于精灵球位置）
-  const updateChatPosition = useCallback(() => {
-    const { width, height } = chatSize;
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
+  if (externalShowChat !== prevExternalShowChat) {
+    setPrevExternalShowChat(externalShowChat);
 
-    // 计算中心位置
-    let targetX = pokePosition.x - width / 2;
-    let targetY = pokePosition.y - height / 2;
-
-    // 边界检查
-    targetX = Math.max(20, Math.min(screenWidth - width - 20, targetX));
-    targetY = Math.max(20, Math.min(screenHeight - height - 20, targetY));
-
-    setChatPosition({ x: targetX, y: targetY });
-  }, [pokePosition, chatSize]);
-
-  // 更新记录对话框位置（基于聊天对话框位置）
-  const updateRecordPosition = useCallback(() => {
-    const { width, height } = recordSize;
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-
-    // 在聊天对话框下方显示
-    let targetX = chatPosition.x;
-    let targetY = chatPosition.y + chatSize.height + 10;
-
-    // 如果下方空间不够，显示在上方
-    if (targetY + height > screenHeight - 20) {
-      targetY = chatPosition.y - height - 10;
-    }
-
-    // 边界检查
-    targetX = Math.max(20, Math.min(screenWidth - width - 20, targetX));
-    targetY = Math.max(20, Math.min(screenHeight - height - 20, targetY));
-
-    setRecordPosition({ x: targetX, y: targetY });
-  }, [chatPosition, chatSize, recordSize]);
-
-  // 当外部props变化时
-  useEffect(() => {
     if (externalShowChat && !showChatDialog) {
-      updateChatPosition();
+      // 立即更新状态，React 会在当前渲染批处理中处理
       setChatVisible(true);
-      setTimeout(() => {
+      // 使用微任务延迟其他状态更新，避免在当前渲染中多次 setState
+      Promise.resolve().then(() => {
+        updateChatPosition();
         setChatOpacity(1);
         setShowChatDialog(true);
-      }, 10);
+      });
     } else if (!externalShowChat && showChatDialog) {
       setChatOpacity(0);
-      setTimeout(() => {
+      Promise.resolve().then(() => {
         setShowChatDialog(false);
         setChatVisible(false);
-      }, 300);
+      });
     }
+  }
+
+  // 在渲染期间响应 externalShowRecord 的变化
+  if (externalShowRecord !== prevExternalShowRecord) {
+    setPrevExternalShowRecord(externalShowRecord);
 
     if (externalShowRecord && !showRecordDialog) {
       setRecordVisible(true);
-      setTimeout(() => {
+      Promise.resolve().then(() => {
         setRecordOpacity(1);
         setShowRecordDialog(true);
-      }, 10);
+      });
     } else if (!externalShowRecord && showRecordDialog) {
       setRecordOpacity(0);
-      setTimeout(() => {
+      Promise.resolve().then(() => {
         setShowRecordDialog(false);
         setRecordVisible(false);
-      }, 300);
-    }
-  }, [externalShowChat, externalShowRecord, showChatDialog, showRecordDialog]);
-
-  // 当initialMessages变化时
-  useEffect(() => {
-    setMessages(initialMessages);
-    setMessageId(initialMessages.length + 1);
-    // 更新是否有用户消息的状态
-    setHasUserMessages(initialMessages.some((msg) => msg.sender === "user"));
-  }, [initialMessages]);
-
-  // 当pokePosition变化时更新位置
-  useLayoutEffect(() => {
-    // 只有当对话框显示且没有正在缩放时才更新位置
-    if (showChatDialog && !isResizing) {
-      // 使用 requestAnimationFrame 延迟更新，避免同步渲染
-      requestAnimationFrame(() => {
-        updateChatPosition();
       });
     }
-  }, [pokePosition, showChatDialog, updateChatPosition, isResizing]);
+  }
 
-  // 当聊天对话框位置变化时更新记录对话框位置
-  useLayoutEffect(() => {
-    // 只在必要时更新位置
-    if (showRecordDialog && showChatDialog && !isResizing) {
-      // 使用 requestAnimationFrame 优化
-      requestAnimationFrame(() => {
-        updateRecordPosition();
-      });
-    }
-  }, [
-    chatPosition,
-    chatSize,
-    showRecordDialog,
-    showChatDialog,
-    isResizing, // 添加缺失的依赖
-    updateRecordPosition,
-  ]);
+  // 在渲染期间响应 proposal 的变化
+  if (proposal?.proposalId && proposal?.proposalId !== prevProposalId) {
+    setPrevProposalId(proposal.proposalId);
 
-  // 发送消息
-  const sendMessage = () => {
-    if (!inputValue.trim()) return;
-
-    const newMessage: messageProps = {
-      id: messageId,
-      content: inputValue,
-      sender: "user",
-      avatar: "我",
-    };
-
-    setMessages((prev) => [...prev, newMessage]);
-
-    // 设置用户已发送消息状态为true
-    setHasUserMessages(true);
-
-    if (onMessageSend) {
-      onMessageSend(inputValue);
-    }
-
-    setInputValue("");
-    setMessageId((prev) => prev + 1);
-  };
-
-  // 处理键盘事件
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
-
-  // When proposal arrives with explanation, append as assistant message
-  useEffect(() => {
     if (proposal?.explanation) {
       const aiMsg: messageProps = {
         id: messageId,
@@ -285,67 +178,56 @@ const PokeChat: React.FC<PokeChatProps> = ({
         sender: "assistant",
         avatar: "A",
       };
-      setMessages((prev) => [...prev, aiMsg]);
-      setMessageId((prev) => prev + 1);
+
+      // 使用微任务延迟消息更新
+      Promise.resolve().then(() => {
+        setMessages((prev) => [...prev, aiMsg]);
+        setMessageId((prev) => prev + 1);
+      });
     }
-  }, [proposal?.proposalId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
-  const handleConfirmProposal = useCallback(
-    (proposalId: string) => {
-      onConfirmProposal?.(proposalId);
-    },
-    [onConfirmProposal],
-  );
+  // 所有 useCallback 定义
+  const handleChatResizeStart = useCallback(() => {
+    setIsResizing(true);
+  }, []);
 
-  // 滚动到底部
-  useEffect(() => {
-    if (chatBodyRef.current) {
-      chatBodyRef.current.scrollTop = chatBodyRef.current.scrollHeight;
-    }
-  }, [messages, streamingText, proposal]);
+  // 更新聊天对话框位置
+  const updateChatPosition = useCallback(() => {
+    const { width, height } = chatSize;
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
 
-  // 确认需求按钮点击处理
-  const handleConfirm = () => {
-    // 检查用户是否发送过消息
-    if (!hasUserMessages) {
-      antdMessage.warning("请先发送您的需求");
-      return;
-    }
+    let targetX = pokePosition.x - width / 2;
+    let targetY = pokePosition.y - height / 2;
 
-    if (onConfirmClick) {
-      onConfirmClick();
-    }
+    targetX = Math.max(20, Math.min(screenWidth - width - 20, targetX));
+    targetY = Math.max(20, Math.min(screenHeight - height - 20, targetY));
 
-    // 淡出聊天对话框
-    setChatOpacity(0);
-    setTimeout(() => {
-      setShowChatDialog(false);
-      setChatVisible(false);
+    setChatPosition({ x: targetX, y: targetY });
+  }, [pokePosition, chatSize]);
 
-      // 更新记录对话框位置并显示
-      updateRecordPosition();
-      setRecordVisible(true);
-      setTimeout(() => {
-        setRecordOpacity(1);
-        setShowRecordDialog(true);
-        startAutoCloseTimer();
-      }, 10);
-    }, 300);
-  };
+  // 更新记录对话框位置
+  const updateRecordPosition = useCallback(() => {
+    const { width, height } = recordSize;
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
 
-  // 开始自动关闭计时器
-  const startAutoCloseTimer = () => {
-    if (autoCloseTimerRef.current) {
-      clearTimeout(autoCloseTimerRef.current);
+    let targetX = chatPosition.x;
+    let targetY = chatPosition.y + chatSize.height + 10;
+
+    if (targetY + height > screenHeight - 20) {
+      targetY = chatPosition.y - height - 10;
     }
 
-    autoCloseTimerRef.current = setTimeout(() => {
-      handleCloseRecord();
-    }, 10000);
-  };
+    targetX = Math.max(20, Math.min(screenWidth - width - 20, targetX));
+    targetY = Math.max(20, Math.min(screenHeight - height - 20, targetY));
+
+    setRecordPosition({ x: targetX, y: targetY });
+  }, [chatPosition, chatSize, recordSize]);
 
   // 关闭记录对话框
-  const handleCloseRecord = () => {
+  const handleCloseRecord = useCallback(() => {
     setRecordOpacity(0);
     setTimeout(() => {
       setShowRecordDialog(false);
@@ -360,101 +242,283 @@ const PokeChat: React.FC<PokeChatProps> = ({
         onClose();
       }
     }, 300);
-  };
+  }, [onClose]);
 
-  // 手动点击关闭按钮（记录对话框）
-  const handleManualClose = (e: React.MouseEvent) => {
-    e.stopPropagation();
-
+  // 开始自动关闭计时器
+  const startAutoCloseTimer = useCallback(() => {
     if (autoCloseTimerRef.current) {
       clearTimeout(autoCloseTimerRef.current);
-      autoCloseTimerRef.current = null;
     }
 
-    const clickPosition = { x: e.clientX, y: e.clientY };
+    autoCloseTimerRef.current = setTimeout(() => {
+      handleCloseRecord();
+    }, 10000);
+  }, [handleCloseRecord]);
 
-    setRecordOpacity(0);
-    setTimeout(() => {
-      setShowRecordDialog(false);
-      setRecordVisible(false);
+  // 发送消息
+  const sendMessage = useCallback(() => {
+    if (!inputValue.trim()) return;
 
-      if (onClose) {
-        onClose();
-      }
+    const newMessage: messageProps = {
+      id: messageId,
+      content: inputValue,
+      sender: "user",
+      avatar: "我",
+    };
 
-      if (onCloseChat) {
-        onCloseChat(clickPosition);
-      }
-    }, 300);
-  };
+    setMessages((prev) => [...prev, newMessage]);
 
-  // 关闭聊天对话框
-  const handleChatClose = (e: React.MouseEvent) => {
-    e.stopPropagation();
+    if (onMessageSend) {
+      onMessageSend(inputValue);
+    }
 
-    const clickPosition = { x: e.clientX, y: e.clientY };
+    setInputValue("");
+    setMessageId((prev) => prev + 1);
+  }, [inputValue, messageId, onMessageSend]);
 
-    setChatOpacity(0);
+  const handleConfirmProposal = useCallback(
+    (proposalId: string) => {
+      onConfirmProposal?.(proposalId);
+    },
+    [onConfirmProposal],
+  );
+
+  // 确认需求按钮点击处理
+  const handleConfirm = useCallback(() => {
+    console.log("hasUserMessages", hasUserMessages);
+    if (!hasUserMessages) {
+      antdMessage.warning("请先发送您的需求");
+      return;
+    }
+    if (onConfirmClick) {
+      onConfirmClick();
+    }
     setTimeout(() => {
       setShowChatDialog(false);
       setChatVisible(false);
 
-      if (onCloseChat) {
-        onCloseChat(clickPosition);
-      }
+      updateRecordPosition();
+      setRecordVisible(true);
+      setTimeout(() => {
+        setRecordOpacity(1);
+        setShowRecordDialog(true);
+        startAutoCloseTimer();
+      }, 10);
     }, 300);
-  };
+  }, [
+    hasUserMessages,
+    onConfirmClick,
+    updateRecordPosition,
+    startAutoCloseTimer,
+  ]);
 
-  // 处理聊天对话框拖拽/缩放
-  const handleChatDragStop = (
-    _e: Parameters<
-      NonNullable<React.ComponentProps<typeof Rnd>["onDragStop"]>
-    >[0],
-    d: DraggableData,
-  ) => {
-    setChatPosition({ x: d.x, y: d.y });
-  };
-  const handleChatResizeStop = (
-    _e: MouseEvent | TouchEvent,
-    _direction: string,
-    ref: HTMLElement,
-    _delta: ResizableDelta,
-    position: Position,
-  ) => {
-    const newWidth = parseInt(ref.style.width);
-    const newHeight = parseInt(ref.style.height);
+  // 手动点击关闭按钮
+  const handleManualClose = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
 
-    setChatSize({
-      width: Math.max(
-        CHAT_DIALOG_DEFAULT.minWidth,
-        Math.min(CHAT_DIALOG_DEFAULT.maxWidth, newWidth),
-      ),
-      height: Math.max(
-        CHAT_DIALOG_DEFAULT.minHeight,
-        Math.min(CHAT_DIALOG_DEFAULT.maxHeight, newHeight),
-      ),
-    });
-
-    setChatPosition(position);
-
-    // 延迟设置缩放状态为false，避免与其他效果冲突
-    setTimeout(() => setIsResizing(false), 100);
-  };
-
-  // 处理记录对话框拖拽/缩放
-  const handleRecordDragStop: React.ComponentProps<typeof Rnd>["onDragStop"] = (
-    _e,
-    d,
-  ) => {
-    if (d) {
-      const newPosition = { x: d.x, y: d.y };
-      setRecordPosition(newPosition);
-
-      if (onRecordDialogPositionChange) {
-        onRecordDialogPositionChange(newPosition);
+      if (autoCloseTimerRef.current) {
+        clearTimeout(autoCloseTimerRef.current);
+        autoCloseTimerRef.current = null;
       }
+
+      const clickPosition = { x: e.clientX, y: e.clientY };
+
+      setRecordOpacity(0);
+      setTimeout(() => {
+        setShowRecordDialog(false);
+        setRecordVisible(false);
+
+        if (onClose) {
+          onClose();
+        }
+
+        if (onCloseChat) {
+          onCloseChat(clickPosition);
+        }
+      }, 300);
+    },
+    [onClose, onCloseChat],
+  );
+
+  // 关闭聊天对话框
+  const handleChatClose = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+
+      const clickPosition = { x: e.clientX, y: e.clientY };
+
+      setChatOpacity(0);
+      setTimeout(() => {
+        setShowChatDialog(false);
+        setChatVisible(false);
+
+        if (onCloseChat) {
+          onCloseChat(clickPosition);
+        }
+      }, 300);
+    },
+    [onCloseChat],
+  );
+
+  // 处理聊天对话框拖拽
+  const handleChatDragStop = useCallback(
+    (
+      _e: Parameters<
+        NonNullable<React.ComponentProps<typeof Rnd>["onDragStop"]>
+      >[0],
+      d: DraggableData,
+    ) => {
+      setChatPosition({ x: d.x, y: d.y });
+    },
+    [],
+  );
+
+  // 处理聊天对话框缩放
+  const handleChatResizeStop = useCallback(
+    (
+      _e: MouseEvent | TouchEvent,
+      _direction: string,
+      ref: HTMLElement,
+      _delta: ResizableDelta,
+      position: Position,
+    ) => {
+      const newWidth = parseInt(ref.style.width);
+      const newHeight = parseInt(ref.style.height);
+
+      setChatSize({
+        width: Math.max(
+          CHAT_DIALOG_DEFAULT.minWidth,
+          Math.min(CHAT_DIALOG_DEFAULT.maxWidth, newWidth),
+        ),
+        height: Math.max(
+          CHAT_DIALOG_DEFAULT.minHeight,
+          Math.min(CHAT_DIALOG_DEFAULT.maxHeight, newHeight),
+        ),
+      });
+
+      setChatPosition(position);
+      setTimeout(() => setIsResizing(false), 100);
+    },
+    [],
+  );
+
+  // 处理记录对话框拖拽
+  const handleRecordDragStop = useCallback<DraggableEventHandler>(
+    (_e, d) => {
+      if (d) {
+        const newPosition = { x: d.x, y: d.y };
+        setRecordPosition(newPosition);
+
+        if (onRecordDialogPositionChange) {
+          onRecordDialogPositionChange(newPosition);
+        }
+      }
+    },
+    [onRecordDialogPositionChange],
+  );
+
+  // 处理记录对话框鼠标按下（自定义拖拽）
+  const onRecordMouseDown = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!draggable) return;
+
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startDialogX = recordPosition.x;
+      const startDialogY = recordPosition.y;
+
+      const handleMouseMove = (moveEvent: MouseEvent) => {
+        const deltaX = moveEvent.clientX - startX;
+        const deltaY = moveEvent.clientY - startY;
+
+        let newX = startDialogX + deltaX;
+        let newY = startDialogY + deltaY;
+
+        const screenWidth = window.innerWidth;
+        const screenHeight = window.innerHeight;
+        newX = Math.max(
+          20,
+          Math.min(screenWidth - recordSize.width - 20, newX),
+        );
+        newY = Math.max(
+          20,
+          Math.min(screenHeight - recordSize.height - 20, newY),
+        );
+
+        setRecordPosition({ x: newX, y: newY });
+      };
+
+      const handleMouseUp = () => {
+        document.removeEventListener("mousemove", handleMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      };
+
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+    },
+    [draggable, recordPosition, recordSize],
+  );
+
+  // 处理键盘事件
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    },
+    [sendMessage],
+  );
+
+  // 组件挂载时初始化记录对话框位置
+  useEffect(() => {
+    if (showRecordDialog && onRecordDialogPositionChange) {
+      onRecordDialogPositionChange(recordPosition);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 当记录对话框位置变化时通知父组件
+  useEffect(() => {
+    if (showRecordDialog && onRecordDialogPositionChange) {
+      onRecordDialogPositionChange(recordPosition);
+    }
+  }, [recordPosition, showRecordDialog, onRecordDialogPositionChange]);
+
+  // 当pokePosition变化时更新位置
+  useLayoutEffect(() => {
+    if (showChatDialog && !isResizing) {
+      requestAnimationFrame(() => {
+        updateChatPosition();
+      });
+    }
+  }, [pokePosition, showChatDialog, updateChatPosition, isResizing]);
+
+  // 当聊天对话框位置变化时更新记录对话框位置
+  useLayoutEffect(() => {
+    if (showRecordDialog && showChatDialog && !isResizing) {
+      requestAnimationFrame(() => {
+        updateRecordPosition();
+      });
+    }
+  }, [
+    chatPosition,
+    chatSize,
+    showRecordDialog,
+    showChatDialog,
+    isResizing,
+    updateRecordPosition,
+  ]);
+
+  // 滚动到底部
+  useEffect(() => {
+    if (chatBodyRef.current) {
+      chatBodyRef.current.scrollTop = chatBodyRef.current.scrollHeight;
+    }
+  }, [messages, streamingText, proposal]);
 
   // 清理定时器
   useEffect(() => {
@@ -469,52 +533,6 @@ const PokeChat: React.FC<PokeChatProps> = ({
   if (!visible) {
     return null;
   }
-
-  const onRecordMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!draggable) return;
-
-    // 阻止事件冒泡
-    e.stopPropagation();
-
-    // 记录开始拖拽时的鼠标位置和对话框位置
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startDialogX = recordPosition.x;
-    const startDialogY = recordPosition.y;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      // 计算移动距离
-      const deltaX = moveEvent.clientX - startX;
-      const deltaY = moveEvent.clientY - startY;
-
-      // 计算新的位置
-      let newX = startDialogX + deltaX;
-      let newY = startDialogY + deltaY;
-
-      // 边界检查
-      const screenWidth = window.innerWidth;
-      const screenHeight = window.innerHeight;
-      newX = Math.max(20, Math.min(screenWidth - recordSize.width - 20, newX));
-      newY = Math.max(
-        20,
-        Math.min(screenHeight - recordSize.height - 20, newY),
-      );
-
-      // 更新位置
-      setRecordPosition({ x: newX, y: newY });
-    };
-
-    const handleMouseUp = () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-    };
-
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-  };
-
-  // 获取用户消息用于显示在记录对话框中
-  const userMessages = getUserMessages();
 
   return (
     <>
@@ -556,7 +574,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
           dragHandleClassName="custom-drag-handle"
         >
           <div className={styles.pokeChatBody}>
-            {/* 自定义拖拽句柄区域 - 覆盖标题区域 */}
+            {/* 自定义拖拽句柄区域 */}
             <div
               className="custom-drag-handle"
               style={{
@@ -641,18 +659,13 @@ const PokeChat: React.FC<PokeChatProps> = ({
                   className={`${styles.messageContainer} ${styles.assistantMessage}`}
                 >
                   <div className={styles.avatarContainer}>
-                    <Avatar
-                      size="small"
-                      style={{ backgroundColor: "#1b8dfb" }}
-                    >
+                    <Avatar size="small" style={{ backgroundColor: "#1b8dfb" }}>
                       A
                     </Avatar>
                   </div>
                   <div className={styles.messageContent}>
                     <div className={styles.messageBubble}>
-                      <div className={styles.messageText}>
-                        {streamingText}
-                      </div>
+                      <div className={styles.messageText}>{streamingText}</div>
                     </div>
                   </div>
                 </div>
@@ -664,10 +677,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
                   className={`${styles.messageContainer} ${styles.assistantMessage}`}
                 >
                   <div className={styles.avatarContainer}>
-                    <Avatar
-                      size="small"
-                      style={{ backgroundColor: "#1b8dfb" }}
-                    >
+                    <Avatar size="small" style={{ backgroundColor: "#1b8dfb" }}>
                       A
                     </Avatar>
                   </div>
@@ -687,9 +697,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 <ProposalCard
                   proposal={proposal}
                   onConfirm={handleConfirmProposal}
-                  onContinueEdit={() => {
-                    // Focus the input to let user continue typing
-                  }}
+                  onContinueEdit={() => {}}
                 />
               )}
             </div>
@@ -724,7 +732,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
                 className={styles.sendButton}
                 icon={<ArrowUpOutlined />}
                 onClick={sendMessage}
-                disabled={!inputValue.trim()} // 输入为空时禁用发送按钮
+                disabled={!inputValue.trim()}
               />
             </div>
           </div>
@@ -753,7 +761,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
           className={styles.recordLogContainer}
         >
           <div className={styles.recordLogBody}>
-            {/* 自定义拖拽句柄区域 - 覆盖标题区域 */}
+            {/* 自定义拖拽句柄区域 */}
             <div
               className={styles.draggableHeader}
               style={{

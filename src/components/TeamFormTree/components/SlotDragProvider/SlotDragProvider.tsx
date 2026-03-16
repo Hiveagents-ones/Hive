@@ -10,6 +10,7 @@ import type { SlotCardData, SlotDragContextValue, DraggingCardInfo } from "../..
 /**
  * 拖拽上下文
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const SlotDragContext = createContext<SlotDragContextValue | undefined>(undefined);
 
 export interface SlotDragProviderProps {

@@ -1324,11 +1324,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         if (!cell?.isNode()) continue;
         const style = getNodeStyle(node.status);
         const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
-        (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
-        (cell as any).attr("label", {
-          text: displayLabel,
-          fill: style.labelColor,
-        });
+        cell.attr("body/fill", style.fill as unknown as string);
+        cell.attr("body/stroke", style.stroke);
+        cell.attr("label/text", displayLabel);
+        cell.attr("label/fill", style.labelColor);
         cell.setData(
           { startedAt: node.started_at, completedAt: node.completed_at },
           { overwrite: false },
@@ -1348,11 +1347,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         const style = getNodeStyle(status);
         const reqNode = reqList.find((r) => r.id === rid);
         const label = reqNode?.label ?? rid;
-        (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
-        (cell as any).attr("label", {
-          text: `${style.prefix}${truncateLabel(label, 22)}`,
-          fill: style.labelColor,
-        });
+        cell.attr("body/fill", style.fill as unknown as string);
+        cell.attr("body/stroke", style.stroke);
+        cell.attr("label/text", `${style.prefix}${truncateLabel(label, 22)}`);
+        cell.attr("label/fill", style.labelColor);
       }
 
       // Update edge colors based on subtask status

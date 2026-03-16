@@ -53,7 +53,7 @@ const LoaderLine = styled.div<{ index: number; size: number }>`
 `;
 
 // 组件不再需要传入宽高，完全自适应父容器
-interface SunLoadingProps {}
+type SunLoadingProps = Record<string, never>;
 
 export const SunLoading: React.FC<SunLoadingProps> = () => {
   // 使用 useRef 获取容器尺寸

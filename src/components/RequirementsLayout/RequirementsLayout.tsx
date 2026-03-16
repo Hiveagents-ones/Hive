@@ -164,6 +164,7 @@ export function RequirementsLayout({
   // V2: 展开对话时清空未读
   useEffect(() => {
     if (!isChatCollapsed) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUnreadCount(0);
     }
   }, [isChatCollapsed]);
@@ -199,6 +200,7 @@ export function RequirementsLayout({
   useEffect(() => {
     if (!hasRequirements) {
       // 没有需求时，立即取消保持展开状态
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShouldKeepPanelExpanded(false);
       return;
     }
@@ -301,6 +303,7 @@ export function RequirementsLayout({
   // 流式传输时的展开逻辑
   useEffect(() => {
     if (requirements.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExpandedRequirements(new Set<string>());
       return;
     }

@@ -405,7 +405,8 @@ export async function chatStream(
         // If design prototype is pending, keep subscription open
         // until design_done/design_error arrives.
         if (eventType === 'done') {
-          const decisions = (data as Record<string, unknown>).decisions as Record<string, unknown> | undefined;
+          // decisions field is parsed but only used to detect design_prototype flow
+          void (data as Record<string, unknown>).decisions;
           // Check if we already received a feature_decisions with generate_prototype
           if (_waitingForDesign) {
             // Don't close yet — design events still coming

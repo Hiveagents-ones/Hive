@@ -109,7 +109,9 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       name: "微信",
       // onClick: () => handleWeiQq("weixin"),
       onClick: () => {
-        (setLoginIcon(false), setTooltip(true), setMore(false));
+        setLoginIcon(false);
+        setTooltip(true);
+        setMore(false);
       },
     },
     {
@@ -118,7 +120,9 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       icon: <QqOutlined className="third-icon-page" />,
       // onClick: () => handleWeiQq("qq"),
       onClick: () => {
-        (setLoginIcon(false), setTooltip(true), setMore(false));
+        setLoginIcon(false);
+        setTooltip(true);
+        setMore(false);
       },
       name: "QQ",
     },
@@ -130,9 +134,13 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
         console.log("loginMode", loginMode);
 
         if (loginMode === "email") {
-          (setLoginIcon(false), setTooltip(false), setMore(false));
+          setLoginIcon(false);
+          setTooltip(false);
+          setMore(false);
         } else {
-          (setLoginIcon(false), setTooltip(true), setMore(false));
+          setLoginIcon(false);
+          setTooltip(true);
+          setMore(false);
         }
       },
       name: "GitHub",
@@ -144,7 +152,9 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       name: "GitHub",
       // onClick: () => handleOAuthLogin("github"),
       onClick: () => {
-        (setLoginIcon(false), setTooltip(true), setMore(false));
+        setLoginIcon(false);
+        setTooltip(true);
+        setMore(false);
       },
     },
 
@@ -154,7 +164,8 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       icon: <EllipsisOutlined className="third-icon-page" />,
       name: "更多",
       onClick: () => {
-        (setLoginIcon(false), setMore(false));
+        setLoginIcon(false);
+        setMore(false);
       },
       // onClick: () => {
       //   setMore(true), setLoginIcon(false);
@@ -200,7 +211,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
     });
     return () => observer.disconnect();
   }, []);
-  const handleOnTypes = (item: any, index: number) => {
+  const handleOnTypes = (item: { key: string; onClick: () => void }, index: number) => {
     setActiveIndex(index);
     setActiveKey(item.key);
     item.onClick();
@@ -211,7 +222,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
     setCodeCountdown(0);
     form.resetFields();
   };
-  const onFinish = async (values: any) => {
+  const onFinish = async (values: { phone?: string; email?: string; verificationCode: string; invitationCode?: string }) => {
     const verificationCode = values.verificationCode;
     const invitationCode = values.invitationCode || "";
 
@@ -219,7 +230,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       setLoading(true);
       let isNewUser = false; // 用于存储是否为新用户
       if (loginMode === "phone") {
-        const phoneValue = values.phone;
+        const phoneValue = values.phone ?? "";
         const phoneLoginData = await phoneLogin(
           phoneValue,
           verificationCode,
@@ -228,7 +239,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
         isNewUser = phoneLoginData.is_new_user; // 获取is_new_user字段
         console.log("phoneLoginData:", phoneLoginData);
       } else {
-        const emailValue = values.email;
+        const emailValue = values.email ?? "";
         const emailLoginData = await emailLogin(
           emailValue,
           verificationCode,
@@ -355,6 +366,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
   useEffect(() => {
     if (localStorage.getItem(REMEMBER) === "true") {
       const savedPhone = localStorage.getItem(PHONE_NUMBER) || "";
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Intentional: initialize state from localStorage on mount
       setPhone(savedPhone);
       setRememberStatus(true);
 

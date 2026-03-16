@@ -133,6 +133,7 @@ export function DesignStreamViewer({
 
     if (isStreaming && newCount > prevCount && !userNavigatedRef.current) {
       // Auto-switch to the latest page during streaming (unless user navigated)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCurrentPageIndex(newCount - 1);
     } else if (currentPageIndex >= newCount) {
       // Clamp index if pages were removed

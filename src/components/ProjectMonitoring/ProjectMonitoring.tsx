@@ -5,7 +5,6 @@ import {
   Progress,
   Typography,
   Drawer,
-  Button,
   Avatar,
   Statistic,
   Badge,
@@ -62,7 +61,6 @@ import type { Requirement as ApiRequirement } from "@/api/types";
 import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
-import { useNavigate } from "react-router-dom";
 import demandItemIcon from "@/assets/demand-item-icon.png";
 import demandBg from "@/assets/demand-bg.png";
 import ReactMarkdown from "react-markdown";
@@ -466,7 +464,6 @@ export function ProjectMonitoring({
   filetreeUpdates = [],
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
-  const navigate = useNavigate();
   const [api, contextHolder] = notification.useNotification();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
@@ -618,6 +615,7 @@ export function ProjectMonitoring({
     }
 
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
 
   const progressBarPercent = useMemo(() => {
@@ -749,6 +747,7 @@ export function ProjectMonitoring({
       .catch((err) => {
         console.warn("需求变更后刷新需求列表失败:", err);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requirementChanges.length]);
 
   const handleRightMouseEnter = () => {
@@ -796,11 +795,7 @@ export function ProjectMonitoring({
     handleMouseLeave();
   };
 
-  const onToDelivery = () => {
-    navigate(`/delivery?projectId=${project?.id}`, {
-      state: { roundId, projectId: project?.id },
-    });
-  };
+  // onToDelivery removed — delivery navigation now handled via TaskBoard
 
   const showDemandDetail = (id: number) => {
     const updatedList = demandList.map((item) => {
@@ -1812,14 +1807,12 @@ export function ProjectMonitoring({
           </div>
 
           {/* 隐藏前往交付页面按钮 */}
-          {false && (
-            <Button
+          {/* <Button
               style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
               onClick={onToDelivery}
             >
               前往交付页面
-            </Button>
-          )}
+            </Button> */}
         </div>
         {/* 文件页面 左侧滑出 */}
         <Drawer

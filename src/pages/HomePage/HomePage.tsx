@@ -406,6 +406,7 @@ export function HomePage({ className }: HomePageProps) {
 
         // 恢复对话消息
         const restoredMessages: Message[] = (conv.messages || []).map(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (m: any) => ({
             id: String(m.id),
             type: m.role === "user" ? "user" : "assistant",
@@ -414,6 +415,7 @@ export function HomePage({ className }: HomePageProps) {
         );
         // 恢复需求
         const restoredReqs: Requirement[] = (conv.requirements || []).map(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (r: any) => ({
             id: String(r.id),
             content: r.content,

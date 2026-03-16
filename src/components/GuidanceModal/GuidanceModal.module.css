@@ -12,7 +12,7 @@
   position: fixed;
   /* top: 20vh; */
   /* left: 10vw; */
-  transform: trabslate(-50%, -50%);
+  /* transform: translate(-50%, -50%); */
   width: 1029px;
   /* height: 60vh; */
   background-color: var(--v-first-login-bg-color);
@@ -64,7 +64,7 @@
   margin: 20px auto;
   font-weight: 500;
   margin-top: 0;
-  cursor: pointer;
+  /* cursor: pointer; */
 }
 
 .guidaceContent {
@@ -178,14 +178,103 @@
   transition: all 0.3s ease;
 }
 
+.instructionDetail.lastEditItem {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
 .detailShifted {
   margin-left: 20px; /* 与左侧按钮的间距 */
 }
 
 .detailImgBody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 191px;
   border-radius: 12px;
+}
+
+.userEditBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.instructionDetail:has(.userEditBody) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.avatarEdit {
+  position: relative;
+  width: 67px;
+  height: 67px;
+  border-radius: 50%;
+  margin: 0 auto;
+  cursor: pointer;
+}
+
+.avatar {
+  border: 4px solid var(--v-first-login-guidance-user-edit-avatar-border-color);
+}
+
+.avatarEditIcon {
+  position: absolute;
+  bottom: 0;
+  right: -0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(
+    --v-first-login-guidance-user-edit-avatar-icon-bg-color
+  );
+  color: var(--v-first-login-guidance-user-edit-avatar-icon--color);
+  text-align: center;
+  line-height: 22px;
+}
+
+.userNameEdit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: 15px;
+  color: var(--v-first-login-guidance-user-edit-user-name-text-color);
+  margin-top: 20px;
+}
+
+.userNameInput {
+  flex: 1;
+  background-color: transparent;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid
+    var(--v-first-login-guidance-user-name-input-border-color);
+  color: var(--v-first-login-guidance-user-edit-user-name-text-color);
+}
+
+.userNameInput:focus,
+.userNameInput:hover,
+.userNameInput-focused {
+  border: none;
+  border-bottom: 1px solid
+    var(--v-first-login-guidance-user-name-input-border-color);
+  background-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.userNameInput:global(.ant-input::placeholder) {
+  color: var(
+    --v-first-login-guidance-user-name-input-placeholder-text-color
+  ) !important;
 }
 
 .detailTextBody {
