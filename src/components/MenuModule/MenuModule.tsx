@@ -98,7 +98,7 @@ export function MenuModule({ handMenu }: MenuModuleProps) {
         <Menu
           mode="inline"
           items={menuItems}
-          onClick={(e) => handMenu(e)}
+          onClick={(e) => handMenu?.(e)}
           className="custom-menu"
           expandIcon={({ isOpen }) =>
             isOpen ? (

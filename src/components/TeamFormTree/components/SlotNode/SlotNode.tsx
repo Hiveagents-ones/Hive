@@ -111,7 +111,8 @@ export const SlotNode: React.FC<SlotNodeProps> = ({
 
   // 放置处理
   const handleDrop = useCallback(
-    (targetSlotId: string, _targetGroupId: string, dropData: Record<string, unknown>) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (targetSlotId: string, _targetGroupId: string, dropData: any) => {
       const sourceSlotId = dropData.slotId as string;
       if (sourceSlotId !== targetSlotId) {
         if (onSwapCards) {

@@ -230,7 +230,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       setLoading(true);
       let isNewUser = false; // 用于存储是否为新用户
       if (loginMode === "phone") {
-        const phoneValue = values.phone;
+        const phoneValue = values.phone ?? "";
         const phoneLoginData = await phoneLogin(
           phoneValue,
           verificationCode,
@@ -239,7 +239,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
         isNewUser = phoneLoginData.is_new_user; // 获取is_new_user字段
         console.log("phoneLoginData:", phoneLoginData);
       } else {
-        const emailValue = values.email;
+        const emailValue = values.email ?? "";
         const emailLoginData = await emailLogin(
           emailValue,
           verificationCode,

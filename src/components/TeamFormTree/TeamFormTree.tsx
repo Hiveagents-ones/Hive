@@ -65,7 +65,7 @@ import type {
   ToolType,
   ToolModelType,
   BottomToolbarRef,
-} from "./components/BottomToolbar/BottomToolbar";
+} from "./components/BottomToolbar/BottomToolbar.types";
 import logoImg from "@/assets/logo.svg";
 // 卡槽组件导入
 import { SlotNode } from "./components/SlotNode";
@@ -203,7 +203,8 @@ export function TeamForm() {
   const totalRolesRef = useRef<number>(0); // 用 ref 保存最新值，避免闭包问题
 
   // ReactFlow 实例（用于自动 fitView）
-  const reactFlowInstance = useRef<ReactFlowInstance<CustomFlowNode, Edge> | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const reactFlowInstance = useRef<ReactFlowInstance<any, any> | null>(null);
   const fitViewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 注意：卡槽设计使用 HTML5 drag-and-drop，不需要 ReactFlow 的节点拖拽状态
@@ -459,7 +460,8 @@ export function TeamForm() {
           break;
       }
     },
-    [requirements, totalRoles, setNodeList, setEdges, isEditMode, handleBrowseModeClick],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleBrowseModeClick is defined later but stable (depends only on isEditMode)
+    [requirements, totalRoles, setNodeList, setEdges, isEditMode],
   );
 
   // 从 team_plan 恢复流程图（跳过 SSE）
@@ -518,7 +520,8 @@ export function TeamForm() {
       setLoadingPhase("团队组建完成！");
       setTimeout(() => setIsSunLoding(false), 2000);
     },
-    [setNodeList, setEdges, setInitialNodes, setInitialEdges, isEditMode, handleBrowseModeClick],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleBrowseModeClick is defined later but stable (depends only on isEditMode)
+    [setNodeList, setEdges, setInitialNodes, setInitialEdges, isEditMode],
   );
 
   // 加载 API 数据（流式版本）
@@ -534,12 +537,24 @@ export function TeamForm() {
         // 从 main_conversation 获取 requirements
         if (proj.mainConversation) {
           const conv = await conversationApi.getConversation(proj.mainConversation);
+          const requirementTypeMap: Record<string, Requirement["type"]> = {
+            requirement: "需求",
+            delivery_standard: "交付标准",
+            constraint: "约束",
+            preference: "偏好",
+            "需求": "需求",
+            "交付标准": "交付标准",
+            "约束": "约束",
+            "偏好": "偏好",
+          };
           const convReqs: Requirement[] = (conv.requirements || []).map(
             (r) => ({
-              id: r.id,
+              id: String(r.id),
               content: r.content,
-              type: r.type,
-              deliveryStandards: r.deliveryStandards || [],
+              type: requirementTypeMap[r.type] ?? "需求",
+              deliveryStandards: (r.deliveryStandards || []).map(
+                (ds) => (typeof ds === "string" ? ds : (ds as { content: string }).content),
+              ),
             }),
           );
           if (convReqs.length > 0) {
@@ -761,7 +776,8 @@ export function TeamForm() {
   }, []);
 
   // ReactFlow 初始化回调
-  const onInit = useCallback((instance: ReactFlowInstance<CustomFlowNode, Edge>) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const onInit = useCallback((instance: ReactFlowInstance<any, any>) => {
     reactFlowInstance.current = instance;
   }, []);
 

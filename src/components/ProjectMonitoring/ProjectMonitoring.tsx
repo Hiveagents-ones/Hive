@@ -61,7 +61,6 @@ import type { Requirement as ApiRequirement } from "@/api/types";
 import Loading from "@/components/Loading/Loading";
 import "./ProjectMonitoring.css";
 import { useAppContext } from "@/contexts/AppContext";
-import { useNavigate } from "react-router-dom";
 import demandItemIcon from "@/assets/demand-item-icon.png";
 import demandBg from "@/assets/demand-bg.png";
 import ReactMarkdown from "react-markdown";
@@ -465,7 +464,6 @@ export function ProjectMonitoring({
   filetreeUpdates = [],
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
-  const navigate = useNavigate();
   const [api, contextHolder] = notification.useNotification();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
@@ -797,11 +795,7 @@ export function ProjectMonitoring({
     handleMouseLeave();
   };
 
-  const _onToDelivery = () => {
-    navigate(`/delivery?projectId=${project?.id}`, {
-      state: { roundId, projectId: project?.id },
-    });
-  };
+  // onToDelivery removed — delivery navigation now handled via TaskBoard
 
   const showDemandDetail = (id: number) => {
     const updatedList = demandList.map((item) => {

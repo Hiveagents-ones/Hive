@@ -54,9 +54,11 @@ export function ProgressBar({
   initialProgress,
   projectDisplay,
   teamSlots,
-  _launchPhase,
+  // launchPhase is accepted but not directly rendered (used by parent for sequencing)
+  launchPhase: _lp,
   launchError,
 }: ProgressBarProps) {
+  void _lp;
   const displayProgress = progress > 0 ? progress : initialProgress ?? 0;
 
   if (projectDisplay && displayProgress >= 100) {

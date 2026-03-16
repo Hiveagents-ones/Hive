@@ -37,10 +37,12 @@ export interface FlowModeProps {
 }
 
 interface FlowNodeData {
-  label: string | React.ReactElement;
+  label?: string | React.ReactElement;
   onClick?: (e: React.MouseEvent) => void;
   [key: string]: unknown;
 }
+
+export type CustomFlowEdge = Edge & { flowId?: string };
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const generateFlowNodesLeft = (
@@ -634,11 +636,13 @@ export const TextNode = ({
 
   // 如果 label 是 React 元素，我们需要重新渲染它
   if (React.isValidElement(data.label)) {
-    const updatedLabel = React.cloneElement(data.label, {
+    const labelEl = data.label as React.ReactElement<Record<string, unknown>>;
+    const updatedLabel = React.cloneElement(labelEl, {
       onClick: handleClick, // 传递点击事件
-      children: React.Children.map(data.label.props.children, (child) => {
-        if (child.type === Button) {
-          return React.cloneElement(child, {
+      children: React.Children.map((labelEl.props as Record<string, unknown>).children as React.ReactNode, (child) => {
+        if (React.isValidElement<Record<string, unknown>>(child) && child.type === Button) {
+          const childEl = child as React.ReactElement<Record<string, unknown>>;
+          return React.cloneElement(childEl, {
             disabled: !isEditMode,
             onClick: (e: React.MouseEvent) => {
               // 阻止按钮自身的默认行为
@@ -651,8 +655,9 @@ export const TextNode = ({
               }
 
               // 编辑模式下的按钮点击逻辑
-              if (child.props.onClick && isEditMode) {
-                child.props.onClick(e);
+              const childOnClick = childEl.props.onClick as ((e: React.MouseEvent) => void) | undefined;
+              if (childOnClick && isEditMode) {
+                childOnClick(e);
               }
             },
           });
@@ -899,7 +904,7 @@ export const generateUnifiedEdges = (
   requirements: Requirement[],
   suggestions: RoleSuggestion[],
 ) => {
-  const edges: Edge[] = [];
+  const edges: CustomFlowEdge[] = [];
   const edgeStyle = {
     stroke: "var(--color-bg-flow-conn)",
     strokeWidth: 2,
@@ -1081,7 +1086,7 @@ export const generateInitialEdges = (
   requirements: Requirement[],
 ) => {
   const { flowId } = config;
-  const edges: Edge[] = [];
+  const edges: CustomFlowEdge[] = [];
 
   const reqItems = requirements.filter((r) => (r.type || "需求") === "需求");
 
@@ -1157,7 +1162,7 @@ export const generateRoleNodeGroup = (
   requirements: Requirement[],
   parentRequirementIndices?: number[],
   modeProps?: FlowModeProps,
-): { nodes: CustomFlowNode[]; edges: Edge[] } => {
+): { nodes: CustomFlowNode[]; edges: CustomFlowEdge[] } => {
   const { flowId, baseX, baseY, roleSpacing } = config;
   const { isEditMode = true } = modeProps || {};
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
@@ -1165,7 +1170,7 @@ export const generateRoleNodeGroup = (
   const roleX = roleStartX + roleIndex * roleSpacing;
 
   const nodes: CustomFlowNode[] = [];
-  const edges: Edge[] = [];
+  const edges: CustomFlowEdge[] = [];
 
   const roleId = `${flowId}-role-${roleIndex}`;
   const tagsNodeId = `${flowId}-tags-${roleIndex}`;

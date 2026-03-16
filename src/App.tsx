@@ -41,10 +41,11 @@ function AppContent() {
   const [isLogin, setIsLogin] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
   const { showLoginModal, setShowLoginModal } = useAppContext();
-  const _locationState = (location.state || {}) as {
+  // location.state used by child routes via useLocation()
+  void (location.state as {
     messages?: Message[];
     requirements?: Requirement[];
-  };
+  } | null);
 
   useEffect(() => {
     const hiddenDock =
