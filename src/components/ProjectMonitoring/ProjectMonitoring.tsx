@@ -584,10 +584,13 @@ export function ProjectMonitoring({
             return null; // 返回null作为fallback
           }),
         );
-        // 获取项目需求列表（从 main_conversation）
-        if (project?.mainConversation) {
+        // 获取项目需求列表（从项目详情中获取 main_conversation，避免用缓存的旧 project）
+        const projectDetail = await projectApi.getProject(currentProjectId).catch(() => null);
+        const mainConvId = projectDetail?.mainConversation
+          ?? project?.mainConversation;
+        if (mainConvId) {
           promises.push(
-            getRequirements({ conversation: project.mainConversation }).catch(
+            getRequirements({ conversation: mainConvId }).catch(
               (err) => {
                 console.warn("获取需求列表失败:", err);
                 return [];
