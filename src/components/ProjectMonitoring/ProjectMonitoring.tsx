@@ -452,7 +452,7 @@ export function ProjectMonitoring({
   sseProgress,
   sseStatus,
   isConnected,
-  // executionRoundId,
+  executionRoundId,
   sseAgentEvents = [],
   sseToolEvents = [],
   sseArtifacts = [],
@@ -630,11 +630,21 @@ export function ProjectMonitoring({
     return Math.min(100, Math.max(0, (progress / total) * 100));
   }, [stats?.progress, stats?.progressTotal, topologyData?.progress]);
 
-  //获取返回的轮次数量
-  const getListExecutionRounds = async () => {
-    if (currentProjectId) {
+  // 优先使用 prop 传入的 executionRoundId
+  useEffect(() => {
+    if (executionRoundId) {
+      setRoundId(executionRoundId);
+    }
+  }, [executionRoundId]);
+
+  // 仅在无 executionRoundId prop 时回退查询轮次列表
+  useEffect(() => {
+    if (executionRoundId || !currentProjectId) return;
+    let cancelled = false;
+    (async () => {
       try {
         const data = await listExecutionRounds({ project: currentProjectId });
+        if (cancelled) return;
         setExecutionRoundList(data);
         if (data.length > 0) {
           setRoundId(data[0].id);
@@ -642,12 +652,9 @@ export function ProjectMonitoring({
       } catch (err) {
         console.error("Failed to fetch execution rounds:", err);
       }
-    }
-  };
-
-  useEffect(() => {
-    getListExecutionRounds();
-  }, [currentProjectId, getListExecutionRounds]);
+    })();
+    return () => { cancelled = true; };
+  }, [currentProjectId, executionRoundId]);
 
   // 获取执行轮次数据（用于获取 acceptance_map）
   useEffect(() => {
@@ -699,7 +706,10 @@ export function ProjectMonitoring({
       }
     }
     fetchExecutionRound();
-  }, [roundId, projectRequirements, sseStatus]);
+    // Only re-fetch when roundId changes, requirements load, or execution reaches terminal state.
+    // Using isExecutionDone (derived from sseStatus) avoids refetching on every progress update.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundId, projectRequirements, isExecutionDone]);
 
   // 当 SSE 进度更新或 topology 变化时，更新需求状态
   useEffect(() => {
@@ -1764,7 +1774,7 @@ export function ProjectMonitoring({
                           style={{ marginTop: "0.5rem", fontSize: "0.875rem" }}
                         >
                           <Text className={cn("project-linear-task")}>
-                            花费: $ {Math.floor(member.cost)}
+                            花费: ¥{Math.floor(member.cost)}
                           </Text>
                         </div>
                         <div className={cn("project-linear-div")}>

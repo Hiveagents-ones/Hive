@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { Plus, Send, Brain, Loader2, MessageSquarePlus } from "lucide-react";
 import {
   MagicCard,
@@ -25,8 +25,8 @@ import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
-import { conversationApi } from "@/api";
-import { uploadFile } from "@/api/file";
+import { conversationApi, projectApi } from "@/api";
+import { uploadFile, MAX_FILE_SIZE } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
@@ -151,10 +151,9 @@ export interface HomePageProps {
 export function HomePage({ className }: HomePageProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const routeState = location.state || {};
-  const routeMessages = routeState.messages || [];
-  const routeRequirements = routeState.requirements || [];
-  const is_new_user = routeState.is_new_user || false;
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get("projectId");
+  const is_new_user = location.state?.is_new_user || false;
   const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
   const [showRequirements, setShowRequirements] = useState(false);
@@ -174,7 +173,9 @@ export function HomePage({ className }: HomePageProps) {
     number | null
   >(null);
   // 当前分析阶段（loading 指示器）
-  const [analysisPhase, setAnalysisPhase] = useState<AnalysisPhase | null>(null);
+  const [analysisPhase, setAnalysisPhase] = useState<AnalysisPhase | null>(
+    null,
+  );
   // 存储正在流式传输的需求的原始 JSON 内容
   // const streamingRequirementJsonRef = useRef<Map<number, string>>(new Map());
   const mainContentRef = useRef<HTMLElement>(null);
@@ -381,6 +382,8 @@ export function HomePage({ className }: HomePageProps) {
   // 监听路由传参，同步到组件状态
   // 注意：只在有路由传参数据时更新状态，避免覆盖用户在首页直接发送消息后的状态
   useEffect(() => {
+    const routeMessages = location.state?.messages || [];
+    const routeRequirements = location.state?.requirements || [];
     if (routeMessages.length > 0) {
       setShowRequirements(true);
       setMessages(routeMessages);
@@ -388,7 +391,51 @@ export function HomePage({ className }: HomePageProps) {
     if (routeRequirements.length > 0) {
       setRequirements(routeRequirements);
     }
-  }, [routeMessages, routeRequirements]); // 依赖路由传参，确保参数变化时重新执行
+  }, [location.state, setMessages, setRequirements]); // 依赖路由传参，确保参数变化时重新执行
+
+  // 从 URL ?projectId= 加载已有对话（历史页面返回）
+  useEffect(() => {
+    if (!projectIdFromUrl) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const proj = await projectApi.getProject(Number(projectIdFromUrl));
+        if (cancelled || !proj.mainConversation) return;
+        const conv = await conversationApi.getConversation(proj.mainConversation);
+        if (cancelled) return;
+
+        // 恢复对话消息
+        const restoredMessages: Message[] = (conv.messages || []).map(
+          (m: any) => ({
+            id: String(m.id),
+            type: m.role === "user" ? "user" : "assistant",
+            content: m.content || "",
+          }),
+        );
+        // 恢复需求
+        const restoredReqs: Requirement[] = (conv.requirements || []).map(
+          (r: any) => ({
+            id: String(r.id),
+            content: r.content,
+            type: r.type || "需求",
+            deliveryStandards: r.deliveryStandards || [],
+          }),
+        );
+
+        setMessages(restoredMessages);
+        setConversationId(conv.id);
+        if (restoredReqs.length > 0) {
+          setRequirements(restoredReqs);
+        }
+        if (restoredMessages.length > 0) {
+          setShowRequirements(true);
+        }
+      } catch (err) {
+        console.error("Failed to load project conversation:", err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [projectIdFromUrl]);
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
     if (showRequirements) {
@@ -421,6 +468,13 @@ export function HomePage({ className }: HomePageProps) {
   const customUploadRequest: UploadProps["customRequest"] = async (options) => {
     const { file, onProgress, onSuccess, onError } = options;
     const uploadFileObj = file as globalThis.File;
+
+    if (uploadFileObj.size > MAX_FILE_SIZE) {
+      const sizeMB = (uploadFileObj.size / 1024 / 1024).toFixed(0);
+      antMessage.error(`文件过大（${sizeMB}MB），最大支持 2GB`);
+      onError?.(new Error("File too large"));
+      return;
+    }
 
     try {
       // Need a conversation ID to upload files
@@ -559,7 +613,7 @@ export function HomePage({ className }: HomePageProps) {
     const messageContent = inputValue.trim();
 
     setIsSending(true);
-    setAnalysisPhase('preparing');
+    setAnalysisPhase("preparing");
     streamingContentRef.current = "";
 
     if (messages.length === 0) {
@@ -837,12 +891,17 @@ export function HomePage({ className }: HomePageProps) {
 
           // 设计会话就绪事件（包含 sessionId，在 LLM 生成前发送）
           onDesignSessionReady: (data) => {
-            console.log("[design_session_ready] sessionId:", data.sessionId);
+            console.log("[design_session_ready] sessionId:", data.sessionId, "action:", data.action);
             if (data.sessionId) {
               designSessionReadyRef.current = true;
-              setDesignSessionId(data.sessionId);
-              // 强制 DesignStreamViewer 挂载以建立 Design SSE 连接
-              setDesignViewerKey((prev) => prev + 1);
+              // Only remount viewer when session ID changes (create).
+              // For modify, keep existing component so state is preserved.
+              setDesignSessionId((prev) => {
+                if (prev !== data.sessionId) {
+                  setDesignViewerKey((k) => k + 1);
+                }
+                return data.sessionId!;
+              });
             }
           },
 

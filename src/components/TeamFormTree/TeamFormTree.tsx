@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Layout,
   Typography,
@@ -83,12 +83,11 @@ interface CustomNodeData {
 }
 // 给泛型 T 加上 extends Record<string, unknown> 约束
 export interface NodeWithDomRect<
-  T extends Record<string, unknown> = any,
+  T extends Record<string, unknown> = Record<string, unknown>,
 > extends Node<T> {
+  // 替换原 Node<T> 为精准的 BaseNode<T>
   __domRect?: DOMRect;
 }
-
-
 export interface CustomNodeProps extends NodeProps {
   isEditMode?: boolean;
   onBrowseModeClick?: (e?: React.MouseEvent) => void;
@@ -163,18 +162,29 @@ const DeliveryTooltip: React.FC<{
   );
 };
 
+/** Generate [0, 1, ..., n-1] */
+function list_range(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => i);
+}
+
 export function TeamForm() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get("projectId");
   const {
     messages = [],
-    requirements = [],
-    conversationId,
+    requirements: stateRequirements = [],
+    conversationId: stateConversationId,
   } = (location.state || {}) as {
-    messages?: any[];
+    messages?: Record<string, unknown>[];
     requirements?: Requirement[];
     conversationId?: number | null;
   };
+
+  // 支持从 URL 参数或 state 获取数据
+  const [requirements, setRequirements] = useState<Requirement[]>(stateRequirements);
+  const [conversationId, setConversationId] = useState<number | null>(stateConversationId ?? null);
 
   // API 状态
   const [loading, setLoading] = useState<boolean>(true);
@@ -250,15 +260,13 @@ export function TeamForm() {
   const [showFloatingModelSwitch, setShowFloatingModelSwitch] =
     useState<boolean>(false);
   //点击计数
-  const [browseClickCount, setBrowseClickCount] = useState<number>(0);
+  const [, setBrowseClickCount] = useState<number>(0);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
   const [isPositionReady, setIsPositionReady] = useState(false);
-
-  // 监听节点点击事件
-  useEffect(() => {
-    const handleNodeClick = (e: CustomEvent) => {
+  const handleNodeClick = useCallback(
+    (e: CustomEvent) => {
       // 在浏览模式下，使用计数逻辑
       if (!isEditMode) {
         handleBrowseModeClick();
@@ -278,14 +286,18 @@ export function TeamForm() {
         __domRect: rect,
         data: safeNodeData,
       } as NodeWithDomRect<CustomNodeData>);
-    };
+    },
+    [isEditMode],
+  );
+  // 监听节点点击事件
+  useEffect(() => {
     window.addEventListener("node-click", handleNodeClick as EventListener);
     return () =>
       window.removeEventListener(
         "node-click",
         handleNodeClick as EventListener,
       );
-  }, [nodes, isEditMode]); // 依赖 nodes 确保拿到最新数据
+  }, [nodes, isEditMode, handleNodeClick]); // 依赖 nodes 确保拿到最新数据
 
   // 处理 SSE 事件
   const handleSSEEvent = useCallback(
@@ -449,8 +461,147 @@ export function TeamForm() {
     [requirements, totalRoles, setNodeList, setEdges],
   );
 
+  // 从 team_plan 恢复流程图（跳过 SSE）
+  const restoreFromTeamPlan = useCallback(
+    (
+      config: StreamingLayoutConfig,
+      teamPlan: RoleSuggestion[],
+      reqs: Requirement[],
+    ) => {
+      const totalCount = teamPlan.length;
+      totalRolesRef.current = totalCount;
+      setTotalRoles(totalCount);
+
+      let allRoleNodes: CustomFlowNode[] = [];
+      let allRoleEdges: Edge[] = [];
+
+      for (let i = 0; i < teamPlan.length; i++) {
+        const s = teamPlan[i];
+        // team_plan 经过 keysToCamelCase，字段已是 camelCase
+        const parentIndices: number[] =
+          (s as any).parentRequirementIndices ??
+          list_range(reqs.filter((r) => !r.type || r.type === "需求").length);
+
+        const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
+          config,
+          i,
+          totalCount,
+          s.role,
+          s.metasoAgent,
+          s.libraryAgent,
+          s.defaultIsMetaso,
+          reqs,
+          parentIndices,
+          {
+            isEditMode,
+            onBrowseModeClick: handleBrowseModeClick,
+          },
+        );
+        allRoleNodes = [...allRoleNodes, ...roleNodes];
+        allRoleEdges = [...allRoleEdges, ...roleEdges];
+      }
+
+      setNodeList((prev) => {
+        const newNodes = [...prev, ...allRoleNodes];
+        setInitialNodes(newNodes);
+        return newNodes;
+      });
+      setEdges((prev) => {
+        const newEdges = [...prev, ...allRoleEdges];
+        setInitialEdges(newEdges);
+        return newEdges;
+      });
+      setMatchedRoles(totalCount);
+      setRoleSuggestions(teamPlan);
+      setLoading(false);
+      setLoadingPhase("团队组建完成！");
+      setTimeout(() => setIsSunLoding(false), 2000);
+    },
+    [setNodeList, setEdges, setInitialNodes, setInitialEdges, isEditMode],
+  );
+
   // 加载 API 数据（流式版本）
   const fetchData = useCallback(async () => {
+    // 从 URL 参数加载项目（历史页面/刷新恢复）
+    if (projectIdFromUrl && requirements.length === 0) {
+      try {
+        setLoading(true);
+        setLoadingPhase("正在加载项目...");
+        const proj = await projectApi.getProject(Number(projectIdFromUrl));
+        setProjectId(proj.id);
+
+        // 从 main_conversation 获取 requirements
+        if (proj.mainConversation) {
+          const conv = await conversationApi.getConversation(proj.mainConversation);
+          const convReqs: Requirement[] = (conv.requirements || []).map(
+            (r: any) => ({
+              id: r.id,
+              content: r.content,
+              type: r.type,
+              deliveryStandards: r.deliveryStandards || [],
+            }),
+          );
+          if (convReqs.length > 0) {
+            setRequirements(convReqs);
+            setConversationId(conv.id);
+          }
+
+          // 初始化布局
+          const config: StreamingLayoutConfig = {
+            flowId: "flow1",
+            baseX: 600,
+            baseY: 100,
+            roleSpacing: 450,
+            reqSpacing: 200,
+          };
+          layoutConfigRef.current = config;
+
+          const initNodes = generateInitialNodes(config, convReqs);
+          const initEdges = generateInitialEdges(config, convReqs);
+          setInitialNodes(initNodes);
+          setInitialEdges(initEdges);
+          setNodeList(initNodes);
+          setEdges(initEdges);
+
+          // 如果有 team_plan，直接恢复；否则走 SSE
+          if (proj.teamPlan && proj.teamPlan.length > 0) {
+            restoreFromTeamPlan(config, proj.teamPlan, convReqs);
+            return;
+          }
+
+          // 无 team_plan，走 SSE
+          setLoadingPhase("正在连接 AI 服务...");
+          const reqItems = convReqs.filter(
+            (r) => (!r.type || r.type === "需求") && r.content,
+          );
+          const controller = projectApi.suggestAgentsStream(
+            proj.id,
+            {
+              requirements: reqItems.map((req) => ({
+                id: String(req.id),
+                content: req.content,
+              })),
+            },
+            handleSSEEvent,
+            (error) => {
+              setError(error.message || "流式加载失败，请重试");
+              setLoading(false);
+            },
+          );
+          abortControllerRef.current = controller;
+          return;
+        }
+
+        setError("项目没有关联对话，无法加载需求数据");
+        setLoading(false);
+        return;
+      } catch (err: any) {
+        setError(err?.message || "加载项目失败");
+        setLoading(false);
+        return;
+      }
+    }
+
     if (!requirements || requirements.length === 0) {
       setError("未获取到需求数据，请返回首页重新输入需求");
       setLoading(false);
@@ -487,12 +638,14 @@ export function TeamForm() {
           name: `项目 ${Date.now()}`,
           description: requirements.map((r) => r.content).join("\n"),
           phase: "team_building",
+          mainConversation: conversationId || undefined,
         });
         currentProjectId = project.id;
       }
       setProjectId(currentProjectId);
 
-      // 2. 初始化布局配置
+      // 检查项目是否已有 team_plan（刷新恢复场景）
+      const proj = await projectApi.getProject(currentProjectId);
       const config: StreamingLayoutConfig = {
         flowId: "flow1",
         baseX: 600,
@@ -502,23 +655,24 @@ export function TeamForm() {
       };
       layoutConfigRef.current = config;
 
-      // 3. 生成初始节点（根节点 + 需求节点）
+      // 2. 生成初始节点（根节点 + 需求节点）
       const initialNodes = generateInitialNodes(config, requirements);
-
       const initialEdges = generateInitialEdges(config, requirements);
 
-      // 保存初始状态
       setInitialNodes(initialNodes);
       setInitialEdges(initialEdges);
-
       setNodeList(initialNodes);
       setEdges(initialEdges);
+
+      // 3. 如果有 team_plan，直接恢复
+      if (proj.teamPlan && proj.teamPlan.length > 0) {
+        restoreFromTeamPlan(config, proj.teamPlan, requirements);
+        return;
+      }
 
       setLoadingPhase("正在连接 AI 服务...");
 
       // 4. 启动 SSE 流式加载
-      // 只传递"需求"类型的项，与 generateInitialNodes 中的过滤保持一致
-      // 确保后端返回的 parentRequirementIndices 与前端节点 ID 索引对齐
       const reqItems = requirements.filter(
         (r) => (!r.type || r.type === "需求") && r.content,
       );
@@ -542,110 +696,47 @@ export function TeamForm() {
       setError(err?.message || "加载失败，请重试");
       setLoading(false);
     }
-  }, [requirements, setNodeList, setEdges, handleSSEEvent]);
+  }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan]);
 
-  // 启动项目执行
+  // 启动项目执行 — 立即跳转，API 调用由 MonitoringPage 的 useLaunchSequence 接管
   const handleStartProject = useCallback(async () => {
     if (isStarting || !projectId) return;
 
     setIsStarting(true);
-    try {
-      // 1. 从当前节点状态读取主槽位的实际选择（而非 roleSuggestions）
-      //    这样用户在 UI 上交换卡片后，确认时使用的是用户看到的 Agent
-      const primarySlots = nodes.filter(
-        (n) =>
-          n.type === "slot" &&
-          (n.data as SlotNodeData | undefined)?.isPrimarySlot,
+
+    // 从当前节点状态读取主槽位卡片数据（纯内存操作）
+    const primarySlots = nodes.filter(
+      (n) =>
+        n.type === "slot" &&
+        (n.data as SlotNodeData | undefined)?.isPrimarySlot,
+    );
+    const slotCards = primarySlots
+      .map((slot) => (slot.data as SlotNodeData)?.card)
+      .filter(
+        (card): card is SlotCardData => !!card && !!card._role,
       );
 
-      console.log("正在创建团队成员...", primarySlots.length, "个主槽位");
-      for (const slot of primarySlots) {
-        const card = (slot.data as SlotNodeData)?.card;
-        if (!card || !card._role) continue;
-
-        let agentId: number;
-
-        if (card.isMetaso) {
-          // 创建 Metaso Agent：从卡片的 _roleSuggestion 取 metasoAgent spec
-          const metasoSpec = card._roleSuggestion?.metasoAgent;
-          if (!metasoSpec) {
-            console.warn("跳过无 metasoSpec 的角色:", card._role);
-            continue;
-          }
-          console.log("创建 Metaso Agent:", metasoSpec.name);
-          const newAgent = await agentApi.createMetasoAgent({
-            spec: metasoSpec,
-            projectId: projectId,
-          });
-          agentId = newAgent.id;
-        } else if (card._agentId) {
-          // 使用卡片上记录的 Agent ID（来自 rankAgents 候选或初始 library agent）
-          agentId = card._agentId as number;
-        } else if (card._roleSuggestion?.libraryAgent) {
-          // 兜底：使用原始 roleSuggestion 中的 library agent
-          agentId = card._roleSuggestion.libraryAgent.agentId;
-        } else {
-          console.warn("跳过无可用 agent 的角色:", card._role);
-          continue;
-        }
-
-        // 创建 TeamMember
-        await projectApi.addTeamMember(projectId, {
-          agentId: agentId,
-          role: card._role,
-        });
-        console.log("已添加团队成员:", card._role, "-> Agent ID:", agentId);
-      }
-
-      // 2. 更新项目阶段为工作阶段
-      try {
-        await projectApi.updateProject(projectId, {
-          phase: "working",
-          mainConversation: conversationId || undefined,
-        });
-      } catch {
-        // main_conversation may already be linked; update phase only
-        await projectApi.updateProject(projectId, {
-          phase: "working",
-        });
-      }
-
-      // 3. 构建需求文本
-      const requirementText = requirements.map((r) => r.content).join("\n");
-
-      // 4. 启动执行任务
-      const executionResult = await executionApi.startExecution(projectId, {
-        requirement: requirementText,
-        maxRounds: 3,
-        parallel: true,
-        prMode: true,
-        skipValidation: false,
-        editMode: false,
-      });
-
-      console.log("执行已启动:", executionResult);
-
-      // 兼容后端蛇形命名和前端驼峰命名
-      const roundId =
-        executionResult.executionRoundId ||
-        (executionResult as unknown as { execution_round_id: string })
-          .execution_round_id;
-
-      // 导航到监控页面
-      navigate(`/monitoring/${projectId}`, {
-        state: {
-          messages,
-          requirements,
-          projectId,
-          executionRoundId: roundId,
-        },
-      });
-    } catch (error) {
-      console.error("Failed to start project execution:", error);
-      antMessage.error("启动项目执行失败，请重试");
-    } finally {
+    if (slotCards.length === 0) {
+      antMessage.error("请至少选择一个 Agent");
       setIsStarting(false);
+      return;
     }
+
+    const requirementText = requirements.map((r) => r.content).join("\n");
+
+    // 立即跳转，将启动所需数据通过 state 传递
+    navigate(`/monitoring/${projectId}`, {
+      state: {
+        messages,
+        requirements,
+        projectId,
+        launchData: {
+          slotCards,
+          conversationId,
+          requirementText,
+        },
+      },
+    });
   }, [
     navigate,
     messages,
@@ -698,7 +789,10 @@ export function TeamForm() {
     };
   }, [nodes.length]);
   // 自定义父节点（智能体卡片）
-  const ParentAgentNode: React.FC<NodeProps> = ({ id, data }: any) => {
+  const ParentAgentNode: React.FC<NodeProps<CustomFlowNode>> = ({
+    id,
+    data,
+  }) => {
     const { setNodes, setEdges: setEdgesFlow, getNodes } = useReactFlow();
 
     const handleMore = useCallback(async () => {
@@ -729,28 +823,36 @@ export function TeamForm() {
         //  重置所有父节点的expanded状态为false（除当前节点）
         //  移除所有非当前节点的子节点（id包含-child- 且 parentId !== 当前id）
         return prev
-          .map((node: any) => {
+          .map((node) => {
             // 重置其他父节点的展开状态
             if (
-              (node.id !== id && node.level === 5) ||
-              (node.id !== id && node.level === 5.1) ||
-              (node.id !== id && node.level === 6)
+              typeof node === "object" &&
+              node !== null &&
+              "level" in node &&
+              ["5", "5.1", "6"].includes(String(node.level)) // 兼容 number/string 类型
             ) {
-              // level=5是父节点
-              return {
-                ...node,
-                data: {
-                  ...node.data,
-                  isExpanded: false,
-                },
-                className:
-                  (
-                    node.className?.replace("custom-card-border", "") +
-                    " custom-card-node"
-                  ).trim() || "custom-card-node",
-              };
+              const customNode = node as CustomFlowNode;
+              if (
+                (customNode.id !== id && customNode.level === 5) ||
+                (customNode.id !== id && customNode.level === 5.1) ||
+                (customNode.id !== id && customNode.level === 6)
+              ) {
+                return {
+                  ...node,
+                  data: {
+                    ...customNode,
+                    expanded: false, // 重置展开状态为 false,
+                  },
+                  className:
+                    (
+                      node.className?.replace("custom-card-border", "") +
+                      " custom-card-node"
+                    ).trim() || "custom-card-node",
+                };
+              }
             }
             return node;
+            // level=5是父节点
           })
           .filter((node) => {
             // 保留：非子节点 / 当前节点的子节点
@@ -938,12 +1040,115 @@ export function TeamForm() {
       setNodes,
       setEdgesFlow,
       getNodes,
-      projectId,
     ]);
+    const isMetaso = data.isMetaso ?? false;
+    const buttonText =
+      ((data as Record<string, unknown>).buttonText as string) ?? "了解更多";
+    const hasChild = Boolean((data as Record<string, unknown>).hasChild);
+    const getTags = (): string[] => {
+      // 第一步：校验 _roleSuggestion 是合法的 RoleSuggestion 类型
+      if (
+        typeof data._roleSuggestion !== "object" ||
+        data._roleSuggestion === null ||
+        !("metasoAgent" in data._roleSuggestion)
+      ) {
+        return [];
+      }
 
+      // 第二步：断言为 RoleSuggestion，安全访问 metasoAgent
+      const roleSuggestion = data._roleSuggestion as RoleSuggestion;
+      // 第三步：校验 metasoAgent 是合法对象且包含 tags 数组
+      if (
+        typeof roleSuggestion.metasoAgent !== "object" ||
+        roleSuggestion.metasoAgent === null ||
+        !Array.isArray(roleSuggestion.metasoAgent.tags)
+      ) {
+        return [];
+      }
+
+      // 过滤非字符串标签，返回合法数据
+      return roleSuggestion.metasoAgent.tags.filter(
+        (tag) => typeof tag === "string",
+      );
+    };
+    const tags = getTags(); // 执行函数，得到 string[] 类型的数组
+    const description = (() => {
+      // 校验是否为合法字符串，排除空对象/非字符串类型
+      if (typeof data.description === "string" && data.description.trim()) {
+        return data.description;
+      }
+      return ""; // 兜底默认文本
+    })();
+    const content = data.content ?? "";
+    const agentTitle = (() => {
+      // 排除空对象、非字符串类型，仅保留合法字符串
+      if (
+        typeof data.title === "string" &&
+        data.title.trim() &&
+        Object.prototype.toString.call(data.title) !== "[object Object]"
+      ) {
+        return data.title;
+      }
+      return "专属密塔Agent"; // 兜底默认名称
+    })();
+    const renderPrice = (() => {
+      try {
+        const priceVal = (data as Record<string, unknown>).price;
+        // 数字转字符串，空对象/非数字字符串兜底
+        if (typeof priceVal === "number" && !isNaN(priceVal)) {
+          return `${priceVal}元`;
+        } else if (typeof priceVal === "string" && priceVal.trim()) {
+          return priceVal;
+        }
+        return "0元";
+      } catch {
+        return "0元";
+      }
+    })();
+    const renderSubtitle = (() => {
+      try {
+        const subtitleVal = (data as Record<string, unknown>).subtitle;
+        // 仅保留非空字符串，其他情况用默认值
+        if (typeof subtitleVal === "string" && subtitleVal.trim()) {
+          return subtitleVal;
+        }
+        return "Powered By META SOTA";
+      } catch {
+        return "Powered By META SOTA";
+      }
+    })();
+   const getValidAvatarUrl = (): string => {
+    try {
+      // 排除空对象（转字符串后是 "[object Object]"）、非字符串、空字符串
+      const avatarVal = String(data.avatar);
+      return avatarVal === '[object Object]' || !avatarVal.trim() 
+        ? '' 
+        : avatarVal;
+    } catch {
+      return '';
+    }
+  };
+
+  // 3. 安全获取 alt 文本（避免 title 也是空对象）
+  const getAvatarAlt = (): string => {
+    try {
+      const titleVal = String(data.title);
+      return titleVal === '[object Object]' || !titleVal.trim() 
+        ? '用户头像' 
+        : titleVal;
+    } catch {
+      return '用户头像';
+    }
+  };
+
+  const avatarUrl = getValidAvatarUrl();
+  const avatarAlt = getAvatarAlt();
+    //  const nodeClassName = isMetaso
+    //   ? 'parent-agent-node metaso-node'
+    //   : 'parent-agent-node';
     return (
       <div className="left-card">
-        {data.isMetaso && (
+        {isMetaso && (
           <ShineBorder
             borderWidth={3}
             shineColor={["#bee21f", "#76c99b"]}
@@ -990,7 +1195,7 @@ export function TeamForm() {
                 }}
               >
                 {data.avatar ? (
-                  <img src={data.avatar} alt={data.title} />
+                  <img src={avatarUrl} alt={avatarAlt} />
                 ) : (
                   <Avatar
                     style={{ backgroundColor: "#87d068" }}
@@ -1007,7 +1212,7 @@ export function TeamForm() {
                     fontSize: "16px",
                   }}
                 >
-                  {data.title}
+                  {agentTitle}
                 </Title>
               </div>
               <div>
@@ -1019,9 +1224,7 @@ export function TeamForm() {
                       alt="Logo"
                       className="tree-icon-image"
                     />
-                    <span className="tree-span">
-                      {data.subtitle || "Powered By META SOTA"}
-                    </span>{" "}
+                    <span className="tree-span">{renderSubtitle}</span>{" "}
                     <img
                       src={treeIcon}
                       alt="Logo"
@@ -1030,7 +1233,7 @@ export function TeamForm() {
                   </div>
                 ) : (
                   <Text style={{ color: "#94a3b8", marginLeft: "30px" }}>
-                    {data.price}
+                    {renderPrice}
                   </Text>
                 )}
               </div>
@@ -1042,7 +1245,7 @@ export function TeamForm() {
                 <div>
                   <div style={{ color: "#C7FFFE" }}>
                     为了确保高质量的交付水平，我们将此部分交由专属 Agent「
-                    {data.title}」完成。
+                    {agentTitle}」完成。
                     <br />
                     制作密塔Agent需要时间，请耐心等候。
                   </div>
@@ -1063,26 +1266,22 @@ export function TeamForm() {
                 <div>
                   {data.description ? (
                     <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
-                      <div style={{ marginTop: "10px" }}>
-                        {data.description}
-                      </div>
+                      <div style={{ marginTop: "10px" }}>{description}</div>
                     </Text>
                   ) : data.content ? (
                     <Text style={{ color: "#C7FFFE", marginTop: "10px" }}>
-                      <div style={{ marginTop: "10px" }}>{data.content}</div>
+                      <div style={{ marginTop: "10px" }}>
+                        {content as React.ReactNode}
+                      </div>
                     </Text>
                   ) : (
                     <div className="container-str">
-                      {(data._roleSuggestion?.metasoAgent?.tags || [])
-                        .slice(0, 5)
+                      {tags
+                        .slice(0, 5) // 最多显示5个标签
                         .map((skill: string, idx: number) => (
                           <Button
-                            key={idx}
-                            className={`btn-str ${
-                              data.isMetaso
-                                ? "exclussive-btn-str"
-                                : "custom-btn-str"
-                            }`}
+                            key={idx} // 临时用索引作为key，建议优先用 skill 唯一值
+                            className={`btn-str ${isMetaso ? "exclussive-btn-str" : "custom-btn-str"}`}
                           >
                             {skill}
                           </Button>
@@ -1091,10 +1290,10 @@ export function TeamForm() {
                   )}
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <Button className="marquee-btn" onClick={handelKnowMore}>
-                      {data.buttonText}
+                      {buttonText}
                     </Button>
                   </div>
-                  {data.hasChild && (
+                  {hasChild && (
                     <div className="marquee-link" onClick={handleMore}>
                       想换一个Agent？点这里
                     </div>
@@ -1114,7 +1313,7 @@ export function TeamForm() {
     id,
     isEditMode = true,
     onBrowseModeClick,
-  }: any) => {
+  }) => {
     const nodeRef = useRef<HTMLDivElement>(null);
     const reactFlowInstance = useReactFlow();
 
@@ -1156,7 +1355,7 @@ export function TeamForm() {
         {/* 输入锚点（左侧，用于接收连线） */}
         <Handle type="target" position={Position.Top} className="handle" />
         <div className="business-node-content">
-          <span>{data.label}</span>
+          <span>{String(data.label || "")}</span>
         </div>
       </div>
     );
@@ -1369,7 +1568,9 @@ export function TeamForm() {
 
   // 动态为节点添加样式和高亮类名
   const styledNodes = nodes.map((node) => {
-    const baseStyle = getNodeStyle((node as any).level);
+    const baseStyle = getNodeStyle(
+      (node as CustomFlowNode | undefined)?.level ?? 0,
+    );
     const baseClassName = node.className || "";
 
     // 如果没有高亮状态，使用原样式
@@ -1434,7 +1635,7 @@ export function TeamForm() {
         state: { messages, requirements },
       });
     }
-  }, [navigate, messages, requirements]);
+  }, [navigate, messages, requirements, location]);
 
   const handleResetCanvas = useCallback(() => {
     setActiveNode(null); //气泡框消失
@@ -1488,15 +1689,19 @@ export function TeamForm() {
   }, [initialNodes, initialEdges, setNodeList, setEdges]);
 
   // 监听 ReactFlow 的缩放变化
-  const handleZoomChange = useCallback((transform: any) => {
-    const currentZoom = transform.zoom;
-    // setZoomLevel(currentZoom);
-
-    // 将缩放级别转换为百分比 (0.1-2.0 -> 0-100)
-    const minZoom = 0.1;
-    const maxZoom = 2.0;
-    const percentage = ((currentZoom - minZoom) / (maxZoom - minZoom)) * 100;
-    setZoomPercentage(Math.max(0, Math.min(100, Math.round(percentage))));
+  const handleZoomChange = useCallback((transform: unknown) => {
+    if (
+      typeof transform === "object" && // 确保是对象类型
+      transform !== null && // 排除 null（typeof null === 'object'）
+      "zoom" in transform && // 确保包含 zoom 属性
+      typeof (transform as Record<string, unknown>).zoom === "number" // 确保 zoom 是数字
+    ) {
+      const currentZoom = (transform as { zoom: number }).zoom;
+      const minZoom = 0.1;
+      const maxZoom = 2.0;
+      const percentage = ((currentZoom - minZoom) / (maxZoom - minZoom)) * 100;
+      setZoomPercentage(Math.max(0, Math.min(100, Math.round(percentage))));
+    }
   }, []);
 
   //点击工具栏
@@ -1634,7 +1839,7 @@ export function TeamForm() {
     } else {
       setShowFloatingModelSwitch(false);
     }
-  }, [loading, isEditMode]);
+  }, [loading, isEditMode, getModelSwitchPosition]);
 
   // 添加点击计数方法
   const handleBrowseModeClick = useCallback(
@@ -1667,7 +1872,7 @@ export function TeamForm() {
         return newCount;
       });
     },
-    [isEditMode, browseClickCount],
+    [isEditMode],
   );
 
   // 处理"换一个Agent"点击 - 展开子槽位
@@ -1818,7 +2023,9 @@ export function TeamForm() {
               y: parentY + childYOffset,
             },
             data: childSlotData,
-            flowId: (parentSlot as any).flowId || "",
+            flowId:
+              ((parentSlot as Record<string, unknown> | undefined)
+                ?.flowId as string) || "",
             level: 6,
             isVisible: true,
             className: "custom-slot-child",

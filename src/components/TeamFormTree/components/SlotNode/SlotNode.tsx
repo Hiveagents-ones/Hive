@@ -33,7 +33,6 @@ export interface SlotNodeProps extends Omit<NodeProps, 'data'> {
  * SlotNode 组件
  */
 export const SlotNode: React.FC<SlotNodeProps> = ({
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   id: _id,
   data: rawData,
   isEditMode = true,

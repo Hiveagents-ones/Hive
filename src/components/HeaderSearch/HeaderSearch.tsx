@@ -6,14 +6,12 @@ import {
   ClockCircleOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import {
-  Header,
-  AnimatedThemeToggler,
-  Avatar,
-  RainbowButton,
-} from "../../components";
+import { Header } from "../Header";
+import { AnimatedThemeToggler } from "../AnimatedThemeToggler";
+import { Avatar } from "../Avatar";
+import { RainbowButton } from "../RainbowButton";
 import { useNavigate } from "react-router-dom";
-import type { Message, Requirement } from "@/components";
+import type { Message, Requirement } from "../RequirementsLayout";
 import { userApi, authApi } from "@/api";
 import LoginPage from "@/pages/LoginPage/LoginPage";
 import "./HeaderSearch.css"; // 自定义样式文件

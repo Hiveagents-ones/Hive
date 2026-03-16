@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import ReactMarkdown from "react-markdown";
-import { Upload } from "antd";
+import { Upload, message as antMessage } from "antd";
 import { DownCircleOutlined } from "@ant-design/icons";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
@@ -20,6 +20,7 @@ import { DesignStreamViewer } from "../DesignStreamViewer/DesignStreamViewer";
 import { MagicCard } from "../MagicCard/MagicCard";
 import { RainbowButton } from "../RainbowButton/RainbowButton";
 import type { UploadFile, UploadProps } from "antd";
+import { MAX_FILE_SIZE } from "@/api/file";
 import "./RequirementsLayout.css";
 
 // Types
@@ -433,7 +434,7 @@ export function RequirementsLayout({
       <div ref={containerRef} className={layoutClassNames}>
         {/* 左侧主区域 */}
         <div className="requirements-layout-v2__left">
-          {/* 原型预览区域 */}
+          {/* 原型预览区域 - 占满左侧全高 */}
           <div className="requirements-layout-v2__preview">
             <div className="requirements-layout-v2__preview-header">
               <h3 className="requirements-layout-v2__preview-title">
@@ -473,33 +474,39 @@ export function RequirementsLayout({
             </div>
           </div>
 
-          {/* 对话面板（可收起） */}
-          <div
+          {/* 悬浮对话面板 - 右下角叠加在预览上方 */}
+          {/* FAB 按钮（收起态） */}
+          <button
             className={cn(
-              "requirements-layout-v2__chat",
-              !isChatCollapsed && "requirements-layout-v2__chat--expanded",
+              "requirements-layout-v2__chat-fab",
+              !isChatCollapsed && "requirements-layout-v2__chat-fab--hidden",
             )}
+            onClick={() => setIsChatCollapsed(false)}
+            title="展开对话"
           >
-            {/* 标题栏 - 点击切换 */}
+            <MessageSquarePlus size={20} />
+            {unreadCount > 0 && (
+              <span className="requirements-layout-v2__fab-badge">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
+          </button>
+          {/* 悬浮面板（展开态） */}
+          <div className={cn(
+            "requirements-layout-v2__chat requirements-layout-v2__chat--floating",
+            isChatCollapsed && "requirements-layout-v2__chat--collapsed",
+          )}>
+            {/* 标题栏 - 点击收起 */}
             <div
               className="requirements-layout-v2__chat-header"
-              onClick={() => setIsChatCollapsed(!isChatCollapsed)}
+              onClick={() => setIsChatCollapsed(true)}
             >
               <div className="requirements-layout-v2__chat-header-left">
                 <h3 className="requirements-layout-v2__chat-title">对话</h3>
-                {isChatCollapsed && unreadCount > 0 && (
-                  <span className="requirements-layout-v2__unread-badge">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
               </div>
               <ChevronDown
                 size={20}
-                className={cn(
-                  "requirements-layout-v2__collapse-icon",
-                  isChatCollapsed &&
-                    "requirements-layout-v2__collapse-icon--collapsed",
-                )}
+                className="requirements-layout-v2__collapse-icon"
               />
             </div>
 
@@ -607,7 +614,13 @@ export function RequirementsLayout({
                       <div className="requirements-layout-v2__input-actions">
                         <Upload
                           accept="image/*,.pdf,.doc,.docx,.txt,.md"
-                          beforeUpload={() => false}
+                          beforeUpload={(file) => {
+                            if (file.size > MAX_FILE_SIZE) {
+                              antMessage.error(`文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`);
+                              return Upload.LIST_IGNORE;
+                            }
+                            return false;
+                          }}
                           fileList={fileList}
                           onChange={onFileChange}
                           showUploadList={false}
@@ -921,7 +934,13 @@ export function RequirementsLayout({
                 <div className="requirements-layout__input-actions">
                   <Upload
                     accept="image/*,.pdf,.doc,.docx,.txt,.md"
-                    beforeUpload={() => false}
+                    beforeUpload={(file) => {
+                      if (file.size > MAX_FILE_SIZE) {
+                        antMessage.error(`文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`);
+                        return Upload.LIST_IGNORE;
+                      }
+                      return false;
+                    }}
                     fileList={fileList}
                     onChange={onFileChange}
                     showUploadList={false}

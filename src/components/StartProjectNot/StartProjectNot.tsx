@@ -3,7 +3,7 @@ import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { Button, message } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi } from "@/api";
-import type { Message, Requirement } from "../../components";
+import type { Message, Requirement } from "../RequirementsLayout";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion } from "@/api";
 import Loading from "@/components/Loading/Loading";

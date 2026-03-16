@@ -1,32 +1,94 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
 import { Graph, Node } from "@antv/x6";
 import { register } from "@antv/x6-react-shape";
 import "@antv/x6-react-shape";
-import { FullscreenExitOutlined, FullscreenOutlined, UserOutlined } from "@ant-design/icons";
+import {
+  FullscreenExitOutlined,
+  FullscreenOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import { Spin, Avatar } from "antd";
 import { Steps } from "antd";
-import type { TopologyResponse, TopologyNode, ToolEvent, RoundCompletedEvent } from "@/api/execution";
+import type {
+  TopologyResponse,
+  TopologyNode,
+  ToolEvent,
+  RoundCompletedEvent,
+} from "@/api/execution";
 import type { TeamMember } from "@/api";
 import { getExecutionTopology } from "@/api/execution";
 import "./ProjectFlowChart.css";
-
 // ─── 默认管线骨架：无 topology 数据时显示完整项目生命周期 ─────────
-const FIXED_STAGES: Array<{ id: string; label: string; defaultNode: { id: string; label: string } }> = [
-  { id: "env",     label: "环境初始化", defaultNode: { id: "_env-init",     label: "环境初始化" } },
-  { id: "plan",    label: "需求规划",   defaultNode: { id: "_plan-main",    label: "需求分析与规划" } },
-  { id: "exec",    label: "任务执行",   defaultNode: { id: "_exec-pending", label: "等待任务分配…" } },
-  { id: "accept",  label: "验收",       defaultNode: { id: "_accept-main",  label: "验收检查" } },
-  { id: "deliver", label: "交付",       defaultNode: { id: "_deliver-main", label: "合并与交付" } },
+const FIXED_STAGES: Array<{
+  id: string;
+  label: string;
+  defaultNode: { id: string; label: string };
+}> = [
+  {
+    id: "env",
+    label: "环境初始化",
+    defaultNode: { id: "_env-init", label: "环境初始化" },
+  },
+  {
+    id: "plan",
+    label: "需求规划",
+    defaultNode: { id: "_plan-main", label: "需求分析与规划" },
+  },
+  {
+    id: "exec",
+    label: "任务执行",
+    defaultNode: { id: "_exec-pending", label: "等待任务分配…" },
+  },
+  {
+    id: "accept",
+    label: "验收",
+    defaultNode: { id: "_accept-main", label: "验收检查" },
+  },
+  {
+    id: "deliver",
+    label: "交付",
+    defaultNode: { id: "_deliver-main", label: "合并与交付" },
+  },
 ];
+interface StageCellBodyAttr {
+  fill: string;
+  stroke: string;
+}
 
+// 2. 定义 label 配置的类型
+interface StageCellLabelAttr {
+  text: string;
+  fill: string;
+}
+interface StageCell {
+  attr: <K extends "body" | "label">(
+    key: K,
+    value: K extends "body" ? StageCellBodyAttr : StageCellLabelAttr,
+  ) => void;
+  // 可补充 stageCell 其他属性/方法（如需要）
+}
 /** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点 */
-function ensureCompleteTopology(data: TopologyResponse | null): TopologyResponse {
+function ensureCompleteTopology(
+  data: TopologyResponse | null,
+): TopologyResponse {
   if (!data) {
     // 完全没有数据时，返回全骨架
     const pipeline = FIXED_STAGES.map((s) => ({
       id: s.id,
       label: s.label,
-      nodes: [{ id: s.defaultNode.id, label: s.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
+      nodes: [
+        {
+          id: s.defaultNode.id,
+          label: s.defaultNode.label,
+          status: "waiting" as TopologyNode["status"],
+        },
+      ],
     }));
     return {
       execution_round_id: "",
@@ -48,7 +110,13 @@ function ensureCompleteTopology(data: TopologyResponse | null): TopologyResponse
       pipeline.splice(Math.min(insertIdx, pipeline.length), 0, {
         id: fixed.id,
         label: fixed.label,
-        nodes: [{ id: fixed.defaultNode.id, label: fixed.defaultNode.label, status: "waiting" as TopologyNode["status"] }],
+        nodes: [
+          {
+            id: fixed.defaultNode.id,
+            label: fixed.defaultNode.label,
+            status: "waiting" as TopologyNode["status"],
+          },
+        ],
       });
     } else if (existing.nodes.length === 0) {
       existing.nodes.push({
@@ -68,34 +136,68 @@ const AgentCardNode: React.FC<{ node: Node }> = ({ node }) => {
   const data = node?.getData() || {};
   const { name, avatar, status } = data;
   const statusColor =
-    status === "running" || status === "Working" ? "#1890ff"
-    : status === "completed" || status === "Complete" ? "#52c41a"
-    : status === "failed" || status === "Error" ? "#ff4d4f"
-    : "#d9d9d9";
+    status === "running" || status === "Working"
+      ? "#1890ff"
+      : status === "completed" || status === "Complete"
+        ? "#52c41a"
+        : status === "failed" || status === "Error"
+          ? "#ff4d4f"
+          : "#d9d9d9";
   const statusText =
-    status === "running" || status === "Working" ? "工作中"
-    : status === "completed" || status === "Complete" ? "已完成"
-    : status === "failed" || status === "Error" ? "已失败"
-    : "等待中";
+    status === "running" || status === "Working"
+      ? "工作中"
+      : status === "completed" || status === "Complete"
+        ? "已完成"
+        : status === "failed" || status === "Error"
+          ? "已失败"
+          : "等待中";
 
   return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 10, padding: "10px 14px",
-      background: "#fff", borderRadius: 8, border: `1px solid ${statusColor}`,
-      boxShadow: "0 2px 8px rgba(0,0,0,0.08)", cursor: "pointer",
-      height: "100%", boxSizing: "border-box",
-    }}>
-      <Avatar size={40} src={avatar} icon={<UserOutlined />} style={{ flexShrink: 0 }} />
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        padding: "10px 14px",
+        background: "#fff",
+        borderRadius: 8,
+        border: `1px solid ${statusColor}`,
+        boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+        cursor: "pointer",
+        height: "100%",
+        boxSizing: "border-box",
+      }}
+    >
+      <Avatar
+        size={40}
+        src={avatar}
+        icon={<UserOutlined />}
+        style={{ flexShrink: 0 }}
+      />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{
-          fontSize: 13, fontWeight: 600, color: "#333",
-          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-        }}>{name || "Agent"}</div>
+        <div
+          style={{
+            fontSize: 13,
+            fontWeight: 600,
+            color: "#333",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {name || "Agent"}
+        </div>
         <div style={{ fontSize: 11, color: statusColor, marginTop: 2 }}>
-          <span style={{
-            display: "inline-block", width: 6, height: 6,
-            borderRadius: "50%", background: statusColor, marginRight: 4,
-          }} />
+          <span
+            style={{
+              display: "inline-block",
+              width: 6,
+              height: 6,
+              borderRadius: "50%",
+              background: statusColor,
+              marginRight: 4,
+            }}
+          />
           {statusText}
         </div>
       </div>
@@ -115,31 +217,62 @@ const ToolLogNode: React.FC<{ node: Node }> = ({ node }) => {
   }, [items.length]);
 
   return (
-    <div style={{
-      background: "#fff", borderRadius: 8, border: "1px solid #d9d9d9",
-      boxShadow: "0 2px 8px rgba(0,0,0,0.08)", overflow: "hidden",
-      display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box",
-    }}>
-      <div style={{
-        padding: "8px 12px", borderBottom: "1px solid #f0f0f0",
-        background: "#fafafa", fontSize: 12, fontWeight: 600, color: "#666", flexShrink: 0,
-      }}>
+    <div
+      style={{
+        background: "#fff",
+        borderRadius: 8,
+        border: "1px solid #d9d9d9",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        boxSizing: "border-box",
+      }}
+    >
+      <div
+        style={{
+          padding: "8px 12px",
+          borderBottom: "1px solid #f0f0f0",
+          background: "#fafafa",
+          fontSize: 12,
+          fontWeight: 600,
+          color: "#666",
+          flexShrink: 0,
+        }}
+      >
         {stageLabel} - 执行日志
       </div>
-      <div ref={scrollRef} style={{
-        flex: 1, overflowY: "auto", padding: "6px 12px",
-        fontFamily: "monospace", fontSize: 11, maxHeight: 300,
-      }}>
+      <div
+        ref={scrollRef}
+        style={{
+          flex: 1,
+          overflowY: "auto",
+          padding: "6px 12px",
+          fontFamily: "monospace",
+          fontSize: 11,
+          maxHeight: 300,
+        }}
+      >
         {items.length === 0 ? (
-          <div style={{ color: "#bbb", textAlign: "center", padding: 20 }}>等待执行日志...</div>
+          <div style={{ color: "#bbb", textAlign: "center", padding: 20 }}>
+            等待执行日志...
+          </div>
         ) : (
           items.map((item: ToolEvent, i: number) => {
-            const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString() : "";
+            const time = item.timestamp
+              ? new Date(item.timestamp).toLocaleTimeString()
+              : "";
             return (
-              <div key={i} style={{
-                padding: "3px 0", borderBottom: "1px solid #f9f9f9",
-                color: "#555", lineHeight: 1.5,
-              }}>
+              <div
+                key={i}
+                style={{
+                  padding: "3px 0",
+                  borderBottom: "1px solid #f9f9f9",
+                  color: "#555",
+                  lineHeight: 1.5,
+                }}
+              >
                 {time && <span style={{ color: "#999" }}>[{time}] </span>}
                 <span style={{ color: "#1890ff" }}>[{item.toolName}] </span>
                 <span>{item.description || ""}</span>
@@ -204,7 +337,11 @@ function getNodeStyle(status: string): {
     case "skipped":
       return {
         fill: {
-          type: "linearGradient", x1: 0, y1: 0, x2: 1, y2: 0,
+          type: "linearGradient",
+          x1: 0,
+          y1: 0,
+          x2: 1,
+          y2: 0,
           stops: [
             { offset: "0%", color: "#BAE1B2", opacity: 1 },
             { offset: "100%", color: "#D6DB98", opacity: 1 },
@@ -219,7 +356,11 @@ function getNodeStyle(status: string): {
     case "merging":
       return {
         fill: {
-          type: "linearGradient", x1: 0, y1: 0, x2: 1, y2: 0,
+          type: "linearGradient",
+          x1: 0,
+          y1: 0,
+          x2: 1,
+          y2: 0,
           stops: [
             { offset: "0%", color: "#9FB6D9", opacity: 1 },
             { offset: "48%", color: "#7FBCD4", opacity: 1 },
@@ -233,7 +374,11 @@ function getNodeStyle(status: string): {
     case "failed":
       return {
         fill: {
-          type: "linearGradient", x1: 0, y1: 0, x2: 1, y2: 0,
+          type: "linearGradient",
+          x1: 0,
+          y1: 0,
+          x2: 1,
+          y2: 0,
           stops: [
             { offset: "0%", color: "#E84A5F", opacity: 1 },
             { offset: "70%", color: "#FF7A5C", opacity: 1 },
@@ -248,7 +393,11 @@ function getNodeStyle(status: string): {
     default:
       return {
         fill: {
-          type: "linearGradient", x1: 0, y1: 0, x2: 1, y2: 0,
+          type: "linearGradient",
+          x1: 0,
+          y1: 0,
+          x2: 1,
+          y2: 0,
           stops: [
             { offset: "0%", color: "#F5E6C8", opacity: 1 },
             { offset: "57%", color: "#CE9D6D", opacity: 1 },
@@ -285,11 +434,11 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   const nodes: Record<string, unknown>[] = [];
   const edges: Record<string, unknown>[] = [];
 
-  const H_GAP = 24;            // 同行节点水平间距
-  const ROW_GAP = 140;         // 行间垂直间距
-  const ROW_LABEL_H = 28;      // 行标题高度
-  const COMPACT_H = 44;        // 紧凑里程碑高度
-  const COMPACT_GAP = 16;      // 紧凑里程碑间距
+  const H_GAP = 24; // 同行节点水平间距
+  const ROW_GAP = 140; // 行间垂直间距
+  const ROW_LABEL_H = 28; // 行标题高度
+  const COMPACT_H = 44; // 紧凑里程碑高度
+  const COMPACT_GAP = 16; // 紧凑里程碑间距
 
   // ── 收集 exec 节点 & requirement 节点 ──
   const execStage = data.pipeline.find((s) => s.id === "exec");
@@ -321,8 +470,16 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     const children = reqChildMap[rid] ?? [];
     if (children.length === 0) return "waiting";
     if (children.some((c) => c.status === "failed")) return "failed";
-    if (children.every((c) => ["completed", "merged", "skipped"].includes(c.status))) return "completed";
-    if (children.some((c) => ["running", "coding", "merging"].includes(c.status))) return "running";
+    if (
+      children.every((c) =>
+        ["completed", "merged", "skipped"].includes(c.status),
+      )
+    )
+      return "completed";
+    if (
+      children.some((c) => ["running", "coding", "merging"].includes(c.status))
+    )
+      return "running";
     return "waiting";
   }
 
@@ -334,18 +491,26 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
 
   // ── 紧凑里程碑行（env + plan） ──
   let yOffset = 0;
-  const preStages = data.pipeline.filter((s) => s.id === "env" || s.id === "plan");
+  const preStages = data.pipeline.filter(
+    (s) => s.id === "env" || s.id === "plan",
+  );
   if (preStages.length > 0) {
     const compactTotalW = preStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
     let cx = CANVAS_CENTER_X - compactTotalW / 2;
     for (const stage of preStages) {
-      const allDone = stage.nodes.length > 0 && stage.nodes.every(
-        (n) => ["completed", "merged", "skipped"].includes(n.status),
+      const allDone =
+        stage.nodes.length > 0 &&
+        stage.nodes.every((n) =>
+          ["completed", "merged", "skipped"].includes(n.status),
+        );
+      const hasRunning = stage.nodes.some((n) =>
+        ["running", "coding", "merging"].includes(n.status),
       );
-      const hasRunning = stage.nodes.some(
-        (n) => ["running", "coding", "merging"].includes(n.status),
-      );
-      const cStatus = allDone ? "completed" : hasRunning ? "running" : "waiting";
+      const cStatus = allDone
+        ? "completed"
+        : hasRunning
+          ? "running"
+          : "waiting";
       const cStyle = getNodeStyle(cStatus);
       nodes.push({
         id: `stage-${stage.id}`,
@@ -355,8 +520,19 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
         width: 200,
         height: COMPACT_H,
         attrs: {
-          body: { fill: cStyle.fill, stroke: cStyle.stroke, strokeWidth: 1, rx: 6, ry: 6 },
-          label: { text: `${cStyle.prefix}${stage.label}`, fill: cStyle.labelColor, fontSize: 13, fontWeight: 500 },
+          body: {
+            fill: cStyle.fill,
+            stroke: cStyle.stroke,
+            strokeWidth: 1,
+            rx: 6,
+            ry: 6,
+          },
+          label: {
+            text: `${cStyle.prefix}${stage.label}`,
+            fill: cStyle.labelColor,
+            fontSize: 13,
+            fontWeight: 500,
+          },
         },
         data: { isGroup: true, stageId: stage.id },
       });
@@ -366,9 +542,14 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   }
 
   // ── Row 1: Project TaskBoard (需求) ──
-  const reqList = reqNodes.length > 0
-    ? reqNodes
-    : Array.from(reqIds).map((rid) => ({ id: rid, label: rid, status: "waiting" as TopologyNode["status"] }));
+  const reqList =
+    reqNodes.length > 0
+      ? reqNodes
+      : Array.from(reqIds).map((rid) => ({
+          id: rid,
+          label: rid,
+          status: "waiting" as TopologyNode["status"],
+        }));
 
   let subRowY: number;
 
@@ -385,7 +566,14 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
       height: ROW_LABEL_H,
       attrs: {
         body: { fill: "transparent", stroke: "none" },
-        label: { text: "▎Project TaskBoard", fill: "#4D8A7E99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -totalWidth / 2 },
+        label: {
+          text: "▎Project TaskBoard",
+          fill: "#4D8A7E99",
+          fontSize: 12,
+          fontWeight: 600,
+          textAnchor: "start",
+          x: -totalWidth / 2,
+        },
       },
       data: { isGroup: true },
       zIndex: -1,
@@ -405,14 +593,20 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
         attrs: {
-          body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+          body: {
+            fill: style.fill,
+            stroke: style.stroke,
+            strokeWidth: 1,
+            rx: 6,
+            ry: 6,
+          },
           label: {
             text: `${style.prefix}${truncateLabel(req.label, 22)}`,
             fill: style.labelColor,
             fontSize: 14,
             textAnchor: "middle",
             verticalAnchor: "middle",
-            textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+            textWrap: { width: -STAGE_PADDING_X, height: -10, ellipsis: true },
           },
         },
         data: { isGroup: false, stageId: "req", reqId: req.id },
@@ -443,21 +637,30 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   }
 
   const GROUP_PAD_X = 12;
-  const GROUP_PAD_TOP = 32;       // 留空给 agent 名称标签
+  const GROUP_PAD_TOP = 32; // 留空给 agent 名称标签
   const GROUP_PAD_BOTTOM = 12;
-  const GROUP_GAP = 24;           // 分组间水平间距
-  const INNER_GAP = 10;           // 组内节点垂直间距
+  const GROUP_GAP = 24; // 分组间水平间距
+  const INNER_GAP = 10; // 组内节点垂直间距
 
   // 计算每个分组的宽度和高度
   const groupMetas = agentOrder.map((agentName) => {
     const items = agentGroups[agentName];
     const w = NODE_WIDTH + GROUP_PAD_X * 2;
-    const h = GROUP_PAD_TOP + items.length * NODE_HEIGHT + (items.length - 1) * INNER_GAP + GROUP_PAD_BOTTOM;
+    const h =
+      GROUP_PAD_TOP +
+      items.length * NODE_HEIGHT +
+      (items.length - 1) * INNER_GAP +
+      GROUP_PAD_BOTTOM;
     return { agentName, items, w, h };
   });
 
-  const maxGroupH = groupMetas.reduce((mx, g) => Math.max(mx, g.h), NODE_HEIGHT + GROUP_PAD_TOP + GROUP_PAD_BOTTOM);
-  const subTotalWidth = groupMetas.reduce((sum, g) => sum + g.w, 0) + (groupMetas.length - 1) * GROUP_GAP;
+  const maxGroupH = groupMetas.reduce(
+    (mx, g) => Math.max(mx, g.h),
+    NODE_HEIGHT + GROUP_PAD_TOP + GROUP_PAD_BOTTOM,
+  );
+  const subTotalWidth =
+    groupMetas.reduce((sum, g) => sum + g.w, 0) +
+    (groupMetas.length - 1) * GROUP_GAP;
 
   // 行标题宽度取两行中较宽的
   const rowLabelWidth = Math.max(totalWidth, subTotalWidth);
@@ -471,7 +674,14 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     height: ROW_LABEL_H,
     attrs: {
       body: { fill: "transparent", stroke: "none" },
-      label: { text: "▎Agent TaskBoard", fill: "#1B7BAB99", fontSize: 12, fontWeight: 600, textAnchor: "start", x: -rowLabelWidth / 2 },
+      label: {
+        text: "▎Agent TaskBoard",
+        fill: "#1B7BAB99",
+        fontSize: 12,
+        fontWeight: 600,
+        textAnchor: "start",
+        x: -rowLabelWidth / 2,
+      },
     },
     data: { isGroup: true },
     zIndex: -1,
@@ -524,14 +734,20 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
         attrs: {
-          body: { fill: style.fill, stroke: style.stroke, strokeWidth: 1, rx: 6, ry: 6 },
+          body: {
+            fill: style.fill,
+            stroke: style.stroke,
+            strokeWidth: 1,
+            rx: 6,
+            ry: 6,
+          },
           label: {
             text: displayLabel,
             fill: style.labelColor,
             fontSize: 14,
             textAnchor: "middle",
             verticalAnchor: "middle",
-            textWrap: { width: -(STAGE_PADDING_X), height: -10, ellipsis: true },
+            textWrap: { width: -STAGE_PADDING_X, height: -10, ellipsis: true },
           },
         },
         data: {
@@ -550,18 +766,26 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
 
   // ── 紧凑里程碑行（accept + deliver） ──
   const postY = subRowContentY + maxGroupH + STAGE_GAP;
-  const postStages = data.pipeline.filter((s) => s.id === "accept" || s.id === "deliver");
+  const postStages = data.pipeline.filter(
+    (s) => s.id === "accept" || s.id === "deliver",
+  );
   if (postStages.length > 0) {
     const compactTotalW = postStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
     let cx = CANVAS_CENTER_X - compactTotalW / 2;
     for (const stage of postStages) {
-      const allDone = stage.nodes.length > 0 && stage.nodes.every(
-        (n) => ["completed", "merged", "skipped"].includes(n.status),
+      const allDone =
+        stage.nodes.length > 0 &&
+        stage.nodes.every((n) =>
+          ["completed", "merged", "skipped"].includes(n.status),
+        );
+      const hasRunning = stage.nodes.some((n) =>
+        ["running", "coding", "merging"].includes(n.status),
       );
-      const hasRunning = stage.nodes.some(
-        (n) => ["running", "coding", "merging"].includes(n.status),
-      );
-      const cStatus = allDone ? "completed" : hasRunning ? "running" : "waiting";
+      const cStatus = allDone
+        ? "completed"
+        : hasRunning
+          ? "running"
+          : "waiting";
       const cStyle = getNodeStyle(cStatus);
       nodes.push({
         id: `stage-${stage.id}`,
@@ -571,8 +795,19 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
         width: 200,
         height: COMPACT_H,
         attrs: {
-          body: { fill: cStyle.fill, stroke: cStyle.stroke, strokeWidth: 1, rx: 6, ry: 6 },
-          label: { text: `${cStyle.prefix}${stage.label}`, fill: cStyle.labelColor, fontSize: 13, fontWeight: 500 },
+          body: {
+            fill: cStyle.fill,
+            stroke: cStyle.stroke,
+            strokeWidth: 1,
+            rx: 6,
+            ry: 6,
+          },
+          label: {
+            text: `${cStyle.prefix}${stage.label}`,
+            fill: cStyle.labelColor,
+            fontSize: 13,
+            fontWeight: 500,
+          },
         },
         data: { isGroup: true, stageId: stage.id },
       });
@@ -587,8 +822,10 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
     if (reqIdSet.has(edge.from) && subtaskIdSet.has(edge.to)) {
       // Derive color from subtask status
       const subtask = subtaskNodes.find((n) => n.id === edge.to);
-      const isActive = subtask && ["running", "coding", "merging"].includes(subtask.status);
-      const isDone = subtask && ["completed", "merged", "skipped"].includes(subtask.status);
+      const isActive =
+        subtask && ["running", "coding", "merging"].includes(subtask.status);
+      const isDone =
+        subtask && ["completed", "merged", "skipped"].includes(subtask.status);
       edges.push({
         source: { cell: `proj-${edge.from}`, anchor: { name: "bottom" } },
         target: { cell: edge.to, anchor: { name: "top" } },
@@ -620,8 +857,13 @@ const StepBar: React.FC<{
   isFullscreen: boolean;
 }> = ({ steps, isFullscreen }) => {
   return (
-    <div className={isFullscreen ? "step-bar-container" : "step-bar-containerB"}>
-      <div className="step-bar-content" style={{ background: "var(--v-work-demand-bg-color)" }}>
+    <div
+      className={isFullscreen ? "step-bar-container" : "step-bar-containerB"}
+    >
+      <div
+        className="step-bar-content"
+        style={{ background: "var(--v-work-demand-bg-color)" }}
+      >
         <div style={{ marginTop: "20px" }}>
           <Steps
             current={steps.findIndex((s) => s.status === "inProgress")}
@@ -634,19 +876,31 @@ const StepBar: React.FC<{
         <div className="step-bar-right">
           <div className="status-legend">
             <div className="legend-item">
-              <span className="legend-dot error" style={{ backgroundColor: "#7B2222" }}></span>
+              <span
+                className="legend-dot error"
+                style={{ backgroundColor: "#7B2222" }}
+              ></span>
               <span style={{ color: "#C31D1D99" }}>报错</span>
             </div>
             <div className="legend-item">
-              <span className="legend-dot working" style={{ backgroundColor: "#4D6F8A" }}></span>
+              <span
+                className="legend-dot working"
+                style={{ backgroundColor: "#4D6F8A" }}
+              ></span>
               <span style={{ color: "#4D6F8A99" }}>工作中</span>
             </div>
             <div className="legend-item">
-              <span className="legend-dot completed" style={{ backgroundColor: "#487A2F" }}></span>
+              <span
+                className="legend-dot completed"
+                style={{ backgroundColor: "#487A2F" }}
+              ></span>
               <span style={{ color: "#487A2F99" }}>已完成</span>
             </div>
             <div className="legend-item">
-              <span className="legend-dot waiting" style={{ backgroundColor: "#9E762F" }}></span>
+              <span
+                className="legend-dot waiting"
+                style={{ backgroundColor: "#9E762F" }}
+              ></span>
               <span style={{ color: "#9E762F99" }}>等待中</span>
             </div>
           </div>
@@ -669,7 +923,8 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const graphRef = useRef<Graph | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [, setIsExitingFullscreen] = useState(false);
-  const [localTopologyData, setLocalTopologyData] = useState<TopologyResponse | null>(null);
+  const [localTopologyData, setLocalTopologyData] =
+    useState<TopologyResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
 
@@ -704,7 +959,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   useEffect(() => {
     if (rawTopologyData || !roundId) return;
     let cancelled = false;
-    setLoading(true);
+    (() => {
+      setLoading(true);
+    })();
     getExecutionTopology(roundId)
       .then((data) => {
         if (!cancelled) setLocalTopologyData(data);
@@ -715,36 +972,55 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [roundId, rawTopologyData]);
 
   // 从 topologyData + roundResult 计算 StepBar 步骤
   const steps = useMemo(() => {
     if (!topologyData) {
       return [
-        { key: "1", title: "等待", description: "阶段1 - 项目初始化", status: "waiting" as const },
-        { key: "2", title: "等待", description: "阶段2 - 执行与验收", status: "waiting" as const },
-        { key: "3", title: "等待", description: "阶段3 - 交付", status: "waiting" as const },
+        {
+          key: "1",
+          title: "等待",
+          description: "阶段1 - 项目初始化",
+          status: "waiting" as const,
+        },
+        {
+          key: "2",
+          title: "等待",
+          description: "阶段2 - 执行与验收",
+          status: "waiting" as const,
+        },
+        {
+          key: "3",
+          title: "等待",
+          description: "阶段3 - 交付",
+          status: "waiting" as const,
+        },
       ];
     }
 
     const stageLabels: Record<string, { desc: string; group: number }> = {
-      env:     { desc: "项目初始化", group: 1 },
-      plan:    { desc: "项目初始化", group: 1 },
-      exec:    { desc: "执行与验收", group: 2 },
-      accept:  { desc: "执行与验收", group: 2 },
-      deliver: { desc: "交付",       group: 3 },
+      env: { desc: "项目初始化", group: 1 },
+      plan: { desc: "项目初始化", group: 1 },
+      exec: { desc: "执行与验收", group: 2 },
+      accept: { desc: "执行与验收", group: 2 },
+      deliver: { desc: "交付", group: 3 },
     };
 
     // 按 group 聚合状态
     const groupStatus: Record<number, string> = {};
     for (const stage of topologyData.pipeline) {
       const group = stageLabels[stage.id]?.group || 2;
-      const allCompleted = stage.nodes.length > 0 && stage.nodes.every(
-        (n) => ["completed", "merged", "skipped"].includes(n.status),
-      );
-      const hasRunning = stage.nodes.some(
-        (n) => ["running", "coding", "merging"].includes(n.status),
+      const allCompleted =
+        stage.nodes.length > 0 &&
+        stage.nodes.every((n) =>
+          ["completed", "merged", "skipped"].includes(n.status),
+        );
+      const hasRunning = stage.nodes.some((n) =>
+        ["running", "coding", "merging"].includes(n.status),
       );
 
       if (allCompleted) {
@@ -758,7 +1034,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       }
     }
 
-    const toStatus = (s: string | undefined): "completed" | "inProgress" | "waiting" => {
+    const toStatus = (
+      s: string | undefined,
+    ): "completed" | "inProgress" | "waiting" => {
       if (s === "completed") return "completed";
       if (s === "inProgress") return "inProgress";
       return "waiting";
@@ -775,19 +1053,31 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     const s3 = toStatus(groupStatus[3]);
 
     // 阶段2 描述：结合 roundResult 显示验收统计
-    let stage2Desc = topologyData.round_number > 1
-      ? `阶段2 - 第${topologyData.round_number}/${topologyData.max_rounds}轮重试中`
-      : `阶段2 - 执行与验收`;
+    let stage2Desc =
+      topologyData.round_number > 1
+        ? `阶段2 - 第${topologyData.round_number}/${topologyData.max_rounds}轮重试中`
+        : `阶段2 - 执行与验收`;
     if (roundResult) {
-      stage2Desc = roundResult.status === "completed"
-        ? `验收通过 (${roundResult.passedRequirements}/${roundResult.totalRequirements})`
-        : `验收未通过 (${roundResult.passedRequirements}/${roundResult.totalRequirements})`;
+      stage2Desc =
+        roundResult.status === "completed"
+          ? `验收通过 (${roundResult.passedRequirements}/${roundResult.totalRequirements})`
+          : `验收未通过 (${roundResult.passedRequirements}/${roundResult.totalRequirements})`;
     }
 
     return [
-      { key: "1", title: statusLabel(s1), description: "阶段1 - 项目初始化", status: s1 },
+      {
+        key: "1",
+        title: statusLabel(s1),
+        description: "阶段1 - 项目初始化",
+        status: s1,
+      },
       { key: "2", title: statusLabel(s2), description: stage2Desc, status: s2 },
-      { key: "3", title: statusLabel(s3), description: "阶段3 - 交付", status: s3 },
+      {
+        key: "3",
+        title: statusLabel(s3),
+        description: "阶段3 - 交付",
+        status: s3,
+      },
     ];
   }, [topologyData, roundResult]);
 
@@ -800,21 +1090,40 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const toggleFullscreen = useCallback(() => {
     if (!isFullscreen) {
       const docEl = document.documentElement;
+      // 用具体类型断言替代 any
       if (docEl.requestFullscreen) {
         docEl.requestFullscreen();
-      } else if ((docEl as any).webkitRequestFullscreen) {
-        (docEl as any).webkitRequestFullscreen();
-      } else if ((docEl as any).msRequestFullscreen) {
-        (docEl as any).msRequestFullscreen();
+      } else if (
+        (docEl as HTMLElement & { webkitRequestFullscreen: () => void })
+          .webkitRequestFullscreen
+      ) {
+        (
+          docEl as HTMLElement & { webkitRequestFullscreen: () => void }
+        ).webkitRequestFullscreen();
+      } else if (
+        (docEl as HTMLElement & { msRequestFullscreen: () => void })
+          .msRequestFullscreen
+      ) {
+        (
+          docEl as HTMLElement & { msRequestFullscreen: () => void }
+        ).msRequestFullscreen();
       }
       setIsExitingFullscreen(true);
     } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if ((document as any).webkitExitFullscreen) {
-        (document as any).webkitExitFullscreen();
-      } else if ((document as any).msExitFullscreen) {
-        (document as any).msExitFullscreen();
+      const doc = document;
+      if (doc.exitFullscreen) {
+        doc.exitFullscreen();
+      } else if (
+        (doc as Document & { webkitExitFullscreen: () => void })
+          .webkitExitFullscreen
+      ) {
+        (
+          doc as Document & { webkitExitFullscreen: () => void }
+        ).webkitExitFullscreen();
+      } else if (
+        (doc as Document & { msExitFullscreen: () => void }).msExitFullscreen
+      ) {
+        (doc as Document & { msExitFullscreen: () => void }).msExitFullscreen();
       }
       setIsExitingFullscreen(false);
     }
@@ -825,8 +1134,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     const handleFullscreenChange = () => {
       const isCurrentlyFullscreen = !!(
         document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).msFullscreenElement
+        (document as Document & { webkitFullscreenElement?: Element | null })
+          .webkitFullscreenElement ||
+        (document as Document & { msFullscreenElement?: Element | null })
+          .msFullscreenElement
       );
       setIsFullscreen(isCurrentlyFullscreen);
       setIsExitingFullscreen(false);
@@ -867,8 +1178,14 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
 
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("msfullscreenchange", handleFullscreenChange);
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange,
+      );
+      document.removeEventListener(
+        "msfullscreenchange",
+        handleFullscreenChange,
+      );
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
     };
@@ -895,7 +1212,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
 
     if (needsFullRebuild) {
       // ── 全量重建：新拓扑或首次渲染 ──
-      setExpandedNodeId(null);
+      queueMicrotask(() => {
+        setExpandedNodeId(null);
+      });
       branchCellIdsRef.current = [];
 
       if (graphRef.current) {
@@ -923,12 +1242,13 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           }
           return;
         }
+
         setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
       });
 
       const { nodes, edges } = buildX6NodesAndEdges(topologyData);
-      graph.addNodes(nodes as any[]);
-      graph.addEdges(edges as any[]);
+      graph.addNodes(nodes);
+      graph.addEdges(edges);
       renderedTopologyIdRef.current = currentId;
 
       setTimeout(() => {
@@ -952,8 +1272,18 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         const children = reqChildMap[rid] ?? [];
         if (children.length === 0) return "waiting";
         if (children.some((c) => c.status === "failed")) return "failed";
-        if (children.every((c) => ["completed", "merged", "skipped"].includes(c.status))) return "completed";
-        if (children.some((c) => ["running", "coding", "merging"].includes(c.status))) return "running";
+        if (
+          children.every((c) =>
+            ["completed", "merged", "skipped"].includes(c.status),
+          )
+        )
+          return "completed";
+        if (
+          children.some((c) =>
+            ["running", "coding", "merging"].includes(c.status),
+          )
+        )
+          return "running";
         return "waiting";
       }
 
@@ -962,16 +1292,29 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         if (COMPACT_STAGE_IDS.has(stage.id)) {
           const stageCell = graph.getCellById(`stage-${stage.id}`);
           if (!stageCell?.isNode()) continue;
-          const allDone = stage.nodes.length > 0 && stage.nodes.every(
-            (n) => ["completed", "merged", "skipped"].includes(n.status),
+          const allDone =
+            stage.nodes.length > 0 &&
+            stage.nodes.every((n) =>
+              ["completed", "merged", "skipped"].includes(n.status),
+            );
+          const hasRunning = stage.nodes.some((n) =>
+            ["running", "coding", "merging"].includes(n.status),
           );
-          const hasRunning = stage.nodes.some(
-            (n) => ["running", "coding", "merging"].includes(n.status),
-          );
-          const cStatus = allDone ? "completed" : hasRunning ? "running" : "waiting";
+          const cStatus = allDone
+            ? "completed"
+            : hasRunning
+              ? "running"
+              : "waiting";
           const cStyle = getNodeStyle(cStatus);
-          (stageCell as any).attr("body", { fill: cStyle.fill, stroke: cStyle.stroke });
-          (stageCell as any).attr("label", { text: `${cStyle.prefix}${stage.label}`, fill: cStyle.labelColor });
+          (stageCell as StageCell).attr("body", {
+            fill: cStyle.fill as unknown as string,
+            stroke: cStyle.stroke as unknown as string,
+          });
+
+          (stageCell as StageCell).attr("label", {
+            text: `${cStyle.prefix}${stage.label}`,
+            fill: cStyle.labelColor,
+          });
         }
       }
 
@@ -982,7 +1325,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         const style = getNodeStyle(node.status);
         const displayLabel = `${style.prefix}${truncateLabel(node.label)}`;
         (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
-        (cell as any).attr("label", { text: displayLabel, fill: style.labelColor });
+        (cell as any).attr("label", {
+          text: displayLabel,
+          fill: style.labelColor,
+        });
         cell.setData(
           { startedAt: node.started_at, completedAt: node.completed_at },
           { overwrite: false },
@@ -991,9 +1337,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
 
       // Update requirement nodes (derive status from subtask children)
       const reqList = topologyData.requirements ?? [];
-      const reqIds = reqList.length > 0
-        ? reqList.map((r) => r.id)
-        : Object.keys(reqChildMap);
+      const reqIds =
+        reqList.length > 0
+          ? reqList.map((r) => r.id)
+          : Object.keys(reqChildMap);
       for (const rid of reqIds) {
         const cell = graph.getCellById(`proj-${rid}`);
         if (!cell?.isNode()) continue;
@@ -1002,17 +1349,27 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         const reqNode = reqList.find((r) => r.id === rid);
         const label = reqNode?.label ?? rid;
         (cell as any).attr("body", { fill: style.fill, stroke: style.stroke });
-        (cell as any).attr("label", { text: `${style.prefix}${truncateLabel(label, 22)}`, fill: style.labelColor });
+        (cell as any).attr("label", {
+          text: `${style.prefix}${truncateLabel(label, 22)}`,
+          fill: style.labelColor,
+        });
       }
 
       // Update edge colors based on subtask status
       for (const edge of graph.getEdges()) {
-        const targetId = typeof edge.getTargetCellId === "function" ? edge.getTargetCellId() : "";
+        const targetId =
+          typeof edge.getTargetCellId === "function"
+            ? edge.getTargetCellId()
+            : "";
         if (!targetId) continue;
         const subtask = subtaskNodes.find((n) => n.id === targetId);
         if (!subtask) continue;
-        const isActive = ["running", "coding", "merging"].includes(subtask.status);
-        const isDone = ["completed", "merged", "skipped"].includes(subtask.status);
+        const isActive = ["running", "coding", "merging"].includes(
+          subtask.status,
+        );
+        const isDone = ["completed", "merged", "skipped"].includes(
+          subtask.status,
+        );
         edge.attr("line", {
           stroke: isActive ? "#1890ff" : isDone ? "#52c41a" : "#d9d9d9",
           strokeWidth: isActive ? 2.5 : 1.5,
@@ -1102,7 +1459,8 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       const CARD_GAP = 10;
 
       if (members.length > 0) {
-        const totalHeight = members.length * (CARD_HEIGHT + CARD_GAP) - CARD_GAP;
+        const totalHeight =
+          members.length * (CARD_HEIGHT + CARD_GAP) - CARD_GAP;
         const startY = pos.y + (size.height - totalHeight) / 2;
 
         members.forEach((member, i) => {
@@ -1201,7 +1559,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         const lowerAgent = agentName?.toLowerCase() || "";
         filteredEvents = filteredEvents.filter((e) => {
           const name = e.agentName?.toLowerCase() || "";
-          return keywords.some((kw) => name.includes(kw)) || (lowerAgent && name.includes(lowerAgent));
+          return (
+            keywords.some((kw) => name.includes(kw)) ||
+            (lowerAgent && name.includes(lowerAgent))
+          );
         });
       }
 
@@ -1294,7 +1655,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       const lowerAgent = agentName?.toLowerCase() || "";
       filteredEvents = filteredEvents.filter((e) => {
         const name = e.agentName?.toLowerCase() || "";
-        return keywords.some((kw) => name.includes(kw)) || (lowerAgent && name.includes(lowerAgent));
+        return (
+          keywords.some((kw) => name.includes(kw)) ||
+          (lowerAgent && name.includes(lowerAgent))
+        );
       });
     }
 
@@ -1358,11 +1722,17 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       >
         {isFullscreen ? (
           <FullscreenExitOutlined
-            style={{ fontSize: "28px", color: "var(--v-work-header-card-progress-bg-color)" }}
+            style={{
+              fontSize: "28px",
+              color: "var(--v-work-header-card-progress-bg-color)",
+            }}
           />
         ) : (
           <FullscreenOutlined
-            style={{ fontSize: "28px", color: "var(--v-work-header-card-progress-bg-color)" }}
+            style={{
+              fontSize: "28px",
+              color: "var(--v-work-header-card-progress-bg-color)",
+            }}
           />
         )}
       </button>
@@ -1392,7 +1762,10 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           title="退出全屏"
         >
           <FullscreenExitOutlined
-            style={{ color: "var(--v-work-header-card-progress-bg-color)", fontSize: "28px" }}
+            style={{
+              color: "var(--v-work-header-card-progress-bg-color)",
+              fontSize: "28px",
+            }}
           />
         </button>
       )}
@@ -1403,7 +1776,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         style={{
           width: "100%",
           height: "calc(57vh - 80px)",
-          border: isFullscreen ? "none" : "1px solid var(--v-work-demand-bg-color)",
+          border: isFullscreen
+            ? "none"
+            : "1px solid var(--v-work-demand-bg-color)",
           borderRadius: isFullscreen ? 0 : "8px",
           position: "relative",
           overflowY: "auto",
@@ -1420,7 +1795,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           }}
         />
         {isFullscreen && (
-          <StepBar steps={steps} isFullscreen={isFullscreen} currentStep={currentStep} />
+          <StepBar
+            steps={steps}
+            isFullscreen={isFullscreen}
+            currentStep={currentStep}
+          />
         )}
       </div>
 
@@ -1442,8 +1821,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
             zIndex: 5,
           }}
         >
-          轮次: {topologyData.round_number}/{topologyData.max_rounds} |
-          进度: {topologyData.progress.completed_nodes}/{topologyData.progress.total_nodes} ({topologyData.progress.percent}%)
+          轮次: {topologyData.round_number}/{topologyData.max_rounds} | 进度:{" "}
+          {topologyData.progress.completed_nodes}/
+          {topologyData.progress.total_nodes} ({topologyData.progress.percent}%)
           {isFullscreen ? " - 全屏模式" : ""}
         </div>
       )}

@@ -1,8 +1,7 @@
 import { Button, message as messageAnt } from "antd";
 import { useState, useEffect, useRef } from "react";
-
-import { useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
+// import { useLocation } from "react-router-dom";
+// import type { Message, Requirement } from "../../components";
 import { AnimatedThemeToggler, LoginComponent } from "../../components";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
@@ -16,7 +15,7 @@ const PHONE_NUMBER = "phone_number";
 
 export function StartUsingPage() {
   const [, contextHolder] = messageAnt.useMessage();
-  const location = useLocation();
+  // const location = useLocation();
 
   const [, setPhone] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -31,10 +30,10 @@ export function StartUsingPage() {
   const defaultLogo = isDark ? logoNight : logoDay;
   const [, setRememberStatus] = useState<boolean>(false);
 
-  const {} = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  };
+  // const routeState = (location.state || {}) as {
+  //   messages?: Message[];
+  //   requirements?: Requirement[];
+  // };
   // 3. 计算三角形位置：依赖hoverIndex/activeIndex变化
   useEffect(() => {
     // 优先取悬浮索引，悬浮消失则取选中/默认索引
@@ -51,9 +50,13 @@ export function StartUsingPage() {
   }, [hoverIndex, activeIndex]);
   // 清理验证码倒计时定时器
   useEffect(() => {
+    // 核心修复：在 effect 内部复制 ref.current 到局部变量
+    const timer = codeTimerRef.current;
+
+    // 清理函数使用局部变量，而非直接访问 ref.current
     return () => {
-      if (codeTimerRef.current) {
-        clearInterval(codeTimerRef.current);
+      if (timer) {
+        clearInterval(timer);
       }
     };
   }, []);
@@ -72,12 +75,18 @@ export function StartUsingPage() {
   }, []);
 
   useEffect(() => {
-    if (localStorage.getItem(REMEMBER) === "true") {
-      setPhone(localStorage.getItem(PHONE_NUMBER) || "");
-      setRememberStatus(true);
-    }
-  }, []);
-  console.log("isModalOpen", isModalOpen);
+    // 异步执行 setState，避免同步级联渲染
+    const initForm = () => {
+      if (localStorage.getItem(REMEMBER) === "true") {
+        setPhone(localStorage.getItem(PHONE_NUMBER) || "");
+        setRememberStatus(true);
+      }
+    };
+    // 延迟执行，让 React 完成当前渲染周期后再更新状态
+    const timer = setTimeout(initForm, 0);
+    // 清理函数：避免组件卸载前执行
+    return () => clearTimeout(timer);
+  }, []); // 空依赖：仅挂载时执行
 
   return (
     <div className="page-container">

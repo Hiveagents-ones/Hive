@@ -378,204 +378,98 @@ export async function chatStream(
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
   const token = localStorage.getItem("auth_token");
 
-  // Generate stream_id for Centrifugo recovery channel
+  // Generate stream_id for Centrifugo channel
   const streamId = crypto.randomUUID();
+  const channel = `chat:${conversationId}:${streamId}`;
 
-  // Subscribe to Centrifugo recovery channel (best-effort, non-blocking)
-  let centrifugoCleanup: (() => void) | null = null;
+  // Subscribe to Centrifugo channel BEFORE sending POST to avoid missing events
+  let centrifugoCleanup: (() => void) | undefined;
   try {
     const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
     const client = await getRealtimeClient();
+
+    // Track stream completion
+    let resolveStream: () => void;
+    const streamDone = new Promise<void>((r) => { resolveStream = r; });
+    let _waitingForDesign = false;
+
+    // Subscribe — assign cleanup outside the Promise executor for TS control flow
     centrifugoCleanup = subscribeToChannel(
       client,
-      `chat:${conversationId}:${streamId}`,
+      channel,
       (data: Record<string, unknown>) => {
         _dispatchChatCentrifugoMessage(data, callbacks);
+
+        const eventType = data.type as string;
+
+        // If design prototype is pending, keep subscription open
+        // until design_done/design_error arrives.
+        if (eventType === 'done') {
+          const decisions = (data as Record<string, unknown>).decisions as Record<string, unknown> | undefined;
+          // Check if we already received a feature_decisions with generate_prototype
+          if (_waitingForDesign) {
+            // Don't close yet — design events still coming
+          } else {
+            resolveStream!();
+          }
+        } else if (eventType === 'feature_decisions') {
+          const decisions = data.decisions as Record<string, unknown> | undefined;
+          if (decisions?.generate_prototype || decisions?.generatePrototype) {
+            _waitingForDesign = true;
+          }
+        } else if (eventType === 'design_done' || eventType === 'design_error') {
+          _waitingForDesign = false;
+          resolveStream!();
+        } else if (eventType === 'error') {
+          resolveStream!();
+        }
       },
     );
-  } catch {
-    // Centrifugo unavailable — SSE will be used as primary
-  }
 
-  const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {
-    content,
-    stream_id: streamId,
-  };
-  if (fileIds && fileIds.length > 0) {
-    requestBody.file_ids = fileIds;
-  }
-
-  const response = await fetch(
-    `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(requestBody),
+    // Fire the POST request to trigger backend processing
+    const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {
+      content,
+      stream_id: streamId,
+    };
+    if (fileIds && fileIds.length > 0) {
+      requestBody.file_ids = fileIds;
     }
-  );
 
-  if (!response.ok) {
-    const error = await response.text();
-    callbacks.onError?.(`HTTP ${response.status}: ${error}`);
-    return;
-  }
-
-  const reader = response.body?.getReader();
-  if (!reader) {
-    callbacks.onError?.("No response body");
-    return;
-  }
-
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let doneEventReceived = false;
-  let eventType = "";
-  let eventData = "";
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-
-      // Parse SSE events from buffer
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || ""; // Keep incomplete line in buffer
-
-      for (const line of lines) {
-        if (line.startsWith("event: ")) {
-          eventType = line.slice(7).trim();
-        } else if (line.startsWith("data: ")) {
-          eventData = line.slice(6);
-        } else if (line === "" && eventType && eventData) {
-          // End of event, process it
-          try {
-            const data = JSON.parse(eventData);
-            if (eventType === "status") {
-              callbacks.onStatus?.({
-                phase: data.phase,
-                message: data.message,
-              });
-            } else if (eventType === "token") {
-              callbacks.onToken?.(data.content);
-            } else if (eventType === "requirement_start") {
-              // New requirement object started
-              callbacks.onRequirementStart?.({
-                index: data.index || 0,
-              });
-            } else if (eventType === "requirement_token") {
-              // Streaming token within a requirement
-              callbacks.onRequirementToken?.({
-                content: data.content || "",
-                index: data.index || 0,
-              });
-            } else if (eventType === "requirement_end") {
-              // Requirement object completed
-              callbacks.onRequirementEnd?.({
-                index: data.index || 0,
-              });
-            } else if (eventType === "requirement") {
-              // Single requirement event (legacy) - incremental update
-              const req = data.requirement;
-              if (req) {
-                callbacks.onRequirement?.({
-                  requirement: {
-                    content: req.content,
-                    type: req.type,
-                    deliveryStandards: req.delivery_standards || [],
-                  },
-                  index: data.index || 0,
-                });
-              }
-            } else if (eventType === "requirements") {
-              // Batch requirements event (legacy)
-              const requirements = data.requirements?.map((req: {
-                content: string;
-                type: string;
-                delivery_standards?: string[];
-              }) => ({
-                content: req.content,
-                type: req.type,
-                deliveryStandards: req.delivery_standards || [],
-              })) || [];
-              callbacks.onRequirements?.({ requirements });
-            } else if (eventType === "feature_decisions") {
-              // 新架构：功能决策事件
-              callbacks.onFeatureDecisions?.({
-                decisions: {
-                  generatePrototype: data.decisions?.generate_prototype ?? false,
-                  prototypeAction: data.decisions?.prototype_action,
-                  generateImage: data.decisions?.generate_image,
-                  triggerReason: data.decisions?.trigger_reason,
-                },
-              });
-            } else if (eventType === "design_session_ready") {
-              callbacks.onDesignSessionReady?.({
-                sessionId: data.session_id,
-                action: data.action,
-              });
-            } else if (eventType === "design_start") {
-              callbacks.onDesignStart?.({
-                action: data.action,
-                instructions: data.instructions,
-              });
-            } else if (eventType === "design_operation") {
-              callbacks.onDesignOperation?.({
-                operation: data.operation,
-              });
-            } else if (eventType === "design_done") {
-              callbacks.onDesignDone?.({
-                content: data.content,
-                sessionId: data.session_id,
-                epgzUrl: data.epgz_url,
-              });
-            } else if (eventType === "design_error") {
-              callbacks.onDesignError?.({
-                error: data.error,
-              });
-            } else if (eventType === "done") {
-              doneEventReceived = true;
-              callbacks.onDone?.({
-                type: "done",
-                userMessage: keysToCamelCase(data.user_message),
-                assistantMessage: keysToCamelCase(data.assistant_message),
-                requirementsCreated: keysToCamelCase(data.requirements_created),
-                requirementsUpdated: keysToCamelCase(data.requirements_updated) || [],
-                deliverables: data.deliverables || [],
-              });
-            } else if (eventType === "error") {
-              callbacks.onError?.(data.error);
-            }
-          } catch (e) {
-            console.error("Failed to parse SSE data:", e, eventData);
-          }
-          eventType = "";
-          eventData = "";
-        }
+    fetch(
+      `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(requestBody),
       }
-    }
-  } catch (e) {
-    // SSE connection may be interrupted during long-running design generation.
-    // If the done event was already received, the core chat data is intact.
-    if (doneEventReceived) {
-      console.warn("SSE stream interrupted after done event (likely during design generation):", e);
-    } else {
-      // Re-throw if we never received the done event - this is a real error
-      throw e;
-    }
+    ).then(async (response) => {
+      if (!response.ok) {
+        const error = await response.text();
+        callbacks.onError?.(`HTTP ${response.status}: ${error}`);
+        resolveStream!();
+      }
+    }).catch((err) => {
+      callbacks.onError?.(err instanceof Error ? err.message : String(err));
+      resolveStream!();
+    });
+
+    // Wait for stream to complete
+    await streamDone;
+  } catch (err) {
+    callbacks.onError?.(
+      `Centrifugo connection failed: ${err instanceof Error ? err.message : String(err)}`
+    );
   } finally {
-    reader.releaseLock();
     centrifugoCleanup?.();
   }
 }
 
 /**
  * Dispatch a Centrifugo message to chat stream callbacks.
- * Used as recovery channel when the POST stream breaks.
+ * Centrifugo is the primary channel for receiving all streaming events.
  */
 function _dispatchChatCentrifugoMessage(
   data: Record<string, unknown>,

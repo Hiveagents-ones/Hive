@@ -1,6 +1,9 @@
 import lodingIcon from "../../../src/assets/loding-icon.png";
-// import { LightRays } from "../../components";
 import "./ProgressBar.css";
+import type {
+  LaunchPhase,
+  LaunchSlotStatus,
+} from "@/hooks/useLaunchSequence";
 
 // 进度组件 Props 类型
 export interface ProgressBarProps {
@@ -16,6 +19,12 @@ export interface ProgressBarProps {
   initialProgress?: number;
   /** 兼容旧接口：完成回调 @deprecated 使用父组件控制 */
   projectDisplay?: () => void;
+  /** Agent 启动状态列表 */
+  teamSlots?: LaunchSlotStatus[];
+  /** 启动阶段 */
+  launchPhase?: LaunchPhase;
+  /** 启动错误信息 */
+  launchError?: string | null;
 }
 
 // 执行阶段名称中文映射
@@ -29,6 +38,14 @@ const phaseDisplayMap: Record<string, string> = {
   failed: "执行失败",
 };
 
+// Agent 状态文字映射
+const slotStatusText: Record<LaunchSlotStatus["status"], string> = {
+  pending: "等待",
+  creating: "创建中...",
+  ready: "✓",
+  error: "失败",
+};
+
 export function ProgressBar({
   progress = 0,
   phase,
@@ -36,18 +53,20 @@ export function ProgressBar({
   currentTask,
   initialProgress,
   projectDisplay,
+  teamSlots,
+  launchPhase,
+  launchError,
 }: ProgressBarProps) {
-  // 兼容旧接口：如果传入了 initialProgress 但没传 progress，使用 initialProgress
-
   const displayProgress = progress > 0 ? progress : initialProgress ?? 0;
-  // 如果使用旧模式（传入了 projectDisplay），当进度达到 100% 时调用
+
   if (projectDisplay && displayProgress >= 100) {
     projectDisplay();
   }
 
+  const hasLaunchSlots = teamSlots && teamSlots.length > 0;
+
   // 动态生成进度描述
   const getProgressMessage = () => {
-    // 如果有 phase，优先使用中文映射，否则回退到原值
     if (phase) {
       return phaseDisplayMap[phase] ?? phase;
     }
@@ -87,26 +106,75 @@ export function ProgressBar({
             background: `conic-gradient(#fff ${displayProgress}%, rgba(255,255,255,0.2) ${displayProgress}%)`,
           }}
         >
-          <span className="progress-text">{displayProgress}%</span>
+          <span className="progress-text">
+            {Math.round(displayProgress)}%
+          </span>
         </div>
       </div>
-      <div className="progress-content">
-        {/* 显示 SSE 实时进度信息 */}
-        <div className="progress-phase">{getProgressMessage()}</div>
-        {currentAgent && (
-          <div className="progress-agent">{getAgentMessage()}</div>
-        )}
-        {currentTask && <div className="progress-task">{getTaskMessage()}</div>}
-        {/* 如果没有 SSE 数据，显示默认提示 */}
-        {!phase && !currentAgent && !currentTask && (
-          <>
-            <div>正在为各 Agent 分派第一轮任务......</div>
-            <div>正在准备进入协作工作状态......</div>
-            <div>
-              <img src={lodingIcon} alt="" />
-              AI 团队已准备就绪，即将进入工作界面
-              <img src={lodingIcon} alt="" />
+
+      {/* Agent 状态卡片区域 */}
+      {hasLaunchSlots && (
+        <div className="launch-agents-grid">
+          {teamSlots.map((slot) => (
+            <div
+              key={slot.cardId}
+              className={`launch-agent-card launch-agent-card--${slot.status}`}
+            >
+              <div className="launch-agent-avatar">
+                {slot.avatar ? (
+                  <img src={slot.avatar} alt={slot.name} />
+                ) : (
+                  <span className="launch-agent-avatar-fallback">
+                    {slot.name?.charAt(0) || "A"}
+                  </span>
+                )}
+              </div>
+              <div className="launch-agent-info">
+                <div className="launch-agent-name">{slot.name}</div>
+                <div className="launch-agent-role">{slot.role}</div>
+              </div>
+              <div
+                className={`launch-agent-status launch-agent-status--${slot.status}`}
+              >
+                {slotStatusText[slot.status]}
+              </div>
             </div>
+          ))}
+        </div>
+      )}
+
+      {/* 错误提示 */}
+      {launchError && (
+        <div className="launch-error">
+          <span>{launchError}</span>
+        </div>
+      )}
+
+      <div className="progress-content">
+        {hasLaunchSlots ? (
+          /* 有 launch 数据时，单行描述 */
+          <div style={{ opacity: 0.6 }}>{getProgressMessage()}</div>
+        ) : (
+          /* 无 launch 数据时，保持原有行为 */
+          <>
+            <div className="progress-phase">{getProgressMessage()}</div>
+            {currentAgent && (
+              <div className="progress-agent">{getAgentMessage()}</div>
+            )}
+            {currentTask && (
+              <div className="progress-task">{getTaskMessage()}</div>
+            )}
+            {!phase && !currentAgent && !currentTask && (
+              <>
+                <div>正在为各 Agent 分派第一轮任务......</div>
+                <div>正在准备进入协作工作状态......</div>
+                <div>
+                  <img src={lodingIcon} alt="" />
+                  AI 团队已准备就绪，即将进入工作界面
+                  <img src={lodingIcon} alt="" />
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

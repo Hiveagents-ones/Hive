@@ -88,6 +88,7 @@ export interface Project {
   latestExecutionRoundId: string | null;
   executionSnapshot: ExecutionSnapshot | null;
   teamMembers: TeamMember[];
+  teamPlan: RoleSuggestion[];
   tasks: Task[];
   createdAt: string;
   updatedAt: string;

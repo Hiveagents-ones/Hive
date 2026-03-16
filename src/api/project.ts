@@ -401,14 +401,17 @@ export type SSEEvent =
   | SSEErrorEvent;
 
 /**
- * Stream agent suggestions via SSE (Server-Sent Events)
- * Uses fetch + ReadableStream for POST-based SSE
+ * Trigger async agent suggestion and subscribe to Centrifugo for progress.
+ *
+ * The backend dispatches a Celery task and returns a 202 with the Centrifugo
+ * channel name.  This function subscribes to that channel and routes incoming
+ * messages through the same ``onEvent`` callback interface used previously.
  *
  * @param projectId - The project ID
  * @param data - Requirements data
- * @param onEvent - Callback for each SSE event
+ * @param onEvent - Callback for each progress/result event
  * @param onError - Callback for errors
- * @returns AbortController to cancel the stream
+ * @returns AbortController to cancel the subscription
  */
 export function suggestAgentsStream(
   projectId: number,
@@ -417,119 +420,111 @@ export function suggestAgentsStream(
   onError?: (error: Error) => void,
 ): AbortController {
   const controller = new AbortController();
-
-  const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
-  const token = localStorage.getItem("auth_token");
-
-  // Generate stream_id for Centrifugo recovery
   const streamId = crypto.randomUUID();
 
-  // Subscribe to Centrifugo recovery channel (best-effort)
   let centrifugoCleanup: (() => void) | null = null;
+
+  // Cleanup helper — safe to call multiple times
+  const cleanup = () => {
+    centrifugoCleanup?.();
+    centrifugoCleanup = null;
+  };
+
+  controller.signal.addEventListener('abort', cleanup);
+
+  // Step 1: Subscribe to Centrifugo channel *before* triggering the task
+  //         so we never miss the first event.
   import('../api/realtime')
     .then(async ({ getRealtimeClient, subscribeToChannel }) => {
+      if (controller.signal.aborted) return;
+
       const client = await getRealtimeClient();
+
       centrifugoCleanup = subscribeToChannel(
         client,
         `suggest:${projectId}:${streamId}`,
         (msg: Record<string, unknown>) => {
           const eventType = msg.type as SSEEventType;
-          onEvent({ type: eventType, data: msg } as SSEEvent);
+          // Strip the 'type' key from the payload — it's already in eventType
+          const { type: _, ...eventData } = msg;
+          onEvent({ type: eventType, data: eventData } as SSEEvent);
+
+          // Auto-cleanup on terminal events
+          if (eventType === 'done' || eventType === 'error') {
+            cleanup();
+          }
         },
       );
-    })
-    .catch(() => {
-      // Centrifugo unavailable — SSE remains primary
-    });
 
-  // Cleanup Centrifugo on abort
-  controller.signal.addEventListener('abort', () => {
-    centrifugoCleanup?.();
-  });
+      // Step 2: Trigger the backend Celery task
+      const body = {
+        ...(keysToSnakeCase<Record<string, unknown>>(data)),
+        stream_id: streamId,
+      };
 
-  const url = `${API_BASE_URL}/projects/${projectId}/suggest-agents-stream/`;
-  const body = { ...(keysToSnakeCase<Record<string, unknown>>(data)), stream_id: streamId };
+      const response = await apiClient.post(
+        `/projects/${projectId}/suggest-agents-stream/`,
+        body,
+      );
 
-  fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-    signal: controller.signal,
-  })
-    .then(async (response) => {
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const reader = response.body?.getReader();
-      if (!reader) {
-        throw new Error("No response body");
-      }
-
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-
-        // Parse SSE format: "event: xxx\ndata: {...}\n\n"
-        const lines = buffer.split("\n");
-        let i = 0;
-
-        while (i < lines.length) {
-          const eventLine = lines[i];
-          const dataLine = lines[i + 1];
-
-          // Check for complete event (event + data + empty line)
-          if (
-            eventLine?.startsWith("event:") &&
-            dataLine?.startsWith("data:") &&
-            lines[i + 2] === ""
-          ) {
-            const eventType = eventLine.slice(7).trim() as SSEEventType;
-            const dataStr = dataLine.slice(5).trim();
-
-            try {
-              const eventData = JSON.parse(dataStr);
-              onEvent({ type: eventType, data: eventData } as SSEEvent);
-            } catch (e) {
-              console.warn("Failed to parse SSE data:", dataStr, e);
-            }
-
-            i += 3; // Move past event, data, and empty line
-          } else if (i === lines.length - 1 || i === lines.length - 2) {
-            // Incomplete event at end of buffer, keep it
-            buffer = lines.slice(i).join("\n");
-            break;
-          } else {
-            i++;
-          }
-        }
-
-        // If we processed all lines, clear buffer
-        if (i >= lines.length) {
-          buffer = "";
-        }
+      // The backend returns 202 — if it doesn't, treat as error
+      if (response.status !== 202) {
+        throw new Error(`Unexpected status: ${response.status}`);
       }
     })
     .catch((error) => {
-      if (error.name === "AbortError") {
-        console.log("SSE stream aborted");
-        return;
-      }
-      console.error("SSE stream error:", error);
-      onError?.(error);
-    })
-    .finally(() => {
-      centrifugoCleanup?.();
+      if (controller.signal.aborted) return;
+      console.error('[suggestAgentsStream] Error:', error);
+      onError?.(error instanceof Error ? error : new Error(String(error)));
+      cleanup();
     });
 
   return controller;
+}
+
+// ============ Confirm Team ============
+
+export interface ConfirmTeamSelection {
+  selected_type: "metaso" | "library";
+  metaso_agent?: Record<string, unknown>;
+  library_agent_id?: number;
+  role: string;
+}
+
+export interface ConfirmTeamRequest {
+  selections: ConfirmTeamSelection[];
+  conversation_id?: number;
+}
+
+export interface ConfirmTeamResponse {
+  message: string;
+  teamMembers: TeamMember[];
+  createdAgentIds: number[];
+}
+
+/**
+ * Confirm team in a single atomic request.
+ *
+ * Creates Metaso agents, TeamMember associations, sets phase=working,
+ * and optionally sets main_conversation.
+ *
+ * Args:
+ *     projectId (`number`):
+ *         The project ID
+ *     data (`ConfirmTeamRequest`):
+ *         Selections and optional conversation_id
+ *
+ * Returns:
+ *     `ConfirmTeamResponse`:
+ *         Created team members and agent IDs
+ */
+export async function confirmTeam(
+  projectId: number,
+  data: ConfirmTeamRequest,
+): Promise<ConfirmTeamResponse> {
+  const response = await apiClient.post(
+    `/projects/${projectId}/confirm-team/`,
+    data,
+  );
+  return keysToCamelCase<ConfirmTeamResponse>(response.data);
 }

@@ -5,6 +5,7 @@
  */
 
 import apiClient from './client';
+import { getRealtimeClient, subscribeToChannel } from './realtime';
 
 // ============ Types ============
 
@@ -138,33 +139,66 @@ export async function getExecutionRecords(projectId: string): Promise<Observabil
 }
 
 /**
- * Subscribe to observability stream (SSE)
+ * Subscribe to observability stream via Centrifugo.
+ *
+ * Replaces the previous SSE-based implementation. Messages are received
+ * on the `sse:{tenantId}` Centrifugo channel and optionally filtered by
+ * projectId on the client side.
+ *
+ * @param tenantId - Tenant UUID for the Centrifugo channel
+ * @param callbacks - Event handlers
+ * @param projectId - Optional project ID to filter events
+ * @returns Cleanup function that unsubscribes from the channel
  */
 export function subscribeToObservabilityStream(
-  projectId: string,
+  tenantId: string,
   callbacks: {
-    onMessage?: (event: MessageEvent) => void;
-    onError?: (error: Event) => void;
+    onMessage?: (data: Record<string, unknown>) => void;
+    onError?: (error: Error) => void;
     onOpen?: () => void;
-  }
+  },
+  projectId?: string,
 ): () => void {
-  const eventSource = new EventSource(
-    `${apiClient.defaults.baseURL}/observability/stream/?agentscope_project_id=${projectId}`
-  );
+  let cleanup: (() => void) | null = null;
+  let cancelled = false;
 
-  if (callbacks.onOpen) {
-    eventSource.onopen = callbacks.onOpen;
-  }
-  if (callbacks.onMessage) {
-    eventSource.onmessage = callbacks.onMessage;
-  }
-  if (callbacks.onError) {
-    eventSource.onerror = callbacks.onError;
-  }
+  getRealtimeClient()
+    .then((client) => {
+      if (cancelled) return;
+
+      cleanup = subscribeToChannel(
+        client,
+        `sse:${tenantId}`,
+        (data: Record<string, unknown>) => {
+          // Filter by project if specified
+          if (projectId) {
+            const msgProjectId = data.project_id;
+            if (msgProjectId && msgProjectId !== projectId) {
+              return;
+            }
+          }
+          callbacks.onMessage?.(data);
+        },
+        (recovered: boolean) => {
+          console.log(
+            `[Centrifugo] sse:${tenantId} recovered: ${recovered}`,
+          );
+          callbacks.onOpen?.();
+        },
+      );
+    })
+    .catch((err: Error) => {
+      console.warn(
+        '[Centrifugo] Failed to connect for observability stream:',
+        err.message,
+      );
+      callbacks.onError?.(err);
+    });
 
   // Return cleanup function
   return () => {
-    eventSource.close();
+    cancelled = true;
+    cleanup?.();
   };
 }
 

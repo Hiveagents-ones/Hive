@@ -11,7 +11,7 @@ import { useState, useEffect, useRef } from "react";
 import { userApi } from "@/api";
 import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
+import type { Message, Requirement } from "../RequirementsLayout";
 import type { CheckboxProps } from "antd";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import {
@@ -42,8 +42,10 @@ const PHONE_NUMBER = "phone_number";
 /**
  * LoginComponent - 首页
  */
-export interface LoginComponentProps {}
-export function LoginComponent({}: LoginComponentProps) {
+export interface LoginComponentProps {
+  onLoginSuccess?: () => void;
+}
+export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
   const [form] = Form.useForm();
   const [messageApi] = messageAnt.useMessage();
   const navigate = useNavigate();
@@ -329,9 +331,13 @@ export function LoginComponent({}: LoginComponentProps) {
     try {
       const updatedProfile = await userApi.updateProfile({});
       console.log("Updated profile:", updatedProfile);
-      navigate("/", {
-        state: { messages, requirements, is_new_user: isNewUser },
-      });
+      if (onLoginSuccess) {
+        onLoginSuccess();
+      } else {
+        navigate("/", {
+          state: { messages, requirements, is_new_user: isNewUser },
+        });
+      }
     } catch (err) {
       console.error("Failed to update profile:", err);
     }

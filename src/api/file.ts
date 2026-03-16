@@ -210,6 +210,32 @@ export async function getFileTree(projectId: number): Promise<FileTree> {
 
 // ============ S3 Upload ============
 
+// Multipart upload threshold (100MB)
+const MULTIPART_THRESHOLD = 100 * 1024 * 1024;
+// Default part size (10MB)
+const MULTIPART_PART_SIZE = 10 * 1024 * 1024;
+// Max concurrent part uploads
+const MULTIPART_CONCURRENCY = 4;
+// Max file size (2GB)
+export const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024;
+
+interface MultipartInitResponse {
+  fileId: number;
+  uploadId: string;
+  s3Key: string;
+  partCount: number;
+  partSize: number;
+}
+
+interface MultipartPresignResponse {
+  urls: Record<number, string>;
+}
+
+interface UploadPart {
+  partNumber: number;
+  etag: string;
+}
+
 export interface PresignedUploadResponse {
   fileId: number;
   uploadUrl: string;
@@ -279,24 +305,223 @@ export async function confirmUpload(fileId: number): Promise<File> {
   return keysToCamelCase<File>(response.data);
 }
 
+// ============ Multipart Upload ============
+
+/**
+ * Initialize multipart upload
+ */
+async function initMultipartUpload(
+  filename: string,
+  contentType: string,
+  size: number,
+  conversationId: number
+): Promise<MultipartInitResponse> {
+  const response = await apiClient.post("/files/multipart-upload/init/", {
+    filename,
+    content_type: contentType,
+    size,
+    conversation_id: conversationId,
+    part_size: MULTIPART_PART_SIZE,
+  });
+  return keysToCamelCase<MultipartInitResponse>(response.data);
+}
+
+/**
+ * Get presigned URLs for parts
+ */
+async function getMultipartPresignedUrls(
+  s3Key: string,
+  uploadId: string,
+  partNumbers: number[]
+): Promise<MultipartPresignResponse> {
+  const response = await apiClient.post("/files/multipart-upload/presign/", {
+    s3_key: s3Key,
+    upload_id: uploadId,
+    part_numbers: partNumbers,
+  });
+  return keysToCamelCase<MultipartPresignResponse>(response.data);
+}
+
+/**
+ * Complete multipart upload
+ */
+async function completeMultipartUpload(
+  fileId: number,
+  s3Key: string,
+  uploadId: string,
+  parts: UploadPart[]
+): Promise<File> {
+  const response = await apiClient.post(
+    "/files/multipart-upload/complete/",
+    {
+      file_id: fileId,
+      s3_key: s3Key,
+      upload_id: uploadId,
+      parts: parts.map((p) => ({
+        part_number: p.partNumber,
+        etag: p.etag,
+      })),
+    }
+  );
+  return keysToCamelCase<File>(response.data);
+}
+
+/**
+ * Upload a single part to S3 via presigned URL.
+ * Returns the ETag from the response header.
+ */
+async function uploadPart(
+  url: string,
+  data: Blob,
+  onProgress?: (loaded: number) => void
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(event.loaded);
+      }
+    });
+
+    xhr.addEventListener("load", () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const etag = xhr.getResponseHeader("ETag");
+        if (!etag) {
+          reject(new Error("Missing ETag in response"));
+          return;
+        }
+        resolve(etag.replace(/"/g, ""));
+      } else {
+        reject(new Error(`Part upload failed with status ${xhr.status}`));
+      }
+    });
+
+    xhr.addEventListener("error", () => {
+      reject(new Error("Part upload failed"));
+    });
+
+    xhr.open("PUT", url);
+    xhr.send(data);
+  });
+}
+
+/**
+ * Upload parts with concurrency control
+ */
+async function uploadPartsWithConcurrency(
+  file: globalThis.File,
+  urls: Record<number, string>,
+  partSize: number,
+  onProgress?: (percent: number) => void
+): Promise<UploadPart[]> {
+  const partNumbers = Object.keys(urls)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const totalSize = file.size;
+  const partProgress: Record<number, number> = {};
+  const results: UploadPart[] = [];
+
+  // Initialize progress for all parts
+  for (const pn of partNumbers) {
+    partProgress[pn] = 0;
+  }
+
+  const reportProgress = () => {
+    if (!onProgress) return;
+    const loaded = Object.values(partProgress).reduce((a, b) => a + b, 0);
+    const percent = Math.round((loaded / totalSize) * 100);
+    onProgress(percent);
+  };
+
+  // Promise pool for concurrency control
+  let index = 0;
+
+  const runNext = async (): Promise<void> => {
+    while (index < partNumbers.length) {
+      const currentIndex = index++;
+      const partNumber = partNumbers[currentIndex];
+      const start = (partNumber - 1) * partSize;
+      const end = Math.min(start + partSize, file.size);
+      const blob = file.slice(start, end);
+
+      const etag = await uploadPart(urls[partNumber], blob, (loaded) => {
+        partProgress[partNumber] = loaded;
+        reportProgress();
+      });
+
+      // Mark part as fully uploaded
+      partProgress[partNumber] = end - start;
+      reportProgress();
+
+      results.push({ partNumber, etag });
+    }
+  };
+
+  // Launch concurrent workers
+  const workers: Promise<void>[] = [];
+  for (let i = 0; i < Math.min(MULTIPART_CONCURRENCY, partNumbers.length); i++) {
+    workers.push(runNext());
+  }
+
+  await Promise.all(workers);
+
+  // Sort results by part number
+  results.sort((a, b) => a.partNumber - b.partNumber);
+  return results;
+}
+
 /**
  * Complete upload flow: get presigned URL -> upload to S3 -> confirm
+ * Automatically uses multipart upload for files larger than 100MB.
  */
 export async function uploadFile(
   file: globalThis.File,
   conversationId: number,
   onProgress?: (percent: number) => void
 ): Promise<File> {
+  // File size check
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(
+      `File size (${(file.size / 1024 / 1024 / 1024).toFixed(1)}GB) exceeds the maximum allowed size (2GB)`
+    );
+  }
+
+  const contentType = file.type || "application/octet-stream";
+
+  // Use multipart upload for large files
+  if (file.size > MULTIPART_THRESHOLD) {
+    // Step 1: Initialize multipart upload
+    const { fileId, uploadId, s3Key, partCount } =
+      await initMultipartUpload(file.name, contentType, file.size, conversationId);
+
+    // Step 2: Get presigned URLs for all parts
+    const partNumbers = Array.from({ length: partCount }, (_, i) => i + 1);
+    const { urls } = await getMultipartPresignedUrls(s3Key, uploadId, partNumbers);
+
+    // Step 3: Upload parts with concurrency
+    const parts = await uploadPartsWithConcurrency(
+      file,
+      urls,
+      MULTIPART_PART_SIZE,
+      onProgress
+    );
+
+    // Step 4: Complete multipart upload
+    return await completeMultipartUpload(fileId, s3Key, uploadId, parts);
+  }
+
+  // Standard single-part upload for smaller files
   // Step 1: Get presigned URL
   const { fileId, uploadUrl } = await getPresignedUploadUrl(
     file.name,
-    file.type || "application/octet-stream",
+    contentType,
     file.size,
     conversationId
   );
 
   // Step 2: Upload to S3
-  await uploadToS3(uploadUrl, file, file.type || "application/octet-stream", onProgress);
+  await uploadToS3(uploadUrl, file, contentType, onProgress);
 
   // Step 3: Confirm upload
   const confirmedFile = await confirmUpload(fileId);
