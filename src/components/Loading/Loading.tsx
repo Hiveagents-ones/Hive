@@ -56,7 +56,7 @@ const Loading = () => {
       if (element) {
         Object.entries(styleProps).forEach(([key, value]) => {
           if (value !== undefined && value !== null) {
-            element.style[key as any] = value;
+            (element.style as unknown as Record<string, string>)[key] = value;
           }
         });
       }
@@ -381,6 +381,9 @@ const Loading = () => {
     [getElement, setElementStyle, easeInOutCubic]
   );
 
+  // 动画主循环 ref - 用于自引用避免声明前访问
+  const animateRef = useRef<((timestamp: number) => void) | null>(null);
+
   // 动画主循环 - 修改为无限循环
   const animate = useCallback(
     (timestamp: number) => {
@@ -427,7 +430,7 @@ const Loading = () => {
 
       // 根据阶段执行不同的动画
       switch (currentPhase) {
-        case "drawing":
+        case "drawing": {
           const logoProgress = calculateProgress(
             cycleTime,
             delays.logo,
@@ -448,6 +451,7 @@ const Loading = () => {
           updateLineStyle(lineProgress);
           updateRoundStyle(roundProgress);
           break;
+        }
 
         case "glowing":
           applyGlowEffect(phaseProgress);
@@ -463,8 +467,10 @@ const Loading = () => {
           break;
       }
 
-      // 无限循环
-      animationIdRef.current = requestAnimationFrame(animate);
+      // 无限循环 - 通过 ref 引用自身避免声明前访问
+      if (animateRef.current) {
+        animationIdRef.current = requestAnimationFrame(animateRef.current);
+      }
     },
     [
       config,
@@ -477,6 +483,11 @@ const Loading = () => {
       resetElementsToInitialState,
     ]
   );
+
+  // 保持 animateRef 与最新的 animate 同步
+  useEffect(() => {
+    animateRef.current = animate;
+  }, [animate]);
 
   // 初始化并启动动画
   useEffect(() => {

@@ -246,6 +246,7 @@ const Poke: React.FC<PokeProps> = ({
       document.removeEventListener("mousemove", handleMouseMoveGlobal);
       document.removeEventListener("mouseup", handleMouseUpGlobal);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 如果完全不可见且透明度为0，可以不渲染

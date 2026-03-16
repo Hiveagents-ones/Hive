@@ -190,6 +190,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         }
       }, 3000);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [clearAllTimers, props],
   );
 
@@ -250,6 +251,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       // 延迟一帧让状态更新后再发起请求
       setTimeout(() => handleCreateOrder(pendingPayMethod), 0);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingPayMethod]);
 
   // 完全重置状态

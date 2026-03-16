@@ -259,6 +259,7 @@ export function useExecutionStream(
     }
 
     // Reset state when execution round changes
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({
       status: null,
       progress: null,

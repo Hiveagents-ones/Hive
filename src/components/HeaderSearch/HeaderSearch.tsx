@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
 import {
   SearchOutlined,
@@ -12,13 +12,13 @@ import { Avatar } from "../Avatar";
 import { RainbowButton } from "../RainbowButton";
 import { useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "../RequirementsLayout";
-import { userApi, authApi } from "@/api";
+import { authApi } from "@/api";
 import LoginPage from "@/pages/LoginPage/LoginPage";
 import "./HeaderSearch.css"; // 自定义样式文件
 import { useUserProfile } from "@/hooks/useUserProfile";
 
-export interface HeaderSearchProps {}
-export function HeaderSearch({}: HeaderSearchProps) {
+export type HeaderSearchProps = Record<string, never>;
+export function HeaderSearch(_props: HeaderSearchProps) {
   // const { headerHidden } = useAppContext();
   const navigate = useNavigate();
   const userInfo = useUserProfile();
@@ -30,30 +30,18 @@ export function HeaderSearch({}: HeaderSearchProps) {
   };
 
   // 登录状态和弹窗
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => authApi.isAuthenticated());
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
-  // 获取用户头像和昵称
-  const [avatarSrc, setAvatarSrc] = useState<string | undefined>(undefined);
-  const [avatarFallback, setAvatarFallback] = useState("U");
-
-  useEffect(() => {
-    // 检查登录状态
-    const authenticated = authApi.isAuthenticated();
-    setIsLoggedIn(authenticated);
-
-    if (authenticated) {
-      // const storedProfile = userApi.getStoredUserProfile();
-      // if (storedProfile) {
-      //   setAvatarSrc(storedProfile.avatar || undefined);
-      //   setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
-      // }
-      if (userInfo) {
-        setAvatarSrc(userInfo.avatar || undefined);
-        setAvatarFallback(userInfo.nickname || userInfo.username || "U");
-      }
-    }
-  }, [userInfo]);
+  // 从 userInfo 派生头像信息（避免在 effect 中调用 setState）
+  const avatarSrc = useMemo<string | undefined>(
+    () => (userInfo?.avatar || undefined),
+    [userInfo],
+  );
+  const avatarFallback = useMemo(
+    () => (userInfo?.nickname || userInfo?.username || "U"),
+    [userInfo],
+  );
 
   const isMonitoringPage = location.pathname === "/monitoring";
   //消息提示弹框
@@ -168,14 +156,6 @@ export function HeaderSearch({}: HeaderSearchProps) {
         onLoginSuccess={() => {
           setLoginModalOpen(false);
           setIsLoggedIn(true);
-          // 刷新用户信息
-          const storedProfile = userApi.getStoredUserProfile();
-          if (storedProfile) {
-            setAvatarSrc(storedProfile.avatar || undefined);
-            setAvatarFallback(
-              storedProfile.nickname || storedProfile.username || "U",
-            );
-          }
         }}
       />
     </>

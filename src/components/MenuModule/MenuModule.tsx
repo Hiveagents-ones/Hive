@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Layout, Menu, Button } from "antd";
+import type { MenuProps } from "antd";
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
@@ -54,7 +55,7 @@ const menuItems = [
 ];
 
 export interface MenuModuleProps {
-  handMenu: any;
+  handMenu: MenuProps["onClick"];
 }
 export function MenuModule({ handMenu }: MenuModuleProps) {
   const [collapsed, setCollapsed] = useState(false); // 控制侧边栏折叠/展开

@@ -41,7 +41,7 @@ function AppContent() {
   const [isLogin, setIsLogin] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
   const { showLoginModal, setShowLoginModal } = useAppContext();
-  const {} = (location.state || {}) as {
+  const _locationState = (location.state || {}) as {
     messages?: Message[];
     requirements?: Requirement[];
   };
@@ -56,7 +56,7 @@ function AppContent() {
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
     setIsLogin(login);
-  });
+  }, [location.pathname]);
 
   // 登录成功后的处理函数
   const handleLoginSuccess = () => {

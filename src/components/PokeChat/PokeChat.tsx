@@ -478,6 +478,7 @@ const PokeChat: React.FC<PokeChatProps> = ({
     if (showRecordDialog && onRecordDialogPositionChange) {
       onRecordDialogPositionChange(recordPosition);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 当记录对话框位置变化时通知父组件

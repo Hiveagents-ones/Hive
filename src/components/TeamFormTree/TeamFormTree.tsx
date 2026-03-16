@@ -24,6 +24,7 @@ import {
   ConnectionLineType,
 } from "@xyflow/react";
 import type {
+  Connection,
   Edge,
   NodeTypes,
   NodeProps,
@@ -47,7 +48,7 @@ import {
   type StreamingLayoutConfig,
 } from "./FlowData";
 import type { CustomFlowNode, Requirement } from "./FlowData";
-import { projectApi, executionApi, agentApi, conversationApi } from "@/api";
+import { projectApi, conversationApi } from "@/api";
 import type {
   RoleSuggestion,
   TeamBuildingSSEEvent,
@@ -202,8 +203,7 @@ export function TeamForm() {
   const totalRolesRef = useRef<number>(0); // 用 ref 保存最新值，避免闭包问题
 
   // ReactFlow 实例（用于自动 fitView）
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const reactFlowInstance = useRef<ReactFlowInstance<any, any> | null>(null);
+  const reactFlowInstance = useRef<ReactFlowInstance<CustomFlowNode, Edge> | null>(null);
   const fitViewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 注意：卡槽设计使用 HTML5 drag-and-drop，不需要 ReactFlow 的节点拖拽状态
@@ -212,7 +212,7 @@ export function TeamForm() {
   const [nodes, setNodeList, onNodesChange] = useNodesState<CustomFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const onConnect = useCallback(
-    (params: any) => setEdges((eds) => addEdge(params, eds)),
+    (params: Connection) => setEdges((eds) => addEdge(params, eds)),
     [setEdges],
   );
 
@@ -287,6 +287,7 @@ export function TeamForm() {
         data: safeNodeData,
       } as NodeWithDomRect<CustomNodeData>);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nodes excluded to avoid re-registering listener on every node change; handleBrowseModeClick is stable when isEditMode is unchanged
     [isEditMode],
   );
   // 监听节点点击事件
@@ -458,7 +459,7 @@ export function TeamForm() {
           break;
       }
     },
-    [requirements, totalRoles, setNodeList, setEdges],
+    [requirements, totalRoles, setNodeList, setEdges, isEditMode, handleBrowseModeClick],
   );
 
   // 从 team_plan 恢复流程图（跳过 SSE）
@@ -479,7 +480,7 @@ export function TeamForm() {
         const s = teamPlan[i];
         // team_plan 经过 keysToCamelCase，字段已是 camelCase
         const parentIndices: number[] =
-          (s as any).parentRequirementIndices ??
+          (s as RoleSuggestion & { parentRequirementIndices?: number[] }).parentRequirementIndices ??
           list_range(reqs.filter((r) => !r.type || r.type === "需求").length);
 
         const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
@@ -517,7 +518,7 @@ export function TeamForm() {
       setLoadingPhase("团队组建完成！");
       setTimeout(() => setIsSunLoding(false), 2000);
     },
-    [setNodeList, setEdges, setInitialNodes, setInitialEdges, isEditMode],
+    [setNodeList, setEdges, setInitialNodes, setInitialEdges, isEditMode, handleBrowseModeClick],
   );
 
   // 加载 API 数据（流式版本）
@@ -534,7 +535,7 @@ export function TeamForm() {
         if (proj.mainConversation) {
           const conv = await conversationApi.getConversation(proj.mainConversation);
           const convReqs: Requirement[] = (conv.requirements || []).map(
-            (r: any) => ({
+            (r) => ({
               id: r.id,
               content: r.content,
               type: r.type,
@@ -595,8 +596,8 @@ export function TeamForm() {
         setError("项目没有关联对话，无法加载需求数据");
         setLoading(false);
         return;
-      } catch (err: any) {
-        setError(err?.message || "加载项目失败");
+      } catch (err: unknown) {
+        setError((err instanceof Error ? err.message : null) || "加载项目失败");
         setLoading(false);
         return;
       }
@@ -622,7 +623,7 @@ export function TeamForm() {
             currentProjectId =
               typeof conv.project === "number"
                 ? conv.project
-                : (conv.project as any).id;
+                : (conv.project as unknown as { id: number }).id;
             // Update existing project phase
             await projectApi.updateProject(currentProjectId!, {
               phase: "team_building",
@@ -692,11 +693,11 @@ export function TeamForm() {
       );
 
       abortControllerRef.current = controller;
-    } catch (err: any) {
-      setError(err?.message || "加载失败，请重试");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
       setLoading(false);
     }
-  }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan]);
+  }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan, conversationId]);
 
   // 启动项目执行 — 立即跳转，API 调用由 MonitoringPage 的 useLaunchSequence 接管
   const handleStartProject = useCallback(async () => {
@@ -756,11 +757,11 @@ export function TeamForm() {
 
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-only effect; fetchData should not trigger re-fetch on dep changes
   }, []);
 
   // ReactFlow 初始化回调
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onInit = useCallback((instance: ReactFlowInstance<any, any>) => {
+  const onInit = useCallback((instance: ReactFlowInstance<CustomFlowNode, Edge>) => {
     reactFlowInstance.current = instance;
   }, []);
 

@@ -176,6 +176,7 @@ export function useDesignStream(
   // Subscribe to SSE when sessionId changes
   useEffect(() => {
     if (!sessionId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState((prev) => ({
         ...prev,
         isConnected: false,

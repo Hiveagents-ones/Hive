@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   SettingOutlined,
   HomeOutlined,
@@ -25,18 +25,14 @@ export function HeaderDock({ dragContainer }: HeaderDockProps) {
     return dragContainer; // 直接返回 ref 对象
   };
 
-  // 获取用户头像和昵称
-  const [avatarSrc, setAvatarSrc] = useState<string | undefined>(undefined);
-  const [avatarFallback, setAvatarFallback] = useState("U");
-  useEffect(() => {
-    const storedProfile = userApi.getStoredUserProfile();
-    if (storedProfile) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAvatarSrc(storedProfile.avatar || undefined);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAvatarFallback(storedProfile.nickname || storedProfile.username || "U");
-    }
-  }, []);
+  // 获取用户头像和昵称（同步读取 localStorage，无需 useEffect）
+  const storedProfile = userApi.getStoredUserProfile();
+  const [avatarSrc] = useState<string | undefined>(
+    storedProfile?.avatar || undefined,
+  );
+  const [avatarFallback] = useState(
+    storedProfile?.nickname || storedProfile?.username || "U",
+  );
 
   const { messages = [], requirements = [] } = {} as {
     messages?: Message[];
@@ -50,7 +46,7 @@ export function HeaderDock({ dragContainer }: HeaderDockProps) {
         state: { messages, requirements },
       });
     }
-  }, [navigate, messages, requirements]);
+  }, [navigate, location, messages, requirements]);
   const handleOverview = useCallback(() => {
     navigate("/overviewHistory", {
       state: { messages, requirements },

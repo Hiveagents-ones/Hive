@@ -54,7 +54,7 @@ export function ProgressBar({
   initialProgress,
   projectDisplay,
   teamSlots,
-  launchPhase,
+  _launchPhase,
   launchError,
 }: ProgressBarProps) {
   const displayProgress = progress > 0 ? progress : initialProgress ?? 0;

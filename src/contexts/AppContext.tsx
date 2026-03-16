@@ -11,6 +11,7 @@ import type { ProjectListItem } from "@/api";
 // 全局事件：触发登录弹窗
 export const AUTH_REQUIRED_EVENT = "auth:required";
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function emitAuthRequired() {
   window.dispatchEvent(new CustomEvent(AUTH_REQUIRED_EVENT));
 }
@@ -67,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAppContext() {
   const context = useContext(AppContext);
   if (!context) {

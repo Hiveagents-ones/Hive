@@ -12,7 +12,7 @@ import { SlotContainer } from "./SlotContainer";
 import { DraggableCard } from "./DraggableCard";
 import { SlotPlaceholder } from "./SlotPlaceholder";
 import { useDragContextSafe } from "../SlotDragProvider";
-import type { SlotNodeData } from "../../types";
+import type { SlotNodeData, SlotCardData } from "../../types";
 import "./SlotNode.css";
 
 export interface SlotNodeProps extends Omit<NodeProps, 'data'> {
@@ -71,7 +71,7 @@ export const SlotNode: React.FC<SlotNodeProps> = ({
 
   // 拖拽开始处理
   const handleDragStart = useCallback(
-    (cardData: any, sourceSlotId: string, sourceGroupId: string) => {
+    (cardData: SlotCardData, sourceSlotId: string, sourceGroupId: string) => {
       if (dragContext) {
         dragContext.startDrag(cardData, sourceSlotId, sourceGroupId);
       }
@@ -111,8 +111,8 @@ export const SlotNode: React.FC<SlotNodeProps> = ({
 
   // 放置处理
   const handleDrop = useCallback(
-    (targetSlotId: string, _targetGroupId: string, dropData: any) => {
-      const sourceSlotId = dropData.slotId;
+    (targetSlotId: string, _targetGroupId: string, dropData: Record<string, unknown>) => {
+      const sourceSlotId = dropData.slotId as string;
       if (sourceSlotId !== targetSlotId) {
         if (onSwapCards) {
           onSwapCards(sourceSlotId, targetSlotId);

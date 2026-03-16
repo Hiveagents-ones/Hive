@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "antd";
 import { Handle, Position, MarkerType } from "@xyflow/react";
-import type { Node } from "@xyflow/react";
+import type { Node, Edge } from "@xyflow/react";
 import "./TeamFormTree.css";
 import "@xyflow/react/dist/style.css";
 import "antd/dist/reset.css";
@@ -36,6 +36,13 @@ export interface FlowModeProps {
   onBrowseModeClick?: (e?: React.MouseEvent) => void;
 }
 
+interface FlowNodeData {
+  label: string | React.ReactElement;
+  onClick?: (e: React.MouseEvent) => void;
+  [key: string]: unknown;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateFlowNodesLeft = (
   flowId: string,
   baseX: number,
@@ -148,6 +155,7 @@ export const generateFlowNodesLeft = (
     },
   ];
 };
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateFlowNodes = (
   flowId: string,
   baseX: number,
@@ -285,6 +293,7 @@ export const generateFlowNodes = (
 };
 
 // 7. 生成流程图连线数据
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateFlowEdges = (flowId: string) => {
   return [
     // 根节点到二级节点
@@ -608,7 +617,7 @@ export const TextNode = ({
   data,
   isEditMode = true,
   onBrowseModeClick,
-}: any & FlowModeProps) => {
+}: { data: FlowNodeData } & FlowModeProps) => {
   // 处理点击事件
   const handleClick = (e: React.MouseEvent) => {
     // 在浏览模式下，使用计数逻辑
@@ -674,7 +683,7 @@ export const BusinessNode = ({
   data,
   isEditMode,
   onBrowseModeClick,
-}: any & FlowModeProps) => {
+}: { data: FlowNodeData } & FlowModeProps) => {
   const handleClick = (e: React.MouseEvent) => {
     // 在浏览模式下，使用计数逻辑
     if (!isEditMode && onBrowseModeClick) {
@@ -708,6 +717,7 @@ import type { SlotNodeData, SlotCardData } from "./types";
  * 根据 requirements 和 suggestions 生成统一的树节点
  * 结构: 您的需求 → 需求条目(n条) → 岗位(n对n) → 岗位技能 → 推荐Agent → 更换Agent
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateUnifiedNodes = (
   flowId: string,
   baseX: number,
@@ -883,12 +893,13 @@ export const generateUnifiedNodes = (
  * 生成统一树的连线
  * 需求→岗位 之间为 n对n 关系（基于 assignedRequirements）
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateUnifiedEdges = (
   flowId: string,
   requirements: Requirement[],
   suggestions: RoleSuggestion[],
 ) => {
-  const edges: any[] = [];
+  const edges: Edge[] = [];
   const edgeStyle = {
     stroke: "var(--color-bg-flow-conn)",
     strokeWidth: 2,
@@ -1007,6 +1018,7 @@ export interface StreamingLayoutConfig {
 /**
  * 生成初始节点：根节点 + 需求节点
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateInitialNodes = (
   config: StreamingLayoutConfig,
   requirements: Requirement[],
@@ -1063,12 +1075,13 @@ export const generateInitialNodes = (
 /**
  * 生成初始边：根节点到需求节点的连线
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateInitialEdges = (
   config: StreamingLayoutConfig,
   requirements: Requirement[],
 ) => {
   const { flowId } = config;
-  const edges: any[] = [];
+  const edges: Edge[] = [];
 
   const reqItems = requirements.filter((r) => (r.type || "需求") === "需求");
 
@@ -1090,6 +1103,7 @@ export const generateInitialEdges = (
 /**
  * 生成角色占位节点（role_start 时调用）
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateRolePlaceholderNode = (
   config: StreamingLayoutConfig,
   roleIndex: number,
@@ -1115,6 +1129,7 @@ export const generateRolePlaceholderNode = (
 /**
  * 更新角色节点（role_end 时调用）
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const updateRoleNodeData = (
   roleName: string,
 ): Partial<CustomFlowNode["data"]> => {
@@ -1130,6 +1145,7 @@ export const updateRoleNodeData = (
  * @param parentRequirementIndices - 后端传来的父需求节点索引（0-based），
  *   如果提供则直接使用，否则回退到文本匹配逻辑
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export const generateRoleNodeGroup = (
   config: StreamingLayoutConfig,
   roleIndex: number,
@@ -1141,7 +1157,7 @@ export const generateRoleNodeGroup = (
   requirements: Requirement[],
   parentRequirementIndices?: number[],
   modeProps?: FlowModeProps,
-): { nodes: CustomFlowNode[]; edges: any[] } => {
+): { nodes: CustomFlowNode[]; edges: Edge[] } => {
   const { flowId, baseX, baseY, roleSpacing } = config;
   const { isEditMode = true } = modeProps || {};
   const roleTotalWidth = (totalRoles - 1) * roleSpacing;
@@ -1149,7 +1165,7 @@ export const generateRoleNodeGroup = (
   const roleX = roleStartX + roleIndex * roleSpacing;
 
   const nodes: CustomFlowNode[] = [];
-  const edges: any[] = [];
+  const edges: Edge[] = [];
 
   const roleId = `${flowId}-role-${roleIndex}`;
   const tagsNodeId = `${flowId}-tags-${roleIndex}`;

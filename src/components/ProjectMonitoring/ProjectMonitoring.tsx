@@ -5,7 +5,6 @@ import {
   Progress,
   Typography,
   Drawer,
-  Button,
   Avatar,
   Statistic,
   Badge,
@@ -618,6 +617,7 @@ export function ProjectMonitoring({
     }
 
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
 
   const progressBarPercent = useMemo(() => {
@@ -749,6 +749,7 @@ export function ProjectMonitoring({
       .catch((err) => {
         console.warn("需求变更后刷新需求列表失败:", err);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requirementChanges.length]);
 
   const handleRightMouseEnter = () => {
@@ -796,7 +797,7 @@ export function ProjectMonitoring({
     handleMouseLeave();
   };
 
-  const onToDelivery = () => {
+  const _onToDelivery = () => {
     navigate(`/delivery?projectId=${project?.id}`, {
       state: { roundId, projectId: project?.id },
     });
@@ -1812,14 +1813,12 @@ export function ProjectMonitoring({
           </div>
 
           {/* 隐藏前往交付页面按钮 */}
-          {false && (
-            <Button
+          {/* <Button
               style={{ marginTop: "40px", position: "relative", zIndex: "10" }}
               onClick={onToDelivery}
             >
               前往交付页面
-            </Button>
-          )}
+            </Button> */}
         </div>
         {/* 文件页面 左侧滑出 */}
         <Drawer

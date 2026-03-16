@@ -406,7 +406,7 @@ export function HomePage({ className }: HomePageProps) {
 
         // 恢复对话消息
         const restoredMessages: Message[] = (conv.messages || []).map(
-          (m: any) => ({
+          (m: { id: number; role: string; content?: string }) => ({
             id: String(m.id),
             type: m.role === "user" ? "user" : "assistant",
             content: m.content || "",
@@ -414,7 +414,7 @@ export function HomePage({ className }: HomePageProps) {
         );
         // 恢复需求
         const restoredReqs: Requirement[] = (conv.requirements || []).map(
-          (r: any) => ({
+          (r: { id: number; content: string; type?: string; deliveryStandards?: string[] }) => ({
             id: String(r.id),
             content: r.content,
             type: r.type || "需求",
