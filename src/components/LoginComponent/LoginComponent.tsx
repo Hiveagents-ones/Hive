@@ -11,7 +11,7 @@ import { useState, useEffect, useRef } from "react";
 import { userApi } from "@/api";
 import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
+import type { Message, Requirement } from "../RequirementsLayout";
 import type { CheckboxProps } from "antd";
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import {

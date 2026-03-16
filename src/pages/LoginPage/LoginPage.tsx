@@ -16,7 +16,7 @@ export interface LoginPageProps {
   /** 登录成功后的回调函数，可以在这里执行页面刷新等操作 */
   onLoginSuccess?: () => void;
 }
-export function LoginPage({ open, onClose }: LoginPageProps) {
+export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [, contextHolder] = messageAnt.useMessage();
 
   const [, setIsDark] = useState(false);
@@ -114,7 +114,7 @@ useEffect(() => {
         {/* 表单区域 */}
         {tooltip && <CustomAlert />}
         <div>
-          <LoginComponent />
+          <LoginComponent onLoginSuccess={onLoginSuccess} />
         </div>
 
         {/* 底部协议 */}

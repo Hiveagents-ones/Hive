@@ -38,18 +38,34 @@ async function fetchConnectionToken(): Promise<{
 /**
  * Get or create the singleton Centrifuge client.
  *
- * On first call, fetches a connection token from the backend and establishes
- * a WebSocket connection to Centrifugo. Subsequent calls return the same
- * client instance.
+ * Waits for the WebSocket to reach Connected state before returning.
+ * Concurrent calls share the same connection promise to avoid race conditions.
  */
 export async function getRealtimeClient(): Promise<Centrifuge> {
+  // Already connected — fast path
   if (client && client.state === Centrifuge.State.Connected) {
     return client;
   }
 
+  // Connection in progress (Connecting or fetching token) — wait for it
   if (connectPromise) {
     await connectPromise;
-    return client!;
+    if (client && client.state === Centrifuge.State.Connected) {
+      return client;
+    }
+    // If still not connected after waiting (e.g. previous attempt failed),
+    // fall through to create a new connection.
+  }
+
+  // Also guard against Connecting state without a promise (shouldn't happen,
+  // but defensive). Wait briefly for the SDK's auto-connect to finish.
+  if (client && client.state === Centrifuge.State.Connecting) {
+    try {
+      await client.ready(10_000);
+      return client;
+    } catch {
+      // Timed out or failed — fall through to recreate
+    }
   }
 
   connectPromise = (async () => {
@@ -81,12 +97,25 @@ export async function getRealtimeClient(): Promise<Centrifuge> {
       });
 
       client.connect();
-    } finally {
-      connectPromise = null;
+
+      // Wait until the WebSocket is actually Connected (10s timeout)
+      await client.ready(10_000);
+    } catch (err) {
+      // Clean up on failure so next call starts fresh
+      if (client) {
+        client.disconnect();
+        client = null;
+      }
+      throw err;
     }
   })();
 
-  await connectPromise;
+  try {
+    await connectPromise;
+  } finally {
+    connectPromise = null;
+  }
+
   return client!;
 }
 

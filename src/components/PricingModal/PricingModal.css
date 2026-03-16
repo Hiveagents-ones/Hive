@@ -54,7 +54,7 @@
   top: 20px;
   right: 20px;
   font-size: 18px;
-  color: #888;
+  color: var(--color-brand-primary);
   cursor: pointer;
   transition: color 0.3s;
 }
@@ -130,7 +130,7 @@
 /* 套餐卡片 */
 .plan-card {
   width: 100%;
-  min-width: 300px; /* 最小宽度，保证小屏不挤压 */
+  min-width: 260px; /* 最小宽度，4卡片适配 */
   flex: 1; /* 多个卡片时均分宽度 */
   background: var(--color-avatar-bg);
   position: relative;
@@ -191,6 +191,34 @@
 .plan-price span {
   font-size: 18px;
   color: var(--color-brand-primary);
+}
+.plan-description {
+  font-size: 14px;
+  color: var(--color-brand-primary);
+  margin-bottom: 16px;
+  opacity: 0.8;
+}
+.feat-unavailable {
+  opacity: 0.35;
+}
+.feat-unavailable .feat-icon {
+  color: var(--color-brand-primary);
+}
+.feat-exclusive {
+  color: #c084fc;
+}
+.feat-exclusive .feat-icon {
+  color: #c084fc;
+}
+.amount-credit {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+.amount-bonus {
+  color: #52c41a;
+  margin-left: 4px;
+  font-weight: 600;
 }
 .plan-button {
   width: 100%;
@@ -320,7 +348,7 @@
 
 .cancel-btn {
   background: transparent !important;
-  border: 1px solid #3f4f4f !important;
+  border: 1px solid var(--color-bg-flow-three-card) !important;
   border-radius: 20px !important;
   color: var(--color-brand-primary) !important;
   padding: 8px 24px !important;
@@ -366,7 +394,7 @@
   background: var(--color-brand-primary-lighter) !important;
   border: none !important;
   border-radius: 8px !important;
-  color: #fff !important;
+  color: var(--color-brand-primary-active) !important;
   font-size: 32px !important;
   width: auto;
   min-width: 180px;
@@ -392,7 +420,7 @@
 }
 .amount-btn.selected {
   background: var(--color-brand-primary-hover) !important;
-  color: #fff!important;
+  color: var(--color-brand-primary-active) !important;
   /* box-shadow: 0 0 15px rgba(32, 228, 254, 0.2); */
   border-color: transparent !important;
 }
@@ -400,8 +428,8 @@
 .amount-input .ant-input {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid #88b0b0 !important;
-  color: var(--color-brand-primary) !important;
+  border-bottom: 1px solid var(--color-brand-primary) !important;
+  color: var(--color-brand-primary-active) !important;
   font-size: 16px !important;
 }
 .amount-input .ant-input-group-addon {
@@ -498,9 +526,9 @@
   font-weight: bold;
 }
 .cancel-pay-btn {
-  background: rgba(255, 255, 255, 0.15) !important;
-  color: rgba(255, 255, 255, 0.8) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  background: transparent !important;
+  color: var(--color-brand-primary) !important;
+  border: 1px solid var(--color-bg-flow-three-card) !important;
   border-radius: 16px !important;
   padding: 10px 16px !important;
   flex: 1;
@@ -508,12 +536,52 @@
   height: 48px;
   font-weight: bold;
 }
-/* 预付费卡片左侧渐变竖线 */
-.plan-card.prepaid-card {
+/* 底部积分充值区 */
+.credits-section {
+  margin: 50px 20px 0;
+}
+.credits-section-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-avatar-bg);
+  border: 1px solid var(--color-bg-flow-three-card);
+  border-radius: 16px;
+  padding: 28px 40px;
+  transition: all 0.3s ease;
+}
+.credits-info h3 {
+  font-size: 20px;
+  color: var(--color-brand-primary-active);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.credits-info p {
+  font-size: 14px;
+  color: var(--color-brand-primary);
+  margin: 0;
+}
+.credits-btn {
+  background: var(--color-avatar-bg) !important;
+  border: 1px solid var(--color-brand-primary) !important;
+  border-radius: 8px !important;
+  color: var(--color-brand-primary-active) !important;
+  font-size: 18px !important;
+  padding: 20px 40px !important;
+  height: auto !important;
+  white-space: nowrap;
+  transition: background 0.3s;
+}
+.credits-btn:hover {
+  background: rgba(32, 228, 254, 0.2) !important;
+}
+
+/* 支持者卡片左侧渐变竖线（独立一栏分隔） */
+.plan-card.supporter-card {
   position: relative;
 }
 
-.plan-card.prepaid-card::before {
+.plan-card.supporter-card::before {
   content: "";
   position: absolute;
   left: -30px;
@@ -523,9 +591,9 @@
   border-radius: 2px;
   background: linear-gradient(
     to bottom,
-    rgba(32, 228, 254, 0.2) 0%,
-    rgba(32, 228, 254, 1) 50%,
-    rgba(32, 228, 254, 0.2) 100%
+    rgba(168, 85, 247, 0.2) 0%,
+    rgba(168, 85, 247, 1) 50%,
+    rgba(168, 85, 247, 0.2) 100%
   );
   z-index: 1;
 }

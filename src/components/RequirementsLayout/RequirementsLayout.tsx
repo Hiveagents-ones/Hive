@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import ReactMarkdown from "react-markdown";
-import { Upload } from "antd";
+import { Upload, message as antMessage } from "antd";
 import { DownCircleOutlined } from "@ant-design/icons";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
@@ -20,6 +20,7 @@ import { DesignStreamViewer } from "../DesignStreamViewer/DesignStreamViewer";
 import { MagicCard } from "../MagicCard/MagicCard";
 import { RainbowButton } from "../RainbowButton/RainbowButton";
 import type { UploadFile, UploadProps } from "antd";
+import { MAX_FILE_SIZE } from "@/api/file";
 import "./RequirementsLayout.css";
 
 // Types
@@ -613,7 +614,13 @@ export function RequirementsLayout({
                       <div className="requirements-layout-v2__input-actions">
                         <Upload
                           accept="image/*,.pdf,.doc,.docx,.txt,.md"
-                          beforeUpload={() => false}
+                          beforeUpload={(file) => {
+                            if (file.size > MAX_FILE_SIZE) {
+                              antMessage.error(`文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`);
+                              return Upload.LIST_IGNORE;
+                            }
+                            return false;
+                          }}
                           fileList={fileList}
                           onChange={onFileChange}
                           showUploadList={false}
@@ -927,7 +934,13 @@ export function RequirementsLayout({
                 <div className="requirements-layout__input-actions">
                   <Upload
                     accept="image/*,.pdf,.doc,.docx,.txt,.md"
-                    beforeUpload={() => false}
+                    beforeUpload={(file) => {
+                      if (file.size > MAX_FILE_SIZE) {
+                        antMessage.error(`文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`);
+                        return Upload.LIST_IGNORE;
+                      }
+                      return false;
+                    }}
                     fileList={fileList}
                     onChange={onFileChange}
                     showUploadList={false}

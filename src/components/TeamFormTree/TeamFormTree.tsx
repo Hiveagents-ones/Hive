@@ -698,108 +698,45 @@ export function TeamForm() {
     }
   }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan]);
 
-  // 启动项目执行
+  // 启动项目执行 — 立即跳转，API 调用由 MonitoringPage 的 useLaunchSequence 接管
   const handleStartProject = useCallback(async () => {
     if (isStarting || !projectId) return;
 
     setIsStarting(true);
-    try {
-      // 1. 从当前节点状态读取主槽位的实际选择（而非 roleSuggestions）
-      //    这样用户在 UI 上交换卡片后，确认时使用的是用户看到的 Agent
-      const primarySlots = nodes.filter(
-        (n) =>
-          n.type === "slot" &&
-          (n.data as SlotNodeData | undefined)?.isPrimarySlot,
+
+    // 从当前节点状态读取主槽位卡片数据（纯内存操作）
+    const primarySlots = nodes.filter(
+      (n) =>
+        n.type === "slot" &&
+        (n.data as SlotNodeData | undefined)?.isPrimarySlot,
+    );
+    const slotCards = primarySlots
+      .map((slot) => (slot.data as SlotNodeData)?.card)
+      .filter(
+        (card): card is SlotCardData => !!card && !!card._role,
       );
 
-      console.log("正在创建团队成员...", primarySlots.length, "个主槽位");
-      for (const slot of primarySlots) {
-        const card = (slot.data as SlotNodeData)?.card;
-        if (!card || !card._role) continue;
-
-        let agentId: number;
-
-        if (card.isMetaso) {
-          // 创建 Metaso Agent：从卡片的 _roleSuggestion 取 metasoAgent spec
-          const metasoSpec = card._roleSuggestion?.metasoAgent;
-          if (!metasoSpec) {
-            console.warn("跳过无 metasoSpec 的角色:", card._role);
-            continue;
-          }
-          console.log("创建 Metaso Agent:", metasoSpec.name);
-          const newAgent = await agentApi.createMetasoAgent({
-            spec: metasoSpec,
-            projectId: projectId,
-          });
-          agentId = newAgent.id;
-        } else if (card._agentId) {
-          // 使用卡片上记录的 Agent ID（来自 rankAgents 候选或初始 library agent）
-          agentId = card._agentId as number;
-        } else if (card._roleSuggestion?.libraryAgent) {
-          // 兜底：使用原始 roleSuggestion 中的 library agent
-          agentId = card._roleSuggestion.libraryAgent.agentId;
-        } else {
-          console.warn("跳过无可用 agent 的角色:", card._role);
-          continue;
-        }
-
-        // 创建 TeamMember
-        await projectApi.addTeamMember(projectId, {
-          agentId: agentId,
-          role: card._role,
-        });
-        console.log("已添加团队成员:", card._role, "-> Agent ID:", agentId);
-      }
-
-      // 2. 更新项目阶段为工作阶段
-      try {
-        await projectApi.updateProject(projectId, {
-          phase: "working",
-          mainConversation: conversationId || undefined,
-        });
-      } catch {
-        // main_conversation may already be linked; update phase only
-        await projectApi.updateProject(projectId, {
-          phase: "working",
-        });
-      }
-
-      // 3. 构建需求文本
-      const requirementText = requirements.map((r) => r.content).join("\n");
-
-      // 4. 启动执行任务
-      const executionResult = await executionApi.startExecution(projectId, {
-        requirement: requirementText,
-        maxRounds: 3,
-        parallel: true,
-        prMode: true,
-        skipValidation: false,
-        editMode: false,
-      });
-
-      console.log("执行已启动:", executionResult);
-
-      // 兼容后端蛇形命名和前端驼峰命名
-      const roundId =
-        executionResult.executionRoundId ||
-        (executionResult as unknown as { execution_round_id: string })
-          .execution_round_id;
-
-      // 导航到监控页面
-      navigate(`/monitoring/${projectId}`, {
-        state: {
-          messages,
-          requirements,
-          projectId,
-          executionRoundId: roundId,
-        },
-      });
-    } catch (error) {
-      console.error("Failed to start project execution:", error);
-      antMessage.error("启动项目执行失败，请重试");
-    } finally {
+    if (slotCards.length === 0) {
+      antMessage.error("请至少选择一个 Agent");
       setIsStarting(false);
+      return;
     }
+
+    const requirementText = requirements.map((r) => r.content).join("\n");
+
+    // 立即跳转，将启动所需数据通过 state 传递
+    navigate(`/monitoring/${projectId}`, {
+      state: {
+        messages,
+        requirements,
+        projectId,
+        launchData: {
+          slotCards,
+          conversationId,
+          requirementText,
+        },
+      },
+    });
   }, [
     navigate,
     messages,

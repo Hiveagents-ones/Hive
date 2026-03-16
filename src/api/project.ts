@@ -481,3 +481,50 @@ export function suggestAgentsStream(
 
   return controller;
 }
+
+// ============ Confirm Team ============
+
+export interface ConfirmTeamSelection {
+  selected_type: "metaso" | "library";
+  metaso_agent?: Record<string, unknown>;
+  library_agent_id?: number;
+  role: string;
+}
+
+export interface ConfirmTeamRequest {
+  selections: ConfirmTeamSelection[];
+  conversation_id?: number;
+}
+
+export interface ConfirmTeamResponse {
+  message: string;
+  teamMembers: TeamMember[];
+  createdAgentIds: number[];
+}
+
+/**
+ * Confirm team in a single atomic request.
+ *
+ * Creates Metaso agents, TeamMember associations, sets phase=working,
+ * and optionally sets main_conversation.
+ *
+ * Args:
+ *     projectId (`number`):
+ *         The project ID
+ *     data (`ConfirmTeamRequest`):
+ *         Selections and optional conversation_id
+ *
+ * Returns:
+ *     `ConfirmTeamResponse`:
+ *         Created team members and agent IDs
+ */
+export async function confirmTeam(
+  projectId: number,
+  data: ConfirmTeamRequest,
+): Promise<ConfirmTeamResponse> {
+  const response = await apiClient.post(
+    `/projects/${projectId}/confirm-team/`,
+    data,
+  );
+  return keysToCamelCase<ConfirmTeamResponse>(response.data);
+}

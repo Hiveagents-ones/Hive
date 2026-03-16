@@ -1070,6 +1070,9 @@ function dispatchCentrifugoMessage(
 
   try {
     switch (eventType) {
+      case 'execution_started':
+        handlers.onStatusChange?.(transformConnectedData(rawData));
+        break;
       case 'execution_progress':
         handlers.onProgress?.(transformProgressData(rawData));
         break;
@@ -1199,12 +1202,40 @@ export function subscribeToExecution(
   let cleanup: (() => void) | null = null;
   let cancelled = false;
 
-  // Fetch initial state via REST API, then subscribe to Centrifugo for live updates
+  // Subscribe-then-Snapshot: subscribe first to avoid missing events,
+  // then fetch REST snapshot as baseline, then flush buffered events.
   (async () => {
     try {
-      // 1. Fetch current round state so the UI has initial data immediately
-      const roundData = await getExecutionRound(roundId);
+      // Phase 1: Subscribe to Centrifugo first (events buffered until snapshot ready)
+      const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
       if (cancelled) return;
+
+      const client = await getRealtimeClient();
+      if (cancelled) return;
+
+      const buffer: Record<string, unknown>[] = [];
+      let directMode = false;
+
+      cleanup = subscribeToChannel(
+        client,
+        `execution:${roundId}`,
+        (data: Record<string, unknown>) => {
+          if (directMode) {
+            dispatchCentrifugoMessage(data, handlers, () => cleanup?.());
+          } else {
+            buffer.push(data);
+          }
+        },
+        (recovered: boolean) => {
+          console.log(`[Centrifugo] execution:${roundId} recovered: ${recovered}`);
+        },
+      );
+
+      if (cancelled) { cleanup?.(); cleanup = null; return; }
+
+      // Phase 2: Fetch REST snapshot as baseline
+      const roundData = await getExecutionRound(roundId);
+      if (cancelled) { cleanup?.(); cleanup = null; return; }
 
       const initialStatus = transformConnectedData(
         roundData as unknown as Record<string, unknown>,
@@ -1231,37 +1262,28 @@ export function subscribeToExecution(
         handlers.onProgress?.(progressData);
       }
 
-      // If already terminal, notify and skip Centrifugo subscription
+      // If already terminal, notify and unsubscribe
       if (initialStatus.status === 'completed') {
         handlers.onCompleted?.(initialStatus);
+        cleanup?.(); cleanup = null;
         return;
       } else if (initialStatus.status === 'failed') {
         handlers.onFailed?.(initialStatus);
+        cleanup?.(); cleanup = null;
         return;
       } else if (initialStatus.status === 'cancelled') {
         handlers.onCancelled?.(initialStatus);
+        cleanup?.(); cleanup = null;
         return;
       }
 
-      // 2. Subscribe to Centrifugo for real-time updates
-      const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
-      if (cancelled) return;
-
-      const client = await getRealtimeClient();
-      if (cancelled) return;
-
-      cleanup = subscribeToChannel(
-        client,
-        `execution:${roundId}`,
-        (data: Record<string, unknown>) => {
-          dispatchCentrifugoMessage(data, handlers, () => {
-            cleanup?.();
-          });
-        },
-        (recovered: boolean) => {
-          console.log(`[Centrifugo] execution:${roundId} recovered: ${recovered}`);
-        },
-      );
+      // Phase 3: Switch to direct mode and flush buffered events
+      directMode = true;
+      for (const evt of buffer) {
+        if (cancelled) break;
+        dispatchCentrifugoMessage(evt, handlers, () => cleanup?.());
+      }
+      buffer.length = 0;
     } catch (err) {
       if (!cancelled) {
         console.error('[Centrifugo] Failed to subscribe:', err);

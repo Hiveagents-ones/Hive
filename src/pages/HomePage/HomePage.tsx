@@ -26,7 +26,7 @@ import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
 import { conversationApi, projectApi } from "@/api";
-import { uploadFile } from "@/api/file";
+import { uploadFile, MAX_FILE_SIZE } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
@@ -468,6 +468,13 @@ export function HomePage({ className }: HomePageProps) {
   const customUploadRequest: UploadProps["customRequest"] = async (options) => {
     const { file, onProgress, onSuccess, onError } = options;
     const uploadFileObj = file as globalThis.File;
+
+    if (uploadFileObj.size > MAX_FILE_SIZE) {
+      const sizeMB = (uploadFileObj.size / 1024 / 1024).toFixed(0);
+      antMessage.error(`文件过大（${sizeMB}MB），最大支持 2GB`);
+      onError?.(new Error("File too large"));
+      return;
+    }
 
     try {
       // Need a conversation ID to upload files

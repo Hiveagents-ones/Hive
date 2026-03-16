@@ -15,11 +15,8 @@ import {
   confirmProposal,
 } from "@/api/execution";
 import { useExecutionStream } from "@/hooks/useExecutionStream";
-import type {
-  ExecutionStatus,
-  AgentEvent,
-  ArtifactEvent,
-} from "@/api/execution";
+import { useLaunchSequence } from "@/hooks/useLaunchSequence";
+import type { SlotCardData } from "@/components/TeamFormTree/types";
 
 export interface MonitoringPageProps {
   className?: string;
@@ -41,14 +38,24 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const hasConnectedOnceRef = useRef(false);
+  const hasNavigatedRef = useRef(false);
   const { projectId: urlProjectId } = useParams<{ projectId?: string }>();
-  const { executionRoundId: stateExecutionRoundId, projectId: stateProjectId } =
-    (location.state || {}) as {
-      messages?: Message[];
-      requirements?: Requirement[];
-      executionRoundId?: string;
-      projectId?: number;
+  const {
+    executionRoundId: stateExecutionRoundId,
+    projectId: stateProjectId,
+    launchData,
+  } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+    executionRoundId?: string;
+    projectId?: number;
+    launchData?: {
+      slotCards: SlotCardData[];
+      conversationId: number | null;
+      requirementText: string;
     };
+  };
 
   // 记录对话框位置引用，用于自动关闭时计算精灵球位置
   const recordDialogPositionRef = useRef<{ x: number; y: number } | null>(null);
@@ -70,9 +77,39 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     string | undefined
   >(stateExecutionRoundId);
 
+  // Launch sequence hook (only active when launchData is present)
+  const launchSeq = useLaunchSequence({
+    projectId: projectId!,
+    conversationId: launchData?.conversationId ?? null,
+    slotCards: launchData?.slotCards ?? [],
+    requirementText: launchData?.requirementText ?? "",
+    enabled: !!launchData && !stateExecutionRoundId,
+  });
+
+  // Sync executionRoundId from launch sequence
+  useEffect(() => {
+    if (launchSeq.executionRoundId) {
+      setResolvedExecutionRoundId(launchSeq.executionRoundId);
+    }
+  }, [launchSeq.executionRoundId]);
+
+  // Navigate to delivery page helper — must be declared before the useEffect that uses it
+  const navigateToDelivery = useCallback(
+    (erId?: string, pId?: string | number) => {
+      if (hasNavigatedRef.current) return;
+      hasNavigatedRef.current = true;
+      navigate(
+        `/delivery?executionRoundId=${erId || resolvedExecutionRoundId || ""}&projectId=${pId || projectId}`,
+      );
+    },
+    [navigate, resolvedExecutionRoundId, projectId],
+  );
+
   // Fetch latest execution round when we have projectId but no executionRoundId
+  // Skip when launchData is present (launch sequence handles this)
   useEffect(() => {
     async function fetchLatestExecution() {
+      if (launchData) return; // Launch sequence handles executionRoundId
       if (stateExecutionRoundId) {
         // Check if the execution from state is already completed
         try {
@@ -84,9 +121,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             round.status,
           );
           if (round.status === "completed") {
-            navigate(
-              `/delivery?executionRoundId=${stateExecutionRoundId}&projectId=${projectId}`,
-            );
+            navigateToDelivery(stateExecutionRoundId, projectId);
             return;
           }
         } catch (error) {
@@ -108,9 +143,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
               latestRound.status,
             );
             if (latestRound.status === "completed") {
-              navigate(
-                `/delivery?executionRoundId=${latestRound.id}&projectId=${projectId}`,
-              );
+              navigateToDelivery(latestRound.id, projectId);
               return;
             }
             setResolvedExecutionRoundId(latestRound.id);
@@ -126,7 +159,8 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     }
 
     fetchLatestExecution();
-  }, [projectId, stateExecutionRoundId, navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, stateExecutionRoundId, navigateToDelivery]);
 
   // Use resolved executionRoundId
   const executionRoundId = resolvedExecutionRoundId;
@@ -138,17 +172,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [isWaitingAA, setIsWaitingAA] = useState(false);
   const { setProject } = useAppContext();
-  const [isLoading, setIsLoading] = useState(!!executionRoundId); // 有 executionRoundId 时默认加载中
+  const [isLoading, setIsLoading] = useState(!!launchData || !!executionRoundId); // 有 launchData 或 executionRoundId 时默认加载中
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
-  // SSE 实时数据（当有 executionRoundId 时使用）
-  const [_sseExecutionData, setSseExecutionData] =
-    useState<ExecutionStatus | null>(null);
-  const [_sseAgentEvents, setSseAgentEvents] = useState<AgentEvent[]>([]);
-  const [_sseArtifacts, setSseArtifacts] = useState<ArtifactEvent[]>([]);
-
-  // 使用 useExecutionStream hook 订阅 SSE
+  // 使用 useExecutionStream hook 订阅 SSE（唯一的 SSE 状态源）
   const {
     status: sseStatus,
     progress: sseProgress,
@@ -169,7 +197,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   } = useExecutionStream(executionRoundId ?? null, {
     onCompleted: (data) => {
       console.log("执行完成:", data);
-      setSseExecutionData(data);
       setTimeout(() => {
         setIsLoading(false);
       }, 3000);
@@ -177,13 +204,10 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     },
     onDeliveryReady: (data) => {
       console.log("交付就绪:", data);
-      navigate(
-        `/delivery?executionRoundId=${data.executionRoundId || executionRoundId}&projectId=${data.projectId || projectId}`,
-      );
+      navigateToDelivery(data.executionRoundId, data.projectId);
     },
     onFailed: (data) => {
       console.error("执行失败:", data);
-      setSseExecutionData(data);
       setTimeout(() => {
         setIsLoading(false);
       }, 3000);
@@ -194,73 +218,72 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     },
     onAgentStart: (data) => {
       console.log("Agent 开始:", data.agentName);
-      setSseAgentEvents((prev) => [...prev, data]);
     },
     onAgentComplete: (data) => {
       console.log("Agent 完成:", data.agentName);
-      setSseAgentEvents((prev) => [...prev, data]);
     },
     onArtifactCreated: (data) => {
       console.log("工件创建:", data.fileName);
-      setSseArtifacts((prev) => [...prev, data]);
     },
   });
 
-  // 同步 SSE 数据到状态
-  useEffect(() => {
-    if (executionData) {
-      setSseExecutionData(executionData);
-    }
-  }, [executionData]);
-
-  useEffect(() => {
-    if (agentEvents.length > 0) {
-      setSseAgentEvents(agentEvents);
-    }
-  }, [agentEvents]);
-
-  useEffect(() => {
-    if (artifacts.length > 0) {
-      setSseArtifacts(artifacts);
-    }
-  }, [artifacts]);
-
-  // SSE 连接成功后关闭 loading，显示工作监控页面
+  // SSE 连接成功后：标记 launch ready → 短暂延迟 → 关闭 loading
   useEffect(() => {
     if (isConnected) {
-      // SSE 连接成功后，关闭 loading 显示 ProjectMonitoring
-      setTimeout(() => {
+      hasConnectedOnceRef.current = true;
+      launchSeq.setReady();
+      const timer = setTimeout(() => {
         setIsLoading(false);
-      }, 2000);
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [isConnected]);
+  }, [isConnected, launchSeq.setReady]);
+
+  // 超时兜底：防止任何步骤卡住导致 ProgressBar 永久显示
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => {
+      console.warn("[MonitoringPage] Loading timeout, forcing entry");
+      setIsLoading(false);
+    }, 15_000);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
 
   // SSE 断连 fallback：轮询检测执行完成
+  // - 曾经连接过又断开 → 立即开始轮询
+  // - 从未连接过 → 等 30s 给 Centrifugo 建连的机会，之后才启动轮询
   useEffect(() => {
     if (!executionRoundId || isConnected) return;
-    // SSE 未连接时，每 15 秒轮询一次执行状态
-    const timer = setInterval(async () => {
-      try {
-        const round = await getExecutionRound(executionRoundId);
-        if (round.status === "completed") {
-          clearInterval(timer);
-          message.success("项目执行完成");
-          setTimeout(() => {
-            navigate(
-              `/delivery?executionRoundId=${executionRoundId}&projectId=${projectId}`,
-            );
-          }, 1500);
-        } else if (round.status === "failed") {
-          clearInterval(timer);
-          message.error("项目执行失败");
-          setIsLoading(false);
+
+    const delay = hasConnectedOnceRef.current ? 0 : 30_000;
+    let polling: ReturnType<typeof setInterval> | null = null;
+
+    const startPolling = () => {
+      polling = setInterval(async () => {
+        try {
+          const round = await getExecutionRound(executionRoundId);
+          if (round.status === "completed") {
+            if (polling) clearInterval(polling);
+            message.success("项目执行完成");
+            setTimeout(() => navigateToDelivery(), 1500);
+          } else if (round.status === "failed") {
+            if (polling) clearInterval(polling);
+            message.error("项目执行失败");
+            setIsLoading(false);
+          }
+        } catch {
+          // ignore polling errors
         }
-      } catch {
-        // ignore polling errors
-      }
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [executionRoundId, isConnected, navigate, projectId]);
+      }, 15_000);
+    };
+
+    const delayTimer = setTimeout(startPolling, delay);
+
+    return () => {
+      clearTimeout(delayTimer);
+      if (polling) clearInterval(polling);
+    };
+  }, [executionRoundId, isConnected, navigateToDelivery]);
 
   const handleProgressComplete = useCallback(() => {
     setTimeout(() => {
@@ -550,10 +573,21 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       {isLoading && (
         <ProgressBar
           projectDisplay={handleProgressComplete}
-          progress={sseProgress?.progressPercent ?? 0}
-          phase={sseProgress?.phase}
+          progress={
+            launchSeq.phase !== "idle" && launchSeq.phase !== "done"
+              ? launchSeq.progress
+              : (sseProgress?.progressPercent ?? 0)
+          }
+          phase={
+            launchSeq.phase !== "idle" && launchSeq.phase !== "done"
+              ? launchSeq.message
+              : sseProgress?.phase
+          }
           currentAgent={sseProgress?.currentAgent}
           currentTask={sseProgress?.currentTask}
+          teamSlots={launchSeq.slots.length > 0 ? launchSeq.slots : undefined}
+          launchPhase={launchSeq.phase}
+          launchError={launchSeq.error}
         />
       )}
       {/* Project Monitoring Content */}

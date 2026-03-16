@@ -644,10 +644,13 @@ const Delivery = () => {
 
         if (latestRound?.id) {
           console.log("找到最新 execution round:", latestRound.id);
-          setExecutionRoundId(latestRound.id);
-          // 下一次 useEffect 触发会走 executionRoundId 路径
-          setLoading(false);
-          return;
+          // 只有值真正变化时才更新，避免 useEffect 无限循环
+          if (latestRound.id !== executionRoundId) {
+            setExecutionRoundId(latestRound.id);
+            // 下一次 useEffect 触发会走 executionRoundId 路径
+            setLoading(false);
+            return;
+          }
         }
 
         // 最终 fallback: 使用 projectId 的老文件 API
@@ -698,7 +701,8 @@ const Delivery = () => {
     }
 
     fetchData();
-  }, [executionRoundId, currentProjectId,cdnBaseUrl,handleSelectArtifact]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [executionRoundId, currentProjectId, cdnBaseUrl]);
 
   const onSelect: DirectoryTreeProps["onSelect"] = (keys, info) => {
     console.log("Trigger Select", keys, info);

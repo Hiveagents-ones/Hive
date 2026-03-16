@@ -5,15 +5,12 @@ import {
   ClockCircleOutlined,
 } from "@ant-design/icons";
 import { ChevronRight, ChevronLeft } from "lucide-react";
-import {
-  Dock,
-  AnimatedThemeToggler,
-  Avatar,
-  DockIcon,
-  DockIconButton,
-} from "../../components";
+import { Dock, DockIcon } from "../Dock";
+import { AnimatedThemeToggler } from "../AnimatedThemeToggler";
+import { Avatar } from "../Avatar";
+import { DockIconButton } from "../DockIconButton";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
+import type { Message, Requirement } from "../RequirementsLayout";
 import { userApi } from "@/api";
 import "./HeaderDock.css"; // 自定义样式文件
 
