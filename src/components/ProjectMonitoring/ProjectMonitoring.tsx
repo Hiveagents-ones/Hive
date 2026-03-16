@@ -253,8 +253,14 @@ function buildRequirementStatusList(
   const isOverallFormat = isOverallAcceptanceFormat(acceptanceMap);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const overallResult = isOverallFormat ? (acceptanceMap as any) : null;
-  const overallPassed = overallResult?.passed ?? false;
+  const overallPassed = overallResult?.passed ?? (overallResult?.status === "passed");
   const overallScore = overallResult?.score ?? 0;
+
+  // Extract per_requirement map (may be nested under per_requirement key)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const perReqMap: Record<string, any> = acceptanceMap
+    ? (acceptanceMap as any).per_requirement || acceptanceMap
+    : {};
 
   // 从 topology 数据推导需求状态
   const topoReqStatuses = deriveReqStatusFromTopology(topologyData);
@@ -269,13 +275,11 @@ function buildRequirementStatusList(
 
     if (isCurrentExecuting) {
       status = "in_progress";
-    } else if (isOverallFormat && overallResult) {
-      // 整体验收格式：所有需求使用相同状态
-      status = overallPassed ? "passed" : "failed";
-    } else if (acceptanceMap && reqId in acceptanceMap) {
+    } else if (perReqMap && reqId in perReqMap) {
       // 按需求分组格式
-      acceptance = acceptanceMap[reqId];
-      status = acceptance?.is_passed ? "passed" : "failed";
+      const perReqData = perReqMap[reqId];
+      acceptance = perReqData;
+      status = (perReqData?.passed || perReqData?.is_passed) ? "passed" : "failed";
     } else if (nodeStatuses && reqId in nodeStatuses) {
       // 细分节点状态（来自 SSE progress 事件）
       const ns = nodeStatuses[reqId];
@@ -285,6 +289,9 @@ function buildRequirementStatusList(
     } else if (topoReqStatuses[reqId]) {
       // 从 topology 数据推导的需求状态（核心修复）
       status = topoReqStatuses[reqId];
+    } else if (isOverallFormat && overallResult) {
+      // 整体验收 fallback：所有需求使用相同状态
+      status = overallPassed ? "passed" : "failed";
     }
 
     // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
@@ -645,7 +652,8 @@ export function ProjectMonitoring({
         if (cancelled) return;
         setExecutionRoundList(data);
         if (data.length > 0) {
-          setRoundId(data[0].id);
+          // 默认选中最新轮次（列表按 round_number 升序，最后一个是最新）
+          setRoundId(data[data.length - 1].id);
         }
       } catch (err) {
         console.error("Failed to fetch execution rounds:", err);
