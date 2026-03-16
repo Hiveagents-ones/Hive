@@ -2,8 +2,8 @@ import { useEffect, useRef, useCallback, useState, useMemo, type ReactNode } fro
 import { Graph, Node, type NodeMetadata, type EdgeMetadata } from "@antv/x6";
 import { register } from "@antv/x6-react-shape";
 import "@antv/x6-react-shape";
-import { Avatar } from "antd";
-import { UserOutlined } from "@ant-design/icons";
+import { Avatar, Modal } from "antd";
+import { UserOutlined, ExpandOutlined } from "@ant-design/icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./AgentWorkTree.module.css";
@@ -143,10 +143,50 @@ const AgentNode = ({ node }: { node: Node }) => {
   );
 };
 
+// ----- ThinkNode 内容渲染（复用于节点和弹窗） -----
+const ThinkNodeItems = ({ items }: { items: ThinkNodeData["items"] }) => (
+  <>
+    {items.length > 0 ? (
+      items.map((item, idx) => {
+        const msg = formatAgentMessage(item.message, item.eventType);
+        const hasMarkdown = msg && (msg.includes("|") || msg.includes("#") || msg.includes("**") || msg.includes("- ") || msg.includes("```"));
+        return (
+          <div className={styles.nodeItem} key={idx}>
+            <div className={styles.nodeItemDot} />
+            <div className={styles.nodeItemContent}>
+              <strong>[{getEventTypeLabel(item.eventType)}]</strong>
+              {item.timestamp && (
+                <span className={styles.nodeItemTimestamp}>
+                  {new Date(item.timestamp).toLocaleTimeString()}
+                </span>
+              )}
+              {hasMarkdown ? (
+                <div className={styles.thinkMarkdown}>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {msg}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <span> {msg}</span>
+              )}
+            </div>
+          </div>
+        );
+      })
+    ) : (
+      <div className={styles.nodeItem}>
+        <div className={styles.nodeItemDot} />
+        <div className={styles.nodeItemContent}>等待任务开始...</div>
+      </div>
+    )}
+  </>
+);
+
 // ----- ThinkNode (黄) -----
 const ThinkNode = ({ node }: { node: Node }) => {
   const data: ThinkNodeData = node?.getData?.() || node?.data || {};
   const { items = [], isSide } = data;
+  const [modalOpen, setModalOpen] = useState(false);
 
   return (
     <BaseNodeComponent node={node}>
@@ -154,43 +194,34 @@ const ThinkNode = ({ node }: { node: Node }) => {
         className={`${styles.thinkHistoryContainer} ${isSide ? styles.sideNode : ""}`}
         style={{ height: "100%" }}
       >
-        <div className={styles.thinkHistoryTitle}>思考历史</div>
-        <div className={`${styles.nodeList} ${styles.thinkHistoryBorder}`}>
-          {items.length > 0 ? (
-            items.map((item, idx) => {
-              const msg = formatAgentMessage(item.message, item.eventType);
-              const hasMarkdown = msg && (msg.includes("|") || msg.includes("#") || msg.includes("**") || msg.includes("- ") || msg.includes("```"));
-              return (
-                <div className={styles.nodeItem} key={idx}>
-                  <div className={styles.nodeItemDot} />
-                  <div className={styles.nodeItemContent}>
-                    <strong>[{getEventTypeLabel(item.eventType)}]</strong>
-                    {item.timestamp && (
-                      <span className={styles.nodeItemTimestamp}>
-                        {new Date(item.timestamp).toLocaleTimeString()}
-                      </span>
-                    )}
-                    {hasMarkdown ? (
-                      <div className={styles.thinkMarkdown}>
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {msg}
-                        </ReactMarkdown>
-                      </div>
-                    ) : (
-                      <span> {msg}</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className={styles.nodeItem}>
-              <div className={styles.nodeItemDot} />
-              <div className={styles.nodeItemContent}>等待任务开始...</div>
-            </div>
+        <div className={styles.thinkHistoryTitleRow}>
+          <div className={styles.thinkHistoryTitle}>思考历史</div>
+          {items.length > 0 && (
+            <ExpandOutlined
+              className={styles.thinkExpandBtn}
+              onClick={(e) => {
+                e.stopPropagation();
+                setModalOpen(true);
+              }}
+            />
           )}
         </div>
+        <div className={`${styles.nodeList} ${styles.thinkHistoryBorder}`}>
+          <ThinkNodeItems items={items} />
+        </div>
       </div>
+      <Modal
+        title="思考历史"
+        open={modalOpen}
+        onCancel={() => setModalOpen(false)}
+        footer={null}
+        width={720}
+        styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}
+      >
+        <div className={styles.thinkModalContent}>
+          <ThinkNodeItems items={items} />
+        </div>
+      </Modal>
     </BaseNodeComponent>
   );
 };

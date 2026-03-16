@@ -37,11 +37,30 @@
   overflow: hidden;
 }
 
+.thinkHistoryTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 8px;
+}
+
 .thinkHistoryTitle {
   color: #92400e;
   font-weight: bold;
   font-size: 14px;
   padding-left: 12px;
+}
+
+.thinkExpandBtn {
+  color: #92400e;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.thinkExpandBtn:hover {
+  opacity: 1;
 }
 
 .thinkHistoryBorder {
@@ -187,6 +206,74 @@
   padding: 2px 8px;
   border-left: 3px solid #d9d0c1;
   color: #666;
+}
+
+/* ===== ThinkNode 放大弹窗 ===== */
+.thinkModalContent {
+  padding: 8px 0;
+}
+
+.thinkModalContent .nodeItem {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  gap: 8px;
+}
+
+.thinkModalContent .nodeItemDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: #92400e;
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+
+.thinkModalContent .nodeItemContent {
+  flex: 1;
+  font-size: 14px;
+  color: #22211c;
+  line-height: 1.6;
+}
+
+.thinkModalContent .nodeItemTimestamp {
+  color: #999;
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.thinkModalContent .thinkMarkdown {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.thinkModalContent .thinkMarkdown pre {
+  background: rgba(0, 0, 0, 0.06);
+  padding: 10px 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.thinkModalContent .thinkMarkdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.thinkModalContent .thinkMarkdown th,
+.thinkModalContent .thinkMarkdown td {
+  border: 1px solid #d9d0c1;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.thinkModalContent .thinkMarkdown th {
+  background: rgba(146, 64, 14, 0.08);
+  font-weight: 600;
 }
 
 /* ===== ToolNode — 蓝色 ===== */
