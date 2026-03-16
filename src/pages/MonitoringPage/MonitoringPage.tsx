@@ -251,32 +251,37 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     return () => clearTimeout(timer);
   }, [isLoading]);
 
-  // SSE 断连 fallback：轮询检测执行完成
-  // - 曾经连接过又断开 → 立即开始轮询
-  // - 从未连接过 → 等 30s 给 Centrifugo 建连的机会，之后才启动轮询
+  // 轮询 REST API 检测执行完成（兜底机制）
+  // SSE 事件可能丢失（连接后才推送的 completed/delivery_ready），
+  // 所以即使 SSE 连接正常也需要定期检查终态。
   useEffect(() => {
-    if (!executionRoundId || isConnected) return;
+    if (!executionRoundId) return;
 
-    const delay = hasConnectedOnceRef.current ? 0 : 30_000;
+    // SSE 连接正常时用较长间隔，未连接时用较短间隔
+    const interval = isConnected ? 30_000 : 15_000;
+    const delay = isConnected ? 10_000 : (hasConnectedOnceRef.current ? 0 : 30_000);
+
     let polling: ReturnType<typeof setInterval> | null = null;
 
-    const startPolling = () => {
-      polling = setInterval(async () => {
-        try {
-          const round = await getExecutionRound(executionRoundId);
-          if (round.status === "completed") {
-            if (polling) clearInterval(polling);
-            message.success("项目执行完成");
-            setTimeout(() => navigateToDelivery(), 1500);
-          } else if (round.status === "failed") {
-            if (polling) clearInterval(polling);
-            message.error("项目执行失败");
-            setIsLoading(false);
-          }
-        } catch {
-          // ignore polling errors
+    const checkStatus = async () => {
+      try {
+        const round = await getExecutionRound(executionRoundId);
+        if (round.status === "completed") {
+          if (polling) clearInterval(polling);
+          message.success("项目执行完成");
+          setTimeout(() => navigateToDelivery(), 1500);
+        } else if (round.status === "failed") {
+          if (polling) clearInterval(polling);
+          message.error("项目执行失败");
+          setIsLoading(false);
         }
-      }, 15_000);
+      } catch {
+        // ignore polling errors
+      }
+    };
+
+    const startPolling = () => {
+      polling = setInterval(checkStatus, interval);
     };
 
     const delayTimer = setTimeout(startPolling, delay);
