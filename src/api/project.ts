@@ -457,6 +457,12 @@ export function suggestAgentsStream(
       );
       centrifugoCleanup = suggestSub.cleanup;
 
+      // Wait for subscription to be confirmed before triggering the task
+      await Promise.race([
+        suggestSub.ready.catch(() => {}),
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
+
       // Step 2: Trigger the backend Celery task
       const body = {
         ...(keysToSnakeCase<Record<string, unknown>>(data)),
