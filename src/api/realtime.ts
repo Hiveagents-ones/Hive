@@ -151,7 +151,7 @@ export function subscribeToChannel(
 
     sub.on("error", (ctx) => {
       console.error(`[Centrifugo] Subscription error on ${channel}:`, ctx);
-      reject(new Error(`Subscription error: ${ctx.message}`));
+      reject(new Error(`Subscription error: ${ctx.error?.message ?? ctx.type}`));
     });
   });
 
