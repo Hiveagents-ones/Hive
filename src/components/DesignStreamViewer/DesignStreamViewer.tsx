@@ -66,13 +66,15 @@ export function DesignStreamViewer({
   const isConnected = sessionId ? streamState.isConnected : true;
   const error = sessionId ? streamState.error : null;
 
-  // Get current page
+  // Get current page — infer from elements if page list hasn't populated yet
   const currentPage = useMemo(() => {
-    if (state.pages.length === 0) {
-      return { id: 'default', name: 'Default', width: 1440, height: 900 };
+    if (state.pages.length > 0) {
+      return state.pages[Math.min(currentPageIndex, state.pages.length - 1)];
     }
-    return state.pages[Math.min(currentPageIndex, state.pages.length - 1)];
-  }, [state.pages, currentPageIndex]);
+    // Fallback: infer pageId from the first element that has one
+    const firstPageId = Object.values(state.elements).find((el) => el.pageId)?.pageId;
+    return { id: firstPageId || 'default', name: 'Default', width: 1440, height: 900 };
+  }, [state.pages, currentPageIndex, state.elements]);
 
   // Collect IDs of elements that are children of a group (to avoid double-rendering)
   const groupChildIds = useMemo(() => {
@@ -89,12 +91,13 @@ export function DesignStreamViewer({
 
   // Get top-level elements for current page (exclude group children)
   const pageElements = useMemo(() => {
+    const isSinglePage = state.pages.length <= 1;
     return Object.values(state.elements).filter(
       (el) =>
-        (el.pageId === currentPage.id || !el.pageId) &&
+        (isSinglePage || el.pageId === currentPage.id || !el.pageId) &&
         !groupChildIds.has(el.id)
     );
-  }, [state.elements, currentPage.id, groupChildIds]);
+  }, [state.elements, currentPage.id, groupChildIds, state.pages.length]);
 
   // Handle zoom
   const handleZoomIn = () => setZoom((z) => Math.min(z + 0.1, 3));
