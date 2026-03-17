@@ -440,7 +440,7 @@ export function suggestAgentsStream(
 
       const client = await getRealtimeClient();
 
-      centrifugoCleanup = subscribeToChannel(
+      const suggestSub = subscribeToChannel(
         client,
         `suggest:${projectId}:${streamId}`,
         (msg: Record<string, unknown>) => {
@@ -455,6 +455,7 @@ export function suggestAgentsStream(
           }
         },
       );
+      centrifugoCleanup = suggestSub.cleanup;
 
       // Step 2: Trigger the backend Celery task
       const body = {

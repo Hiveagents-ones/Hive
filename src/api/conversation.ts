@@ -394,7 +394,7 @@ export async function chatStream(
     let _waitingForDesign = false;
 
     // Subscribe — assign cleanup outside the Promise executor for TS control flow
-    centrifugoCleanup = subscribeToChannel(
+    const sub = subscribeToChannel(
       client,
       channel,
       (data: Record<string, unknown>) => {
@@ -426,6 +426,14 @@ export async function chatStream(
         }
       },
     );
+    centrifugoCleanup = sub.cleanup;
+
+    // Wait for subscription to be confirmed before triggering backend.
+    // Use timeout to avoid blocking if Centrifugo has no subscribe proxy.
+    await Promise.race([
+      sub.ready.catch(() => {}),
+      new Promise<void>((r) => setTimeout(r, 2000)),
+    ]);
 
     // Fire the POST request to trigger backend processing
     const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {

@@ -166,7 +166,7 @@ export function subscribeToObservabilityStream(
     .then((client) => {
       if (cancelled) return;
 
-      cleanup = subscribeToChannel(
+      const sseSub = subscribeToChannel(
         client,
         `sse:${tenantId}`,
         (data: Record<string, unknown>) => {
@@ -186,6 +186,7 @@ export function subscribeToObservabilityStream(
           callbacks.onOpen?.();
         },
       );
+      cleanup = sseSub.cleanup;
     })
     .catch((err: Error) => {
       console.warn(

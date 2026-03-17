@@ -1216,7 +1216,7 @@ export function subscribeToExecution(
       const buffer: Record<string, unknown>[] = [];
       let directMode = false;
 
-      cleanup = subscribeToChannel(
+      const execSub = subscribeToChannel(
         client,
         `execution:${roundId}`,
         (data: Record<string, unknown>) => {
@@ -1230,6 +1230,7 @@ export function subscribeToExecution(
           console.log(`[Centrifugo] execution:${roundId} recovered: ${recovered}`);
         },
       );
+      cleanup = execSub.cleanup;
 
       if (cancelled) { cleanup?.(); cleanup = null; return; }
 

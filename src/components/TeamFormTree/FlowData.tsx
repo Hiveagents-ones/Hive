@@ -7,6 +7,8 @@ import "@xyflow/react/dist/style.css";
 import "antd/dist/reset.css";
 import "./TeamFormTree.css";
 
+const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
+
 export interface CustomFlowNode extends Node {
   flowId: string; // flow1/flow2 区分两个流程图
   level?: number;
@@ -261,7 +263,7 @@ export const generateFlowNodes = (
       type: "card",
       position: { x: baseX - 274, y: baseY + 400 },
       data: {
-        avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+        avatar: `${CDN_BASE}/avatars/Frame_1.png`,
         title: "1号智能体",
         price: "¥35-45/分钟",
         buttonText: "了解更多",
@@ -278,7 +280,7 @@ export const generateFlowNodes = (
       type: "card",
       position: { x: baseX + 431, y: baseY + 400 },
       data: {
-        avatar: "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+        avatar: `${CDN_BASE}/avatars/Frame_1.png`,
         title: "专属智能体",
         price: "¥35-45/分钟",
         buttonText: "了解更多",
@@ -869,7 +871,7 @@ export const generateUnifiedNodes = (
         data: {
           avatar:
             library?.avatar ||
-            "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+            `${CDN_BASE}/avatars/Frame_1.png`,
           title: library?.name || metaso.name,
           price: library ? `¥${library.costPerMin || 0}/分钟` : "",
           buttonText: "了解更多",
@@ -1243,7 +1245,7 @@ export const generateRoleNodeGroup = (
   const agentAvatar = isMetaso
     ? "" // Metaso agent 暂无头像
     : libraryAgent?.avatar ||
-      "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png";
+      `${CDN_BASE}/avatars/Frame_1.png`;
   const agentPrice = libraryAgent?.costPerMin
     ? `¥${libraryAgent.costPerMin}/分钟`
     : "";

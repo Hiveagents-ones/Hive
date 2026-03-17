@@ -79,13 +79,14 @@ export interface StartProjectProps {
 }
 
 // 默认头像列表
+const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 const DEFAULT_AVATARS = [
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_3.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_4.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_5.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_7.png",
+  `${CDN_BASE}/avatars/Frame_1.png`,
+  `${CDN_BASE}/avatars/Frame_2.png`,
+  `${CDN_BASE}/avatars/Frame_3.png`,
+  `${CDN_BASE}/avatars/Frame_4.png`,
+  `${CDN_BASE}/avatars/Frame_5.png`,
+  `${CDN_BASE}/avatars/Frame_7.png`,
 ];
 
 const getDefaultAvatar = (index: number): string => {

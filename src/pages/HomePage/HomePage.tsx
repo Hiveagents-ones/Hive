@@ -46,6 +46,7 @@ const getBase64 = (file: FileType): Promise<string> =>
 
 import "./HomePage.css";
 const { Text, Link } = Typography;
+const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 
 const REQ_TYPE_MAP: Record<string, "需求" | "交付标准" | "约束" | "偏好"> = {
   requirement: "需求",
@@ -321,7 +322,7 @@ export function HomePage({ className }: HomePageProps) {
         <div className="agent-content">
           <img
             style={{ height: "50px", width: "50px" }}
-            src="https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png"
+            src={`${CDN_BASE}/avatars/Frame_1.png`}
             // className="avatar__image"
           />{" "}
           <span
@@ -1246,9 +1247,9 @@ export function HomePage({ className }: HomePageProps) {
               >
                 <InteractiveHoverButton
                   onClick={handleConfirmRequirements}
-                  disabled={isSending}
+                  disabled={isSending || isDesignGenerating}
                 >
-                  {isSending ? (
+                  {isSending || isDesignGenerating ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
                     "需求确认"

@@ -14,7 +14,8 @@ export function normalizeAvatarUrl(url: string | undefined | null): string | und
 
   // Replace legacy internal HTTP URLs with CloudFront HTTPS URLs
   const legacyBase = 'http://192.168.110.228:8000/static/avatars/';
-  const cloudFrontBase = 'https://d26rgfbarpilag.cloudfront.net/avatars/';
+  const cdnBase = import.meta.env.VITE_CDN_BASE_URL || 'https://d26rgfbarpilag.cloudfront.net';
+  const cloudFrontBase = `${cdnBase}/avatars/`;
 
   if (url.startsWith(legacyBase)) {
     return url.replace(legacyBase, cloudFrontBase);

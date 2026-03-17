@@ -397,7 +397,7 @@ export function subscribeToDesignSession(
     .then((client) => {
       if (cancelled) return;
 
-      cleanup = subscribeToChannel(
+      const designSub = subscribeToChannel(
         client,
         `design:${sessionId}`,
         (data: Record<string, unknown>) => {
@@ -409,6 +409,7 @@ export function subscribeToDesignSession(
           console.log(`[Centrifugo] design:${sessionId} recovered: ${recovered}`);
         },
       );
+      cleanup = designSub.cleanup;
     })
     .catch((err: Error) => {
       console.error('[Centrifugo] Failed to connect for design:', err.message);

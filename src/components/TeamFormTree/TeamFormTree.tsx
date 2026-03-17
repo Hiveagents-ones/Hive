@@ -74,6 +74,7 @@ import { useSlotCardSwap } from "./hooks/useSlotCardSwap";
 import type { SlotNodeData, SlotCardData } from "./types";
 
 const { Title, Text } = Typography;
+const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 // 定义节点数据类型
 // 节点数据类型
 interface CustomNodeData {
@@ -968,7 +969,7 @@ export function TeamForm() {
           data: {
             avatar:
               candidate.avatar ||
-              "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+              `${CDN_BASE}/avatars/Frame_1.png`,
             title: candidate.name,
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
@@ -1997,7 +1998,7 @@ export function TeamForm() {
                 cardId: `${childSlotId}-card`,
                 avatar:
                   candidate.avatar ||
-                  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
+                  `${CDN_BASE}/avatars/Frame_1.png`,
                 title: candidate.name,
                 price: candidate.costPerMin
                   ? `¥${candidate.costPerMin}/分钟`

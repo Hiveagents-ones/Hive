@@ -11,14 +11,15 @@ import Loading from "@/components/Loading/Loading";
 import logoNight from "../../assets/logo-night.png";
 import "./StartProjectNot.css";
 
-// 默认头像列表（来自 CloudFront CDN）
+// 默认头像列表（来自 CDN）
+const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 const DEFAULT_AVATARS = [
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_1.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_2.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_3.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_4.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_5.png",
-  "https://d26rgfbarpilag.cloudfront.net/avatars/Frame_7.png",
+  `${CDN_BASE}/avatars/Frame_1.png`,
+  `${CDN_BASE}/avatars/Frame_2.png`,
+  `${CDN_BASE}/avatars/Frame_3.png`,
+  `${CDN_BASE}/avatars/Frame_4.png`,
+  `${CDN_BASE}/avatars/Frame_5.png`,
+  `${CDN_BASE}/avatars/Frame_7.png`,
 ];
 
 // 根据索引获取默认头像
