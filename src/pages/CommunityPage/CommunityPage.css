@@ -164,6 +164,10 @@
 }
 .ant-card .ant-card-body {
   padding: 12px !important;
+  min-height: 180px;
+   /* background-image: url("../../../src/assets/mitaIcon.png");
+   background-size: cover;
+  background-repeat: no-repeat; */
 }
 /* 左右横线伪元素 */
 .comm-line-text::before {

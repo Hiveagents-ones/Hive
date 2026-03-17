@@ -2423,15 +2423,6 @@ export function TeamForm() {
                     display: "flex",
                     justifyContent: "center",
                     alignItems: "center",
-                    // 添加引导动画的整体容器动画
-                    // animation: showGuideAnimation
-                    //   ? guideAnimationStage === 1
-                    //     ? "pulse-to-edit 1s ease-in-out forwards"
-                    //     : guideAnimationStage === 2
-                    //       ? "pulse-to-view 1s ease-in-out forwards"
-                    //       : "none"
-                    //   : "none",
-                    // 添加回退位置
                     ...(modelSwitchPosition.top <= 0 && {
                       top: "calc(100vh - 120px)",
                       left: "50%",
