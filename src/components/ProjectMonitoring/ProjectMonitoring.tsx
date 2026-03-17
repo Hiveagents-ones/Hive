@@ -635,16 +635,17 @@ export function ProjectMonitoring({
     }
   }, [executionRoundId]);
 
-  // 仅在无 executionRoundId prop 时回退查询轮次列表
+  // 查询轮次列表（支持多轮显示）
   useEffect(() => {
-    if (executionRoundId || !currentProjectId) return;
+    if (!currentProjectId) return;
     let cancelled = false;
     (async () => {
       try {
         const data = await listExecutionRounds({ project: currentProjectId });
         if (cancelled) return;
         setExecutionRoundList(data);
-        if (data.length > 0) {
+        // 仅在无 prop 传入时从列表设置 roundId
+        if (!executionRoundId && data.length > 0) {
           setRoundId(data[0].id);
         }
       } catch (err) {
