@@ -510,6 +510,9 @@ export function ProjectMonitoring({
   >(null);
   const [reportLoading, setReportLoading] = useState(false);
 
+  // 内部轮次选中 tab（null = 当前最新轮次）
+  const [selectedInternalRound, setSelectedInternalRound] = useState<number | null>(null);
+
   // 实时运行时间状态
   const [elapsedTime, setElapsedTime] = useState<{
     hours: number;
@@ -1422,17 +1425,14 @@ export function ProjectMonitoring({
                   {/* Show internal round tabs: from SSE roundResults
                       or from REST topology round_number */}
                   {(() => {
-                    // Determine total rounds to display:
-                    // 1. SSE roundResults (best: has scores)
-                    // 2. REST topology round_number (fallback after refresh)
-                    // 3. Default: 1
                     const topoRound = effectiveTopologyData?.round_number || 0;
                     const sseRounds = roundResults.length;
                     const currentRound = Math.max(sseRounds + (isExecutionDone ? 0 : 1), topoRound, 1);
 
                     if (currentRound > 1 || sseRounds > 0) {
+                      const activeIdx = selectedInternalRound ?? currentRound - 1;
                       return Array.from({ length: currentRound }, (_, i) => {
-                        const isActive = i === currentRound - 1;
+                        const isActive = i === activeIdx;
                         return (
                           <div
                             className={cn(
@@ -1440,6 +1440,27 @@ export function ProjectMonitoring({
                               isActive && "project-active-tab-item",
                             )}
                             key={`round-${i}`}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => {
+                              setSelectedInternalRound(i);
+                              // Load acceptance report for completed rounds
+                              if (roundResults[i]?.acceptance?.report_s3_key) {
+                                const reportUrl = roundResults[i].acceptance!.report_s3_key!;
+                                // report_s3_key is a relative path, construct full URL
+                                const fullUrl = reportUrl.startsWith("http")
+                                  ? reportUrl
+                                  : `${import.meta.env.VITE_CDN_BASE_URL || ""}/${reportUrl}`;
+                                setReportLoading(true);
+                                fetch(fullUrl)
+                                  .then((r) => r.ok ? r.text() : null)
+                                  .then((md) => setAcceptanceReportContent(md))
+                                  .catch(() => setAcceptanceReportContent(null))
+                                  .finally(() => setReportLoading(false));
+                              } else if (i === currentRound - 1) {
+                                // Current round — clear report, show live progress
+                                setAcceptanceReportContent(null);
+                              }
+                            }}
                           >
                             {`第${i + 1}轮`}
                             {roundResults[i] && (
