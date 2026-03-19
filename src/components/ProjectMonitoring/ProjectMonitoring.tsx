@@ -1443,13 +1443,16 @@ export function ProjectMonitoring({
                             style={{ cursor: "pointer" }}
                             onClick={() => {
                               setSelectedInternalRound(i);
-                              // Load acceptance report for completed rounds
-                              if (roundResults[i]?.acceptance?.report_s3_key) {
-                                const reportUrl = roundResults[i].acceptance!.report_s3_key!;
-                                // report_s3_key is a relative path, construct full URL
-                                const fullUrl = reportUrl.startsWith("http")
-                                  ? reportUrl
-                                  : `${import.meta.env.VITE_CDN_BASE_URL || ""}/${reportUrl}`;
+                              // Find report URL from SSE roundResults or REST topology
+                              const sseKey = roundResults[i]?.acceptance?.report_s3_key;
+                              const topoReports = ((effectiveTopologyData as any))?.round_reports as Array<{roundNumber: number; report_s3_key: string}> | undefined;
+                              const topoKey = topoReports?.find(r => r.roundNumber === i + 1)?.report_s3_key;
+                              const reportKey = sseKey || topoKey;
+
+                              if (reportKey) {
+                                const fullUrl = reportKey.startsWith("http")
+                                  ? reportKey
+                                  : `${import.meta.env.VITE_CDN_BASE_URL || ""}/${reportKey}`;
                                 setReportLoading(true);
                                 fetch(fullUrl)
                                   .then((r) => r.ok ? r.text() : null)
@@ -1463,11 +1466,17 @@ export function ProjectMonitoring({
                             }}
                           >
                             {`第${i + 1}轮`}
-                            {roundResults[i] && (
-                              <span style={{ marginLeft: 4, fontSize: '0.8em', opacity: 0.7 }}>
-                                {Math.round((roundResults[i].score || 0) * 100)}%
-                              </span>
-                            )}
+                            {(() => {
+                              const sseScore = roundResults[i]?.score;
+                              const topoReports = ((effectiveTopologyData as any))?.round_reports as Array<{roundNumber: number; score: number}> | undefined;
+                              const topoScore = topoReports?.find(r => r.roundNumber === i + 1)?.score;
+                              const score = sseScore ?? topoScore;
+                              return score != null ? (
+                                <span style={{ marginLeft: 4, fontSize: '0.8em', opacity: 0.7 }}>
+                                  {Math.round(score * 100)}%
+                                </span>
+                              ) : null;
+                            })()}
                           </div>
                         );
                       });
