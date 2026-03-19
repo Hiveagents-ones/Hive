@@ -1536,6 +1536,7 @@ export function ProjectMonitoring({
                         border: "1.5px solid var(--v-work-demand-border-color)",
                         height: "89%",
                         borderTop: "none",
+                        overflowY: "auto",
                       }}
                     >
                       {/* 顶部可折叠的需求状态列表 */}
