@@ -64,6 +64,7 @@ import { useAppContext } from "@/contexts/AppContext";
 import demandItemIcon from "@/assets/demand-item-icon.png";
 import demandBg from "@/assets/demand-bg.png";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   projectDemandList,
   // projectDemandTabList,
@@ -1584,7 +1585,7 @@ export function ProjectMonitoring({
                           </div>
                         ) : acceptanceReportContent ? (
                           <div className="acceptance-report-markdown">
-                            <ReactMarkdown>
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
                               {acceptanceReportContent}
                             </ReactMarkdown>
                           </div>

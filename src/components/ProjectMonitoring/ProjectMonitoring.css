@@ -962,3 +962,54 @@
     display: none !important;
   }
 }
+
+/* 验收报告 Markdown 样式 */
+.acceptance-report-markdown {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+.acceptance-report-markdown h1 { font-size: 18px; margin: 16px 0 8px; color: #4D9696; }
+.acceptance-report-markdown h2 { font-size: 15px; margin: 14px 0 6px; color: #4D9696; }
+.acceptance-report-markdown h3 { font-size: 13px; margin: 10px 0 4px; }
+.acceptance-report-markdown hr { border: none; border-top: 1px solid var(--v-work-demand-border-color); margin: 12px 0; }
+.acceptance-report-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 12px;
+}
+.acceptance-report-markdown th,
+.acceptance-report-markdown td {
+  border: 1px solid var(--v-work-demand-border-color);
+  padding: 6px 8px;
+  text-align: left;
+}
+.acceptance-report-markdown th {
+  background: rgba(77, 150, 150, 0.1);
+  font-weight: 600;
+}
+.acceptance-report-markdown code {
+  background: rgba(0, 0, 0, 0.15);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.acceptance-report-markdown pre {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 10px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.acceptance-report-markdown pre code {
+  background: none;
+  padding: 0;
+}
+.acceptance-report-markdown ul,
+.acceptance-report-markdown ol {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+.acceptance-report-markdown li { margin: 3px 0; }
+.acceptance-report-markdown strong { color: var(--color-text-heading); }
