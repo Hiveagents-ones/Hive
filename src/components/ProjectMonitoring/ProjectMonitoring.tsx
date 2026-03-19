@@ -54,7 +54,7 @@ import type {
   AcceptanceMap,
   RequirementAcceptanceResult,
 } from "@/type/projectMonitoring";
-import { getExecutionRound, listExecutionRounds } from "@/api/execution";
+import { getExecutionRound, getExecutionTopology, listExecutionRounds } from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";
 import { getRequirements } from "@/api/requirement";
 import type { Requirement as ApiRequirement } from "@/api/types";
@@ -499,6 +499,11 @@ export function ProjectMonitoring({
     ExecutionRound[]
   >([]);
   const [roundId, setRoundId] = useState<string | undefined>(undefined);
+  // REST fallback topology: 当 SSE topology 为空时从 API 恢复
+  const [restTopologyData, setRestTopologyData] = useState<TopologyResponse | null>(null);
+  // 合并后的 topology：优先用 SSE 实时数据，fallback 到 REST
+  const effectiveTopologyData = topologyData || restTopologyData;
+
   // 验收报告状态
   const [acceptanceReportContent, setAcceptanceReportContent] = useState<
     string | null
@@ -623,13 +628,13 @@ export function ProjectMonitoring({
 
   const progressBarPercent = useMemo(() => {
     // 优先使用 topology 进度数据
-    if (topologyData?.progress) {
-      return Math.min(100, Math.max(0, topologyData.progress.percent));
+    if (effectiveTopologyData?.progress) {
+      return Math.min(100, Math.max(0, effectiveTopologyData.progress.percent));
     }
     const progress = stats?.progress ?? 0;
     const total = stats?.progressTotal ?? 1;
     return Math.min(100, Math.max(0, (progress / total) * 100));
-  }, [stats?.progress, stats?.progressTotal, topologyData?.progress]);
+  }, [stats?.progress, stats?.progressTotal, effectiveTopologyData?.progress]);
 
   // 优先使用 prop 传入的 executionRoundId
   useEffect(() => {
@@ -686,7 +691,7 @@ export function ProjectMonitoring({
             roundData.acceptance_map,
             isTerminal ? undefined : sseProgress?.currentRequirementId,
             isTerminal ? undefined : sseProgress?.nodeStatuses,
-            isTerminal ? undefined : topologyData,
+            isTerminal ? undefined : effectiveTopologyData,
           );
           setRequirementStatusList(statusList);
         }
@@ -721,6 +726,22 @@ export function ProjectMonitoring({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId, projectRequirements, isExecutionDone]);
 
+  // REST fallback: 页面刷新后 SSE topology 为空，从 API 恢复
+  useEffect(() => {
+    if (topologyData || !roundId) return; // SSE 已有数据则跳过
+    let cancelled = false;
+    getExecutionTopology(roundId)
+      .then((data) => {
+        if (!cancelled && data) {
+          setRestTopologyData(data);
+        }
+      })
+      .catch((err) => {
+        console.warn("[ProjectMonitoring] REST topology fallback failed:", err);
+      });
+    return () => { cancelled = true; };
+  }, [roundId, topologyData]);
+
   // 当 SSE 进度更新或 topology 变化时，更新需求状态
   // 仅对运行中的轮次使用 SSE 实时数据；已完成/失败轮次只用 acceptance_map
   useEffect(() => {
@@ -731,7 +752,7 @@ export function ProjectMonitoring({
       executionRoundData?.acceptance_map || null,
       isTerminal ? undefined : sseProgress?.currentRequirementId,
       isTerminal ? undefined : sseProgress?.nodeStatuses,
-      isTerminal ? undefined : topologyData,
+      isTerminal ? undefined : effectiveTopologyData,
     );
     setRequirementStatusList(statusList);
   }, [
@@ -739,7 +760,7 @@ export function ProjectMonitoring({
     sseProgress?.nodeStatuses,
     projectRequirements,
     executionRoundData,
-    topologyData,
+    effectiveTopologyData,
   ]);
 
   // 当收到需求变更 SSE 事件时，重新拉取需求列表并刷新状态
@@ -755,7 +776,7 @@ export function ProjectMonitoring({
           executionRoundData?.acceptance_map || null,
           isTerminal ? undefined : sseProgress?.currentRequirementId,
           isTerminal ? undefined : sseProgress?.nodeStatuses,
-          isTerminal ? undefined : topologyData,
+          isTerminal ? undefined : effectiveTopologyData,
         );
         setRequirementStatusList(statusList);
       })
@@ -937,17 +958,17 @@ export function ProjectMonitoring({
   const isRealTimeTimer = !!startedAt;
 
   // 优先使用 topology 进度 > SSE 实时进度 > 静态数据
-  const progressPercent = topologyData?.progress
-    ? Math.round(topologyData.progress.percent)
+  const progressPercent = effectiveTopologyData?.progress
+    ? Math.round(effectiveTopologyData.progress.percent)
     : (sseProgress?.progressPercent ??
       (stats ? Math.round((stats.progress / stats.progressTotal) * 100) : 0));
 
   // SSE 实时数据覆盖静态数据，topology 优先级最高
-  const displayProgress = topologyData?.progress
-    ? topologyData.progress.completed_nodes
+  const displayProgress = effectiveTopologyData?.progress
+    ? effectiveTopologyData.progress.completed_nodes
     : (sseProgress?.completedTasks ?? stats?.progress ?? 0);
-  const displayProgressTotal = topologyData?.progress
-    ? topologyData.progress.total_nodes
+  const displayProgressTotal = effectiveTopologyData?.progress
+    ? effectiveTopologyData.progress.total_nodes
     : (sseProgress?.totalTasks ?? stats?.progressTotal ?? 0);
 
   // 调试日志
@@ -1761,7 +1782,7 @@ export function ProjectMonitoring({
               // }}
               >
                 <ProjectFlowChart
-                  topologyData={topologyData}
+                  topologyData={effectiveTopologyData}
                   roundId={roundId}
                   toolEvents={sseToolEvents}
                   teamMembers={teamMembers}
