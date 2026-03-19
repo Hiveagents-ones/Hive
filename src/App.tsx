@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import {
   FilePreviewDialog,
   InteractiveGridPattern,
@@ -36,6 +36,7 @@ const DEMO_FILE: PreviewFile = {
  */
 function AppContent() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [showFilePreview, setShowFilePreview] = useState(false);
   const [showDock, setShowDock] = useState(true);
   const [isLogin, setIsLogin] = useState(false);
