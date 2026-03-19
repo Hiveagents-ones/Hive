@@ -8,7 +8,7 @@
  * - Element animations via framer-motion
  */
 
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useDesignStream } from '@/hooks/useDesignStream';
 import type {
