@@ -1523,7 +1523,8 @@ export function ProjectMonitoring({
                   </div>
                   {/* 验收报告 / 需求进度列表 */}
                   {executionRoundData?.status === "completed" ||
-                  executionRoundData?.status === "failed" ? (
+                  executionRoundData?.status === "failed" ||
+                  (selectedInternalRound != null && acceptanceReportContent) ? (
                     <div
                       className="project-pull-Title"
                       style={{
