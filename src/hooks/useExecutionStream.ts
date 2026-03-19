@@ -70,6 +70,8 @@ export interface ExecutionStreamState {
   agentStatusMap: Record<string, AgentStatusType>;
   /** Latest round completion result with acceptance stats */
   roundResult: RoundCompletedEvent | null;
+  /** All round completion results (history of internal retries) */
+  roundResults: RoundCompletedEvent[];
   /** Topology data from SSE topology_init / topology_update events */
   topologyData: TopologyResponse | null;
   /** List of requirement change events */
@@ -181,6 +183,7 @@ export function useExecutionStream(
     collaborationEvents: [],
     agentStatusMap: {},
     roundResult: null,
+    roundResults: [],
     topologyData: null,
     requirementChanges: [],
     filetreeUpdates: [],
@@ -273,6 +276,7 @@ export function useExecutionStream(
       collaborationEvents: [],
       agentStatusMap: {},
       roundResult: null,
+      roundResults: [],
       topologyData: null,
       requirementChanges: [],
       filetreeUpdates: [],
@@ -492,6 +496,7 @@ export function useExecutionStream(
         setState((prev) => ({
           ...prev,
           roundResult: data,
+          roundResults: [...prev.roundResults, data],
         }));
         callbacksRef.current.onRoundCompleted?.(data);
       },

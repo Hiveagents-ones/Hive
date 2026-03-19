@@ -439,6 +439,8 @@ export interface ProjectMonitoringProps {
   topologyData?: TopologyResponse | null;
   /** SSE 轮次完成结果 */
   roundResult?: RoundCompletedEvent | null;
+  /** SSE 所有轮次完成结果（内部重试历史） */
+  roundResults?: RoundCompletedEvent[];
   /** SSE 需求变更事件列表 */
   requirementChanges?: RequirementChangedEvent[];
   /** SSE 文件树更新事件列表 */
@@ -460,6 +462,7 @@ export function ProjectMonitoring({
   sseAgentStatusMap = {},
   topologyData,
   roundResult,
+  roundResults = [],
   requirementChanges = [],
   filetreeUpdates = [],
 }: ProjectMonitoringProps) {
@@ -636,6 +639,7 @@ export function ProjectMonitoring({
   }, [executionRoundId]);
 
   // 查询轮次列表（支持多轮显示）
+  // 依赖 isExecutionDone 以在轮次完成后刷新列表（可能已创建新轮次）
   useEffect(() => {
     if (!currentProjectId) return;
     let cancelled = false;
@@ -646,14 +650,19 @@ export function ProjectMonitoring({
         setExecutionRoundList(data);
         // 仅在无 prop 传入时从列表设置 roundId
         if (!executionRoundId && data.length > 0) {
-          setRoundId(data[0].id);
+          // 如果当前 roundId 不在列表中（新轮次已创建），切到最新轮次
+          const currentInList = roundId && data.some((r: { id: string }) => r.id === roundId);
+          if (!roundId || !currentInList) {
+            setRoundId(data[data.length - 1].id);
+          }
         }
       } catch (err) {
         console.error("Failed to fetch execution rounds:", err);
       }
     })();
     return () => { cancelled = true; };
-  }, [currentProjectId, executionRoundId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentProjectId, executionRoundId, isExecutionDone]);
 
   // 获取执行轮次数据（用于获取 acceptance_map）
   useEffect(() => {
@@ -670,12 +679,14 @@ export function ProjectMonitoring({
 
         // 如果有项目需求数据，结合 acceptance_map 更新状态
         if (projectRequirements.length > 0) {
+          // 已完成/失败的轮次不使用 SSE 实时数据（SSE 属于当前运行中的轮次）
+          const isTerminal = roundData.status === "completed" || roundData.status === "failed";
           const statusList = buildRequirementStatusList(
             projectRequirements,
             roundData.acceptance_map,
-            sseProgress?.currentRequirementId,
-            sseProgress?.nodeStatuses,
-            topologyData,
+            isTerminal ? undefined : sseProgress?.currentRequirementId,
+            isTerminal ? undefined : sseProgress?.nodeStatuses,
+            isTerminal ? undefined : topologyData,
           );
           setRequirementStatusList(statusList);
         }
@@ -711,14 +722,16 @@ export function ProjectMonitoring({
   }, [roundId, projectRequirements, isExecutionDone]);
 
   // 当 SSE 进度更新或 topology 变化时，更新需求状态
+  // 仅对运行中的轮次使用 SSE 实时数据；已完成/失败轮次只用 acceptance_map
   useEffect(() => {
     if (projectRequirements.length === 0) return;
+    const isTerminal = executionRoundData?.status === "completed" || executionRoundData?.status === "failed";
     const statusList = buildRequirementStatusList(
       projectRequirements,
       executionRoundData?.acceptance_map || null,
-      sseProgress?.currentRequirementId,
-      sseProgress?.nodeStatuses,
-      topologyData,
+      isTerminal ? undefined : sseProgress?.currentRequirementId,
+      isTerminal ? undefined : sseProgress?.nodeStatuses,
+      isTerminal ? undefined : topologyData,
     );
     setRequirementStatusList(statusList);
   }, [
@@ -736,12 +749,13 @@ export function ProjectMonitoring({
     getRequirements({ conversation: project.mainConversation })
       .then((reqs) => {
         setProjectRequirements(reqs);
+        const isTerminal = executionRoundData?.status === "completed" || executionRoundData?.status === "failed";
         const statusList = buildRequirementStatusList(
           reqs,
           executionRoundData?.acceptance_map || null,
-          sseProgress?.currentRequirementId,
-          sseProgress?.nodeStatuses,
-          topologyData,
+          isTerminal ? undefined : sseProgress?.currentRequirementId,
+          isTerminal ? undefined : sseProgress?.nodeStatuses,
+          isTerminal ? undefined : topologyData,
         );
         setRequirementStatusList(statusList);
       })
@@ -1022,6 +1036,34 @@ export function ProjectMonitoring({
           />
           {isDarkMode && (
             <img src={demandBg} className={cn("project-demand-bg")} />
+          )}
+
+          {/* 轮次验收历史 — 实时展示容器内部每轮的验收结果 */}
+          {roundResults.length > 0 && (
+            <div style={{ padding: "8px 12px", marginBottom: 8, background: "var(--color-bg-container)", borderRadius: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: "var(--color-text-heading)" }}>
+                验收轮次 ({roundResults.length}/{roundResults[roundResults.length - 1]?.maxRounds || 3})
+              </div>
+              {roundResults.map((r, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", fontSize: 12 }}>
+                  <span style={{
+                    display: "inline-block", width: 8, height: 8, borderRadius: "50%",
+                    background: r.status === "completed" ? "#52c41a" : "#ff4d4f",
+                  }} />
+                  <span style={{ color: "var(--color-text-secondary)" }}>
+                    Round {r.roundNumber}: {Math.round((r.score || 0) * 100)}%
+                  </span>
+                  <span style={{ color: "var(--color-text-tertiary)" }}>
+                    {r.passedRequirements || 0}/{r.totalRequirements || 0} 通过
+                  </span>
+                  {r.status !== "completed" && r.acceptance?.recommendations?.[0] && (
+                    <span style={{ color: "#ff4d4f", fontSize: 11 }}>
+                      {String(r.acceptance.recommendations[0]).slice(0, 40)}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
 
           <div className={cn("project-tab-value-container")}>

@@ -170,6 +170,25 @@ async function runSequence(
 
     // Phase D (ready) is triggered externally by MonitoringPage when isConnected becomes true
   } catch (err: unknown) {
+    // Handle 409 Conflict: execution already running — extract roundId
+    // and enter monitor mode instead of failing.
+    const axiosErr = err as { response?: { status?: number; data?: Record<string, string> } };
+    if (axiosErr?.response?.status === 409) {
+      const existingRoundId =
+        axiosErr.response.data?.execution_round_id || "";
+      if (existingRoundId) {
+        console.log("[LaunchSequence] 409: reusing existing execution", existingRoundId);
+        setState((s) => ({
+          ...s,
+          phase: "subscribing",
+          progress: 80,
+          executionRoundId: existingRoundId,
+          message: "已有执行中的任务，正在连接...",
+        }));
+        return;
+      }
+    }
+
     const errorMessage =
       err instanceof Error ? err.message : "启动失败，请重试";
     console.error("[LaunchSequence] Error:", err);

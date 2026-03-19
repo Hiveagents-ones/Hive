@@ -218,6 +218,9 @@ export function HomePage({ className }: HomePageProps) {
   const [designViewerKey, setDesignViewerKey] = useState(0);
   // 追踪 design_session_ready 是否已收到，防止 onDesignDone 闭包中重复设置
   const designSessionReadyRef = useRef(false);
+  // 用户在原型上选中的元素（toggle 选中/取消）
+  const [selectedElements, setSelectedElements] = useState<Map<string, import('@/api/design').DesignElement>>(new Map());
+  const selectedElementIds = useMemo(() => new Set(selectedElements.keys()), [selectedElements]);
   const [showGuidance, setShowGuidance] = useState(is_new_user);
 
   // 处理关闭引导弹窗
@@ -610,6 +613,19 @@ export function HomePage({ className }: HomePageProps) {
     return cleaned.trim();
   };
 
+  // 点击原型元素 toggle 选中/取消
+  const handleElementClick = useCallback((element: import('@/api/design').DesignElement) => {
+    setSelectedElements((prev) => {
+      const next = new Map(prev);
+      if (next.has(element.id)) {
+        next.delete(element.id);
+      } else {
+        next.set(element.id, element);
+      }
+      return next;
+    });
+  }, []);
+
   const handleSendMessage = useCallback(async () => {
     if (!inputValue.trim() || isSending) return;
 
@@ -643,9 +659,23 @@ export function HomePage({ className }: HomePageProps) {
       .filter((file) => file.status === "done" && file.response?.fileId)
       .map((file) => file.response.fileId as number);
 
+    // Capture selected elements before clearing
+    const currentSelectedElements = Array.from(selectedElements.values()).map((el) => ({
+      id: el.id,
+      type: el.type,
+      pageId: el.pageId,
+      text: el.text || el.name || '',
+      x: el.x,
+      y: el.y,
+      w: el.w || 0,
+      h: el.h || 0,
+      fill: el.fill || '',
+    }));
+
     setMessages((prev) => [...prev, tempUserMessage, tempAssistantMessage]);
     setInputValue("");
     setFileList([]);
+    setSelectedElements(new Map());
     setMemoryList([]);
     setSelectedConversationType(null);
 
@@ -1076,6 +1106,7 @@ export function HomePage({ className }: HomePageProps) {
           },
         },
         uploadedFileIds.length > 0 ? uploadedFileIds : undefined,
+        currentSelectedElements.length > 0 ? currentSelectedElements : undefined,
       );
     } catch (err) {
       console.error("Failed to send message:", err);
@@ -1097,7 +1128,7 @@ export function HomePage({ className }: HomePageProps) {
       setLoading(false);
       setIsSending(false);
     }
-  }, [inputValue, isSending, messages.length, conversationId, fileList]);
+  }, [inputValue, isSending, messages.length, conversationId, fileList, selectedElements]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1235,6 +1266,9 @@ export function HomePage({ className }: HomePageProps) {
               onFileChange={handleChange}
               onNewConversation={handleNewConversation}
               isUploading={isUploading}
+              // 元素选择 props
+              selectedElementIds={selectedElementIds}
+              onElementClick={handleElementClick}
               // 新增返回底部按钮 props
               showBackToBottom={showBackToBottom}
               onBackToBottom={scrollToBottom}

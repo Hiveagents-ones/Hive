@@ -928,8 +928,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const [loading, setLoading] = useState(false);
   const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
 
-  // 已渲染的 topology ID，用于区分全量重建 vs 增量更新
+  // 已渲染的拓扑指纹，用于区分全量重建 vs 增量更新。
+  // 仅比较 execution_round_id 不够——同一轮执行中图扩展会
+  // 发第二个 topology_init（带 parent_reqs），结构变化必须触发重建。
   const renderedTopologyIdRef = useRef<string | null>(null);
+  const renderedFingerprintRef = useRef<string>("");
 
   // Refs for latest values in click handlers (avoid stale closures)
   const toolEventsRef = useRef(toolEvents);
@@ -1207,8 +1210,16 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     if (!containerRef.current) return;
 
     const currentId = topologyData.execution_round_id || "__default__";
+    // Structural fingerprint: detect when exec nodes gain parent_reqs
+    // (graph expansion emits a second topology_init with the same round ID).
+    const execStage = topologyData.pipeline.find((s) => s.id === "exec");
+    const fingerprint = (execStage?.nodes ?? [])
+      .map((n) => `${n.id}:${n.parent_reqs?.length ?? 0}`)
+      .join(",");
     const needsFullRebuild =
-      !graphRef.current || renderedTopologyIdRef.current !== currentId;
+      !graphRef.current ||
+      renderedTopologyIdRef.current !== currentId ||
+      renderedFingerprintRef.current !== fingerprint;
 
     if (needsFullRebuild) {
       // ── 全量重建：新拓扑或首次渲染 ──
@@ -1250,6 +1261,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       graph.addNodes(nodes);
       graph.addEdges(edges);
       renderedTopologyIdRef.current = currentId;
+      renderedFingerprintRef.current = fingerprint;
 
       setTimeout(() => {
         graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });

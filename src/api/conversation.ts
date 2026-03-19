@@ -343,7 +343,15 @@ export interface ChatStreamDesignErrorEvent {
 }
 
 // Status/phase events for loading indicator
-export type AnalysisPhase = 'preparing' | 'thinking' | 'streaming' | 'extracting';
+export type AnalysisPhase =
+  | 'preparing'
+  | 'thinking'
+  | 'streaming'
+  | 'inspecting_design'
+  | 'inspecting_page'
+  | 'inspecting_element'
+  | 'extracting'
+  | 'deciding';
 
 export interface ChatStreamStatusEvent {
   phase: AnalysisPhase;
@@ -372,7 +380,18 @@ export async function chatStream(
     onDone?: (data: ChatStreamDoneEvent) => void;
     onError?: (error: string) => void;
   },
-  fileIds?: number[]
+  fileIds?: number[],
+  selectedElements?: Array<{
+    id: string;
+    type: string;
+    pageId: string;
+    text: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    fill: string;
+  }>
 ): Promise<void> {
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -436,12 +455,15 @@ export async function chatStream(
     ]);
 
     // Fire the POST request to trigger backend processing
-    const requestBody: { content: string; file_ids?: number[]; stream_id: string } = {
+    const requestBody: Record<string, unknown> = {
       content,
       stream_id: streamId,
     };
     if (fileIds && fileIds.length > 0) {
       requestBody.file_ids = fileIds;
+    }
+    if (selectedElements && selectedElements.length > 0) {
+      requestBody.selected_elements = selectedElements;
     }
 
     fetch(

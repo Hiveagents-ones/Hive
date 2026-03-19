@@ -150,10 +150,12 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
           } else {
             console.log("No execution found for project:", projectId);
             setResolvedExecutionRoundId(undefined);
+            setIsLoading(false);
           }
         } catch (error) {
           console.error("Failed to fetch latest execution:", error);
           setResolvedExecutionRoundId(undefined);
+          setIsLoading(false);
         }
       }
     }
@@ -172,7 +174,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [isWaitingAA, setIsWaitingAA] = useState(false);
   const { setProject } = useAppContext();
-  const [isLoading, setIsLoading] = useState(!!launchData || !!executionRoundId); // 有 launchData 或 executionRoundId 时默认加载中
+  const [isLoading, setIsLoading] = useState(!!launchData || !!executionRoundId || !!projectId); // 有 launchData、executionRoundId 或 projectId 时默认加载中
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
@@ -190,6 +192,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     agentStatusMap,
     topologyData,
     roundResult,
+    roundResults,
     requirementChanges,
     filetreeUpdates,
     aaProposal,
@@ -250,13 +253,13 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     return () => clearTimeout(timer);
   }, [isLoading]);
 
-  // SSE 断连 fallback：轮询检测执行完成
+  // SSE 断连 fallback：轮询检测执行完成并更新进度
   // - 曾经连接过又断开 → 立即开始轮询
-  // - 从未连接过 → 等 30s 给 Centrifugo 建连的机会，之后才启动轮询
+  // - 从未连接过 → 等 15s 给 Centrifugo 建连的机会，之后才启动轮询
   useEffect(() => {
     if (!executionRoundId || isConnected) return;
 
-    const delay = hasConnectedOnceRef.current ? 0 : 30_000;
+    const delay = hasConnectedOnceRef.current ? 0 : 15_000;
     let polling: ReturnType<typeof setInterval> | null = null;
 
     const startPolling = () => {
@@ -275,7 +278,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         } catch {
           // ignore polling errors
         }
-      }, 15_000);
+      }, 10_000);
     };
 
     const delayTimer = setTimeout(startPolling, delay);
@@ -608,6 +611,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             sseAgentStatusMap={agentStatusMap}
             topologyData={topologyData}
             roundResult={roundResult}
+            roundResults={roundResults}
             requirementChanges={requirementChanges}
             filetreeUpdates={filetreeUpdates}
           />

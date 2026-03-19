@@ -8,7 +8,7 @@
  * - Element animations via framer-motion
  */
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useDesignStream } from '@/hooks/useDesignStream';
 import type {
@@ -36,6 +36,10 @@ export interface DesignStreamViewerProps {
   showPageNav?: boolean;
   /** Custom class name */
   className?: string;
+  /** Set of selected element IDs */
+  selectedElementIds?: Set<string>;
+  /** Callback when an element is clicked */
+  onElementClick?: (element: import('@/api/design').DesignElement) => void;
 }
 
 /**
@@ -50,6 +54,8 @@ export function DesignStreamViewer({
   showControls = true,
   showPageNav = true,
   className = '',
+  selectedElementIds,
+  onElementClick,
 }: DesignStreamViewerProps) {
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [zoom, setZoom] = useState(initialZoom);
@@ -262,6 +268,8 @@ export function DesignStreamViewer({
                 index={index}
                 isStreaming={isStreaming}
                 allElements={state.elements}
+                isSelected={selectedElementIds?.has(element.id) ?? false}
+                onElementClick={onElementClick ? (_el) => onElementClick(_el) : undefined}
               />
             ))}
           </AnimatePresence>

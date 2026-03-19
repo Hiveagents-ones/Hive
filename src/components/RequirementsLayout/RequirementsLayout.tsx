@@ -64,6 +64,8 @@ export interface RequirementsLayoutProps {
   isUploading?: boolean; // 是否正在上传文件
   showBackToBottom?: boolean; // 是否显示返回底部按钮
   onBackToBottom?: () => void; // 返回底部点击回调
+  selectedElementIds?: Set<string>; // 选中的设计元素 ID
+  onElementClick?: (element: import('@/api/design').DesignElement) => void; // 元素点击回调
 }
 
 /**
@@ -98,6 +100,8 @@ export function RequirementsLayout({
   isUploading,
   showBackToBottom = false,
   onBackToBottom,
+  selectedElementIds,
+  onElementClick,
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
@@ -421,14 +425,22 @@ export function RequirementsLayout({
     preparing: "正在准备上下文...",
     thinking: "正在分析需求...",
     streaming: "正在生成回复...",
+    inspecting_design: "正在查看设计概览...",
+    inspecting_page: "正在查看页面元素...",
+    inspecting_element: "正在查看元素详情...",
     extracting: "正在提取需求列表...",
+    deciding: "正在做功能决策...",
   };
 
   // 判断是否应该显示 typing indicator
   // 当 analysisPhase 存在，且最后一条消息是空的 assistant 消息时显示
   const shouldShowTyping =
     analysisPhase &&
-    (analysisPhase === "preparing" || analysisPhase === "thinking") &&
+    (analysisPhase === "preparing" ||
+      analysisPhase === "thinking" ||
+      analysisPhase === "inspecting_design" ||
+      analysisPhase === "inspecting_page" ||
+      analysisPhase === "inspecting_element") &&
     isSending;
 
   // V2 布局：包含原型预览和可收起的对话面板
@@ -468,6 +480,8 @@ export function RequirementsLayout({
                   sessionId={designSessionId}
                   showControls={true}
                   showPageNav={true}
+                  selectedElementIds={selectedElementIds}
+                  onElementClick={onElementClick}
                 />
               ) : (
                 <div className="requirements-layout-v2__preview-empty">
@@ -650,10 +664,10 @@ export function RequirementsLayout({
                           className="requirements-layout-v2__submit-btn"
                           onClick={onSendMessage}
                           disabled={
-                            isSending || isUploading || !inputValue?.trim()
+                            isSending || isUploading || isDesignGenerating || !inputValue?.trim()
                           }
                         >
-                          {isSending || isUploading ? (
+                          {isSending || isUploading || isDesignGenerating ? (
                             <Loader2 size={16} className="animate-spin" />
                           ) : (
                             <>
@@ -969,9 +983,9 @@ export function RequirementsLayout({
                   <RainbowButton
                     className="requirements-layout__submit-btn"
                     onClick={onSendMessage}
-                    disabled={isSending || isUploading || !inputValue?.trim()}
+                    disabled={isSending || isUploading || isDesignGenerating || !inputValue?.trim()}
                   >
-                    {isSending || isUploading ? (
+                    {isSending || isUploading || isDesignGenerating ? (
                       <Loader2 size={16} className="animate-spin" />
                     ) : (
                       <>

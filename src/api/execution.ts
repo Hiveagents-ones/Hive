@@ -381,8 +381,12 @@ export interface RoundCompletedEvent {
   executionRoundId: string;
   /** Round number (1-based) */
   roundNumber: number;
+  /** Max rounds (total retry limit) */
+  maxRounds?: number;
   /** Final status of the round */
   status: 'completed' | 'failed';
+  /** Acceptance score (0.0-1.0) */
+  score?: number;
   /** Total number of requirements validated */
   totalRequirements: number;
   /** Number of requirements that passed */
@@ -391,6 +395,15 @@ export interface RoundCompletedEvent {
   failedRequirements: number;
   /** Human-readable summary */
   summary: string;
+  /** Detailed acceptance data for this round */
+  acceptance?: {
+    score: number;
+    status: string;
+    checks?: Array<{ name: string; phase: string; passed: boolean; reason: string }>;
+    recommendations?: string[];
+    per_requirement?: Record<string, { passed: boolean; score: number; reason: string }>;
+    report_s3_key?: string;
+  };
 }
 
 /**
@@ -1210,7 +1223,17 @@ export function subscribeToExecution(
       const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
       if (cancelled) return;
 
-      const client = await getRealtimeClient();
+      // Retry Centrifugo connection once on failure (handles page-refresh race)
+      let client: Awaited<ReturnType<typeof getRealtimeClient>>;
+      try {
+        client = await getRealtimeClient();
+      } catch (firstErr) {
+        console.warn('[Centrifugo] First connect attempt failed, retrying in 2s...', firstErr);
+        if (cancelled) return;
+        await new Promise((r) => setTimeout(r, 2000));
+        if (cancelled) return;
+        client = await getRealtimeClient();
+      }
       if (cancelled) return;
 
       const buffer: Record<string, unknown>[] = [];

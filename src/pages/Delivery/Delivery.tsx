@@ -1,12 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { Statistic, Tree, Empty, Spin } from "antd";
-import {
-  DownOutlined,
-  UpOutlined,
-  FilePdfFilled,
-  FileExcelFilled,
-} from "@ant-design/icons";
 import CountUp from "react-countup";
 import type { StatisticProps, TreeDataNode, GetProps } from "antd";
 import styles from "./Delivery.module.css";
@@ -22,11 +16,31 @@ import type {
   ExecutionArtifact,
   PreviewSession,
   DeliveryManifest,
-  DeliveryDeliverable,
-  DeliveryItemEntry,
 } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
 import type { fileGroupProps } from "@/type/delivery";
+// 实际后端 acceptance_map 数据结构（来自 AcceptanceValidator）
+interface AcceptanceCheck {
+  name: string;
+  phase: string;
+  passed: boolean;
+  reason: string;
+}
+interface PerRequirementResult {
+  score: number;
+  passed: boolean;
+  reason: string;
+  content?: string;  // 需求原文（后端enrichment填充）
+}
+interface RawAcceptanceMap {
+  score: number;
+  status: string;
+  report_s3_key?: string;
+  per_requirement: Record<string, PerRequirementResult>;
+  checks: AcceptanceCheck[];
+  recommendations: string[];
+  user_experience: { score: number };
+}
 import { useAppContext } from "@/contexts/AppContext";
 import ReactMarkdown from "react-markdown";
 import Loading from "@/components/Loading/Loading";
@@ -261,7 +275,7 @@ const Delivery = () => {
   // API 数据状态
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [treeData, setTreeData] = useState<TreeDataNode[]>([]);
-  const [fileItems, setFileItems] = useState<fileGroupProps[]>([]);
+  const [, setFileItems] = useState<fileGroupProps[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
 
@@ -287,9 +301,22 @@ const Delivery = () => {
   );
 
   // Delivery manifest (LLM-analyzed)
-  const [deliveryManifest, setDeliveryManifest] =
+  const [, setDeliveryManifest] =
     useState<DeliveryManifest | null>(null);
-  const [sourceFilesExpanded, setSourceFilesExpanded] = useState(false);
+
+  // 验收报告相关
+  const [acceptanceMap, setAcceptanceMap] = useState<RawAcceptanceMap | null>(null);
+  const [acceptanceReportUrl, setAcceptanceReportUrl] = useState<string | null>(null);
+  const [checksExpanded, setChecksExpanded] = useState(false);
+
+  // Tab: "pages" (default for web) or "source" or "acceptance"
+  const [activeDeliveryTab, setActiveDeliveryTab] = useState<
+    "pages" | "source" | "acceptance"
+  >("pages");
+  // Currently viewed page index (in pageEntries)
+  const [activePageIndex, setActivePageIndex] = useState(0);
+  // 设备预览模式
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile" | "tablet">("desktop");
 
   // 项目信息
   const [projectName, setProjectName] = useState<string>("");
@@ -379,21 +406,6 @@ const Delivery = () => {
       }
     },
     [cdnBaseUrl, previewSession],
-  );
-
-  // 点击页面 tab 时同步切换预览和 websiteUrl
-  const handlePageTabClick = useCallback(
-    (artifact: ExecutionArtifact) => {
-      handleSelectArtifact(artifact);
-      // 静态站点同步"访问网站"URL
-      if (websiteType === "static") {
-        const url =
-          artifact.download_url ||
-          (artifact.s3_key ? `${cdnBaseUrl}/${artifact.s3_key}` : null);
-        if (url) setWebsiteUrl(url);
-      }
-    },
-    [handleSelectArtifact, websiteType, cdnBaseUrl],
   );
 
   // 当 project 变化时更新 projectId 和项目名称
@@ -513,6 +525,14 @@ const Delivery = () => {
           // 存储 delivery manifest
           if (executionRoundData?.delivery_manifest) {
             setDeliveryManifest(executionRoundData.delivery_manifest);
+          }
+
+          // 存储验收报告数据
+          if (executionRoundData?.acceptance_map) {
+            setAcceptanceMap(executionRoundData.acceptance_map as unknown as RawAcceptanceMap);
+          }
+          if (executionRoundData?.acceptance_report_url) {
+            setAcceptanceReportUrl(executionRoundData.acceptance_report_url);
           }
 
           // 转换执行数据为统计格式
@@ -726,14 +746,6 @@ const Delivery = () => {
     console.log("Trigger Expand", keys, info);
   };
 
-  const toggleExpand = (id: number) => {
-    setFileItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, expanded: !item.expanded } : item,
-      ),
-    );
-  };
-
   // 解析 runTime 字符串
   const parseRunTime = (runTime: string) => {
     const match = runTime.match(/(\d+)h(\d+)mins?/);
@@ -929,257 +941,133 @@ const Delivery = () => {
                   </div>
                 )}
 
-              {/* ========== Manifest-based delivery view ========== */}
-              {deliveryManifest?.status === "analyzed" &&
-              deliveryManifest.deliverables.length > 0 ? (
-                <div className={styles.manifestBody}>
-                  {/* 左侧：交付物列表 + 源文件 */}
-                  <div className={styles.manifestSidebar}>
-                    {deliveryManifest.deliverables.map(
-                      (deliverable: DeliveryDeliverable) => (
-                        <div
-                          key={deliverable.id}
-                          className={styles.deliverableCard}
-                        >
-                          <div className={styles.deliverableHeader}>
-                            <div className={styles.deliverableTitle}>
-                              {deliverable.title}
-                            </div>
-                            <div className={styles.deliverableDesc}>
-                              {deliverable.description}
-                            </div>
-                          </div>
-                          <div className={styles.deliverableItems}>
-                            {deliverable.items.map(
-                              (item: DeliveryItemEntry, idx: number) => {
-                                if (item.type === "summary" && item.content) {
-                                  return (
-                                    <div
-                                      key={idx}
-                                      className={styles.summaryContent}
-                                    >
-                                      <ReactMarkdown>
-                                        {item.content}
-                                      </ReactMarkdown>
-                                    </div>
-                                  );
-                                }
-                                if (item.type === "link" && item.url) {
-                                  return (
-                                    <a
-                                      key={idx}
-                                      href={item.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className={styles.deliveryActionBtn}
-                                    >
-                                      {item.label}
-                                    </a>
-                                  );
-                                }
-                                if (
-                                  item.type === "preview" &&
-                                  item.artifact_id
-                                ) {
-                                  const artifact = artifacts.find(
-                                    (a) => a.id === item.artifact_id,
-                                  );
-                                  return (
-                                    <button
-                                      key={idx}
-                                      className={styles.deliveryActionBtn}
-                                      onClick={() => {
-                                        if (artifact)
-                                          handleSelectArtifact(artifact);
-                                      }}
-                                    >
-                                      {item.label}
-                                    </button>
-                                  );
-                                }
-                                if (
-                                  item.type === "document" &&
-                                  item.artifact_id
-                                ) {
-                                  const artifact = artifacts.find(
-                                    (a) => a.id === item.artifact_id,
-                                  );
-                                  return (
-                                    <button
-                                      key={idx}
-                                      className={styles.deliveryActionBtn}
-                                      onClick={() => {
-                                        if (artifact)
-                                          handleSelectArtifact(artifact);
-                                      }}
-                                    >
-                                      {item.label}
-                                    </button>
-                                  );
-                                }
-                                if (item.type === "download") {
-                                  return (
-                                    <button
-                                      key={idx}
-                                      className={styles.deliveryActionBtn}
-                                      onClick={() => {
-                                        /* TODO: batch download */
-                                      }}
-                                    >
-                                      {item.label}
-                                    </button>
-                                  );
-                                }
-                                return null;
-                              },
-                            )}
-                          </div>
-                        </div>
-                      ),
-                    )}
+              {/* ========== Tab 切换：页面 / 源代码 ========== */}
+              <div className={styles.deliveryTabs}>
+                <button
+                  className={`${styles.deliveryTabBtn} ${activeDeliveryTab === "pages" ? styles.deliveryTabActive : ""}`}
+                  onClick={() => setActiveDeliveryTab("pages")}
+                >
+                  页面
+                </button>
+                <button
+                  className={`${styles.deliveryTabBtn} ${activeDeliveryTab === "source" ? styles.deliveryTabActive : ""}`}
+                  onClick={() => setActiveDeliveryTab("source")}
+                >
+                  源代码
+                </button>
+                {acceptanceMap && (
+                  <button
+                    className={`${styles.deliveryTabBtn} ${activeDeliveryTab === "acceptance" ? styles.deliveryTabActive : ""}`}
+                    onClick={() => setActiveDeliveryTab("acceptance")}
+                  >
+                    验收报告
+                  </button>
+                )}
+              </div>
 
-                    {/* Collapsible source files */}
-                    <div className={styles.sourceFilesSection}>
-                      <div
-                        className={styles.sourceFilesHeader}
-                        onClick={() =>
-                          setSourceFilesExpanded(!sourceFilesExpanded)
-                        }
-                      >
-                        <span>
-                          全部源文件 ({artifacts.length})
-                        </span>
-                        <span className={styles.sourceFilesToggle}>
-                          {sourceFilesExpanded ? (
-                            <UpOutlined />
-                          ) : (
-                            <DownOutlined />
-                          )}
-                        </span>
-                        <DownLoadButton />
-                      </div>
-                      {sourceFilesExpanded && treeData.length > 0 && (
-                        <div className={styles.sourceFilesTree}>
-                          <DirectoryTree
-                            multiple
-                            defaultExpandAll
-                            onSelect={onSelect}
-                            onExpand={onExpand}
-                            treeData={treeData}
-                            className={styles.customTree}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 右侧：预览区 */}
-                  <div className={styles.manifestMain}>
-                    <div className={styles.manifestPreview}>
-                      <div className={styles.deliveryBodyHeader}>
-                        <div className={styles.bodyHeaderItem}>
-                          <div className={styles.headerItemTitle}>
-                            Preview
-                            {selectedArtifact && (
-                              <span className={styles.previewFileName}>
-                                {" "}
-                                - {selectedArtifact.file_name}
-                              </span>
-                            )}
-                          </div>
-                          {previewUrl && (
-                            <a
-                              href={previewUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={styles.previewLink}
-                            >
-                              在新窗口打开
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                      <div className={styles.previewContent}>
-                        {previewLoading ? (
-                          <div className={styles.emptyState}>
-                            <Spin tip="加载中..." />
-                          </div>
-                        ) : previewType === "website" && previewUrl ? (
-                          <iframe
-                            src={previewUrl}
-                            title="Preview"
-                            className={styles.previewIframe}
-                            sandbox="allow-scripts allow-same-origin"
-                          />
-                        ) : previewType === "image" && previewUrl ? (
-                          <div className={styles.imagePreview}>
-                            <img
-                              src={previewUrl}
-                              alt={selectedArtifact?.file_name || "Preview"}
-                              className={styles.previewImage}
-                            />
-                          </div>
-                        ) : previewType === "pdf" && previewUrl ? (
-                          <iframe
-                            src={previewUrl}
-                            title="PDF Preview"
-                            className={styles.previewIframe}
-                          />
-                        ) : previewType === "markdown" && previewContent ? (
-                          <div className={styles.markdownPreview}>
-                            <ReactMarkdown>
-                              {extractMarkdownFromWrapper(previewContent)}
-                            </ReactMarkdown>
-                          </div>
-                        ) : (previewType === "code" ||
-                            previewType === "text") &&
-                          previewContent ? (
-                          <div className={styles.codePreview}>
-                            <pre className={styles.codeContent}>
-                              <code>{previewContent}</code>
-                            </pre>
-                          </div>
-                        ) : (
-                          <div className={styles.emptyState}>
-                            <Empty
-                              description={
-                                artifacts.length > 0
-                                  ? "点击左侧交付物进行预览"
-                                  : "暂无文件"
-                              }
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : deliveryManifest?.status === "analyzing" ? (
-                /* Manifest is being generated */
-                <div className={styles.manifestAnalyzing}>
-                  <Spin size="large" />
-                  <div className={styles.analyzingText}>
-                    正在分析交付物...
-                  </div>
-                </div>
-              ) : (
-                /* ========== Fallback: legacy three-column layout ========== */
-                <div className={styles.deliveryBody}>
-                  <div className={styles.treeBody}>
-                    <div className={styles.deliveryBodyHeader}>
-                      <div className={styles.bodyHeaderItem}>
-                        <div className={styles.headerItemTitle}>
-                          文件目录
-                        </div>
-                        <DownLoadButton />
-                      </div>
-                    </div>
-                    <div
-                      className={`${styles.deliveryDetail} ${styles.fileTreeBody}`}
+              {/* ========== 页面 Tab ========== */}
+              {activeDeliveryTab === "pages" && (
+                <div className={styles.pagesTabBody}>
+                  {/* 设备切换器 */}
+                  <div className={styles.deviceSwitcher}>
+                    <button
+                      className={`${styles.deviceBtn} ${previewDevice === "desktop" ? styles.deviceBtnActive : ""}`}
+                      onClick={() => setPreviewDevice("desktop")}
+                      title="桌面端"
                     >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    </button>
+                    <button
+                      className={`${styles.deviceBtn} ${previewDevice === "tablet" ? styles.deviceBtnActive : ""}`}
+                      onClick={() => setPreviewDevice("tablet")}
+                      title="平板端"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+                    </button>
+                    <button
+                      className={`${styles.deviceBtn} ${previewDevice === "mobile" ? styles.deviceBtnActive : ""}`}
+                      onClick={() => setPreviewDevice("mobile")}
+                      title="手机端"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+                    </button>
+                  </div>
+
+                  {/* iframe 预览区域 */}
+                  <div className={`${styles.pagesPreviewArea} ${styles[`preview_${previewDevice}`]}`}>
+                    {(() => {
+                      const currentPage = pageEntries[activePageIndex];
+                      let iframeSrc: string | null = null;
+
+                      if (currentPage) {
+                        if (currentPage.download_url) {
+                          iframeSrc = currentPage.download_url;
+                        } else if (currentPage.s3_key) {
+                          iframeSrc = cdnBaseUrl + "/" + currentPage.s3_key;
+                        } else if (websiteUrl) {
+                          const base = websiteUrl.substring(0, websiteUrl.lastIndexOf("/") + 1);
+                          iframeSrc = base + currentPage.file_path;
+                        }
+                      }
+                      if (!iframeSrc) {
+                        iframeSrc = websiteUrl || previewUrl;
+                      }
+
+                      return iframeSrc ? (
+                        <iframe
+                          src={iframeSrc}
+                          title={currentPage?.file_name || "Preview"}
+                          className={styles.pagesIframe}
+                          sandbox="allow-scripts allow-same-origin"
+                          style={previewDevice !== "desktop" ? { width: "auto" } : undefined}
+                        />
+                      ) : (
+                        <div className={styles.emptyState}>
+                          <Empty description={
+                            artifacts.length > 0
+                              ? "暂无可预览的页面"
+                              : "暂无文件"
+                          } />
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* 页面切换栏 */}
+                  {pageEntries.length > 1 && (
+                    <div className={styles.pagesSwitcher}>
+                      {pageEntries.map((entry, idx) => (
+                        <button
+                          key={entry.id}
+                          className={`${styles.pagesSwitcherBtn} ${idx === activePageIndex ? styles.pagesSwitcherActive : ""}`}
+                          onClick={() => setActivePageIndex(idx)}
+                        >
+                          <span className={styles.pagesSwitcherName}>
+                            {entry.file_name.replace(/\.(html|htm)$/i, "") || "index"}
+                          </span>
+                          <span className={styles.pagesSwitcherFile}>
+                            {entry.file_name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ========== 源代码 Tab ========== */}
+              {activeDeliveryTab === "source" && (
+                <div className={styles.sourceTabBody}>
+                  {/* 左侧文件树 */}
+                  <div className={styles.sourceTree}>
+                    <div className={styles.sourceTreeHeader}>
+                      <span>文件目录</span>
+                      <DownLoadButton />
+                    </div>
+                    <div className={styles.sourceTreeContent}>
                       {treeData.length === 0 ? (
                         <div className={styles.emptyState}>
-                          <Empty description="暂无数据" />
+                          <Empty description="暂无文件" />
                         </div>
                       ) : (
                         <DirectoryTree
@@ -1193,131 +1081,24 @@ const Delivery = () => {
                       )}
                     </div>
                   </div>
-                  <div className={styles.fileBody}>
-                    <div className={styles.deliveryBodyHeader}>
-                      <div className={styles.bodyHeaderItem}>
-                        <div className={styles.headerItemTitle}>
-                          交付文件
-                        </div>
-                        <DownLoadButton />
-                      </div>
-                    </div>
-                    <div className={styles.deliveryDetail}>
-                      {fileItems.length === 0 ? (
-                        <div className={styles.emptyState}>
-                          <Empty description="暂无数据" />
-                        </div>
-                      ) : (
-                        <>
-                          {fileItems.map((item) => (
-                            <div
-                              className={styles.fileItem}
-                              key={item.id}
-                            >
-                              <div className={styles.fileItemHeader}>
-                                <div className={styles.fileTypeName}>
-                                  {item.name}
-                                </div>
-                                <div
-                                  className={styles.fileTypeIcon}
-                                  onClick={() => toggleExpand(item.id)}
-                                >
-                                  {item.expanded ? (
-                                    <UpOutlined />
-                                  ) : (
-                                    <DownOutlined />
-                                  )}
-                                </div>
-                              </div>
-                              {item.expanded && (
-                                <div
-                                  className={`${styles.deliveryFileList} ${styles.expanded}`}
-                                >
-                                  <div
-                                    className={
-                                      styles.deliveryFileListInner
-                                    }
-                                  >
-                                    {item.files.map((file, index) => (
-                                      <div
-                                        key={file.id}
-                                        className={
-                                          styles.deliveryFileItem
-                                        }
-                                        style={
-                                          {
-                                            "--item-index": index,
-                                          } as React.CSSProperties
-                                        }
-                                      >
-                                        {item.type === "pdf" && (
-                                          <FilePdfFilled
-                                            className={`${styles.fileIcon} ${styles.pdfIcon}`}
-                                          />
-                                        )}
-                                        {item.type === "excel" && (
-                                          <FileExcelFilled
-                                            className={`${styles.fileIcon} ${styles.csvIcon}`}
-                                          />
-                                        )}
-                                        <div
-                                          className={
-                                            styles.deliveryFileName
-                                          }
-                                        >
-                                          {file.name}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className={styles.previewBody}>
-                    <div className={styles.deliveryBodyHeader}>
-                      <div className={styles.bodyHeaderItem}>
-                        <div className={styles.headerItemTitle}>
-                          Preview
-                          {pageEntries.length <= 1 &&
-                            selectedArtifact && (
-                              <span className={styles.previewFileName}>
-                                {" "}
-                                - {selectedArtifact.file_name}
-                              </span>
-                            )}
-                        </div>
-                        {previewUrl && (
-                          <a
-                            href={previewUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={styles.previewLink}
-                          >
-                            在新窗口打开
-                          </a>
-                        )}
-                      </div>
-                      {pageEntries.length > 1 && (
-                        <div className={styles.pageTabs}>
-                          {pageEntries.map((entry) => (
-                            <button
-                              key={entry.id}
-                              className={`${styles.pageTab} ${
-                                selectedArtifact?.id === entry.id
-                                  ? styles.pageTabActive
-                                  : ""
-                              }`}
-                              onClick={() => handlePageTabClick(entry)}
-                            >
-                              {entry.file_name}
-                            </button>
-                          ))}
-                        </div>
+
+                  {/* 右侧代码预览 */}
+                  <div className={styles.sourcePreview}>
+                    <div className={styles.sourcePreviewHeader}>
+                      <span>
+                        {selectedArtifact
+                          ? selectedArtifact.file_name
+                          : "选择文件预览"}
+                      </span>
+                      {previewUrl && (
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.previewLink}
+                        >
+                          在新窗口打开
+                        </a>
                       )}
                     </div>
                     <div className={styles.previewContent}>
@@ -1328,84 +1109,25 @@ const Delivery = () => {
                       ) : previewType === "website" && previewUrl ? (
                         <iframe
                           src={previewUrl}
-                          title="Website Preview"
+                          title="Preview"
                           className={styles.previewIframe}
                           sandbox="allow-scripts allow-same-origin"
                         />
-                      ) : previewType === "website" &&
-                        !previewUrl &&
-                        previewSession?.preview_url &&
-                        previewSession.status === "running" ? (
-                        <div className={styles.emptyState}>
-                          <div style={{ textAlign: "center" }}>
-                            <div
-                              style={{
-                                fontSize: 48,
-                                marginBottom: 16,
-                              }}
-                            >
-                              🚀
-                            </div>
-                            <div
-                              style={{
-                                fontSize: 16,
-                                fontWeight: 500,
-                                marginBottom: 8,
-                              }}
-                            >
-                              应用正在运行中
-                            </div>
-                            <div
-                              style={{
-                                color: "#666",
-                                marginBottom: 16,
-                              }}
-                            >
-                              请点击上方「访问网站」按钮在新窗口中查看
-                            </div>
-                            <a
-                              href={previewSession.preview_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                display: "inline-block",
-                                padding: "8px 24px",
-                                backgroundColor: "#1890ff",
-                                color: "#fff",
-                                borderRadius: 6,
-                                textDecoration: "none",
-                                fontSize: 14,
-                              }}
-                            >
-                              访问网站
-                            </a>
-                          </div>
-                        </div>
                       ) : previewType === "image" && previewUrl ? (
                         <div className={styles.imagePreview}>
                           <img
                             src={previewUrl}
-                            alt={
-                              selectedArtifact?.file_name || "Preview"
-                            }
+                            alt={selectedArtifact?.file_name || "Preview"}
                             className={styles.previewImage}
                           />
                         </div>
-                      ) : previewType === "pdf" && previewUrl ? (
-                        <iframe
-                          src={previewUrl}
-                          title="PDF Preview"
-                          className={styles.previewIframe}
-                        />
-                      ) : previewType === "markdown" &&
-                        previewContent ? (
+                      ) : previewType === "markdown" && previewContent ? (
                         <div className={styles.markdownPreview}>
                           <ReactMarkdown>
                             {extractMarkdownFromWrapper(previewContent)}
                           </ReactMarkdown>
                         </div>
-                      ) : (previewType === "code" ||
-                          previewType === "text") &&
+                      ) : (previewType === "code" || previewType === "text") &&
                         previewContent ? (
                         <div className={styles.codePreview}>
                           <pre className={styles.codeContent}>
@@ -1414,19 +1136,155 @@ const Delivery = () => {
                         </div>
                       ) : (
                         <div className={styles.emptyState}>
-                          <Empty
-                            description={
-                              artifacts.length > 0
-                                ? "点击左侧文件进行预览"
-                                : "暂无文件"
-                            }
-                          />
+                          <Empty description="点击左侧文件进行预览" />
                         </div>
                       )}
                     </div>
                   </div>
                 </div>
               )}
+
+              {/* ========== 验收报告 Tab ========== */}
+              {activeDeliveryTab === "acceptance" && acceptanceMap && (() => {
+                const perReq = acceptanceMap.per_requirement || {};
+                const reqEntries = Object.entries(perReq);
+                const passedCount = reqEntries.filter(([, r]) => r.passed).length;
+                const totalCount = reqEntries.length;
+                const overallScore = Math.round(acceptanceMap.score * 100);
+
+                return (
+                  <div className={styles.acceptanceTabBody}>
+                    {/* 总览卡片 */}
+                    <div className={styles.acceptanceSummary}>
+                      <div className={styles.acceptanceSummaryLeft}>
+                        <div
+                          className={styles.acceptanceScoreCircle}
+                          data-status={acceptanceMap.status === "passed" ? "passed" : acceptanceMap.status === "failed" ? "failed" : "partial"}
+                        >
+                          <span className={styles.acceptanceScoreNumber}>{overallScore}</span>
+                          <span className={styles.acceptanceScoreUnit}>%</span>
+                        </div>
+                        <div className={styles.acceptanceSummaryInfo}>
+                          <div className={styles.acceptanceSummaryTitle}>
+                            {acceptanceMap.status === "passed"
+                              ? "全部通过"
+                              : acceptanceMap.status === "failed"
+                              ? "验收未通过"
+                              : "部分通过"}
+                          </div>
+                          <div className={styles.acceptanceSummaryDesc}>
+                            {totalCount > 0
+                              ? `${passedCount} / ${totalCount} 项需求通过验收`
+                              : `综合评分 ${overallScore} 分`}
+                            {acceptanceMap.user_experience?.score != null &&
+                              ` · UX 评分 ${acceptanceMap.user_experience.score}`}
+                          </div>
+                        </div>
+                      </div>
+                      {acceptanceReportUrl && (
+                        <a
+                          href={acceptanceReportUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.acceptanceReportLink}
+                        >
+                          查看完整报告
+                        </a>
+                      )}
+                    </div>
+
+                    {/* 技术检查项（默认折叠） */}
+                    {acceptanceMap.checks && acceptanceMap.checks.length > 0 && (() => {
+                      const passedChecks = acceptanceMap.checks.filter((c) => c.passed).length;
+                      const totalChecks = acceptanceMap.checks.length;
+                      const allPassed = passedChecks === totalChecks;
+                      return (
+                        <div className={styles.acceptanceCard}>
+                          <div
+                            className={`${styles.acceptanceCardHeader} ${styles.clickable}`}
+                            onClick={() => setChecksExpanded((v) => !v)}
+                          >
+                            <span className={`${styles.acceptanceStatusBadge} ${allPassed ? styles.badgePassed : styles.badgeFailed}`}>
+                              {allPassed ? "ALL PASS" : `${totalChecks - passedChecks} FAIL`}
+                            </span>
+                            <span className={styles.acceptanceReqId}>技术检查</span>
+                            <span className={styles.acceptancePassRate}>
+                              {passedChecks}/{totalChecks} 通过
+                              <span className={styles.expandArrow}>{checksExpanded ? "\u25B2" : "\u25BC"}</span>
+                            </span>
+                          </div>
+                          {checksExpanded && (
+                            <div className={styles.acceptanceCriteria}>
+                              {acceptanceMap.checks.map((check, idx) => (
+                                <div key={idx} className={styles.criterionRow}>
+                                  <span className={`${styles.criterionIcon} ${check.passed ? styles.criterionPassed : styles.criterionFailed}`}>
+                                    {check.passed ? "\u2713" : "\u2717"}
+                                  </span>
+                                  <div className={styles.criterionContent}>
+                                    <span className={styles.criterionText}>{check.name}</span>
+                                    <span className={check.passed ? styles.criterionReasonMuted : styles.criterionReason}>
+                                      {check.reason}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* 逐条需求验收结果 */}
+                    {reqEntries.length > 0 && (
+                      <>
+                        <div className={styles.acceptanceSectionTitle}>需求验收明细</div>
+                        <div className={styles.acceptanceList}>
+                          {reqEntries.map(([reqId, result]) => (
+                            <div key={reqId} className={styles.acceptanceCard}>
+                              <div className={styles.acceptanceCardHeader}>
+                                <span className={`${styles.acceptanceStatusBadge} ${result.passed ? styles.badgePassed : styles.badgeFailed}`}>
+                                  {result.passed ? "PASSED" : "FAILED"}
+                                </span>
+                                <span className={styles.acceptanceReqId}>{reqId}</span>
+                                <span className={styles.acceptancePassRate}>
+                                  {Math.round(result.score * 100)}%
+                                </span>
+                              </div>
+                              {result.content && (
+                                <div className={styles.acceptanceReqTitle}>
+                                  {result.content}
+                                </div>
+                              )}
+                              <div className={styles.acceptanceReqContent}>
+                                {result.reason}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {/* 建议 */}
+                    {acceptanceMap.recommendations && acceptanceMap.recommendations.length > 0 && (
+                      <div className={styles.acceptanceCard}>
+                        <div className={styles.acceptanceCardHeader}>
+                          <span className={styles.acceptanceReqId}>改进建议</span>
+                        </div>
+                        <div className={styles.acceptanceCriteria}>
+                          {acceptanceMap.recommendations.map((rec, idx) => (
+                            <div key={idx} className={styles.criterionRow}>
+                              <span className={`${styles.criterionIcon} ${styles.criterionInfo}`}>!</span>
+                              <div className={styles.criterionContent}>
+                                <span className={styles.criterionText}>{rec}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </PageTransition>
