@@ -1419,52 +1419,52 @@ export function ProjectMonitoring({
             >
               <div className={cn("project-tab-body")}>
                 <div className={cn("project-tab-list")}>
-                  {/* Show internal round tabs (Round 1/2/3 within
-                      the same ExecutionRound) when available */}
-                  {roundResults.length > 0 ? (
-                    <>
-                      {Array.from(
-                        { length: Math.max(
-                          roundResults.length + (isExecutionDone ? 0 : 1),
-                          1,
-                        ) },
-                        (_, i) => {
-                          const isActive = i === (roundResults.length + (isExecutionDone ? -1 : 0));
-                          return (
-                            <div
-                              className={cn(
-                                "project-tab-item",
-                                isActive && "project-active-tab-item",
-                              )}
-                              key={`round-${i}`}
-                            >
-                              {`第${i + 1}轮`}
-                              {roundResults[i] && (
-                                <span style={{ marginLeft: 4, fontSize: '0.8em', opacity: 0.7 }}>
-                                  {Math.round((roundResults[i].score || 0) * 100)}%
-                                </span>
-                              )}
-                            </div>
-                          );
-                        },
-                      )}
-                    </>
-                  ) : (
-                    executionRoundList.map((tab, index) => {
-                      return (
-                        <div
-                          className={cn(
-                            "project-tab-item",
-                            roundId === tab.id && "project-active-tab-item",
-                          )}
-                          key={index}
-                          onClick={() => changeActiveTab(tab.id)}
-                        >
-                          {`第${index + 1}轮`}
-                        </div>
-                      );
-                    })
-                  )}
+                  {/* Show internal round tabs: from SSE roundResults
+                      or from REST topology round_number */}
+                  {(() => {
+                    // Determine total rounds to display:
+                    // 1. SSE roundResults (best: has scores)
+                    // 2. REST topology round_number (fallback after refresh)
+                    // 3. Default: 1
+                    const topoRound = effectiveTopologyData?.round_number || 0;
+                    const sseRounds = roundResults.length;
+                    const currentRound = Math.max(sseRounds + (isExecutionDone ? 0 : 1), topoRound, 1);
+
+                    if (currentRound > 1 || sseRounds > 0) {
+                      return Array.from({ length: currentRound }, (_, i) => {
+                        const isActive = i === currentRound - 1;
+                        return (
+                          <div
+                            className={cn(
+                              "project-tab-item",
+                              isActive && "project-active-tab-item",
+                            )}
+                            key={`round-${i}`}
+                          >
+                            {`第${i + 1}轮`}
+                            {roundResults[i] && (
+                              <span style={{ marginLeft: 4, fontSize: '0.8em', opacity: 0.7 }}>
+                                {Math.round((roundResults[i].score || 0) * 100)}%
+                              </span>
+                            )}
+                          </div>
+                        );
+                      });
+                    }
+
+                    return executionRoundList.map((tab, index) => (
+                      <div
+                        className={cn(
+                          "project-tab-item",
+                          roundId === tab.id && "project-active-tab-item",
+                        )}
+                        key={index}
+                        onClick={() => changeActiveTab(tab.id)}
+                      >
+                        {`第${index + 1}轮`}
+                      </div>
+                    ));
+                  })()}
                 </div>
                 <div className={cn("project-tab-detail-body")}>
                   <BorderBeam
