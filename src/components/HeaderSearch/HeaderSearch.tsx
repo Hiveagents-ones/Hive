@@ -153,9 +153,12 @@ export function HeaderSearch(_props: HeaderSearchProps) {
       <LoginPage
         open={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
-        onLoginSuccess={() => {
+        onLoginSuccess={(isNewUser) => {
           setLoginModalOpen(false);
           setIsLoggedIn(true);
+          if (isNewUser) {
+            navigate("/", { state: { is_new_user: true } });
+          }
         }}
       />
     </>

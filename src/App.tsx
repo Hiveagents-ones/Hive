@@ -60,9 +60,13 @@ function AppContent() {
   }, [location.pathname]);
 
   // 登录成功后的处理函数
-  const handleLoginSuccess = () => {
-    // 登录成功后刷新当前页面
-    window.location.reload();
+  const handleLoginSuccess = (isNewUser: boolean) => {
+    if (isNewUser) {
+      navigate("/", { state: { is_new_user: true } });
+      setShowLoginModal(false);
+    } else {
+      window.location.reload();
+    }
   };
 
   //全局搜索

@@ -244,7 +244,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   };
 
   // 登录成功后回到支付面板，自动重试下单
-  const handleLoginSuccess = useCallback(() => {
+  const handleLoginSuccess = useCallback((_isNewUser?: boolean) => {
     setRightPanelType("payment");
     if (pendingPayMethod) {
       setPendingPayMethod(null);

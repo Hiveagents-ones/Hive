@@ -43,7 +43,7 @@ const PHONE_NUMBER = "phone_number";
  * LoginComponent - 首页
  */
 export interface LoginComponentProps {
-  onLoginSuccess?: () => void;
+  onLoginSuccess?: (isNewUser: boolean) => void;
 }
 export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
   const [form] = Form.useForm();
@@ -343,7 +343,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       const updatedProfile = await userApi.updateProfile({});
       console.log("Updated profile:", updatedProfile);
       if (onLoginSuccess) {
-        onLoginSuccess();
+        onLoginSuccess(isNewUser);
       } else {
         navigate("/", {
           state: { messages, requirements, is_new_user: isNewUser },
