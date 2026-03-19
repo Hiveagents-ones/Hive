@@ -1537,6 +1537,7 @@ export function ProjectMonitoring({
                         height: "89%",
                         borderTop: "none",
                         overflowY: "auto",
+                        overflowX: "hidden",
                       }}
                     >
                       {/* 顶部可折叠的需求状态列表 */}
