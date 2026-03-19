@@ -29,6 +29,7 @@ const detailData = [
     imageBg: "#d9d9d9",
     isShowEdit: false,
     video: "",
+    image: "/videos/open_ecosystem.png",
   },
   {
     id: 2,
@@ -346,6 +347,14 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
                     <source src={currentDetail.video} type="video/webm" />
                   </video>
                 )}
+                {"image" in currentDetail &&
+                  currentDetail.image && (
+                    <img
+                      src={currentDetail.image}
+                      className={styles.detailVideo}
+                      alt={currentDetail.title}
+                    />
+                  )}
                 {currentDetail.isShowEdit && (
                   <div className={styles.userEditBody}>
                     <div className={styles.avatarEdit} onClick={onUploadAvatar}>
