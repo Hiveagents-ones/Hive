@@ -1450,17 +1450,32 @@ export function ProjectMonitoring({
                               const topoKey = topoReports?.find(r => r.roundNumber === i + 1)?.report_s3_key;
                               const reportKey = sseKey || topoKey;
 
-                              if (reportKey) {
-                                const fullUrl = reportKey.startsWith("http")
-                                  ? reportKey
-                                  : `${import.meta.env.VITE_CDN_BASE_URL || ""}/${reportKey}`;
+                              const loadReport = (key: string) => {
+                                const fullUrl = key.startsWith("http")
+                                  ? key
+                                  : `${import.meta.env.VITE_CDN_BASE_URL || ""}/${key}`;
                                 setReportLoading(true);
                                 fetch(fullUrl)
                                   .then((r) => r.ok ? r.text() : null)
                                   .then((md) => setAcceptanceReportContent(md))
                                   .catch(() => setAcceptanceReportContent(null))
                                   .finally(() => setReportLoading(false));
-                              } else if (i === currentRound - 1) {
+                              };
+
+                              if (reportKey) {
+                                loadReport(reportKey);
+                              } else if (roundId && i < (currentRound ?? 1) - 1) {
+                                // Past round but no key in SSE/topo — fetch from REST API
+                                setReportLoading(true);
+                                getExecutionTopology(roundId)
+                                  .then((topo) => {
+                                    const rr = (topo as any)?.round_reports as Array<{roundNumber: number; report_s3_key: string}> | undefined;
+                                    const k = rr?.find(r => r.roundNumber === i + 1)?.report_s3_key;
+                                    if (k) { loadReport(k); }
+                                    else { setAcceptanceReportContent(null); setReportLoading(false); }
+                                  })
+                                  .catch(() => { setAcceptanceReportContent(null); setReportLoading(false); });
+                              } else {
                                 // Current round — clear report, show live progress
                                 setAcceptanceReportContent(null);
                               }

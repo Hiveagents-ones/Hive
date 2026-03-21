@@ -53,6 +53,7 @@ export interface RequirementsLayoutProps {
   isDesignGenerating?: boolean; // 是否正在生成设计
   designEpgzUrl?: string | null; // EPGZ 下载链接
   designViewerKey?: number; // 强制重新渲染 DesignStreamViewer 的 key
+  designAction?: 'create' | 'modify'; // 当前设计操作类型
   inputValue?: string; // 输入框值
   onInputChange?: (value: string) => void; // 输入框变化
   onSendMessage?: () => void; // 发送消息
@@ -66,6 +67,9 @@ export interface RequirementsLayoutProps {
   onBackToBottom?: () => void; // 返回底部点击回调
   selectedElementIds?: Set<string>; // 选中的设计元素 ID
   onElementClick?: (element: import('@/api/design').DesignElement) => void; // 元素点击回调
+  designPhase?: import('@/api/design').DesignPhase; // 设计生成阶段
+  onDesignBackground?: () => void; // 后台生成回调
+  onDesignStop?: () => void; // 停止生成回调
 }
 
 /**
@@ -89,6 +93,7 @@ export function RequirementsLayout({
   isDesignGenerating,
   designEpgzUrl,
   designViewerKey,
+  designAction,
   inputValue,
   onInputChange,
   onSendMessage,
@@ -102,6 +107,9 @@ export function RequirementsLayout({
   onBackToBottom,
   selectedElementIds,
   onElementClick,
+  designPhase,
+  onDesignBackground,
+  onDesignStop,
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
@@ -172,6 +180,13 @@ export function RequirementsLayout({
       setUnreadCount(0);
     }
   }, [isChatCollapsed]);
+
+  // V2: 后台生成 / 停止时自动展开对话面板（用户不再盯着预览，方便继续对话）
+  useEffect(() => {
+    if (designPhase === 'background' || designPhase === 'stopped') {
+      setIsChatCollapsed(false);
+    }
+  }, [designPhase]);
 
   // V2: 处理输入框键盘事件
   const handleInputKeyDown = useCallback(
@@ -482,6 +497,10 @@ export function RequirementsLayout({
                   showPageNav={true}
                   selectedElementIds={selectedElementIds}
                   onElementClick={onElementClick}
+                  action={designAction}
+                  designPhase={designPhase}
+                  onBackground={onDesignBackground}
+                  onStop={onDesignStop}
                 />
               ) : (
                 <div className="requirements-layout-v2__preview-empty">
@@ -508,10 +527,11 @@ export function RequirementsLayout({
               </span>
             )}
           </button>
-          {/* 悬浮面板（展开态） */}
+          {/* 悬浮面板（展开态） — 后台生成/停止时自动放大 */}
           <div className={cn(
             "requirements-layout-v2__chat requirements-layout-v2__chat--floating",
             isChatCollapsed && "requirements-layout-v2__chat--collapsed",
+            (designPhase === 'background' || designPhase === 'stopped') && "requirements-layout-v2__chat--expanded",
           )}>
             {/* 标题栏 - 点击收起 */}
             <div
@@ -664,10 +684,10 @@ export function RequirementsLayout({
                           className="requirements-layout-v2__submit-btn"
                           onClick={onSendMessage}
                           disabled={
-                            isSending || isUploading || isDesignGenerating || !inputValue?.trim()
+                            isSending || isUploading || !inputValue?.trim()
                           }
                         >
-                          {isSending || isUploading || isDesignGenerating ? (
+                          {isSending || isUploading ? (
                             <Loader2 size={16} className="animate-spin" />
                           ) : (
                             <>
@@ -983,9 +1003,9 @@ export function RequirementsLayout({
                   <RainbowButton
                     className="requirements-layout__submit-btn"
                     onClick={onSendMessage}
-                    disabled={isSending || isUploading || isDesignGenerating || !inputValue?.trim()}
+                    disabled={isSending || isUploading || !inputValue?.trim()}
                   >
-                    {isSending || isUploading || isDesignGenerating ? (
+                    {isSending || isUploading ? (
                       <Loader2 size={16} className="animate-spin" />
                     ) : (
                       <>
