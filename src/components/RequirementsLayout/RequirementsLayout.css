@@ -1066,16 +1066,8 @@
   opacity: 1;
   transform: translateY(0) scale(1);
   transition:
-    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* 后台生成 / 停止态：面板放大，方便继续对话 */
-.requirements-layout-v2__chat--expanded {
-  width: min(560px, calc(100% - 32px));
-  height: min(560px, calc(100% - 32px));
 }
 
 /* 收起态：面板缩小淡出 */
@@ -1089,11 +1081,6 @@
   background: var(--color-bg-container, #1f1f1f);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
   border-color: var(--color-border-divider);
-}
-
-/* expanded 暗色：必须在 --floating dark 之后，确保 shadow 覆盖 */
-.theme-dark .requirements-layout-v2__chat--expanded {
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 /* 无原型预览时对话占满 */

@@ -212,9 +212,7 @@ export function HomePage({ className }: HomePageProps) {
   const [designSessionId, setDesignSessionId] = useState<string | null>(null);
   const [designEpgzUrl, setDesignEpgzUrl] = useState<string | null>(null);
   const [showDesignPreview, setShowDesignPreview] = useState(false);
-  const [designPhase, setDesignPhase] = useState<import('@/api/design').DesignPhase>('idle');
-  const isDesignGenerating = designPhase === 'generating';
-  const [designAction, setDesignAction] = useState<'create' | 'modify'>('create');
+  const [isDesignGenerating, setIsDesignGenerating] = useState(false);
   const [uploadFileButton] = useState(false);
   // 用于强制 DesignStreamViewer 重新挂载的 key
   const [designViewerKey, setDesignViewerKey] = useState(0);
@@ -224,29 +222,6 @@ export function HomePage({ className }: HomePageProps) {
   const [selectedElements, setSelectedElements] = useState<Map<string, import('@/api/design').DesignElement>>(new Map());
   const selectedElementIds = useMemo(() => new Set(selectedElements.keys()), [selectedElements]);
   const [showGuidance, setShowGuidance] = useState(is_new_user);
-
-  // 设计生成控制回调
-  const handleDesignBackground = useCallback(async () => {
-    if (!designSessionId) return;
-    try {
-      const { setDesignBackground } = await import('@/api/design');
-      await setDesignBackground(designSessionId);
-      setDesignPhase('background');
-    } catch (err) {
-      console.error('[design] Failed to set background:', err);
-    }
-  }, [designSessionId]);
-
-  const handleDesignStop = useCallback(async () => {
-    if (!designSessionId) return;
-    try {
-      const { stopDesignGeneration } = await import('@/api/design');
-      await stopDesignGeneration(designSessionId);
-      setDesignPhase('stopped');
-    } catch (err) {
-      console.error('[design] Failed to stop:', err);
-    }
-  }, [designSessionId]);
 
   // 处理关闭引导弹窗
   const handleCloseGuidance = () => {
@@ -654,17 +629,6 @@ export function HomePage({ className }: HomePageProps) {
   const handleSendMessage = useCallback(async () => {
     if (!inputValue.trim() || isSending) return;
 
-    // If design is generating or in background, stop it first
-    if (designSessionId && (designPhase === 'generating' || designPhase === 'background')) {
-      try {
-        const { stopDesignGeneration } = await import('@/api/design');
-        await stopDesignGeneration(designSessionId);
-        setDesignPhase('stopped');
-      } catch {
-        // Continue sending even if stop fails
-      }
-    }
-
     const messageContent = inputValue.trim();
 
     setIsSending(true);
@@ -977,8 +941,7 @@ export function HomePage({ className }: HomePageProps) {
           // 设计开始事件
           onDesignStart: (data) => {
             console.log("[design_start]", data);
-            setDesignPhase('generating');
-            setDesignAction(data.action || 'create');
+            setIsDesignGenerating(true);
             antMessage.loading({
               content:
                 data.action === "modify"
@@ -998,8 +961,7 @@ export function HomePage({ className }: HomePageProps) {
           // 设计完成事件
           onDesignDone: (data) => {
             console.log("[design_done] full data:", JSON.stringify(data));
-            setDesignPhase('completed');
-            setDesignAction('create');
+            setIsDesignGenerating(false);
             antMessage.success({
               content: "设计已完成",
               key: "design_progress",
@@ -1025,8 +987,7 @@ export function HomePage({ className }: HomePageProps) {
           // 设计错误事件
           onDesignError: (data) => {
             console.error("[design_error]", data.error);
-            setDesignPhase('idle');
-            setDesignAction('create');
+            setIsDesignGenerating(false);
             antMessage.error(`设计生成失败: ${data.error}`);
           },
 
@@ -1294,12 +1255,8 @@ export function HomePage({ className }: HomePageProps) {
               showPrototypePreview={showDesignPreview || isDesignGenerating}
               designSessionId={designSessionId}
               isDesignGenerating={isDesignGenerating}
-              designPhase={designPhase}
-              onDesignBackground={handleDesignBackground}
-              onDesignStop={handleDesignStop}
               designEpgzUrl={designEpgzUrl}
               designViewerKey={designViewerKey}
-              designAction={designAction}
               inputValue={inputValue}
               onInputChange={setInputValue}
               onSendMessage={handleSendMessage}
@@ -1324,9 +1281,9 @@ export function HomePage({ className }: HomePageProps) {
               >
                 <InteractiveHoverButton
                   onClick={handleConfirmRequirements}
-                  disabled={isSending}
+                  disabled={isSending || isDesignGenerating}
                 >
-                  {isSending ? (
+                  {isSending || isDesignGenerating ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
                     "需求确认"
