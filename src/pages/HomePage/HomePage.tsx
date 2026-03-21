@@ -953,7 +953,7 @@ export function HomePage({ className }: HomePageProps) {
                 data.decisions.prototypeAction,
               );
               // 预先显示设计预览 Drawer（加载状态）
-              setIsDesignGenerating(true);
+              setDesignPhase('generating');
               setShowDesignPreview(true);
             }
           },

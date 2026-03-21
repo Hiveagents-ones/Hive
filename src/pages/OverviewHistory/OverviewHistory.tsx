@@ -11,7 +11,7 @@ import {
   ThunderboltOutlined,
 } from "@ant-design/icons";
 import { projectApi, taskApi, userApi, tenantApi } from "@/api";
-import type { ProjectListItem, Task, UserProfile, QuotaInfo } from "@/api";
+import type { ProjectListItem, Task, UserProfile } from "@/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import moreLeft from "../../assets/more-left.png";
@@ -90,7 +90,7 @@ export function OverviewHistory() {
     creditsUsed: 0,
     creditsRemaining: 0,
   });
-  const [quotaInfo, setQuotaInfo] = useState<QuotaInfo | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
@@ -182,7 +182,6 @@ export function OverviewHistory() {
         );
         try {
           const quota = await tenantApi.getQuota();
-          setQuotaInfo(quota);
           setUsageQuota({
             runtime: projectDisplays[0]?.runtime || "0h",
             creditsUsed: totalCredits,
