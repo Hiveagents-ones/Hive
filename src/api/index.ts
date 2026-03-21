@@ -313,6 +313,16 @@ export {
   getPaymentOrderStatus,
 } from './payment';
 
+// Tenant API
+import * as tenantApi from './tenant';
+export { tenantApi };
+
+// Tenant types
+export type { QuotaInfo, TierFeatures } from './tenant';
+
+// Tenant functions
+export { getQuota } from './tenant';
+
 // Observability API
 import * as observabilityApi from './observability';
 export { observabilityApi };

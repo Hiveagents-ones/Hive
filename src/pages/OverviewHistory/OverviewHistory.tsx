@@ -10,8 +10,8 @@ import {
   HourglassOutlined,
   ThunderboltOutlined,
 } from "@ant-design/icons";
-import { projectApi, taskApi, userApi } from "@/api";
-import type { ProjectListItem, Task, UserProfile } from "@/api";
+import { projectApi, taskApi, userApi, tenantApi } from "@/api";
+import type { ProjectListItem, Task, UserProfile, QuotaInfo } from "@/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import moreLeft from "../../assets/more-left.png";
@@ -88,8 +88,9 @@ export function OverviewHistory() {
   const [usageQuota, setUsageQuota] = useState<UsageQuota>({
     runtime: "0天 0小时 0分钟",
     creditsUsed: 0,
-    creditsRemaining: 20000,
+    creditsRemaining: 0,
   });
+  const [quotaInfo, setQuotaInfo] = useState<QuotaInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
@@ -174,16 +175,27 @@ export function OverviewHistory() {
         };
         setTaskStats(stats);
 
-        // 计算使用配额
+        // 计算使用配额 — 从 QuotaView API 获取真实积分
         const totalCredits = projectDisplays.reduce(
           (sum, p) => sum + parseInt(p.credits.replace(/,/g, ""), 10),
           0,
         );
-        setUsageQuota({
-          runtime: projectDisplays[0]?.runtime || "0h",
-          creditsUsed: totalCredits,
-          creditsRemaining: Math.max(0, 20000 - totalCredits),
-        });
+        try {
+          const quota = await tenantApi.getQuota();
+          setQuotaInfo(quota);
+          setUsageQuota({
+            runtime: projectDisplays[0]?.runtime || "0h",
+            creditsUsed: totalCredits,
+            creditsRemaining: quota.creditsBalance,
+          });
+        } catch {
+          // Fallback if quota API fails
+          setUsageQuota({
+            runtime: projectDisplays[0]?.runtime || "0h",
+            creditsUsed: totalCredits,
+            creditsRemaining: 0,
+          });
+        }
       } catch (err) {
         console.error("Failed to fetch data:", err);
         setFetchError("数据加载失败，请刷新页面重试");
@@ -522,7 +534,7 @@ export function OverviewHistory() {
               </div>
               <div className="integral-progress">
                 <Progress
-                  percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
+                  percent={usageQuota.creditsRemaining + usageQuota.creditsUsed > 0 ? Math.round((usageQuota.creditsUsed / (usageQuota.creditsRemaining + usageQuota.creditsUsed)) * 100) : 0}
                   size="small"
                   strokeColor="var(--color-brand-primary-light)"
                   showInfo={false}
