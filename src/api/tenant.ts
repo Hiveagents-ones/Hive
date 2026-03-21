@@ -33,6 +33,6 @@ export interface QuotaInfo {
 }
 
 export async function getQuota(): Promise<QuotaInfo> {
-  const response = await apiClient.get('/tenants/quota/');
+  const response = await apiClient.get('/tenant/quota/');
   return keysToCamelCase(response.data) as QuotaInfo;
 }
