@@ -149,6 +149,147 @@
   }
 }
 
+/* ========================================
+ * Phase indicators (4-state machine)
+ *
+ * Generating → 品牌主色背景，白色文字 + 按钮
+ * Background → 琥珀/橙色背景，脉冲动画
+ * Stopped    → 浅灰标签，次要文字色
+ *
+ * 所有颜色通过 CSS 变量适配亮/暗模式。
+ * ======================================== */
+
+/* -- Phase indicator 通用 -- */
+.design-viewer__phase {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Generating: 品牌色背景 + 反色文字 */
+.design-viewer__phase--generating {
+  background: var(--color-brand-primary, #14c9c9);
+  color: var(--color-text-on-brand, #fff);
+}
+
+/* Background: 琥珀色 + 脉冲 */
+.design-viewer__phase--background {
+  --_phase-bg-amber: rgba(245, 166, 35, 0.92);
+  background: var(--_phase-bg-amber);
+  color: #fff;
+  animation: bg-pulse 2s ease-in-out infinite;
+}
+
+/* Stopped: 轻量标签 */
+.design-viewer__phase--stopped {
+  background: var(--color-bg-tag-secondary, #f0f0f4);
+  color: var(--color-text-secondary, #676d8d);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+@keyframes bg-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
+/* 脉冲点 */
+.design-viewer__streaming-dot--bg {
+  background: currentColor;
+}
+
+/* -- Phase 内嵌按钮 -- */
+.design-viewer__phase-btn {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+/* "后台生成" 按钮 — generating 态内 */
+.design-viewer__phase-btn--bg {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--color-text-on-brand, #fff);
+}
+.design-viewer__phase-btn--bg:hover {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+/* "停止" 按钮 — generating / background 态内 */
+.design-viewer__phase-btn--stop {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--color-text-on-brand, #fff);
+}
+.design-viewer__phase-btn--stop:hover {
+  background: var(--color-btn-danger-bg, #e32019);
+  color: var(--color-btn-danger-text, #fff);
+}
+
+/* ========================================
+ * 暗色模式适配
+ * 项目通过 document.documentElement.classList.add('theme-dark') 切换
+ * CSS 变量（--color-*）在 variables.css 中已自动切换
+ * 以下仅处理变量无法覆盖的硬编码值
+ * ======================================== */
+
+.theme-dark .design-viewer__phase {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Generating: 暗色品牌色 #18e0e0 更亮，需要深色文字对比 */
+.theme-dark .design-viewer__phase--generating {
+  color: #001414;
+}
+.theme-dark .design-viewer__phase--generating .design-viewer__streaming-dot {
+  background: #001414;
+}
+.theme-dark .design-viewer__phase--generating .design-viewer__phase-btn {
+  background: rgba(0, 20, 20, 0.18);
+  color: #001414;
+}
+.theme-dark .design-viewer__phase--generating .design-viewer__phase-btn:hover {
+  background: rgba(0, 20, 20, 0.32);
+}
+.theme-dark .design-viewer__phase--generating .design-viewer__phase-btn--stop:hover {
+  background: var(--color-btn-danger-bg, #e32019);
+  color: var(--color-btn-danger-text, #fff);
+}
+
+/* Background: 暗色下琥珀色调暗，避免在深色画布上过于刺眼 */
+.theme-dark .design-viewer__phase--background {
+  --_phase-bg-amber: rgba(210, 140, 20, 0.9);
+}
+.theme-dark .design-viewer__phase--background .design-viewer__phase-btn {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.theme-dark .design-viewer__phase--background .design-viewer__phase-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+.theme-dark .design-viewer__phase--background .design-viewer__phase-btn--stop:hover {
+  background: var(--color-btn-danger-bg, #e32019);
+  color: var(--color-btn-danger-text, #fff);
+}
+
+/* Stopped: 变量已自动切换，仅调整 shadow */
+.theme-dark .design-viewer__phase--stopped {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
 /* Canvas wrapper */
 .design-viewer__canvas-wrapper {
   flex: 1;
@@ -163,6 +304,12 @@
   background: white;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
   border-radius: 4px;
+}
+
+/* Smooth zoom transition for modify focus tracking */
+.design-viewer__canvas--transitioning {
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .design-viewer__background {

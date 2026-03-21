@@ -430,7 +430,7 @@ function truncateLabel(text: string, maxLen = 18): string {
 }
 
 // ─── 核心：将 API 数据转换为 X6 节点和边（双行二部图布局）──────────
-function buildX6NodesAndEdges(data: TopologyResponse) {
+function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]) {
   const nodes: Record<string, unknown>[] = [];
   const edges: Record<string, unknown>[] = [];
 
@@ -624,11 +624,27 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   // ── Row 2: Agent TaskBoard (子任务，按 Agent 分组) ──
 
   // 按 agent_name 分组（排除无 parent_reqs 的节点，如 scaffold）
+  // Resolve agent ID → display name via teamMembers
+  const resolveAgentName = (rawName: string): string => {
+    if (!rawName || !teamMembers?.length) return rawName;
+    const lower = rawName.toLowerCase();
+    const member = teamMembers.find((m) => {
+      const no = (m.agent.agentNo || "").toLowerCase();
+      return (
+        m.agent.name === rawName ||
+        no === lower ||
+        lower.includes(no) ||
+        no.includes(lower)
+      );
+    });
+    return member?.agent.name || rawName;
+  };
+
   const agentGroups: Record<string, TopologyNode[]> = {};
   const agentOrder: string[] = [];
   for (const node of subtaskNodes) {
     if (!node.parent_reqs?.length) continue;
-    const key = node.agent_name || "_unassigned";
+    const key = resolveAgentName(node.agent_name || "_unassigned");
     if (!agentGroups[key]) {
       agentGroups[key] = [];
       agentOrder.push(key);
@@ -1257,7 +1273,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
       });
 
-      const { nodes, edges } = buildX6NodesAndEdges(topologyData);
+      const { nodes, edges } = buildX6NodesAndEdges(topologyData, teamMembers);
       graph.addNodes(nodes);
       graph.addEdges(edges);
       renderedTopologyIdRef.current = currentId;
