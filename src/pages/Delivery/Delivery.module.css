@@ -1561,7 +1561,7 @@
   height: 72px;
   border-radius: 50%;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
