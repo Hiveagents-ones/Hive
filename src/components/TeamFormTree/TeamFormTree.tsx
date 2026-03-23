@@ -75,6 +75,22 @@ import type { SlotNodeData, SlotCardData } from "./types";
 
 const { Title, Text } = Typography;
 const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
+
+const _DEFAULT_AVATARS = [
+  "Avatar-14.png", "Avatar-23.png", "Avatar-30.png", "Avatar-8.png",
+  "Avatar-9.png", "Frame_1.png", "Frame_11.png", "Frame_12.png",
+  "Frame_15.png", "Frame_16.png", "Frame_17.png", "Frame_18.png",
+  "Frame_19.png", "Frame_2.png", "Frame_21.png", "Frame_24.png",
+  "Frame_26.png", "Frame_3.png", "Frame_4.png", "Frame_5.png",
+  "Frame_7.png", "Group_9.png",
+];
+
+/** Pick a random default avatar URL. */
+function randomAvatar(): string {
+  const idx = Math.floor(Math.random() * _DEFAULT_AVATARS.length);
+  return `${CDN_BASE}/avatars/${_DEFAULT_AVATARS[idx]}`;
+}
+
 // 定义节点数据类型
 // 节点数据类型
 interface CustomNodeData {
@@ -969,7 +985,7 @@ export function TeamForm() {
           data: {
             avatar:
               candidate.avatar ||
-              `${CDN_BASE}/avatars/Frame_1.png`,
+              randomAvatar(),
             title: candidate.name,
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
@@ -1998,7 +2014,7 @@ export function TeamForm() {
                 cardId: `${childSlotId}-card`,
                 avatar:
                   candidate.avatar ||
-                  `${CDN_BASE}/avatars/Frame_1.png`,
+                  randomAvatar(),
                 title: candidate.name,
                 price: candidate.costPerMin
                   ? `¥${candidate.costPerMin}/分钟`

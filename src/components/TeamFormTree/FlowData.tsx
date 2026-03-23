@@ -9,6 +9,21 @@ import "./TeamFormTree.css";
 
 const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 
+const _DEFAULT_AVATARS = [
+  "Avatar-14.png", "Avatar-23.png", "Avatar-30.png", "Avatar-8.png",
+  "Avatar-9.png", "Frame_1.png", "Frame_11.png", "Frame_12.png",
+  "Frame_15.png", "Frame_16.png", "Frame_17.png", "Frame_18.png",
+  "Frame_19.png", "Frame_2.png", "Frame_21.png", "Frame_24.png",
+  "Frame_26.png", "Frame_3.png", "Frame_4.png", "Frame_5.png",
+  "Frame_7.png", "Group_9.png",
+];
+
+/** Pick a random default avatar URL. */
+function randomAvatar(): string {
+  const idx = Math.floor(Math.random() * _DEFAULT_AVATARS.length);
+  return `${CDN_BASE}/avatars/${_DEFAULT_AVATARS[idx]}`;
+}
+
 export interface CustomFlowNode extends Node {
   flowId: string; // flow1/flow2 区分两个流程图
   level?: number;
@@ -263,7 +278,7 @@ export const generateFlowNodes = (
       type: "card",
       position: { x: baseX - 274, y: baseY + 400 },
       data: {
-        avatar: `${CDN_BASE}/avatars/Frame_1.png`,
+        avatar: randomAvatar(),
         title: "1号智能体",
         price: "¥35-45/分钟",
         buttonText: "了解更多",
@@ -280,7 +295,7 @@ export const generateFlowNodes = (
       type: "card",
       position: { x: baseX + 431, y: baseY + 400 },
       data: {
-        avatar: `${CDN_BASE}/avatars/Frame_1.png`,
+        avatar: randomAvatar(),
         title: "专属智能体",
         price: "¥35-45/分钟",
         buttonText: "了解更多",
@@ -871,7 +886,7 @@ export const generateUnifiedNodes = (
         data: {
           avatar:
             library?.avatar ||
-            `${CDN_BASE}/avatars/Frame_1.png`,
+            randomAvatar(),
           title: library?.name || metaso.name,
           price: library ? `¥${library.costPerMin || 0}/分钟` : "",
           buttonText: "了解更多",
@@ -1243,9 +1258,8 @@ export const generateRoleNodeGroup = (
     ? metasoAgent.name
     : libraryAgent?.name || metasoAgent.name;
   const agentAvatar = isMetaso
-    ? "" // Metaso agent 暂无头像
-    : libraryAgent?.avatar ||
-      `${CDN_BASE}/avatars/Frame_1.png`;
+    ? randomAvatar()
+    : libraryAgent?.avatar || randomAvatar();
   const agentPrice = libraryAgent?.costPerMin
     ? `¥${libraryAgent.costPerMin}/分钟`
     : "";
