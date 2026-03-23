@@ -615,6 +615,7 @@ function _dispatchChatCentrifugoMessage(
           assistantMessage: keysToCamelCase(data.assistant_message as Record<string, unknown>),
           requirementsCreated: keysToCamelCase(data.requirements_created as unknown[]),
           requirementsUpdated: keysToCamelCase(data.requirements_updated as unknown[]) || [],
+          deliverables: keysToCamelCase(data.deliverables as unknown[]),
         });
         break;
       case 'error':
