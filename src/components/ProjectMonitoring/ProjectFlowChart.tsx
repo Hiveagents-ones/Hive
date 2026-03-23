@@ -1170,7 +1170,6 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         toggleFullscreen(); // 触发退出全屏逻辑
       }
     };
-
     window.addEventListener("keydown", handleEscKey);
     return () => {
       window.removeEventListener("keydown", handleEscKey);

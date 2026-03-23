@@ -12,9 +12,13 @@
   justify-content: center;
   height: 100vh;
   overflow: hidden;
-  transition: padding-top 0.3s ease; /* 与 header 渐隐动画同步 */
+  /* transition: padding-top 3s ease;  */
+  animation: fadeIn 1.2s ease-in-out forwards;
 }
-
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .home-page--full-height {
   padding-top: 24px; /* header 隐藏后恢复正常 padding */
 }
