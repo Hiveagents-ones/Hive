@@ -377,6 +377,7 @@ export async function chatStream(
     onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
     onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
     onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
+    onDesignResuming?: (data: { sessionId: string; action: string }) => void;
     onDone?: (data: ChatStreamDoneEvent) => void;
     onError?: (error: string) => void;
   },
@@ -518,6 +519,7 @@ function _dispatchChatCentrifugoMessage(
     onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
     onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
     onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
+    onDesignResuming?: (data: { sessionId: string; action: string }) => void;
     onDone?: (data: ChatStreamDoneEvent) => void;
     onError?: (error: string) => void;
   },
@@ -607,6 +609,12 @@ function _dispatchChatCentrifugoMessage(
         break;
       case 'design_error':
         callbacks.onDesignError?.({ error: data.error as string });
+        break;
+      case 'design_resuming':
+        callbacks.onDesignResuming?.({
+          sessionId: data.session_id as string,
+          action: data.action as string,
+        });
         break;
       case 'done':
         callbacks.onDone?.({

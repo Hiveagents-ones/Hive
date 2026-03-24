@@ -654,14 +654,15 @@ export function HomePage({ className }: HomePageProps) {
   const handleSendMessage = useCallback(async () => {
     if (!inputValue.trim() || isSending) return;
 
-    // If design is generating or in background, stop it first
+    // If design is generating or in background, signal stop via API.
+    // The running task will check for pending modifications and resume
+    // in-place — no need to set designPhase to 'stopped' here.
     if (designSessionId && (designPhase === 'generating' || designPhase === 'background')) {
       try {
         const { stopDesignGeneration } = await import('@/api/design');
         await stopDesignGeneration(designSessionId);
-        setDesignPhase('stopped');
-      } catch {
-        // Continue sending even if stop fails
+      } catch (e) {
+        console.warn('[design] stop signal failed, backend will handle:', e);
       }
     }
 
@@ -1028,6 +1029,18 @@ export function HomePage({ className }: HomePageProps) {
             setDesignPhase('idle');
             setDesignAction('create');
             antMessage.error(`设计生成失败: ${data.error}`);
+          },
+
+          // 设计续接事件（running task received pending modification）
+          onDesignResuming: (data) => {
+            console.log("[design_resuming] sessionId:", data.sessionId, "action:", data.action);
+            setDesignPhase('generating');
+            setDesignAction(data.action as 'create' | 'modify');
+            antMessage.loading({
+              content: "正在应用修改指令...",
+              key: "design_progress",
+              duration: 0,
+            });
           },
 
           onDone: (data) => {
