@@ -81,6 +81,15 @@ function buildSelections(slotCards: SlotCardData[]): ConfirmTeamSelection[] {
         selected_type: "library" as const,
         library_agent_id: Number(agentId),
         role: card._role!,
+        // Pass metaso spec so backend can create a project-scoped clone
+        metaso_agent: card._roleSuggestion?.metasoAgent
+          ? keysToSnakeCase(
+              card._roleSuggestion.metasoAgent as unknown as Record<
+                string,
+                unknown
+              >,
+            )
+          : undefined,
       };
     });
 }
