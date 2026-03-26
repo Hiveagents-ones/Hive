@@ -23,6 +23,7 @@ export interface QuotaInfo {
   tier: string;
   creditsBalance: number;
   walletBalanceCny: string;
+  subscriptionExpiresAt: string | null;
   concurrentTasks: { running: number; limit: number };
   projects: { used: number; limit: number };
   storage: { usedBytes: number; limitBytes: number; fileCount: number };

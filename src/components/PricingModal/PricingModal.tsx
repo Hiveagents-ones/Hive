@@ -119,7 +119,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
           const status = await getPaymentOrderStatus(orderNo);
           if (status.status === "paid") {
             setPaymentSuccess(true);
-            message.success("充值成功！");
+            message.success(currentOrder?.orderType === "subscription" ? "订阅成功！" : "充值成功！");
             setTimeout(() => {
               if (props.handleShowModal) props.handleShowModal();
               resetFullState();
@@ -170,7 +170,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
             clearAllTimers();
             setWaitingForPayment(false);
             setPaymentSuccess(true);
-            message.success("充值成功！");
+            message.success(currentOrder?.orderType === "subscription" ? "订阅成功！" : "充值成功！");
 
             setTimeout(() => {
               if (props.handleShowModal) {
@@ -194,6 +194,9 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     [clearAllTimers, props],
   );
 
+  // 判断当前是否为订阅模式
+  const isSubscriptionMode = activePlan !== "prepaid" && activePlan !== "free";
+
   // 创建支付订单
   const handleCreateOrder = async (method: "alipay" | "wechat") => {
     if (method === "wechat") {
@@ -201,20 +204,30 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       return;
     }
 
-    const amountCny = getAmountCny();
-    if (amountCny <= 0) {
-      message.warning("请选择或输入充值金额");
-      return;
+    if (!isSubscriptionMode) {
+      const amountCny = getAmountCny();
+      if (amountCny <= 0) {
+        message.warning("请选择或输入充值金额");
+        return;
+      }
     }
 
     setIsCreatingOrder(true);
     setSelectedPayMethod(method);
 
     try {
-      const order = await createPaymentOrder({
-        amountCny,
-        paymentMethod: method,
-      });
+      const orderData = isSubscriptionMode
+        ? {
+            paymentMethod: method,
+            orderType: "subscription" as const,
+            subscriptionTier: activePlan as "pro" | "supporter" | "max",
+          }
+        : {
+            amountCny: getAmountCny(),
+            paymentMethod: method,
+            orderType: "recharge" as const,
+          };
+      const order = await createPaymentOrder(orderData);
       setCurrentOrder(order);
       setPaymentSuccess(false);
       setWaitingForPayment(true);
@@ -329,8 +342,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       title: "Pro",
       price: "¥29",
       description: "个人高效开发",
-      buttonText: "即将上线",
-      disabled: true,
+      buttonText: "订阅",
+      disabled: false,
       isRecommended: true,
       features: [
         "每月赠送 50 积分",
@@ -351,8 +364,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       title: "支持者",
       price: "¥59",
       description: "支持我们，共建未来",
-      buttonText: "即将上线",
-      disabled: true,
+      buttonText: "订阅",
+      disabled: false,
       features: [
         "每月赠送 100 积分",
         "完整 AI 交付能力",
@@ -375,8 +388,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       title: "Max",
       price: "¥99",
       description: "团队无限扩展",
-      buttonText: "即将上线",
-      disabled: true,
+      buttonText: "订阅",
+      disabled: false,
       features: [
         "每月赠送 200 积分",
         "完整 AI 交付能力",
@@ -437,7 +450,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
           </span>
           <h2>
             {paymentSuccess
-              ? "充值成功"
+              ? (currentOrder?.orderType === "subscription" ? "订阅成功" : "充值成功")
               : waitingForPayment
                 ? "等待支付完成"
                 : "找到适合你的套餐"}
@@ -536,6 +549,21 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                 <div className="payment-panel">
                   {!selectedPayMethod ? (
                     <div>
+                      {/* 订阅模式：直接显示支付按钮 */}
+                      {isSubscriptionMode ? (
+                        <div style={{ textAlign: "center", padding: "20px 0" }}>
+                          <p style={{ fontSize: "16px", color: "var(--color-brand-primary-active)", marginBottom: "8px" }}>
+                            订阅 {plans.find(p => p.id === activePlan)?.title}
+                          </p>
+                          <p style={{ fontSize: "32px", fontWeight: 700, color: "var(--color-brand-primary-active)", marginBottom: "4px" }}>
+                            {plans.find(p => p.id === activePlan)?.price}
+                            <span style={{ fontSize: "14px", fontWeight: 400 }}>/月</span>
+                          </p>
+                          <p style={{ fontSize: "13px", color: "var(--color-brand-primary)", marginBottom: "32px" }}>
+                            订阅后立即生效，有效期 30 天，到期后可手动续费
+                          </p>
+                        </div>
+                      ) : (
                       <div className="amount-selector">
                         {AMOUNT_OPTIONS.map((opt) => (
                           <Button
@@ -578,16 +606,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           <span>元</span>
                         </div>
                       </div>
+                      )}
                       <div
                         className="linear-gradient"
-                        style={{ margin: "80px auto" }}
+                        style={{ margin: isSubscriptionMode ? "24px auto" : "80px auto" }}
                       ></div>
                       <div className="payment-methods">
                         <Button
                           className="pay-btn alipay"
                           onClick={() => handleCreateOrder("alipay")}
                           disabled={
-                            (!selectedAmount && !customAmount) || isCreatingOrder
+                            (!isSubscriptionMode && !selectedAmount && !customAmount) || isCreatingOrder
                           }
                           loading={isCreatingOrder}
                         >
@@ -627,10 +656,12 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         }}
                       />
                       <p style={{ fontSize: "20px", color: "var(--color-brand-primary-active)" }}>
-                        充值成功
+                        {currentOrder?.orderType === "subscription" ? "订阅成功" : "充值成功"}
                       </p>
                       <p style={{ fontSize: "14px", color: "var(--color-brand-primary)" }}>
-                        已充值 ¥{currentOrder?.amountCny} 元
+                        {currentOrder?.orderType === "subscription"
+                          ? `已开通 ${plans.find(p => p.id === currentOrder?.subscriptionTier)?.title || currentOrder?.subscriptionTier} 套餐`
+                          : `已充值 ¥${currentOrder?.amountCny} 元`}
                       </p>
                     </div>
                   ) : (
@@ -684,7 +715,9 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           )}
                         </div>
                         <p className="qr-desc">
-                          积分充值 支付宝 — {currentOrder ? `¥${currentOrder.amountCny}` : (selectedAmount || `¥${customAmount}`)}
+                          {currentOrder?.orderType === "subscription"
+                            ? `订阅 ${plans.find(p => p.id === currentOrder?.subscriptionTier)?.title || ""} 支付宝 — ¥${currentOrder.amountCny}`
+                            : `积分充值 支付宝 — ${currentOrder ? `¥${currentOrder.amountCny}` : (selectedAmount || `¥${customAmount}`)}`}
                         </p>
                       </div>
                       <div className="qr-actions">
@@ -701,7 +734,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                                 clearAllTimers();
                                 setWaitingForPayment(false);
                                 setPaymentSuccess(true);
-                                message.success("充值成功！");
+                                message.success(currentOrder?.orderType === "subscription" ? "订阅成功！" : "充值成功！");
                               } else {
                                 message.info("暂未检测到支付，请稍后再试");
                               }
