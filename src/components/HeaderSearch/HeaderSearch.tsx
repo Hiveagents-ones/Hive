@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Input, Badge, Avatar as AvataAnt, notification } from "antd";
+import { Input, Badge, Avatar as AvataAnt, Popover } from "antd";
 import {
   SearchOutlined,
   BellOutlined,
@@ -10,30 +10,38 @@ import { Header } from "../Header";
 import { AnimatedThemeToggler } from "../AnimatedThemeToggler";
 import { Avatar } from "../Avatar";
 import { RainbowButton } from "../RainbowButton";
+import { NotificationPanel } from "../NotificationPanel";
 import { useNavigate } from "react-router-dom";
 import type { Message, Requirement } from "../RequirementsLayout";
 import { authApi } from "@/api";
 import LoginPage from "@/pages/LoginPage/LoginPage";
-import "./HeaderSearch.css"; // 自定义样式文件
+import "./HeaderSearch.css";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useNotifications } from "@/hooks/useNotifications";
 
 export type HeaderSearchProps = Record<string, never>;
 export function HeaderSearch(_props: HeaderSearchProps) {
-  // const { headerHidden } = useAppContext();
   const navigate = useNavigate();
   const userInfo = useUserProfile();
-  const [api, contextHolder] = notification.useNotification();
+  const {
+    notifications,
+    unreadCount,
+    loading: notifLoading,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+  } = useNotifications();
   const [searchText, setSearchText] = useState("");
+  const [notifOpen, setNotifOpen] = useState(false);
   const { messages = [], requirements = [] } = {} as {
     messages?: Message[];
     requirements?: Requirement[];
   };
 
-  // 登录状态和弹窗
+  // Login state and modal
   const [isLoggedIn, setIsLoggedIn] = useState(() => authApi.isAuthenticated());
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
-  // 从 userInfo 派生头像信息（避免在 effect 中调用 setState）
   const avatarSrc = useMemo<string | undefined>(
     () => (userInfo?.avatar || undefined),
     [userInfo],
@@ -44,38 +52,7 @@ export function HeaderSearch(_props: HeaderSearchProps) {
   );
 
   const isMonitoringPage = location.pathname === "/monitoring";
-  //消息提示弹框
-  const openNotification = () => {
-    api.open({
-      message: (
-        <div style={{ color: "var( --color-text-heading)" }}>
-          Notification Title
-        </div>
-      ),
-      description: (
-        <div style={{ color: "var( --color-text-heading)" }}>
-          This is the content of the notification. This is the content of the
-          notification. This is the content of the notification
-        </div>
-      ),
-      icon: (
-        <div style={{ marginTop: "30px" }}>
-          <Badge dot={true}>
-            <BellOutlined
-              style={{ fontSize: "22px", color: "var( --color-text-heading)" }}
-            />
-          </Badge>
-        </div>
-      ),
-      onClick: () => {
-        // 点击消息  跳转对应界面。
-        console.log("Notification Clicked!");
-      },
-      style: {
-        backgroundColor: "var(--color-brand-secondary-lightest)",
-      },
-    });
-  };
+
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);
   };
@@ -91,13 +68,7 @@ export function HeaderSearch(_props: HeaderSearchProps) {
   };
   return (
     <>
-      <div
-        // className={`header-wrapper ${
-        //   shouldFadeHeader ? "header-wrapper--hidden" : ""
-        // }`}
-        className="header-wrapper"
-      >
-        {contextHolder}
+      <div className="header-wrapper">
         <Header
           onLogoClick={onToHome}
           hidden={isMonitoringPage}
@@ -122,13 +93,33 @@ export function HeaderSearch(_props: HeaderSearchProps) {
               />
               <AnimatedThemeToggler />
 
-              <Badge dot={true}>
-                <AvataAnt
-                  size={43}
-                  icon={<BellOutlined />}
-                  onClick={openNotification}
-                />
-              </Badge>
+              <Popover
+                content={
+                  <NotificationPanel
+                    notifications={notifications}
+                    unreadCount={unreadCount}
+                    loading={notifLoading}
+                    onMarkAsRead={markAsRead}
+                    onMarkAllAsRead={markAllAsRead}
+                    onDelete={deleteNotification}
+                    onClose={() => setNotifOpen(false)}
+                  />
+                }
+                trigger="click"
+                open={notifOpen}
+                onOpenChange={setNotifOpen}
+                placement="bottomRight"
+                arrow={false}
+              >
+                <Badge count={unreadCount} size="small" offset={[-4, 4]}>
+                  <AvataAnt
+                    size={43}
+                    icon={<BellOutlined />}
+                    style={{ cursor: "pointer" }}
+                  />
+                </Badge>
+              </Popover>
+
               {isLoggedIn ? (
                 <Avatar
                   src={avatarSrc}
@@ -149,7 +140,6 @@ export function HeaderSearch(_props: HeaderSearchProps) {
         />
       </div>
 
-      {/* 登录弹窗 - 放在 header-wrapper 外部避免影响布局 */}
       <LoginPage
         open={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
