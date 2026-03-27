@@ -16,8 +16,12 @@
   animation: fadeIn 1.2s ease-in-out forwards;
 }
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .home-page--full-height {
   padding-top: 24px; /* header 隐藏后恢复正常 padding */
@@ -684,7 +688,13 @@
     opacity: 0;
   }
 }
-
+.notification-button {
+  margin-left: 28%;
+  border-radius: 16px;
+  margin-top: 10px;
+  padding: 2px 30px;
+  font-size: 12px;
+}
 /* ========================================
  * V2 布局模式下的样式调整
  * 当设计预览启用时，输入框内嵌到对话面板
