@@ -14,7 +14,7 @@ export interface LoginPageProps {
   /** 关闭弹窗回调（可选） */
   onClose?: () => void;
   /** 登录成功后的回调函数，可以在这里执行页面刷新等操作 */
-  onLoginSuccess?: () => void;
+  onLoginSuccess?: (isNewUser: boolean) => void;
 }
 export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
   const [, contextHolder] = messageAnt.useMessage();

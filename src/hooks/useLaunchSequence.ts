@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { projectApi, executionApi } from "@/api";
+import { getLatestExecutionRound } from "@/api/execution";
 import { keysToSnakeCase } from "@/api/utils";
 import type { SlotCardData } from "@/components/TeamFormTree/types";
 import type { ConfirmTeamSelection } from "@/api/project";
@@ -105,6 +106,27 @@ async function runSequence(
   const { projectId, conversationId, slotCards, requirementText } = input;
 
   try {
+    // === Phase 0: Check if there's already a running execution for this project ===
+    // This handles page refresh where launchData persists in History API state
+    // but execution is already running.
+    try {
+      const existingRound = await getLatestExecutionRound(projectId);
+      if (existingRound && (existingRound.status === "running" || existingRound.status === "pending")) {
+        console.log("[LaunchSequence] Found existing execution, skipping launch:", existingRound.id);
+        setState((s) => ({
+          ...s,
+          phase: "subscribing",
+          progress: 80,
+          executionRoundId: existingRound.id,
+          message: "已有执行中的任务，正在连接...",
+          slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
+        }));
+        return;
+      }
+    } catch {
+      // If check fails, proceed with normal launch
+    }
+
     // === Phase A: confirmTeam + Centrifugo preheat (parallel) ===
     setState((s) => ({
       ...s,
@@ -170,6 +192,41 @@ async function runSequence(
 
     // Phase D (ready) is triggered externally by MonitoringPage when isConnected becomes true
   } catch (err: unknown) {
+    // Handle 409 Conflict or 429 Too Many Requests: execution already running
+    // — extract roundId and enter monitor mode instead of failing.
+    const axiosErr = err as { response?: { status?: number; data?: Record<string, string> } };
+    const httpStatus = axiosErr?.response?.status;
+
+    if (httpStatus === 409 || httpStatus === 429) {
+      // 409 includes execution_round_id directly; 429 may not
+      let existingRoundId = axiosErr.response?.data?.execution_round_id || "";
+
+      // If no roundId in response (e.g. 429 from quota check), try fetching it
+      if (!existingRoundId) {
+        try {
+          const latestRound = await getLatestExecutionRound(projectId);
+          if (latestRound && (latestRound.status === "running" || latestRound.status === "pending")) {
+            existingRoundId = latestRound.id;
+          }
+        } catch {
+          // fall through to error
+        }
+      }
+
+      if (existingRoundId) {
+        console.log(`[LaunchSequence] ${httpStatus}: reusing existing execution`, existingRoundId);
+        setState((s) => ({
+          ...s,
+          phase: "subscribing",
+          progress: 80,
+          executionRoundId: existingRoundId,
+          message: "已有执行中的任务，正在连接...",
+          slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
+        }));
+        return;
+      }
+    }
+
     const errorMessage =
       err instanceof Error ? err.message : "启动失败，请重试";
     console.error("[LaunchSequence] Error:", err);

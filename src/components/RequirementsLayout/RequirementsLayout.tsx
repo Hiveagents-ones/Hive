@@ -53,6 +53,7 @@ export interface RequirementsLayoutProps {
   isDesignGenerating?: boolean; // 是否正在生成设计
   designEpgzUrl?: string | null; // EPGZ 下载链接
   designViewerKey?: number; // 强制重新渲染 DesignStreamViewer 的 key
+  designAction?: 'create' | 'modify'; // 当前设计操作类型
   inputValue?: string; // 输入框值
   onInputChange?: (value: string) => void; // 输入框变化
   onSendMessage?: () => void; // 发送消息
@@ -64,6 +65,11 @@ export interface RequirementsLayoutProps {
   isUploading?: boolean; // 是否正在上传文件
   showBackToBottom?: boolean; // 是否显示返回底部按钮
   onBackToBottom?: () => void; // 返回底部点击回调
+  selectedElementIds?: Set<string>; // 选中的设计元素 ID
+  onElementClick?: (element: import('@/api/design').DesignElement) => void; // 元素点击回调
+  designPhase?: import('@/api/design').DesignPhase; // 设计生成阶段
+  onDesignBackground?: () => void; // 后台生成回调
+  onDesignStop?: () => void; // 停止生成回调
 }
 
 /**
@@ -87,6 +93,7 @@ export function RequirementsLayout({
   isDesignGenerating,
   designEpgzUrl,
   designViewerKey,
+  designAction,
   inputValue,
   onInputChange,
   onSendMessage,
@@ -98,6 +105,11 @@ export function RequirementsLayout({
   isUploading,
   showBackToBottom = false,
   onBackToBottom,
+  selectedElementIds,
+  onElementClick,
+  designPhase,
+  onDesignBackground,
+  onDesignStop,
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
@@ -168,6 +180,13 @@ export function RequirementsLayout({
       setUnreadCount(0);
     }
   }, [isChatCollapsed]);
+
+  // V2: 后台生成 / 停止时自动展开对话面板（用户不再盯着预览，方便继续对话）
+  useEffect(() => {
+    if (designPhase === 'background' || designPhase === 'stopped') {
+      setIsChatCollapsed(false);
+    }
+  }, [designPhase]);
 
   // V2: 处理输入框键盘事件
   const handleInputKeyDown = useCallback(
@@ -421,14 +440,22 @@ export function RequirementsLayout({
     preparing: "正在准备上下文...",
     thinking: "正在分析需求...",
     streaming: "正在生成回复...",
+    inspecting_design: "正在查看设计概览...",
+    inspecting_page: "正在查看页面元素...",
+    inspecting_element: "正在查看元素详情...",
     extracting: "正在提取需求列表...",
+    deciding: "正在做功能决策...",
   };
 
   // 判断是否应该显示 typing indicator
   // 当 analysisPhase 存在，且最后一条消息是空的 assistant 消息时显示
   const shouldShowTyping =
     analysisPhase &&
-    (analysisPhase === "preparing" || analysisPhase === "thinking") &&
+    (analysisPhase === "preparing" ||
+      analysisPhase === "thinking" ||
+      analysisPhase === "inspecting_design" ||
+      analysisPhase === "inspecting_page" ||
+      analysisPhase === "inspecting_element") &&
     isSending;
 
   // V2 布局：包含原型预览和可收起的对话面板
@@ -468,6 +495,12 @@ export function RequirementsLayout({
                   sessionId={designSessionId}
                   showControls={true}
                   showPageNav={true}
+                  selectedElementIds={selectedElementIds}
+                  onElementClick={onElementClick}
+                  action={designAction}
+                  designPhase={designPhase}
+                  onBackground={onDesignBackground}
+                  onStop={onDesignStop}
                 />
               ) : (
                 <div className="requirements-layout-v2__preview-empty">
@@ -494,10 +527,11 @@ export function RequirementsLayout({
               </span>
             )}
           </button>
-          {/* 悬浮面板（展开态） */}
+          {/* 悬浮面板（展开态） — 后台生成/停止时自动放大 */}
           <div className={cn(
             "requirements-layout-v2__chat requirements-layout-v2__chat--floating",
             isChatCollapsed && "requirements-layout-v2__chat--collapsed",
+            (designPhase === 'background' || designPhase === 'stopped') && "requirements-layout-v2__chat--expanded",
           )}>
             {/* 标题栏 - 点击收起 */}
             <div

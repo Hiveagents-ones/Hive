@@ -125,42 +125,49 @@ export async function getRealtimeClient(): Promise<Centrifuge> {
  * @param channel - Channel name (e.g. "execution:round-123")
  * @param onMessage - Callback for each message
  * @param onRecovery - Optional callback when recovery status is known
- * @returns Cleanup function that unsubscribes and removes the subscription
+ * @returns Object with `cleanup` function and `ready` promise that resolves
+ *          when the subscription is confirmed by the server.
  */
 export function subscribeToChannel(
   centrifuge: Centrifuge,
   channel: string,
   onMessage: (data: Record<string, unknown>) => void,
   onRecovery?: (recovered: boolean) => void
-): () => void {
+): { cleanup: () => void; ready: Promise<void> } {
   const sub = centrifuge.newSubscription(channel, {
     recoverable: true,
+  });
+
+  const ready = new Promise<void>((resolve, reject) => {
+    sub.on("subscribed", (ctx) => {
+      console.log(
+        `[Centrifugo] Subscribed to ${channel}, recovered: ${ctx.recovered}`
+      );
+      if (onRecovery) {
+        onRecovery(ctx.recovered ?? false);
+      }
+      resolve();
+    });
+
+    sub.on("error", (ctx) => {
+      console.error(`[Centrifugo] Subscription error on ${channel}:`, ctx);
+      reject(new Error(`Subscription error: ${ctx.error?.message ?? ctx.type}`));
+    });
   });
 
   sub.on("publication", (ctx: PublicationContext) => {
     onMessage(ctx.data as Record<string, unknown>);
   });
 
-  sub.on("subscribed", (ctx) => {
-    console.log(
-      `[Centrifugo] Subscribed to ${channel}, recovered: ${ctx.recovered}`
-    );
-    if (onRecovery) {
-      onRecovery(ctx.recovered ?? false);
-    }
-  });
-
-  sub.on("error", (ctx) => {
-    console.error(`[Centrifugo] Subscription error on ${channel}:`, ctx);
-  });
-
   sub.subscribe();
 
-  return () => {
+  const cleanup = () => {
     sub.unsubscribe();
     sub.removeAllListeners();
     centrifuge.removeSubscription(sub);
   };
+
+  return { cleanup, ready };
 }
 
 /**

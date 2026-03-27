@@ -430,7 +430,7 @@ function truncateLabel(text: string, maxLen = 18): string {
 }
 
 // ─── 核心：将 API 数据转换为 X6 节点和边（双行二部图布局）──────────
-function buildX6NodesAndEdges(data: TopologyResponse) {
+function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]) {
   const nodes: Record<string, unknown>[] = [];
   const edges: Record<string, unknown>[] = [];
 
@@ -624,11 +624,27 @@ function buildX6NodesAndEdges(data: TopologyResponse) {
   // ── Row 2: Agent TaskBoard (子任务，按 Agent 分组) ──
 
   // 按 agent_name 分组（排除无 parent_reqs 的节点，如 scaffold）
+  // Resolve agent ID → display name via teamMembers
+  const resolveAgentName = (rawName: string): string => {
+    if (!rawName || !teamMembers?.length) return rawName;
+    const lower = rawName.toLowerCase();
+    const member = teamMembers.find((m) => {
+      const no = (m.agent.agentNo || "").toLowerCase();
+      return (
+        m.agent.name === rawName ||
+        no === lower ||
+        lower.includes(no) ||
+        no.includes(lower)
+      );
+    });
+    return member?.agent.name || rawName;
+  };
+
   const agentGroups: Record<string, TopologyNode[]> = {};
   const agentOrder: string[] = [];
   for (const node of subtaskNodes) {
     if (!node.parent_reqs?.length) continue;
-    const key = node.agent_name || "_unassigned";
+    const key = resolveAgentName(node.agent_name || "_unassigned");
     if (!agentGroups[key]) {
       agentGroups[key] = [];
       agentOrder.push(key);
@@ -928,8 +944,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   const [loading, setLoading] = useState(false);
   const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
 
-  // 已渲染的 topology ID，用于区分全量重建 vs 增量更新
+  // 已渲染的拓扑指纹，用于区分全量重建 vs 增量更新。
+  // 仅比较 execution_round_id 不够——同一轮执行中图扩展会
+  // 发第二个 topology_init（带 parent_reqs），结构变化必须触发重建。
   const renderedTopologyIdRef = useRef<string | null>(null);
+  const renderedFingerprintRef = useRef<string>("");
 
   // Refs for latest values in click handlers (avoid stale closures)
   const toolEventsRef = useRef(toolEvents);
@@ -1207,8 +1226,16 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     if (!containerRef.current) return;
 
     const currentId = topologyData.execution_round_id || "__default__";
+    // Structural fingerprint: detect when exec nodes gain parent_reqs
+    // (graph expansion emits a second topology_init with the same round ID).
+    const execStage = topologyData.pipeline.find((s) => s.id === "exec");
+    const fingerprint = (execStage?.nodes ?? [])
+      .map((n) => `${n.id}:${n.parent_reqs?.length ?? 0}`)
+      .join(",");
     const needsFullRebuild =
-      !graphRef.current || renderedTopologyIdRef.current !== currentId;
+      !graphRef.current ||
+      renderedTopologyIdRef.current !== currentId ||
+      renderedFingerprintRef.current !== fingerprint;
 
     if (needsFullRebuild) {
       // ── 全量重建：新拓扑或首次渲染 ──
@@ -1246,10 +1273,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
       });
 
-      const { nodes, edges } = buildX6NodesAndEdges(topologyData);
+      const { nodes, edges } = buildX6NodesAndEdges(topologyData, teamMembers);
       graph.addNodes(nodes);
       graph.addEdges(edges);
       renderedTopologyIdRef.current = currentId;
+      renderedFingerprintRef.current = fingerprint;
 
       setTimeout(() => {
         graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });

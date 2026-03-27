@@ -13,6 +13,10 @@ export interface DesignElementRendererProps {
   isStreaming?: boolean;
   /** All elements map, needed for group children rendering */
   allElements?: Record<string, DesignElement>;
+  /** Whether this element is selected */
+  isSelected?: boolean;
+  /** Click handler for element selection */
+  onElementClick?: (element: DesignElement, e: React.MouseEvent) => void;
 }
 
 /**
@@ -35,8 +39,17 @@ export function DesignElementRenderer({
   index,
   isStreaming = false,
   allElements,
+  isSelected = false,
+  onElementClick,
 }: DesignElementRendererProps) {
   const delay = isStreaming ? Math.min(index * 0.05, MAX_ANIMATION_DELAY) : 0;
+  const handleClick = onElementClick
+    ? (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onElementClick(element, e);
+      }
+    : undefined;
+  const cursor = onElementClick ? 'pointer' : undefined;
 
   switch (element.type) {
     case 'rect':
@@ -53,11 +66,13 @@ export function DesignElementRenderer({
           width={element.w || 100}
           height={element.h || 50}
           fill={element.fill || '#FFFFFF'}
-          stroke={element.stroke || 'transparent'}
-          strokeWidth={element.strokeWidth || 0}
+          stroke={isSelected ? '#1677ff' : (element.stroke || 'transparent')}
+          strokeWidth={isSelected ? 2 : (element.strokeWidth || 0)}
           rx={element.cornerRadius || 0}
           opacity={element.opacity ?? 1}
-          className="design-element design-element--rect"
+          className={`design-element design-element--rect${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         />
       );
 
@@ -72,7 +87,7 @@ export function DesignElementRenderer({
           transition={{ duration: 0.3, delay }}
           x={element.x}
           y={element.y}
-          fill={element.fill || '#000000'}
+          fill={isSelected ? '#1677ff' : (element.fill || '#000000')}
           fontSize={element.fontSize || 14}
           fontFamily={element.fontFamily || 'sans-serif'}
           fontWeight={element.fontWeight || 'normal'}
@@ -84,7 +99,9 @@ export function DesignElementRenderer({
               : 'start'
           }
           dominantBaseline="auto"
-          className="design-element design-element--text"
+          className={`design-element design-element--text${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         >
           {element.text || ''}
         </motion.text>
@@ -99,7 +116,9 @@ export function DesignElementRenderer({
           animate="animate"
           exit="exit"
           transition={{ duration: 0.3, delay }}
-          className="design-element design-element--button"
+          className={`design-element design-element--button${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         >
           <rect
             x={element.x}
@@ -120,6 +139,10 @@ export function DesignElementRenderer({
           >
             {element.text || 'Button'}
           </text>
+          {isSelected && (
+            <rect x={element.x} y={element.y} width={element.w || 100} height={element.h || 36}
+              fill="none" stroke="#1677ff" strokeWidth={2} rx={element.cornerRadius || 4} />
+          )}
         </motion.g>
       );
 
@@ -132,7 +155,9 @@ export function DesignElementRenderer({
           animate="animate"
           exit="exit"
           transition={{ duration: 0.3, delay }}
-          className="design-element design-element--input"
+          className={`design-element design-element--input${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         >
           <rect
             x={element.x}
@@ -154,6 +179,10 @@ export function DesignElementRenderer({
           >
             {element.placeholder || ''}
           </text>
+          {isSelected && (
+            <rect x={element.x} y={element.y} width={element.w || 200} height={element.h || 40}
+              fill="none" stroke="#1677ff" strokeWidth={2} rx={element.cornerRadius || 4} />
+          )}
         </motion.g>
       );
 
@@ -166,7 +195,9 @@ export function DesignElementRenderer({
           animate="animate"
           exit="exit"
           transition={{ duration: 0.3, delay }}
-          className="design-element design-element--image"
+          className={`design-element design-element--image${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         >
           <rect
             x={element.x}
@@ -188,6 +219,10 @@ export function DesignElementRenderer({
           >
             <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
           </svg>
+          {isSelected && (
+            <rect x={element.x} y={element.y} width={element.w || 200} height={element.h || 150}
+              fill="none" stroke="#1677ff" strokeWidth={2} />
+          )}
         </motion.g>
       );
 
@@ -204,9 +239,11 @@ export function DesignElementRenderer({
           cy={element.cy || element.y || 0}
           r={element.r || 50}
           fill={element.fill || '#FFFFFF'}
-          stroke={element.stroke || 'transparent'}
-          strokeWidth={element.strokeWidth || 0}
-          className="design-element design-element--circle"
+          stroke={isSelected ? '#1677ff' : (element.stroke || 'transparent')}
+          strokeWidth={isSelected ? 2 : (element.strokeWidth || 0)}
+          className={`design-element design-element--circle${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         />
       );
 
@@ -223,9 +260,11 @@ export function DesignElementRenderer({
           y1={element.y1 || element.y || 0}
           x2={element.x2 || (element.x || 0) + 100}
           y2={element.y2 || element.y || 0}
-          stroke={element.stroke || '#000000'}
-          strokeWidth={element.strokeWidth || 1}
-          className="design-element design-element--line"
+          stroke={isSelected ? '#1677ff' : (element.stroke || '#000000')}
+          strokeWidth={isSelected ? 2 : (element.strokeWidth || 1)}
+          className={`design-element design-element--line${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         />
       );
 
@@ -238,7 +277,9 @@ export function DesignElementRenderer({
           animate="animate"
           exit="exit"
           transition={{ duration: 0.3, delay }}
-          className="design-element design-element--icon"
+          className={`design-element design-element--icon${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         >
           <circle
             cx={(element.x || 0) + (element.size || 24) / 2}
@@ -268,7 +309,9 @@ export function DesignElementRenderer({
           animate="animate"
           exit="exit"
           transition={{ duration: 0.2, delay }}
-          className="design-element design-element--group"
+          className={`design-element design-element--group${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         >
           {/* Group background (optional, rendered if dimensions exist) */}
           {element.w && element.h && (
@@ -295,9 +338,14 @@ export function DesignElementRenderer({
                 index={index + childIndex}
                 isStreaming={isStreaming}
                 allElements={allElements}
+                onElementClick={onElementClick}
               />
             );
           })}
+          {isSelected && element.w && element.h && (
+            <rect x={element.x} y={element.y} width={element.w} height={element.h}
+              fill="none" stroke="#1677ff" strokeWidth={2} rx={element.cornerRadius || 0} />
+          )}
         </motion.g>
       );
 
@@ -316,10 +364,12 @@ export function DesignElementRenderer({
           width={element.w || 100}
           height={element.h || 50}
           fill="#F0F0F0"
-          stroke="#CCCCCC"
-          strokeWidth={1}
-          strokeDasharray="4 2"
-          className="design-element design-element--unknown"
+          stroke={isSelected ? '#1677ff' : '#CCCCCC'}
+          strokeWidth={isSelected ? 2 : 1}
+          strokeDasharray={isSelected ? undefined : '4 2'}
+          className={`design-element design-element--unknown${isSelected ? ' design-element--selected' : ''}`}
+          onClick={handleClick}
+          style={{ cursor }}
         />
       );
   }

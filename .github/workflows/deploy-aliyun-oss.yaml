@@ -80,8 +80,10 @@ jobs:
           cp .env.example .env
           if [ "$ENV" == "prod" ]; then
             sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1 |g' .env
+            sed -i 's|https://d26rgfbarpilag.cloudfront.net|https://media.yisuitec.com|g' .env
           else
             sed -i 's|http://localhost:8000/api/v1|https://testapi.yisuitec.com/api/v1 |g' .env
+            sed -i 's|https://d26rgfbarpilag.cloudfront.net|https://media-test.yisuitec.com|g' .env
           fi
           
       - name: Build

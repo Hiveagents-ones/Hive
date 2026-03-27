@@ -25,12 +25,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   subscribeToDesignSession,
+  getDesignState,
   type DesignState,
   type DesignPage,
   type DesignElement,
   type DesignConnectedEvent,
   type DesignCompletedEvent,
   type DesignOperation,
+  type DesignPhase,
+  type DesignStatusChangeEvent,
 } from '@/api/design';
 
 export interface DesignStreamState {
@@ -48,6 +51,8 @@ export interface DesignStreamState {
   error: Error | null;
   /** URL to download generated EPGZ file */
   epgzUrl: string | null;
+  /** Current design phase for 4-state machine */
+  designPhase: DesignPhase;
 }
 
 export interface UseDesignStreamOptions {
@@ -57,8 +62,12 @@ export interface UseDesignStreamOptions {
   onOperation?: (operation: DesignOperation) => void;
   /** Callback when design generation completes */
   onCompleted?: (data: DesignCompletedEvent) => void;
+  /** Callback on status change (generating/background/stopped/completed) */
+  onStatusChange?: (data: DesignStatusChangeEvent) => void;
   /** Callback on error */
   onError?: (error: Error) => void;
+  /** When true, skip applying operations (subscription stays alive) */
+  isPaused?: boolean;
 }
 
 /**
@@ -142,7 +151,9 @@ export function useDesignStream(
     onConnected,
     onOperation,
     onCompleted,
+    onStatusChange,
     onError,
+    isPaused = false,
   } = options;
 
   const [state, setState] = useState<DesignStreamState>({
@@ -153,15 +164,18 @@ export function useDesignStream(
     isCompleted: false,
     error: null,
     epgzUrl: null,
+    designPhase: 'idle',
   });
 
-  // Use refs for callbacks to avoid reconnecting when they change
+  // Use refs for callbacks and isPaused to avoid reconnecting when they change
   const callbacksRef = useRef({
     onConnected,
     onOperation,
     onCompleted,
+    onStatusChange,
     onError,
   });
+  const isPausedRef = useRef(isPaused);
 
   // Update refs when callbacks change
   useEffect(() => {
@@ -169,9 +183,14 @@ export function useDesignStream(
       onConnected,
       onOperation,
       onCompleted,
+      onStatusChange,
       onError,
     };
-  }, [onConnected, onOperation, onCompleted, onError]);
+  }, [onConnected, onOperation, onCompleted, onStatusChange, onError]);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
 
   // Subscribe to SSE when sessionId changes
   useEffect(() => {
@@ -198,6 +217,14 @@ export function useDesignStream(
     // Subscribe to SSE
     const cleanup = subscribeToDesignSession(sessionId, {
       onConnected: (data) => {
+        // Map server status to designPhase
+        let phase: DesignPhase = 'idle';
+        if (data.status === 'completed') phase = 'completed';
+        else if (data.status === 'generating') phase = 'generating';
+        else if (data.status === 'background') phase = 'background';
+        else if (data.status === 'stopped') phase = 'stopped';
+        else if (data.isStreaming) phase = 'generating';
+
         setState((prev) => ({
           ...prev,
           state: data.state || prev.state,
@@ -207,34 +234,43 @@ export function useDesignStream(
           isCompleted: data.status === 'completed',
           error: null,
           epgzUrl: data.epgzUrl || null,
+          designPhase: phase,
         }));
         callbacksRef.current.onConnected?.(data);
       },
 
       onOperation: (data) => {
+        // When paused (background mode), skip applying operations
+        if (isPausedRef.current) return;
+
         setState((prev) => ({
           ...prev,
           state: applyOperation(prev.state, data.operation),
           version: data.version,
-          // Auto-connect on first operation (design_connected may not be sent)
           isConnected: true,
           isStreaming: true,
+          designPhase: 'generating',
         }));
         callbacksRef.current.onOperation?.(data.operation);
       },
 
       onPageStart: (data) => {
+        if (isPausedRef.current) return;
+
         setState((prev) => ({
           ...prev,
           state: applyOperation(prev.state, data.operation),
           version: data.version,
           isConnected: true,
           isStreaming: true,
+          designPhase: 'generating',
         }));
         callbacksRef.current.onOperation?.(data.operation);
       },
 
       onPageEnd: (data) => {
+        if (isPausedRef.current) return;
+
         setState((prev) => ({
           ...prev,
           version: data.version,
@@ -243,14 +279,50 @@ export function useDesignStream(
       },
 
       onCompleted: (data) => {
+        // When paused, load full state via REST instead of relying on streamed ops
+        if (isPausedRef.current) {
+          getDesignState(sessionId).then((result) => {
+            setState((prev) => ({
+              ...prev,
+              state: result.state,
+              version: result.version,
+              isStreaming: false,
+              isCompleted: true,
+              epgzUrl: data.epgzUrl || null,
+              designPhase: 'completed',
+            }));
+          }).catch(() => {
+            // Fallback: just mark completed with current state
+            setState((prev) => ({
+              ...prev,
+              version: data.version,
+              isStreaming: false,
+              isCompleted: true,
+              epgzUrl: data.epgzUrl || null,
+              designPhase: 'completed',
+            }));
+          });
+        } else {
+          setState((prev) => ({
+            ...prev,
+            version: data.version,
+            isStreaming: false,
+            isCompleted: true,
+            epgzUrl: data.epgzUrl || null,
+            designPhase: 'completed',
+          }));
+        }
+        callbacksRef.current.onCompleted?.(data);
+      },
+
+      onStatusChange: (data) => {
         setState((prev) => ({
           ...prev,
           version: data.version,
-          isStreaming: false,
-          isCompleted: true,
-          epgzUrl: data.epgzUrl || null,
+          designPhase: data.newStatus,
+          isStreaming: data.newStatus === 'generating' || data.newStatus === 'background',
         }));
-        callbacksRef.current.onCompleted?.(data);
+        callbacksRef.current.onStatusChange?.(data);
       },
 
       onError: (error) => {
@@ -258,6 +330,7 @@ export function useDesignStream(
           ...prev,
           error,
           isConnected: false,
+          designPhase: 'idle',
         }));
         callbacksRef.current.onError?.(error);
       },

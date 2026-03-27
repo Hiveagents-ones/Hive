@@ -28,6 +28,8 @@ const detailData = [
       "零代码搭建智能体/团队，租用/买断分成，接入大厂Agent与特化模型。",
     imageBg: "#d9d9d9",
     isShowEdit: false,
+    video: "",
+    image: "/videos/open_ecosystem.png",
   },
   {
     id: 2,
@@ -35,6 +37,7 @@ const detailData = [
     description: "一句话澄清模糊需求，先给结果预期，再自动拆解任务。",
     imageBg: "#a1cecd",
     isShowEdit: false,
+    video: "/videos/说出需求页面立现.webm",
   },
   {
     id: 3,
@@ -42,6 +45,7 @@ const detailData = [
     description: "并行/互问/委派协作，固定提示词+专家验证，输出可审计。",
     imageBg: "#cb252d",
     isShowEdit: false,
+    video: "/videos/multi_agent.webm",
   },
   {
     id: 4,
@@ -49,6 +53,7 @@ const detailData = [
     description: "经过验证的智能体团队，按场景复用，稳定交付。",
     imageBg: "#34a342",
     isShowEdit: false,
+    video: "/videos/reusable_team.webm",
   },
   {
     id: 5,
@@ -56,13 +61,15 @@ const detailData = [
     description: "智能体自动验收，持续多轮迭代，直到做出你想要的效果。",
     imageBg: "#c28f03",
     isShowEdit: false,
+    video: "/videos/自动化验收和多轮次.webm",
   },
   {
-    id: 5,
+    id: 6,
     title: "",
     description: "",
     imageBg: "#18181c",
     isShowEdit: true,
+    video: "",
   },
 ];
 
@@ -328,6 +335,26 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
                   backgroundColor: currentDetail.imageBg,
                 }}
               >
+                {currentDetail.video && (
+                  <video
+                    key={currentDetail.video}
+                    className={styles.detailVideo}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                  >
+                    <source src={currentDetail.video} type="video/webm" />
+                  </video>
+                )}
+                {"image" in currentDetail &&
+                  currentDetail.image && (
+                    <img
+                      src={currentDetail.image}
+                      className={styles.detailVideo}
+                      alt={currentDetail.title}
+                    />
+                  )}
                 {currentDetail.isShowEdit && (
                   <div className={styles.userEditBody}>
                     <div className={styles.avatarEdit} onClick={onUploadAvatar}>

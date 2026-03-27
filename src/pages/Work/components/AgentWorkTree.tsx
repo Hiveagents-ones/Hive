@@ -1,4 +1,11 @@
-import { useEffect, useRef, useCallback, useState, useMemo, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useCallback,
+  useState,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { Graph, Node, type NodeMetadata, type EdgeMetadata } from "@antv/x6";
 import { register } from "@antv/x6-react-shape";
 import "@antv/x6-react-shape";
@@ -32,7 +39,13 @@ import { useAgentTimeline, ROUNDS_PER_PAGE } from "@/hooks/useAgentTimeline";
  * Base component that measures actual DOM size of X6 React shape nodes,
  * and re-measures whenever the data-driven content changes length.
  */
-const BaseNodeComponent = ({ node, children }: { node: Node; children: ReactNode }) => {
+const BaseNodeComponent = ({
+  node,
+  children,
+}: {
+  node: Node;
+  children: ReactNode;
+}) => {
   const nodeRef = useRef<HTMLDivElement>(null);
   const prevContentLenRef = useRef(0);
   const { id } = node || {};
@@ -159,7 +172,13 @@ const ThinkNode = ({ node }: { node: Node }) => {
           {items.length > 0 ? (
             items.map((item, idx) => {
               const msg = formatAgentMessage(item.message, item.eventType);
-              const hasMarkdown = msg && (msg.includes("|") || msg.includes("#") || msg.includes("**") || msg.includes("- ") || msg.includes("```"));
+              const hasMarkdown =
+                msg &&
+                (msg.includes("|") ||
+                  msg.includes("#") ||
+                  msg.includes("**") ||
+                  msg.includes("- ") ||
+                  msg.includes("```"));
               return (
                 <div className={styles.nodeItem} key={idx}>
                   <div className={styles.nodeItemDot} />
@@ -198,7 +217,13 @@ const ThinkNode = ({ node }: { node: Node }) => {
 // ----- ToolNode (蓝) — 支持折叠/展开 -----
 const ToolNode = ({ node }: { node: Node }) => {
   const data: ToolNodeData = node?.getData?.() || node?.data || {};
-  const { items = [], artifacts = [], isSide, collapsed = false, itemCount } = data;
+  const {
+    items = [],
+    artifacts = [],
+    isSide,
+    collapsed = false,
+    itemCount,
+  } = data;
 
   if (collapsed) {
     return (
@@ -207,7 +232,10 @@ const ToolNode = ({ node }: { node: Node }) => {
           className={`${styles.operationHistoryContainer} ${styles.collapsedTool} ${isSide ? styles.sideNode : ""}`}
         >
           <div className={styles.operationHistoryTitle}>
-            操作历史 <span className={styles.toolCount}>({itemCount || items.length} 条)</span>
+            操作历史{" "}
+            <span className={styles.toolCount}>
+              ({itemCount || items.length} 条)
+            </span>
           </div>
           <div className={styles.collapsedHint}>点击展开查看详情</div>
         </div>
@@ -222,16 +250,15 @@ const ToolNode = ({ node }: { node: Node }) => {
         style={{ height: "100%" }}
       >
         <div className={styles.operationHistoryTitle}>操作历史</div>
-        <div
-          className={`${styles.nodeList} ${styles.operationHistoryBorder}`}
-        >
+        <div className={`${styles.nodeList} ${styles.operationHistoryBorder}`}>
           {items.length > 0 ? (
             items.map((item, idx) => (
               <div className={styles.nodeItem} key={idx}>
                 <div className={styles.nodeItemDot} />
                 <div className={styles.nodeItemContent}>
                   <strong>[{item.toolName}]</strong>{" "}
-                  {item.description || (item.subtype === "tool_result" ? "返回结果" : "调用")}
+                  {item.description ||
+                    (item.subtype === "tool_result" ? "返回结果" : "调用")}
                   {!item.success && (
                     <span className={styles.toolStatusFail}>失败</span>
                   )}
@@ -471,7 +498,12 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   );
 
   // ToolNode 折叠状态：展开的节点 ID 集合
-  const [expandedToolRounds, setExpandedToolRounds] = useState<Set<string>>(new Set());
+  const [expandedToolRounds, setExpandedToolRounds] = useState<Set<string>>(
+    new Set(),
+  );
+
+  //   const [isGraphReady, setIsGraphReady] = useState(false);
+  // const centerAttemptRef = useRef(0);
 
   // ==================== 数据处理 ====================
 
@@ -598,7 +630,13 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     }
 
     return result;
-  }, [collaborationEvents, pageRounds, agentName, agentNo, collabCollaborators]);
+  }, [
+    collaborationEvents,
+    pageRounds,
+    agentName,
+    agentNo,
+    collabCollaborators,
+  ]);
 
   // TaskBoardNode 数据
   const taskBoardData = useMemo<TaskBoardNodeData>(() => {
@@ -681,7 +719,11 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
   // 节点注册
   const registerNodes = useCallback(() => {
     try {
-      if ((window as unknown as Record<string, boolean>).__X6_NODES_REGISTERED_V3__) return;
+      if (
+        (window as unknown as Record<string, boolean>)
+          .__X6_NODES_REGISTERED_V3__
+      )
+        return;
 
       Object.entries({
         "agent-node": {
@@ -731,7 +773,9 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         });
       });
 
-      (window as unknown as Record<string, boolean>).__X6_NODES_REGISTERED_V3__ = true;
+      (
+        window as unknown as Record<string, boolean>
+      ).__X6_NODES_REGISTERED_V3__ = true;
     } catch (error) {
       console.error("节点注册失败:", error);
     }
@@ -874,7 +918,10 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           const toolId = `main-tool-${i}`;
           // 折叠态使用较小尺寸
           const isCollapsed = !expandedToolRounds.has(toolId);
-          const toolSize = getNodeSize(toolId, isCollapsed ? "CollapsedToolNode" : "ToolNode");
+          const toolSize = getNodeSize(
+            toolId,
+            isCollapsed ? "CollapsedToolNode" : "ToolNode",
+          );
           sizes[toolId] = toolSize;
           positions[toolId] = {
             x: centerX - toolSize.width / 2,
@@ -919,9 +966,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       const firstCollabId = collabByRound[-1]
         ? "main-collab-pre"
         : Object.keys(collabByRound).length > 0
-          ? `main-collab-${Math.min(...Object.keys(collabByRound).map(Number).filter((k) => k >= 0))}`
+          ? `main-collab-${Math.min(
+              ...Object.keys(collabByRound)
+                .map(Number)
+                .filter((k) => k >= 0),
+            )}`
           : null;
-      if (showSideNodes && sideAgentsData.length > 0 && firstCollabId && positions[firstCollabId]) {
+      if (
+        showSideNodes &&
+        sideAgentsData.length > 0 &&
+        firstCollabId &&
+        positions[firstCollabId]
+      ) {
         const collabX = positions[firstCollabId].x;
         const collabY = positions[firstCollabId].y;
 
@@ -931,7 +987,9 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           const offsetX =
             idx === 0
               ? collabX - 300 - HORIZONTAL_SPACING
-              : collabX + (sizes[firstCollabId]?.width ?? 300) + HORIZONTAL_SPACING;
+              : collabX +
+                (sizes[firstCollabId]?.width ?? 300) +
+                HORIZONTAL_SPACING;
 
           // 侧边 AgentNode
           let sideY = collabY;
@@ -965,7 +1023,16 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
 
       return { positions, sizes };
     },
-    [getNodeSize, VERTICAL_SPACING, HORIZONTAL_SPACING, pageRounds, totalPages, expandedToolRounds, sideAgentsData, collabByRound],
+    [
+      getNodeSize,
+      VERTICAL_SPACING,
+      HORIZONTAL_SPACING,
+      pageRounds,
+      totalPages,
+      expandedToolRounds,
+      sideAgentsData,
+      collabByRound,
+    ],
   );
 
   // 创建实线边（带箭头）
@@ -986,7 +1053,12 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         line: {
           stroke: "#939698",
           strokeWidth: 2,
-          targetMarker: { name: "block", width: 12, height: 8, fill: "#939698" },
+          targetMarker: {
+            name: "block",
+            width: 12,
+            height: 8,
+            fill: "#939698",
+          },
         },
       },
     }),
@@ -1027,6 +1099,10 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
       }
 
       renderLockRef.current = true;
+      // 开始渲染时隐藏图形
+      if (containerRef.current) {
+        containerRef.current.style.opacity = "0";
+      }
 
       try {
         if (isInitialRender) {
@@ -1043,7 +1119,7 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           const graph = new Graph({
             container: containerRef.current,
             interacting: { nodeMovable: false },
-            mousewheel: { enabled: true },
+            mousewheel: { enabled: true, modifiers: ["ctrl", "meta"] },
             autoResize: true,
             embedding: false,
             scaling: { min: 0.7, max: 3 },
@@ -1051,13 +1127,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
 
           graphRef.current = graph;
 
-          // 点击事件处理
+          // 节点点击事件
           graph.on("node:click", ({ node, e }) => {
             const nodeId = node.id;
 
             // 分页按钮点击
-            if (nodeId === "main-pagination-top" || nodeId === "main-pagination-bottom") {
-              const target = (e.target as HTMLElement).closest?.("[data-action]");
+            if (
+              nodeId === "main-pagination-top" ||
+              nodeId === "main-pagination-bottom"
+            ) {
+              const target = (e.target as HTMLElement).closest?.(
+                "[data-action]",
+              );
               const action = target?.getAttribute("data-action");
               if (action === "prev") paginationRef.current.goPrevPage();
               if (action === "next") paginationRef.current.goNextPage();
@@ -1094,6 +1175,9 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
           renderLockRef.current = false;
           return;
         }
+
+        // 清空画布
+        graph.clearCells();
 
         const { positions, sizes } = calculateNodePositions(showSideNodes);
 
@@ -1136,7 +1220,13 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
             } satisfies PaginationNodeData,
           });
           edges.push(
-            createSolidEdge(prevNodeId, pagTopId, "bottom", "top", `edge-${prevNodeId}-${pagTopId}`),
+            createSolidEdge(
+              prevNodeId,
+              pagTopId,
+              "bottom",
+              "top",
+              `edge-${prevNodeId}-${pagTopId}`,
+            ),
           );
           prevNodeId = pagTopId;
         }
@@ -1153,7 +1243,13 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
             data: collabByRound[-1] satisfies CollaborationNodeData,
           });
           edges.push(
-            createSolidEdge(prevNodeId, collabId, "bottom", "top", `edge-${prevNodeId}-${collabId}`),
+            createSolidEdge(
+              prevNodeId,
+              collabId,
+              "bottom",
+              "top",
+              `edge-${prevNodeId}-${collabId}`,
+            ),
           );
           prevNodeId = collabId;
         }
@@ -1219,7 +1315,13 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
               data: collabByRound[i] satisfies CollaborationNodeData,
             });
             edges.push(
-              createSolidEdge(prevNodeId, collabId, "bottom", "top", `edge-${prevNodeId}-${collabId}`),
+              createSolidEdge(
+                prevNodeId,
+                collabId,
+                "bottom",
+                "top",
+                `edge-${prevNodeId}-${collabId}`,
+              ),
             );
             prevNodeId = collabId;
           }
@@ -1243,7 +1345,13 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
             } satisfies PaginationNodeData,
           });
           edges.push(
-            createSolidEdge(prevNodeId, pagBotId, "bottom", "top", `edge-${prevNodeId}-${pagBotId}`),
+            createSolidEdge(
+              prevNodeId,
+              pagBotId,
+              "bottom",
+              "top",
+              `edge-${prevNodeId}-${pagBotId}`,
+            ),
           );
           prevNodeId = pagBotId;
         }
@@ -1271,9 +1379,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         const firstCollabNodeId = collabByRound[-1]
           ? "main-collab-pre"
           : Object.keys(collabByRound).length > 0
-            ? `main-collab-${Math.min(...Object.keys(collabByRound).map(Number).filter((k) => k >= 0))}`
+            ? `main-collab-${Math.min(
+                ...Object.keys(collabByRound)
+                  .map(Number)
+                  .filter((k) => k >= 0),
+              )}`
             : null;
-        if (showSideNodes && sideAgentsData.length > 0 && firstCollabNodeId && positions[firstCollabNodeId]) {
+        if (
+          showSideNodes &&
+          sideAgentsData.length > 0 &&
+          firstCollabNodeId &&
+          positions[firstCollabNodeId]
+        ) {
           sideAgentsData.forEach((sideAgent, idx) => {
             if (idx > 1) return; // 最多 2 个侧边 Agent
             const prefix = idx === 0 ? "side-left" : "side-right";
@@ -1365,20 +1482,78 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
 
         setGraphReady(true);
 
-        setTimeout(() => {
-          try {
-            graph.zoomToFit({ padding: 30, maxScale: 1.5 });
-            graph.centerContent();
-          } catch (error) {
-            console.error("调整视图时出错:", error);
-          }
-        }, 300);
+        // 多次尝试确保居中
+        let attemptCount = 0;
+        const maxAttempts = 10;
+
+        const tryCenter = () => {
+          if (!graphRef.current || !mountRef.current) return;
+
+          setTimeout(
+            () => {
+              if (!graphRef.current || !mountRef.current) return;
+
+              try {
+                const nodes = graphRef.current.getNodes();
+                if (nodes.length === 0) return;
+
+                // 检查节点位置
+                const firstNode = nodes[0];
+                const pos = firstNode.getPosition();
+                const container = containerRef.current;
+
+                if (container) {
+                  // const containerRect = container.getBoundingClientRect();
+
+                  // 如果节点还在左上角（位置接近0），重新居中
+                  if (pos.x < 50 && pos.y < 50 && attemptCount < maxAttempts) {
+                    graphRef.current.centerContent();
+                    graphRef.current.zoomToFit({
+                      padding: 30,
+                      maxScale: 1.2,
+                    });
+                    attemptCount++;
+                    tryCenter(); // 继续尝试
+                  } else {
+                    // 已经居中，显示图形
+                    if (containerRef.current) {
+                      containerRef.current.style.opacity = "1";
+                      containerRef.current.style.transition =
+                        "opacity 0.5s ease";
+                    }
+
+                    // 最后一次居中
+                    graphRef.current.centerContent();
+                    graphRef.current.zoomToFit({
+                      padding: 30,
+                      maxScale: 1.2,
+                    });
+                  }
+                }
+              } catch (error) {
+                console.error("居中检查失败:", error);
+                // 出错时也显示图形
+                if (containerRef.current) {
+                  containerRef.current.style.opacity = "1";
+                }
+              }
+            },
+            100 * (attemptCount + 1),
+          ); // 递增延迟
+        };
+
+        // 开始尝试居中
+        setTimeout(() => tryCenter(), 300);
       } catch (error) {
         console.error("渲染图形时出错:", error);
+        // 出错时也要显示容器
+        if (containerRef.current) {
+          containerRef.current.style.opacity = "1";
+        }
       } finally {
-        setTimeout(() => {
-          renderLockRef.current = false;
-        }, 200);
+        // setTimeout(() => {
+        //   renderLockRef.current = false;
+        // }, 200);
       }
     },
     [
@@ -1435,7 +1610,18 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
         clearTimeout(dataUpdateTimeoutRef.current);
       }
     };
-  }, [graphReady, pageRounds, currentPage, expandedToolRounds, collabByRound, taskBoardData, agentName, agentStatus, isSideNodesVisible, renderGraph]);
+  }, [
+    graphReady,
+    pageRounds,
+    currentPage,
+    expandedToolRounds,
+    collabByRound,
+    taskBoardData,
+    agentName,
+    agentStatus,
+    isSideNodesVisible,
+    renderGraph,
+  ]);
 
   // 展开/收起侧边节点 — 重建图形
   useEffect(() => {
@@ -1483,11 +1669,14 @@ const AgentWorkTree: React.FC<AgentWorkTreeProps> = ({
     return () => {
       mountRef.current = false;
 
-      [resizeTimeoutRef, sizeUpdateTimeoutRef, sideNodesTimeoutRef, dataUpdateTimeoutRef].forEach(
-        (ref) => {
-          if (ref.current) clearTimeout(ref.current);
-        },
-      );
+      [
+        resizeTimeoutRef,
+        sizeUpdateTimeoutRef,
+        sideNodesTimeoutRef,
+        dataUpdateTimeoutRef,
+      ].forEach((ref) => {
+        if (ref.current) clearTimeout(ref.current);
+      });
 
       if (graphRef.current) {
         try {

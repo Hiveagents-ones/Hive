@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import {
   FilePreviewDialog,
   InteractiveGridPattern,
@@ -36,6 +36,7 @@ const DEMO_FILE: PreviewFile = {
  */
 function AppContent() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [showFilePreview, setShowFilePreview] = useState(false);
   const [showDock, setShowDock] = useState(true);
   const [isLogin, setIsLogin] = useState(false);
@@ -60,9 +61,13 @@ function AppContent() {
   }, [location.pathname]);
 
   // 登录成功后的处理函数
-  const handleLoginSuccess = () => {
-    // 登录成功后刷新当前页面
-    window.location.reload();
+  const handleLoginSuccess = (isNewUser: boolean) => {
+    if (isNewUser) {
+      navigate("/", { state: { is_new_user: true } });
+      setShowLoginModal(false);
+    } else {
+      window.location.reload();
+    }
   };
 
   //全局搜索

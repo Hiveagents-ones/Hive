@@ -189,6 +189,14 @@ export interface DesignErrorEvent {
   error: string;
 }
 
+export type DesignPhase = 'idle' | 'generating' | 'background' | 'stopped' | 'completed';
+
+export interface DesignStatusChangeEvent {
+  designSessionId: string;
+  newStatus: DesignPhase;
+  version: number;
+}
+
 // ============ API Functions ============
 
 /**
@@ -281,6 +289,26 @@ export async function generateEpgz(
   return response.data;
 }
 
+/**
+ * Move design generation to background
+ */
+export async function setDesignBackground(
+  sessionId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const response = await apiClient.post(`/design/sessions/${sessionId}/background/`);
+  return response.data;
+}
+
+/**
+ * Stop design generation
+ */
+export async function stopDesignGeneration(
+  sessionId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const response = await apiClient.post(`/design/sessions/${sessionId}/stop/`);
+  return response.data;
+}
+
 // ============ Real-time Subscription ============
 
 /**
@@ -323,12 +351,24 @@ function transformCompletedData(raw: Record<string, unknown>): DesignCompletedEv
   };
 }
 
+/**
+ * Transform status change event data
+ */
+function transformStatusChangeData(raw: Record<string, unknown>): DesignStatusChangeEvent {
+  return {
+    designSessionId: raw.design_session_id as string,
+    newStatus: raw.new_status as DesignPhase,
+    version: raw.version as number,
+  };
+}
+
 export interface DesignSSEHandlers {
   onConnected?: (data: DesignConnectedEvent) => void;
   onOperation?: (data: DesignOperationEvent) => void;
   onPageStart?: (data: DesignOperationEvent) => void;
   onPageEnd?: (data: DesignOperationEvent) => void;
   onCompleted?: (data: DesignCompletedEvent) => void;
+  onStatusChange?: (data: DesignStatusChangeEvent) => void;
   onError?: (error: Error) => void;
   onHeartbeat?: () => void;
 }
@@ -340,7 +380,7 @@ export interface DesignSSEHandlers {
 function dispatchCentrifugoDesignMessage(
   data: Record<string, unknown>,
   handlers: DesignSSEHandlers,
-  closeConnection: () => void,
+  _closeConnection: () => void,
 ): void {
   const eventType = data.type as string;
 
@@ -360,7 +400,12 @@ function dispatchCentrifugoDesignMessage(
         break;
       case 'design_completed':
         handlers.onCompleted?.(transformCompletedData(data));
-        closeConnection();
+        // Don't close the connection here — the subscription must stay alive
+        // so that subsequent "modify" operations on the same session are received.
+        // Cleanup is handled by React's useEffect when sessionId changes or component unmounts.
+        break;
+      case 'design_status_change':
+        handlers.onStatusChange?.(transformStatusChangeData(data));
         break;
       case 'design_error':
         handlers.onError?.(new Error(data.error as string || 'Unknown design error'));
@@ -397,7 +442,7 @@ export function subscribeToDesignSession(
     .then((client) => {
       if (cancelled) return;
 
-      cleanup = subscribeToChannel(
+      const designSub = subscribeToChannel(
         client,
         `design:${sessionId}`,
         (data: Record<string, unknown>) => {
@@ -409,6 +454,7 @@ export function subscribeToDesignSession(
           console.log(`[Centrifugo] design:${sessionId} recovered: ${recovered}`);
         },
       );
+      cleanup = designSub.cleanup;
     })
     .catch((err: Error) => {
       console.error('[Centrifugo] Failed to connect for design:', err.message);
