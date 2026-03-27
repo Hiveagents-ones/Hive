@@ -200,8 +200,11 @@ export function TeamForm() {
   };
 
   // 支持从 URL 参数或 state 获取数据
-  const [requirements, setRequirements] = useState<Requirement[]>(stateRequirements);
-  const [conversationId, setConversationId] = useState<number | null>(stateConversationId ?? null);
+  const [requirements, setRequirements] =
+    useState<Requirement[]>(stateRequirements);
+  const [conversationId, setConversationId] = useState<number | null>(
+    stateConversationId ?? null,
+  );
 
   // API 状态
   const [loading, setLoading] = useState<boolean>(true);
@@ -530,7 +533,8 @@ export function TeamForm() {
         const s = teamPlan[i];
         // team_plan 经过 keysToCamelCase，字段已是 camelCase
         const parentIndices: number[] =
-          (s as RoleSuggestion & { parentRequirementIndices?: number[] }).parentRequirementIndices ??
+          (s as RoleSuggestion & { parentRequirementIndices?: number[] })
+            .parentRequirementIndices ??
           list_range(reqs.filter((r) => !r.type || r.type === "需求").length);
 
         const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
@@ -584,24 +588,28 @@ export function TeamForm() {
 
         // 从 main_conversation 获取 requirements
         if (proj.mainConversation) {
-          const conv = await conversationApi.getConversation(proj.mainConversation);
+          const conv = await conversationApi.getConversation(
+            proj.mainConversation,
+          );
           const requirementTypeMap: Record<string, Requirement["type"]> = {
             requirement: "需求",
             delivery_standard: "交付标准",
             constraint: "约束",
             preference: "偏好",
-            "需求": "需求",
-            "交付标准": "交付标准",
-            "约束": "约束",
-            "偏好": "偏好",
+            需求: "需求",
+            交付标准: "交付标准",
+            约束: "约束",
+            偏好: "偏好",
           };
           const convReqs: Requirement[] = (conv.requirements || []).map(
             (r) => ({
               id: String(r.id),
               content: r.content,
               type: requirementTypeMap[r.type] ?? "需求",
-              deliveryStandards: (r.deliveryStandards || []).map(
-                (ds) => (typeof ds === "string" ? ds : (ds as { content: string }).content),
+              deliveryStandards: (r.deliveryStandards || []).map((ds) =>
+                typeof ds === "string"
+                  ? ds
+                  : (ds as { content: string }).content,
               ),
             }),
           );
@@ -757,10 +765,26 @@ export function TeamForm() {
 
       abortControllerRef.current = controller;
     } catch (err: unknown) {
-      setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
-      setLoading(false);
+      console.log("err", err);
+      if (err instanceof Error) {
+        // antMessage.error(err?.message);
+        navigate("/", {
+          state: { messages, requirements, status: err?.message },
+        });
+      }
+      // setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
+      // setLoading(false);
     }
-  }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan, conversationId]);
+  }, [
+    requirements,
+    messages,
+    projectIdFromUrl,
+    setNodeList,
+    setEdges,
+    handleSSEEvent,
+    restoreFromTeamPlan,
+    conversationId,
+  ]);
 
   // 启动项目执行 — 立即跳转，API 调用由 MonitoringPage 的 useLaunchSequence 接管
   const handleStartProject = useCallback(async () => {
@@ -776,9 +800,7 @@ export function TeamForm() {
     );
     const slotCards = primarySlots
       .map((slot) => (slot.data as SlotNodeData)?.card)
-      .filter(
-        (card): card is SlotCardData => !!card && !!card._role,
-      );
+      .filter((card): card is SlotCardData => !!card && !!card._role);
 
     if (slotCards.length === 0) {
       antMessage.error("请至少选择一个 Agent");

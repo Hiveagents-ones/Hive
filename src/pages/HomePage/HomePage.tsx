@@ -7,6 +7,7 @@ import {
   RainbowButton,
   RequirementsLayout,
   HeaderSearch,
+  PricingModal,
   HeaderDock,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -18,6 +19,8 @@ import {
   Typography,
   Popover,
   message as antMessage,
+  notification,
+  Badge,
 } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
@@ -30,7 +33,7 @@ import { uploadFile, MAX_FILE_SIZE } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
-  // DownCircleOutlined,
+  BellOutlined,
 } from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
@@ -160,10 +163,12 @@ export function HomePage({ className }: HomePageProps) {
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
+  const [api, contextHolder] = notification.useNotification();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
+  const [showModal, setShowModal] = useState(false);
   const [_loading, setLoading] = useState(false);
   // 当前对话 ID（实时对话模式）
   const [conversationId, setConversationId] = useState<number | null>(null);
@@ -280,13 +285,6 @@ export function HomePage({ className }: HomePageProps) {
           const clientHeight = messagesContainer.clientHeight;
           const isAtBottom =
             Math.abs(scrollHeight - scrollTop - clientHeight) < 100;
-
-          // console.log("用户手动滚动:", {
-          //   scrollTop,
-          //   lastScrollTop,
-          //   isAtBottom,
-          //   isAutoScrolling,
-          // });
 
           // 只有当用户手动向上滚动并且不在底部时才显示按钮
           if (scrollTop > lastScrollTop + 5 && !isAtBottom) {
@@ -412,7 +410,12 @@ export function HomePage({ className }: HomePageProps) {
   // 注意：只在有路由传参数据时更新状态，避免覆盖用户在首页直接发送消息后的状态
   useEffect(() => {
     const routeMessages = location.state?.messages || [];
+
     const routeRequirements = location.state?.requirements || [];
+    const status = location.state?.status || [];
+    if (status === "Request failed with status code 403") {
+      openNotification();
+    }
     if (routeMessages.length > 0) {
       setShowRequirements(true);
       setMessages(routeMessages);
@@ -430,7 +433,9 @@ export function HomePage({ className }: HomePageProps) {
       try {
         const proj = await projectApi.getProject(Number(projectIdFromUrl));
         if (cancelled || !proj.mainConversation) return;
-        const conv = await conversationApi.getConversation(proj.mainConversation);
+        const conv = await conversationApi.getConversation(
+          proj.mainConversation,
+        );
         if (cancelled) return;
 
         // 恢复对话消息
@@ -465,7 +470,9 @@ export function HomePage({ className }: HomePageProps) {
         console.error("Failed to load project conversation:", err);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [projectIdFromUrl]);
   // 当显示需求时，先隐藏header，等渐隐完成后再显示需求内容
   useEffect(() => {
@@ -482,7 +489,42 @@ export function HomePage({ className }: HomePageProps) {
       setHeaderHidden(false);
     }
   }, [showRequirements, setHeaderHidden]);
-
+  const openNotification = () => {
+    api.open({
+      message: (
+        <div style={{ color: "var( --color-text-heading)" }}>项目数到达上限</div>
+      ),
+      description: (
+        <div>
+          <div style={{ color: "var( --color-text-heading)" }}>
+            您的积分余额不足10，为避免影响您的正常使用，建议您及时充值或升级套餐。
+          </div>
+          <Button
+            className="notification-button"
+            onClick={() => setShowModal(true)}
+          >
+            前往充值
+          </Button>
+        </div>
+      ),
+      icon: (
+        <div style={{ marginTop: "30px" }}>
+          <Badge dot={true}>
+            <BellOutlined
+              style={{ fontSize: "22px", color: "var( --color-text-heading)" }}
+            />
+          </Badge>
+        </div>
+      ),
+      onClick: () => {
+        // 点击消息  跳转对应界面。
+        console.log("Notification Clicked!");
+      },
+      style: {
+        backgroundColor: "var(--color-brand-secondary-lightest)",
+      },
+    });
+  };
   const handlePreview = async (file: UploadFile) => {
     if (!file.url && !file.preview) {
       file.preview = await getBase64(file.originFileObj as FileType);
@@ -961,7 +1003,12 @@ export function HomePage({ className }: HomePageProps) {
 
           // 设计会话就绪事件（包含 sessionId，在 LLM 生成前发送）
           onDesignSessionReady: (data) => {
-            console.log("[design_session_ready] sessionId:", data.sessionId, "action:", data.action);
+            console.log(
+              "[design_session_ready] sessionId:",
+              data.sessionId,
+              "action:",
+              data.action,
+            );
             if (data.sessionId) {
               designSessionReadyRef.current = true;
               // Only remount viewer when session ID changes (create).
@@ -1193,9 +1240,15 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    navigate("/teamFormTree", {
-      state: { messages, requirements, conversationId },
-    });
+    const status = location.state?.status || [];
+    if (status === "Request failed with status code 403") {
+      openNotification();
+      return;
+    } else {
+      navigate("/teamFormTree", {
+        state: { messages, requirements, conversationId },
+      });
+    }
   }, [navigate, messages, requirements, conversationId]);
 
   // 新建对话
@@ -1262,6 +1315,10 @@ export function HomePage({ className }: HomePageProps) {
         showRequirements ? "home-page--full-height" : ""
       } ${className || ""}`}
     >
+      {contextHolder}
+      {showModal && (
+        <PricingModal handleShowModal={() => setShowModal(false)} />
+      )}
       {showGuidance && (
         <GuidanceModal
           onClose={handleCloseGuidance}
