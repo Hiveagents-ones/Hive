@@ -20,6 +20,19 @@
   align-items: center;
   justify-content: center;
   z-index: 9999;
+  opacity: 0;
+  transform: translateY(30px);
+  animation: slideUpFade 0.7s ease forwards;
+}
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 弹框主体 */
@@ -137,7 +150,7 @@
   transition: all 0.3s ease;
   min-height: 814px;
   border-radius: 16px;
-  margin: 50px 20px 0; 
+  margin: 50px 20px 0;
   border: none;
   display: flex;
   flex-direction: column;
@@ -169,6 +182,11 @@
   text-align: center;
   display: flex;
   justify-content: space-around;
+  /* border: 3px solid var(--color-avatar-bg); */
+  box-shadow:
+    0 2px 2px 2px rgba(34, 34, 34, 0.1),
+    0 2px 4px rgba(55, 51, 51, 0.1),
+    0 -3px 4px rgba(0, 0, 0, 0.1);
 }
 .recommend-tag img {
   width: 16px;
@@ -186,7 +204,7 @@
 .plan-price {
   font-size: 36px;
   margin-bottom: 16px;
- color: var(--color-brand-primary-active);
+  color: var(--color-brand-primary-active);
 }
 .plan-price span {
   font-size: 18px;
@@ -328,7 +346,7 @@
   font-size: 18px;
   margin-bottom: 28px;
   font-weight: 600;
- color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
 }
 
 /* 支付面板 */
@@ -406,7 +424,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0px 10px 5px rgba(34, 34, 34, 0.1), 0 10px 5px rgba(55, 51, 51, 0.1), 0 -3px 6px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 0px 10px 5px rgba(34, 34, 34, 0.1),
+    0 10px 5px rgba(55, 51, 51, 0.1),
+    0 -3px 6px rgba(0, 0, 0, 0.1);
 }
 
 /* 响应式断点：小屏自动收缩内边距/字号 */
@@ -451,12 +472,12 @@
   border: none !important;
 }
 .pay-btn.alipay {
-  background: #5B9EDD !important;
+  background: #5b9edd !important;
   color: #fff !important;
 }
 .pay-btn.wechat {
-  background: #006F12 !important;
- color: #fff !important;
+  background: #006f12 !important;
+  color: #fff !important;
   margin-right: 60px;
 }
 
@@ -591,9 +612,9 @@
   border-radius: 2px;
   background: linear-gradient(
     to bottom,
-    rgba(168, 85, 247, 0.2) 0%,
-    rgba(168, 85, 247, 1) 50%,
-    rgba(168, 85, 247, 0.2) 100%
+    rgba(32, 187, 254, 0.2) 0%,
+    rgba(32, 187, 254, 1) 50%,
+    rgba(32, 187, 254, 0.2) 100%
   );
   z-index: 1;
 }

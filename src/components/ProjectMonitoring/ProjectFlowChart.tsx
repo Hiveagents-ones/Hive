@@ -24,6 +24,7 @@ import type {
 import type { TeamMember } from "@/api";
 import { getExecutionTopology } from "@/api/execution";
 import "./ProjectFlowChart.css";
+
 // ─── 默认管线骨架：无 topology 数据时显示完整项目生命周期 ─────────
 const FIXED_STAGES: Array<{
   id: string;
@@ -56,6 +57,7 @@ const FIXED_STAGES: Array<{
     defaultNode: { id: "_deliver-main", label: "合并与交付" },
   },
 ];
+
 interface StageCellBodyAttr {
   fill: string;
   stroke: string;
@@ -66,13 +68,19 @@ interface StageCellLabelAttr {
   text: string;
   fill: string;
 }
+
 interface StageCell {
   attr: <K extends "body" | "label">(
     key: K,
     value: K extends "body" ? StageCellBodyAttr : StageCellLabelAttr,
   ) => void;
   // 可补充 stageCell 其他属性/方法（如需要）
+  isNode: () => boolean;
+  getPosition: () => { x: number; y: number };
+  getSize: () => { width: number; height: number };
+  getTargetCellId?: () => string;
 }
+
 /** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点 */
 function ensureCompleteTopology(
   data: TopologyResponse | null,
@@ -131,7 +139,6 @@ function ensureCompleteTopology(
 }
 
 // ─── Branch React Shape 节点组件 ────────────────────────────────────
-
 const AgentCardNode: React.FC<{ node: Node }> = ({ node }) => {
   const data = node?.getData() || {};
   const { name, avatar, status } = data;
@@ -621,8 +628,6 @@ function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]
     subRowY = yOffset;
   }
 
-  // ── Row 2: Agent TaskBoard (子任务，按 Agent 分组) ──
-
   // 按 agent_name 分组（排除无 parent_reqs 的节点，如 scaffold）
   // Resolve agent ID → display name via teamMembers
   const resolveAgentName = (rawName: string): string => {
@@ -926,6 +931,35 @@ const StepBar: React.FC<{
   );
 };
 
+// ───让流程图居中显示 ───────────────────────────────────
+const centerGraphInContainer = (graph: Graph, container: HTMLElement) => {
+  if (!graph || !container) return;
+
+  // 1. 重置缩放比例到合适范围
+  graph.zoomToFit({
+    padding: 40, // 容器内边距
+    maxScale: 1, // 最大缩放比例（非全屏时不放大超过1）
+    minScale: 0.3, // 最小缩放比例
+  });
+
+  // 2. 计算容器中心并让图表居中
+  const containerRect = container.getBoundingClientRect();
+  const graphRect = graph.getContentBBox(); // 获取图表内容的包围盒
+
+  // 计算居中偏移量
+  const centerX =
+    containerRect.width / 2 - (graphRect.x + graphRect.width / 2) + 200;
+  const centerY =
+    containerRect.height / 2 - (graphRect.y + graphRect.height / 2) + 200;
+
+  // 应用平移使图表居中
+  graph.translate(centerX, centerY);
+
+  // 3. 确保画布滚动到容器中心（处理容器滚动条）
+  container.scrollTop = (container.scrollHeight - container.clientHeight) / 2;
+  container.scrollLeft = (container.scrollWidth - container.clientWidth) / 2;
+};
+
 // ─── 主组件 ────────────────────────────────────────────────────────
 const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   topologyData: propsTopologyData,
@@ -1148,7 +1182,20 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     }
   }, [isFullscreen]);
 
-  // 监听全屏状态
+  // 监听ESC键退出全屏
+  useEffect(() => {
+    const handleEscKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isFullscreen) {
+        toggleFullscreen(); // 触发退出全屏逻辑
+      }
+    };
+    window.addEventListener("keydown", handleEscKey);
+    return () => {
+      window.removeEventListener("keydown", handleEscKey);
+    };
+  }, [isFullscreen, toggleFullscreen]);
+
+  // 监听全屏状态 & 退出后居中图表
   useEffect(() => {
     const handleFullscreenChange = () => {
       const isCurrentlyFullscreen = !!(
@@ -1172,21 +1219,27 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       setTimeout(() => {
         if (graphRef.current && containerRef.current) {
           const graph = graphRef.current;
+          const container = containerRef.current;
+
           if (isCurrentlyFullscreen) {
+            // 进入全屏：适配全屏尺寸
             const width = document.documentElement.clientWidth;
             const height = document.documentElement.clientHeight;
             graph.resize(width, height);
+            graph.zoomToFit({
+              padding: 40,
+              maxScale: 1.2,
+              minScale: 0.3,
+            });
           } else {
-            const width = containerRef.current.clientWidth;
-            const height = containerRef.current.clientHeight;
+            // 退出全屏：恢复容器尺寸并居中图表
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
             graph.resize(width, height);
+            // 退出全屏后强制让图表居中
+            centerGraphInContainer(graph, container);
           }
-          graph.centerContent();
-          graph.zoomToFit({
-            padding: 40,
-            maxScale: isCurrentlyFullscreen ? 1.2 : 1,
-            minScale: 0.3,
-          });
         }
       }, 150);
     };
@@ -1279,11 +1332,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       renderedTopologyIdRef.current = currentId;
       renderedFingerprintRef.current = fingerprint;
 
+      // 首次渲染后居中图表
       setTimeout(() => {
-        graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });
+        centerGraphInContainer(graph, containerRef.current!);
       }, 100);
     } else if (graphRef.current) {
-      // ── 增量更新：仅更新变化节点的视觉属性 ──
       const graph = graphRef.current;
       const execStage = topologyData.pipeline.find((s) => s.id === "exec");
       const subtaskNodes = execStage?.nodes ?? [];
@@ -1639,6 +1692,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
     setTimeout(() => {
       graph.zoomToFit({ padding: 40, maxScale: 1, minScale: 0.3 });
     }, 100);
+    // setTimeout(() => {}, 100);
   }, [expandedNodeId]);
 
   // ─── 实时更新非 exec 阶段的日志内容 ─────────────────────────────
