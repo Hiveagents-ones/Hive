@@ -234,6 +234,25 @@ async function runSequence(
         }));
         return;
       }
+
+      // 429 but no reusable round (e.g. another project occupies the quota)
+      const backendMsg = axiosErr.response?.data?.error || "";
+      const quotaError = httpStatus === 429
+        ? backendMsg || "当前有其他项目正在执行中，请等待完成后再试"
+        : "已有执行任务正在进行中";
+      console.warn(`[LaunchSequence] ${httpStatus}: concurrent limit hit`, backendMsg);
+      setState((s) => ({
+        ...s,
+        phase: "error",
+        error: quotaError,
+        message: "无法启动",
+        slots: s.slots.map((slot) =>
+          slot.status === "creating"
+            ? { ...slot, status: "error" as const }
+            : slot,
+        ),
+      }));
+      return;
     }
 
     const errorMessage =
