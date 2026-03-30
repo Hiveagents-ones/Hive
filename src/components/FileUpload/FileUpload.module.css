@@ -1,0 +1,505 @@
+.fileUploadContainer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1152px;
+  height: 677px;
+  border-radius: 20px;
+  background-color: #1a1f2b;
+  border-top: 1px solid #36415380;
+  box-shadow: 0px 25px 50px -12px #00000040;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.fileUploadBody {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.fileUploadSideBody {
+  flex: 1;
+  padding: 0 20px;
+  background-color: #161b23;
+}
+
+.userInfo {
+  width: 100%;
+}
+
+.userSpace {
+  display: flex;
+  align-items: center;
+  padding: 20px 0;
+  gap: 15px;
+}
+
+.userImage {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background-color: #40eae3;
+  box-shadow: 0px 1px 2px -1px #0000001a;
+  box-shadow: 0px 1px 3px 0px #0000001a;
+  text-align: center;
+  line-height: 40px;
+  font-size: 24px;
+  color: #0a1a15;
+}
+
+.userSpaceDetail {
+  flex: 1;
+}
+
+.userName {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userSpaceSize {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6a7282;
+  /* margin-top: 5px; */
+}
+
+.userSpaceProgress {
+  width: 100%;
+  /* padding: 20px;
+  padding-top: 0; */
+}
+
+.uploadBtnBody {
+  display: flex;
+  align-items: center;
+  padding: 20px 0;
+  /* padding: 20px;
+  padding-top: 0; */
+}
+
+.uploadBtn {
+  width: 199px;
+  height: 40px;
+  border-radius: 14px;
+  color: #0a1a15 !important;
+  font-size: 14px;
+  font-weight: 600;
+  background-color: #3ac1b3 !important;
+  border: none !important;
+}
+
+.fileList {
+  width: 100%;
+  height: calc(100% - 200px);
+  overflow-y: auto;
+}
+
+.fileItem {
+  width: 100%;
+}
+
+.fileItemTitle {
+  font-size: 12px;
+  color: #6a7282;
+  margin: 10px 0;
+}
+
+.folderItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px;
+  /* background-color: #183332; */
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.folderItemActive {
+  background-color: #183332;
+}
+
+.folderItem:hover {
+  background-color: #232a3b;
+}
+
+.folderItem:not(:last-child) {
+  margin-bottom: 2px;
+}
+
+.folderNameBody {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  /* color: #99a1af; */
+  gap: 12px;
+}
+
+.itemIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.folderCount {
+  padding: 2px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  /* color: #99a1af; */
+  font-weight: 500;
+  /* background-color: #252c3d; */
+}
+
+.addFolderBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: transparent;
+  color: #99a1af;
+  border: none;
+}
+
+.addFolderBtn:hover {
+  background-color: #232a3b !important;
+  border: none !important;
+  color: #99a1af !important;
+}
+
+.fileUploadDetailBody {
+  flex: 4;
+  /* padding: 0 20px; */
+  border: 1px solid #1e2939cc;
+}
+
+.fileUploadDetailHeader {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* border-bottom: 1px solid #1e2939cc; */
+}
+
+.fileInputBody {
+  width: 480px;
+  height: 40px;
+  border-radius: 14px;
+  background-color: #11141c !important;
+  border: 1px solid #1e2939cc !important;
+  color: #6a7282;
+}
+
+/* placeholder 颜色 */
+.fileInputBody::placeholder,
+.fileInputBody input::placeholder {
+  color: #6a7282 !important;
+}
+
+.listTypeBody {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.typeBody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: #11141c;
+  border: 1px solid #1e2939cc;
+}
+
+.typeItem {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: #6a7282;
+  text-align: center;
+  line-height: 26px;
+  cursor: pointer;
+}
+
+.typeItemActive {
+  background-color: #3ac1b3;
+  color: #0a1a15;
+}
+
+.closeBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  text-align: center;
+  line-height: 34px;
+  color: #99a1af;
+  font-size: 20px;
+  background-color: #252c3d !important;
+  border: none !important;
+}
+
+.fileDetailContent {
+  width: 100%;
+  height: calc(100% - 90px);
+  border-top: 1px solid #1e2939cc;
+  overflow: hidden;
+}
+
+.fileDetailBody {
+  padding: 20px;
+  height: 100%; /* 占满父容器高度 */
+}
+
+.uploadTitle {
+  font-size: 24px;
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.uploadTip {
+  font-size: 14px;
+  color: #6a7282;
+}
+
+.draggerBody {
+  width: 832px;
+  height: 220px;
+  margin: 20px auto;
+  background: #161b2480;
+}
+
+.uploadText {
+  font-size: 15px;
+  font-weight: 500;
+  color: #d1d5dc;
+}
+
+.uploadHint {
+  font-size: 13px;
+  color: #6a7282;
+}
+
+.uploadIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: #1e2532;
+  text-align: center;
+  line-height: 64px;
+  margin: 10px auto;
+}
+
+.uploadImage {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+}
+
+.uploadFileList {
+  width: 100%;
+
+  margin-top: 30px;
+}
+
+.uploadFileListHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.uploadFileListTitle {
+  font-size: 14px;
+  color: #99a1af;
+  font-weight: 500;
+}
+
+.uploadFileListProgress {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #d1d5dc;
+  font-weight: 500;
+  background-color: #252c3d;
+}
+
+.uploadFileListBody {
+  width: 100%;
+  height: 210px;
+  overflow-y: auto;
+}
+
+.uploadFileItem {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px;
+  /* height: 77px; */
+  border-radius: 14px;
+  background-color: #161b23;
+  border-top: 1px solid #1e2939cc;
+  margin-top: 10px;
+}
+
+.uploadFileInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.uploadFileType {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  text-align: center;
+  line-height: 40px;
+  border-radius: 10px;
+}
+
+.uploadFileLoading {
+  color: #99a1af;
+  background-color: #1e2532;
+}
+
+.uploadFileTypeSuccess {
+  color: #40eae3;
+  background-color: #1e3233;
+}
+
+.uploadFileName {
+  font-size: 14px;
+  font-weight: 500;
+  color: #d1d5dc;
+}
+
+.uploadFileSize {
+  font-size: 12px;
+  color: #6a7282;
+}
+
+.uploadFileStatus {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6a7282;
+  padding-right: 40px;
+}
+
+.uploadFileProgress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+  background-color: #1f403d;
+  overflow: hidden;
+  /* background-color: #40eae3; */
+}
+
+.fileDetailList {
+  display: flex;
+  gap: 15px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.fileDetailItem {
+  width: 154px;
+  height: 204px;
+  border-radius: 14px;
+  background-color: #161b24;
+  border-top: 1px solid #1e2939cc;
+  overflow: hidden;
+  flex-shrink: 0;
+  margin-bottom: 40px;
+}
+
+.fileDetailImageBody {
+  width: 100%;
+  height: 132px;
+  background-color: #1f403d;
+}
+
+.fileDetailInfo {
+  /* padding: 20px; */
+  margin: 15px;
+}
+
+.fileDetailFileName {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 500;
+  color: #e5e7eb;
+}
+
+.fileDetailFileSize {
+  font-size: 12px;
+  color: #6a7282;
+  margin-top: 5px;
+}
+
+.fileLateralItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: #161b24;
+  border-top: 1px solid #1e2939cc;
+}
+
+.fileLateralItemInfo {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.fileLateralImageBody {
+  width: 48px;
+  height: 48px;
+  background-color: #4a2d3a;
+  border-radius: 10px;
+}
+
+.fileLateralFileName {
+  font-size: 14px;
+  font-weight: 500;
+  color: #e5e7eb;
+}
+
+.fileLateralFileTime {
+  font-size: 12px;
+  color: #6a7282;
+}
+
+.fileLateralItemAction {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.fileLateralItemSize {
+  font-size: 13px;
+  font-weight: 500;
+  color: #99a1af;
+}
+
+.fileDetailActionIcon {
+  font-size: 24px;
+  color: #99a1af;
+}
