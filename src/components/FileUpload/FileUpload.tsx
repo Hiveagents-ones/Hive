@@ -11,8 +11,16 @@ import {
   CheckCircleOutlined,
   FileOutlined,
   MoreOutlined,
+  EyeOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  DragOutlined,
+  CheckSquareOutlined,
 } from "@ant-design/icons";
 import type { UploadProps } from "antd";
+import type { FileMenuProps } from "@/type/fileUpload";
+import DelConfirmModal from "./components/DelConfirmModal/DelConfirmModal";
+// import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
 import imageIcon from "@/assets/image_icon.png";
@@ -24,6 +32,7 @@ import activeAudioIcon from "@/assets/active_audio_icon.png";
 import documentIcon from "@/assets/document_icon.png";
 import activeDocumentIcon from "@/assets/active_document_icon.png";
 import uploadIcon from "@/assets/upload_icon.png";
+import fileCheckIcon from "@/assets/file_check_icon.png";
 import styles from "./FileUpload.module.css";
 
 const { Dragger } = Upload;
@@ -71,72 +80,89 @@ const folderList = [
   { id: 6, name: "旅行照片", count: 0, icon: fileIcon },
 ];
 
-const uploadFileList = [
-  {
-    id: 0,
-    name: "20251210-172735.jpeg",
-    size: 2.29,
-    progress: 100,
-  },
-  {
-    id: 1,
-    name: "20251210-172735.jpeg",
-    size: 2.29,
-    progress: 67,
-  },
-];
-
-const fileList = [
+const mockFileList = [
   {
     id: 0,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
   {
     id: 1,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
   {
     id: 2,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
   {
     id: 3,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
   {
     id: 4,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
   {
     id: 5,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
   {
     id: 6,
     name: "全家福.png",
     size: 2.29,
     date: "2025年12月10日 17:27",
+    isReName: false,
   },
 ];
 
 const FileUpload = () => {
+  const [messageApi, contextHolder] = message.useMessage();
   const [currentActiveFolder, setCurrentActiveFolder] = useState<number | null>(
     null,
   );
   const [isUploadVisible, setIsUploadVisible] = useState<boolean>(true);
-  const [fileListType, setFileListType] = useState<"list" | "card">("list");
+  const [fileListType, setFileListType] = useState<"list" | "card">("card");
+  const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
+  const [uploadFileList, setUploadFileList] = useState([
+    {
+      id: 0,
+      name: "20251210-172735.jpeg",
+      size: 2.29,
+      progress: 100,
+    },
+    {
+      id: 1,
+      name: "20251210-172735.jpeg",
+      size: 2.29,
+      progress: 67,
+    },
+  ]);
+  const [fileList, setFileList] = useState(mockFileList);
+  const [isShowFileMenu, setIsShowFileMenu] = useState<boolean>(false);
+  const [editingName, setEditingName] = useState<string>(""); // 编辑中的文件名
+  const [isMultiSelect, setIsMultiSelect] = useState(false); // 多选模式
+  const [selectedFiles, setSelectedFiles] = useState<number[]>([]); // 已选中的文件ID
+  const [isShowMask, setIsShowMask] = useState<boolean>(false);
+  const [isShowDelConfirmModal, setIsShowDelConfirmModal] =
+    useState<boolean>(false); // 删除确认弹窗
+  const [isFolderType, setIsFolderType] = useState<boolean>(false); // 当前操作是否为文件夹
 
   const handleFolderClick = (id: number) => {
     setIsUploadVisible(false);
@@ -146,6 +172,14 @@ const FileUpload = () => {
   const handleUploadClick = () => {
     setIsUploadVisible(true);
     setCurrentActiveFolder(null);
+  };
+
+  //切换文件列表类型
+  const handleFileListTypeChange = (type: "list" | "card") => {
+    setFileListType(type);
+    setIsShowFileMenu(false);
+    setIsMultiSelect(false);
+    setSelectedFiles([]);
   };
 
   const props: UploadProps = {
@@ -158,9 +192,9 @@ const FileUpload = () => {
         console.log(info.file, info.fileList);
       }
       if (status === "done") {
-        message.success(`${info.file.name} file uploaded successfully.`);
+        messageApi.success(`${info.file.name} file uploaded successfully.`);
       } else if (status === "error") {
-        message.error(`${info.file.name} file upload failed.`);
+        messageApi.error(`${info.file.name} file upload failed.`);
       }
     },
     onDrop(e) {
@@ -168,8 +202,174 @@ const FileUpload = () => {
     },
   };
 
+  // 处理文件项点击事件
+  const handleFileItemClick = (itemId: number, e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止冒泡
+    setSelectedItemId(itemId);
+    setIsShowFileMenu(true);
+  };
+
+  // 删除上传文件
+  const handleDeleteUploadFile = (fileId: number, fileName: string) => {
+    setUploadFileList((prevList) =>
+      prevList.filter((item) => item.id !== fileId),
+    );
+    messageApi.success(`文件删除成功: ${fileName}`);
+  };
+
+  // 开始重命名
+  const handleStartRename = (id: number, currentName: string) => {
+    // 每次打开重命名，先清空旧值
+    setEditingName("");
+
+    const nameWithoutExt = currentName.replace(/\.[^/.]+$/, "");
+    setEditingName(nameWithoutExt);
+
+    setFileList((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, isReName: true } : item)),
+    );
+  };
+
+  // 完成重命名
+  const handleFinishRename = (itemId: number, oldName: string) => {
+    let newName = oldName;
+
+    // 生成新文件名
+    if (editingName.trim()) {
+      const ext = oldName.includes(".") ? "." + oldName.split(".").pop() : "";
+      newName = editingName.trim() + ext;
+    }
+
+    setFileList((prev) =>
+      prev.map((item) =>
+        item.id === itemId ? { ...item, isReName: false, name: newName } : item,
+      ),
+    );
+
+    // 提示
+    if (editingName.trim()) {
+      messageApi.success(`重命名成功: ${newName}`);
+    }
+
+    setEditingName("");
+    setSelectedItemId(null);
+  };
+
+  // 处理键盘事件
+  const handleKeyDown = (
+    e: React.KeyboardEvent,
+    itemId: number,
+    oldName: string,
+  ) => {
+    if (e.key === "Enter") {
+      handleFinishRename(itemId, oldName);
+    }
+  };
+
+  // 切换文件选中状态
+  const toggleFileSelect = (fileId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedFiles((prev) =>
+      prev.includes(fileId)
+        ? prev.filter((id) => id !== fileId)
+        : [...prev, fileId],
+    );
+  };
+
+  const handleOpenMultiSelect = (e: React.MouseEvent, currentId: number) => {
+    e.stopPropagation();
+    setIsShowFileMenu(false);
+    setSelectedItemId(null);
+    setIsMultiSelect(true);
+    setSelectedFiles([currentId]); // 直接把当前项加入选中
+  };
+
+  //取消多选
+  const onCancelIsMultiSelect = () => {
+    setIsMultiSelect(false);
+    setSelectedFiles([]);
+  };
+
+  // 处理删除文件 - 打开删除确认弹窗
+  const handleDeleteFile = () => {
+    setIsShowMask(true);
+    setIsFolderType(false);
+    setIsShowDelConfirmModal(true);
+  };
+
+  //取消删除
+  const onCancelDel = () => {
+    setIsShowDelConfirmModal(false);
+    setIsMultiSelect(false);
+    setSelectedFiles([]);
+    setSelectedItemId(null);
+    setIsShowMask(false);
+  };
+
+  //确认删除
+  const onConfirmDel = () => {
+    setFileList((prevFileList) =>
+      prevFileList.filter((file) => !selectedFiles.includes(file.id)),
+    );
+
+    messageApi.success(`成功删除 ${selectedFiles.length} 个文件`);
+
+    setIsShowDelConfirmModal(false);
+    setIsMultiSelect(false);
+    setSelectedFiles([]);
+    setSelectedItemId(null);
+    setIsShowMask(false);
+  };
+
+  const FileMenu: React.FC<FileMenuProps> = ({ onCheck, onRename }) => {
+    return (
+      <div className={styles.fileMenuContainer}>
+        <div className={styles.fileMenuList}>
+          <div className={styles.fileMenuItem}>
+            <EyeOutlined style={{ fontSize: "18px" }} />
+            预览
+          </div>
+          <div className={styles.fileMenuItem} onClick={onCheck}>
+            <CheckSquareOutlined style={{ fontSize: "18px" }} />
+            多选
+          </div>
+          <div className={styles.fileMenuItem} onClick={onRename}>
+            <EditOutlined style={{ fontSize: "18px" }} />
+            重命名
+          </div>
+          <div className={styles.fileMenuItem}>
+            <DragOutlined style={{ fontSize: "18px" }} />
+            移动
+          </div>
+        </div>
+        <div className={styles.delFileBody}>
+          <DeleteOutlined style={{ fontSize: "18px" }} />
+          删除
+        </div>
+      </div>
+    );
+  };
+
+  //关闭文件悬浮菜单
+  const onCloseFileMenu = () => {
+    setSelectedItemId(null);
+  };
+
   return (
     <div className={styles.fileUploadContainer}>
+      {contextHolder}
+      {/* 遮罩层 */}
+      {isShowMask && <div className={styles.mask}></div>}
+      {/* <FileMoveModal /> */}
+      {/* 确认删除弹窗 */}
+      {isShowDelConfirmModal && (
+        <DelConfirmModal
+          name={isFolderType ? "" : selectedFiles.length + "个"}
+          isFolder={isFolderType}
+          onCancel={onCancelDel}
+          onConfirm={onConfirmDel}
+        />
+      )}
       <div className={styles.fileUploadBody}>
         <div className={styles.fileUploadSideBody}>
           <div className={styles.userInfo}>
@@ -324,13 +524,13 @@ const FileUpload = () => {
               <div className={styles.typeBody}>
                 <div
                   className={`${styles.typeItem} ${fileListType === "card" ? styles.typeItemActive : ""}`}
-                  onClick={() => setFileListType("card")}
+                  onClick={() => handleFileListTypeChange("card")}
                 >
                   <TableOutlined />
                 </div>
                 <div
                   className={`${styles.typeItem} ${fileListType === "list" ? styles.typeItemActive : ""}`}
-                  onClick={() => setFileListType("list")}
+                  onClick={() => handleFileListTypeChange("list")}
                 >
                   <BarsOutlined />
                 </div>
@@ -340,7 +540,30 @@ const FileUpload = () => {
               </Button>
             </div>
           </div>
-          <div className={styles.fileDetailContent}>
+          <div className={styles.fileDetailContent} onClick={onCloseFileMenu}>
+            {/* 多选操作栏 */}
+            {isMultiSelect && (
+              <div className={styles.fileToolBar}>
+                <div className={styles.selectFileCnt}>
+                  已选择 {selectedFiles.length}项
+                </div>
+                <div className={styles.fileToolBarList}>
+                  <Button className={styles.fileMoveBtn}>移动至...</Button>
+                  <Button
+                    className={styles.fileDelBtn}
+                    onClick={handleDeleteFile}
+                  >
+                    删除
+                  </Button>
+                  <Button
+                    className={styles.fileCancelBtn}
+                    onClick={onCancelIsMultiSelect}
+                  >
+                    取消
+                  </Button>
+                </div>
+              </div>
+            )}
             {isUploadVisible ? (
               // {/* 上传文件 */}
               <div className={styles.fileDetailBody}>
@@ -395,11 +618,22 @@ const FileUpload = () => {
                                 </div>
                               </div>
                             </div>
-                            <div className={styles.uploadFileStatus}>
-                              {item.progress === 100
-                                ? "完成"
-                                : `${item.progress}%`}
+                            <div className={styles.uploadFileAction}>
+                              <div className={styles.uploadFileStatus}>
+                                {item.progress === 100
+                                  ? "完成"
+                                  : `${item.progress}%`}
+                              </div>
+                              <Button
+                                type="primary"
+                                className={styles.delUploadFileBtn}
+                                icon={<DeleteOutlined />}
+                                onClick={() =>
+                                  handleDeleteUploadFile(item.id, item.name)
+                                }
+                              />
                             </div>
+
                             {item.progress !== 100 && (
                               <div className={styles.uploadFileProgress}>
                                 <div
@@ -421,25 +655,86 @@ const FileUpload = () => {
               </div>
             ) : (
               //   {/* 文件列表 */}
-
               <div
                 className={styles.fileDetailBody}
                 style={{ overflowY: "auto" }}
               >
+                {/* 文件列表 */}
                 {fileListType === "card" ? (
                   <div className={styles.fileDetailList}>
                     {fileList.map((item) => {
                       return (
-                        <div className={styles.fileDetailItem} key={item.id}>
+                        <div
+                          className={`${styles.fileDetailItem} ${selectedItemId === item.id ? styles.active : ""}`}
+                          key={item.id}
+                        >
                           <div className={styles.fileDetailImageBody}></div>
                           <div className={styles.fileDetailInfo}>
-                            <div className={styles.fileDetailFileName}>
-                              {item.name}
-                            </div>
+                            {item.isReName ? (
+                              <Input
+                                className={styles.fileDetailFileNameInput}
+                                autoFocus
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                onBlur={() =>
+                                  handleFinishRename(item.id, item.name)
+                                }
+                                onKeyDown={(e) =>
+                                  handleKeyDown(e, item.id, item.name)
+                                }
+                                onClick={(e) => e.stopPropagation()}
+                              />
+                            ) : (
+                              <div className={styles.fileDetailFileName}>
+                                {item.name}
+                              </div>
+                            )}
+
                             <div className={styles.fileDetailFileSize}>
                               {item.size} MB
                             </div>
                           </div>
+                          <div className={styles.fileDetailActionList}>
+                            <div className={styles.fileDetailActionBody}>
+                              <div
+                                className={styles.fileDetailActionItem}
+                                onClick={(e) => handleFileItemClick(item.id, e)}
+                              >
+                                <MoreOutlined />
+                              </div>
+                            </div>
+                          </div>
+                          {/* 多选框 - 只有开启多选才显示 */}
+                          {isMultiSelect && (
+                            <div
+                              className={styles.checkFileBox}
+                              onClick={(e) => toggleFileSelect(item.id, e)}
+                              style={{
+                                backgroundColor: selectedFiles.includes(item.id)
+                                  ? "#3ac1b3"
+                                  : "#00000080",
+                                border: selectedFiles.includes(item.id)
+                                  ? "1px solid #3ac1b3"
+                                  : "1px solid #99a1af",
+                              }}
+                            >
+                              {selectedFiles.includes(item.id) && (
+                                <img
+                                  src={fileCheckIcon}
+                                  alt="check"
+                                  className={styles.checkFileIcon}
+                                />
+                              )}
+                            </div>
+                          )}
+                          {isShowFileMenu && selectedItemId === item.id && (
+                            <FileMenu
+                              onCheck={(e) => handleOpenMultiSelect(e, item.id)}
+                              onRename={() =>
+                                handleStartRename(item.id, item.name)
+                              }
+                            />
+                          )}
                         </div>
                       );
                     })}
@@ -448,25 +743,88 @@ const FileUpload = () => {
                   <div className={styles.fileDetailList}>
                     {fileList.map((item) => {
                       return (
-                        <div className={styles.fileLateralItem} key={item.id}>
-                          <div className={styles.fileLateralItemInfo}>
-                            <div className={styles.fileLateralImageBody}></div>
-                            <div className={styles.fileLateralFileDetail}>
-                              <div className={styles.fileLateralFileName}>
-                                {item.name}
+                        <div
+                          className={styles.fileDetailItemContianer}
+                          key={item.id}
+                        >
+                          {isMultiSelect && (
+                            <div
+                              className={styles.listCheckBox}
+                              onClick={(e) => toggleFileSelect(item.id, e)}
+                              style={{
+                                backgroundColor: selectedFiles.includes(item.id)
+                                  ? "#3ac1b3"
+                                  : "#00000080",
+                                border: selectedFiles.includes(item.id)
+                                  ? "1px solid #3ac1b3"
+                                  : "1px solid #99a1af",
+                              }}
+                            >
+                              {selectedFiles.includes(item.id) && (
+                                <img
+                                  src={fileCheckIcon}
+                                  alt="check"
+                                  className={styles.checkFileIcon}
+                                />
+                              )}
+                            </div>
+                          )}
+
+                          <div
+                            className={`${styles.fileLateralItem} ${selectedItemId === item.id ? styles.active : ""}`}
+                          >
+                            <div className={styles.fileLateralItemInfo}>
+                              <div
+                                className={styles.fileLateralImageBody}
+                              ></div>
+                              <div className={styles.fileLateralFileDetail}>
+                                {item.isReName ? (
+                                  <Input
+                                    className={styles.fileDetailFileNameInput}
+                                    autoFocus
+                                    value={editingName}
+                                    onChange={(e) =>
+                                      setEditingName(e.target.value)
+                                    }
+                                    onBlur={() =>
+                                      handleFinishRename(item.id, item.name)
+                                    }
+                                    onKeyDown={(e) =>
+                                      handleKeyDown(e, item.id, item.name)
+                                    }
+                                    onClick={(e) => e.stopPropagation()}
+                                  />
+                                ) : (
+                                  <div className={styles.fileLateralFileName}>
+                                    {item.name}
+                                  </div>
+                                )}
+                                <div className={styles.fileLateralFileTime}>
+                                  {item.date}
+                                </div>
                               </div>
-                              <div className={styles.fileLateralFileTime}>
-                                {item.date}
+                            </div>
+                            <div className={styles.fileLateralItemAction}>
+                              <div className={styles.fileLateralItemSize}>
+                                {item.size} MB
+                              </div>
+                              <div
+                                className={styles.fileDetailActionIcon}
+                                onClick={(e) => handleFileItemClick(item.id, e)}
+                              >
+                                <MoreOutlined />
                               </div>
                             </div>
-                          </div>
-                          <div className={styles.fileLateralItemAction}>
-                            <div className={styles.fileLateralItemSize}>
-                              {item.size} MB
-                            </div>
-                            <div className={styles.fileDetailActionIcon}>
-                              <MoreOutlined />
-                            </div>
+                            {isShowFileMenu && selectedItemId === item.id && (
+                              <FileMenu
+                                onCheck={(e) =>
+                                  handleOpenMultiSelect(e, item.id)
+                                }
+                                onRename={() =>
+                                  handleStartRename(item.id, item.name)
+                                }
+                              />
+                            )}
                           </div>
                         </div>
                       );

@@ -1,0 +1,79 @@
+.delConfirmModalContainer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  height: 228px;
+  border-radius: 16px;
+  background: #1a1f2b;
+  border-top: 1px solid #364153cc;
+  box-shadow: 0px 25px 50px -12px #00000040;
+  z-index: 1001;
+}
+
+.delConfirmModalBody {
+  padding: 29px;
+}
+
+.delConfirmModalHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.delConfirmModalHeaderIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 48px;
+  font-size: 26px;
+  color: #f06a6a;
+  background: #f06a6a1a;
+}
+
+.delConfirmModalHeaderText {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.delConfirmModalContent {
+  margin-left: 64px;
+  font-size: 14px;
+  color: #99a1af;
+}
+
+.tips {
+  color: #f06a6a;
+  font-weight: 500;
+}
+
+.delConfirmModalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 34px;
+  gap: 14px;
+}
+
+.footerBtn {
+  padding: 0 20px;
+  height: 41px !important;
+  line-height: 41px !important;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 20px;
+  border: none !important;
+}
+
+.cancelBtn {
+  background-color: #252c3d !important;
+  color: #d1d5dc !important;
+}
+
+.confirmBtn {
+  color: #ffffff !important;
+  background-color: #f06a6a !important;
+}

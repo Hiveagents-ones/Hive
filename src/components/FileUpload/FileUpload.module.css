@@ -9,8 +9,18 @@
   background-color: #1a1f2b;
   border-top: 1px solid #36415380;
   box-shadow: 0px 25px 50px -12px #00000040;
-  z-index: 9999;
+  z-index: 1000;
   overflow: hidden;
+}
+
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .fileUploadBody {
@@ -250,6 +260,7 @@
 }
 
 .fileDetailContent {
+  position: relative;
   width: 100%;
   height: calc(100% - 90px);
   border-top: 1px solid #1e2939cc;
@@ -257,8 +268,70 @@
 }
 
 .fileDetailBody {
+  position: relative;
   padding: 20px;
   height: 100%; /* 占满父容器高度 */
+}
+
+.fileToolBar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translate(-50%, 0);
+  /* transform: translateX(-50%); */
+  width: 354px;
+  height: 57px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  background: #1e2532;
+  border: 1px solid #364153;
+  box-shadow: 0px 15px 40px -10px #000000b2;
+  z-index: 99;
+}
+
+.selectFileCnt {
+  font-size: 14px;
+  font-weight: 500;
+  color: #e5e7eb;
+  padding: 0 20px;
+}
+
+.fileToolBarList {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+}
+
+.fileMoveBtn {
+  padding: 6px 17px;
+  color: #0a1a15 !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 20px;
+  background-color: #3ac1b3 !important;
+  border: none !important;
+}
+
+.fileDelBtn {
+  padding: 6px 17px;
+  color: #e5e7eb !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 20px;
+  background-color: #bf312a !important;
+  border: none !important;
+}
+
+.fileCancelBtn {
+  padding: 6px 17px;
+  color: #e5e7eb !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 20px;
+  background-color: #364153 !important;
+  border: none !important;
 }
 
 .uploadTitle {
@@ -349,6 +422,7 @@
   background-color: #161b23;
   border-top: 1px solid #1e2939cc;
   margin-top: 10px;
+  cursor: pointer;
 }
 
 .uploadFileInfo {
@@ -387,11 +461,34 @@
   color: #6a7282;
 }
 
+.uploadFileAction {
+  display: flex;
+  align-items: center;
+  /* padding-right: 40px; */
+  gap: 10px;
+}
+
 .uploadFileStatus {
   font-size: 12px;
   font-weight: 500;
   color: #6a7282;
-  padding-right: 40px;
+}
+
+.delUploadFileBtn {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: red !important;
+  opacity: 0; /* 默认透明不可见 */
+  transition: opacity 0.2s ease;
+}
+
+.uploadFileItem:hover .delUploadFileBtn {
+  opacity: 1; /* 悬停时显示 */
+}
+
+.delUploadFileBtn:hover {
+  background-color: rgba(255, 77, 79, 0.1) !important;
 }
 
 .uploadFileProgress {
@@ -415,20 +512,105 @@
 }
 
 .fileDetailItem {
+  position: relative;
   width: 154px;
   height: 204px;
   border-radius: 14px;
   background-color: #161b24;
   border-top: 1px solid #1e2939cc;
-  overflow: hidden;
+  /* overflow: hidden; */
   flex-shrink: 0;
   margin-bottom: 40px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.fileDetailItem:hover {
+  border-color: #6a7282; /* 灰色边框 */
+}
+
+.fileDetailItem.active {
+  border-color: #42d3c7;
+}
+
+.fileDetailItem.active .fileDetailActionList {
+  opacity: 1;
+  visibility: visible;
+}
+
+.fileDetailActionList {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  width: 100%;
+  visibility: hidden; /* 默认隐藏 */
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease; /* 添加过渡效果 */
+}
+
+/* 鼠标经过时显示操作按钮 */
+.fileDetailItem:hover .fileDetailActionList {
+  opacity: 1;
+  visibility: visible;
+}
+
+.fileDetailActionBody {
+  display: flex;
+  /* align-items: flex-end; */
+  /* align-items: center; */
+  justify-content: end;
+  padding: 0 10px;
+  /* gap: 5px; */
+}
+
+.fileDetailActionItem {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1a1a1a99;
+  text-align: center;
+  line-height: 26px;
+  color: #d1d5dc;
+  font-size: 14px;
+}
+
+.checkFileBox {
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  border-radius: 8px;
+  /* background-color: #3ac1b3;
+  border: 1px solid #3ac1b3; */
+  color: #0a1a15;
+  /* background: #00000080;
+  border: 1px solid #99a1af; */
+  cursor: pointer;
+}
+
+.checkFileIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.checkFileBox.active {
+  background-color: #3ac1b3;
+  border: 1px solid #3ac1b3;
 }
 
 .fileDetailImageBody {
   width: 100%;
   height: 132px;
   background-color: #1f403d;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 .fileDetailInfo {
@@ -446,21 +628,64 @@
   color: #e5e7eb;
 }
 
+.fileDetailFileNameInput {
+  width: 100%;
+  font-size: 14px;
+  color: #e5e7eb !important;
+  background-color: transparent !important;
+  border: none !important;
+}
+
 .fileDetailFileSize {
   font-size: 12px;
   color: #6a7282;
   margin-top: 5px;
 }
 
+.fileDetailItemContianer {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.listCheckBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-right: 20px; /* 间隔20px */
+  background: transparent; /* 无背景 */
+  border: 1px solid #99a1af;
+}
+
 .fileLateralItem {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
+  /* width: 100%; */
+  flex: 1;
   padding: 10px;
   border-radius: 14px;
   background-color: #161b24;
   border-top: 1px solid #1e2939cc;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+/* 鼠标经过时的样式 - 显示操作按钮并添加灰色边框 */
+.fileLateralItem:hover {
+  border-color: #6a7282; /* 灰色边框 */
+}
+
+/* 点击选中时的样式 - 青色边框，操作按钮常态显示 */
+.fileLateralItem.active {
+  border-color: #42d3c7;
 }
 
 .fileLateralItemInfo {
@@ -502,4 +727,58 @@
 .fileDetailActionIcon {
   font-size: 24px;
   color: #99a1af;
+  cursor: pointer;
+}
+
+.fileMenuContainer {
+  position: absolute;
+  top: 40px;
+  right: -15px;
+  width: 144px;
+  /* padding: 16px; */
+  border-radius: 14px;
+  background: #1a202c;
+  border-top: 1px solid #36415380;
+  box-shadow: 0px 12px 40px 0px #00000099;
+  z-index: 99;
+}
+
+.fileMenuList {
+  /* padding: 0 16px; */
+  /* padding-bottom: 16px; */
+}
+
+.fileMenuItem {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  color: #d1d5dc;
+  font-weight: 500;
+  font-size: 14px;
+  gap: 15px;
+  border-radius: 14px;
+  margin-top: 2px;
+  cursor: pointer;
+  /* background-color: #fff; */
+}
+
+.fileMenuItem:hover {
+  background-color: #1e2939cc;
+}
+
+.delFileBody {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  color: #f06a6a;
+  font-weight: 500;
+  font-size: 14px;
+  gap: 15px;
+  border-top: 1px solid #1e2939cc;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.delFileBody:hover {
+  background-color: #1e2939cc;
 }
