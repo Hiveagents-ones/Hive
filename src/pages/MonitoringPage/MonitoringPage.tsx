@@ -124,6 +124,30 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             navigateToDelivery(stateExecutionRoundId, projectId);
             return;
           }
+          // If this round failed/cancelled, check if a newer round exists
+          if (
+            round.status === "failed" ||
+            round.status === "cancelled"
+          ) {
+            if (projectId) {
+              const latestRound = await getLatestExecutionRound(projectId);
+              if (latestRound && latestRound.id !== stateExecutionRoundId) {
+                console.log(
+                  "State round is",
+                  round.status,
+                  "— switching to latest:",
+                  latestRound.id,
+                  latestRound.status,
+                );
+                if (latestRound.status === "completed") {
+                  navigateToDelivery(latestRound.id, projectId);
+                  return;
+                }
+                setResolvedExecutionRoundId(latestRound.id);
+                return;
+              }
+            }
+          }
         } catch (error) {
           console.error("Failed to check execution status:", error);
         }
