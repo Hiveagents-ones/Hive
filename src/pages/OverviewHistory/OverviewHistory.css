@@ -18,7 +18,7 @@
   color: var(--color-brand-primary);
 }
 .overview-pie {
-  background: var(--color-avatar-bg);
+  /* background: var(--color-avatar-bg); */
   border: 1px solid var(--color-brand-secondary-lightest);
   box-shadow:
     0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -29,15 +29,24 @@
   width: 32%;
   height: 256;
   border-radius: 0.93rem;
-  display: flex;
   padding: 20px;
+  display: flex;
   flex-direction: column;
-  align-items: center;
+  /* align-items: center; */
   justify-content: flex-start;
   position: relative;
   overflow: hidden;
   float: none;
   clear: both;
+}
+.title-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 15px;
+}
+.overview-pie-integral {
+  align-items: center;
 }
 .integral-progress {
   font-size: 14px;
@@ -183,7 +192,8 @@
   width: 32%;
   /* height: 42.78vh; */
   border-radius: 8px;
-  background: var(--color-avatar-bg);
+  /* background: var(--color-avatar-bg); */
+   border: 1px solid var(--color-brand-secondary-lightest);
   margin: 20px 0;
   box-shadow:
     0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -248,7 +258,6 @@
   margin-top: 10px;
   display: flex;
   justify-content: space-between;
-  /* margin-left: 110px; */
 }
 .verview-project-h4 {
   margin: 0px 0;
@@ -401,11 +410,11 @@
   position: absolute;
   bottom: -5px;
   right: 0;
-  left:22px;
+  left: 22px;
   border-radius: 11px;
   font-size: 10px;
   font-weight: 600;
- color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
   text-transform: uppercase;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   z-index: 1000;
@@ -413,3 +422,35 @@
   border: 1px solid var(--color-brand-primary-lighter);
 }
 
+.tag-date {
+  height: 120px;
+  width: 400px;
+  /* margin-left: 60px; */
+  position: relative;
+  display: inline-block;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.text-img {
+  position: absolute;
+  top: 28%;
+  left: 20%;
+  font-family: "Konstruktor";
+  font-size: 20px;
+  font-weight: 900;
+  color: #888f91;
+  text-shadow:
+    1px 1px 2px rgba(255, 255, 255, 0.6),
+    -1px -1px 2px rgba(0, 0, 0, 0.3);
+  letter-spacing: 2px;
+}
+.time-text {
+  position: absolute;
+  bottom: 35%;
+  left: 20%;
+  font-family: "Geist";
+  font-size: 8px;
+  color: #999f9f;
+  text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
+}
