@@ -451,6 +451,17 @@
   background: #161b2480;
 }
 
+/* 悬停时的边框样式 */
+.draggerBody :global(.ant-upload-drag:hover) {
+  border-color: #40eae3 !important;
+}
+
+/* 如果有文件拖拽进入时的样式 */
+.draggerBody :global(.ant-upload-drag-hover) {
+  border-color: #40eae3 !important;
+  background-color: rgba(58, 193, 179, 0.05) !important;
+}
+
 .uploadText {
   font-size: 15px;
   font-weight: 500;
@@ -880,4 +891,51 @@
 
 .delFileBody:hover {
   background-color: #1e2939cc;
+}
+
+.fileListEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.fileListEmptyBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* 水平居中 */
+  justify-content: center;
+}
+
+.fileListEmptyIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  color: #4a5565;
+  font-size: 40px;
+  background-color: #1d2433;
+}
+
+.fileListEmptyTextContainer {
+  /* width: 195px; */
+  margin-top: 16px;
+  text-align: center; /* 文本居中 */
+}
+
+.fileListEmptyText {
+  /* width: 100%;
+  text-align: center; */
+  font-size: 15px;
+  font-weight: 500;
+  color: #d1d5dc;
+}
+
+.fileListEmptyTip {
+  font-size: 13px;
+  color: #6a7282;
+  margin-top: 4px;
 }
