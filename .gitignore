@@ -28,6 +28,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# OSS tool output
+ossutil_output/
+
 # Playwright
 .playwright-mcp/
 

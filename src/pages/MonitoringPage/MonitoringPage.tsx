@@ -124,6 +124,30 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             navigateToDelivery(stateExecutionRoundId, projectId);
             return;
           }
+          // If this round failed/cancelled, check if a newer round exists
+          if (
+            round.status === "failed" ||
+            round.status === "cancelled"
+          ) {
+            if (projectId) {
+              const latestRound = await getLatestExecutionRound(projectId);
+              if (latestRound && latestRound.id !== stateExecutionRoundId) {
+                console.log(
+                  "State round is",
+                  round.status,
+                  "— switching to latest:",
+                  latestRound.id,
+                  latestRound.status,
+                );
+                if (latestRound.status === "completed") {
+                  navigateToDelivery(latestRound.id, projectId);
+                  return;
+                }
+                setResolvedExecutionRoundId(latestRound.id);
+                return;
+              }
+            }
+          }
         } catch (error) {
           console.error("Failed to check execution status:", error);
         }
@@ -244,14 +268,15 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   }, [isConnected, launchSeq.setReady]);
 
   // 超时兜底：防止任何步骤卡住导致 ProgressBar 永久显示
+  // 但 error 状态下不自动关闭，让用户看到错误提示
   useEffect(() => {
-    if (!isLoading) return;
+    if (!isLoading || launchSeq.phase === "error") return;
     const timer = setTimeout(() => {
       console.warn("[MonitoringPage] Loading timeout, forcing entry");
       setIsLoading(false);
     }, 15_000);
     return () => clearTimeout(timer);
-  }, [isLoading]);
+  }, [isLoading, launchSeq.phase]);
 
   // SSE 断连 fallback：轮询检测执行完成并更新进度
   // - 曾经连接过又断开 → 立即开始轮询

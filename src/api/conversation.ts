@@ -400,7 +400,8 @@ export async function chatStream(
 
   // Generate stream_id for Centrifugo channel
   const streamId = crypto.randomUUID();
-  const channel = `chat:${conversationId}:${streamId}`;
+  const { makeChannel } = await import('../api/realtime');
+  const channel = makeChannel("chat", conversationId, streamId);
 
   // Subscribe to Centrifugo channel BEFORE sending POST to avoid missing events
   let centrifugoCleanup: (() => void) | undefined;

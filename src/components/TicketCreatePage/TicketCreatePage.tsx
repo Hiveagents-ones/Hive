@@ -1,57 +1,83 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button, Modal, Form, Input, message } from "antd";
 import { QuestionOutlined } from "@ant-design/icons";
-import html2canvas from "html2canvas";
+import { toBlob } from "html-to-image";
+import JSZip from "jszip";
 import { createTicket, confirmTicketUpload } from "../../api/ticket";
 import { uploadToS3 } from "../../api/file";
 import "./TicketCreatePage.css";
 
+interface ConsoleEntry {
+  level: string;
+  message: string;
+  timestamp: string;
+}
+
 export const TicketCreatePage: React.FC = () => {
-  // 控制弹框显示
   const [modalVisible, setModalVisible] = useState(false);
   const [form] = Form.useForm();
-  //提交加载状态（防止重复点击）
   const [submitting, setSubmitting] = useState(false);
-  // 记录页面进入时间（计算操作时长）
   const pageEnterTime = useState<number>(Date.now())[0];
+  const consoleLogs = useRef<ConsoleEntry[]>([]);
 
-  // 打开弹框
+  // 拦截 console 输出，收集日志
+  useEffect(() => {
+    const originals = {
+      log: console.log,
+      warn: console.warn,
+      error: console.error,
+    };
+
+    const capture = (level: string, original: (...args: unknown[]) => void) =>
+      (...args: unknown[]) => {
+        consoleLogs.current.push({
+          level,
+          message: args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" "),
+          timestamp: new Date().toISOString(),
+        });
+        // 只保留最近 200 条
+        if (consoleLogs.current.length > 200) {
+          consoleLogs.current = consoleLogs.current.slice(-200);
+        }
+        original.apply(console, args);
+      };
+
+    console.log = capture("log", originals.log);
+    console.warn = capture("warn", originals.warn);
+    console.error = capture("error", originals.error);
+
+    return () => {
+      console.log = originals.log;
+      console.warn = originals.warn;
+      console.error = originals.error;
+    };
+  }, []);
+
   const handleOpenModal = () => {
     setModalVisible(true);
   };
 
-  // 关闭弹框
   const handleCloseModal = () => {
     setModalVisible(false);
-    form.resetFields(); // 关闭时重置表单
-    setSubmitting(false); // 重置加载状态
+    form.resetFields();
+    setSubmitting(false);
   };
 
   // 截图并转为 WebP Blob
   const captureScreenshotBlob = async (): Promise<Blob | null> => {
     try {
-      // 截图前临时隐藏工单弹框（避免截图包含弹框）
       setModalVisible(false);
-      await new Promise(resolve => setTimeout(resolve, 100)); // 等待弹框隐藏
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
-      // 截取整个页面内容
-      const canvas = await html2canvas(document.body, {
-        useCORS: true, // 允许跨域图片截图
-        scale: window.devicePixelRatio, // 适配高清屏幕
-        logging: false, // 关闭日志
+      const blob = await toBlob(document.body, {
+        type: "image/webp",
+        quality: 0.8,
+        pixelRatio: window.devicePixelRatio,
+        fetchRequestInit: { mode: "cors" },
       });
 
-      // 将 Canvas 转为 WebP Blob（quality 0.8，体积远小于 PNG）
-      const blob = await new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(
-          (b: Blob | null) => resolve(b),
-          "image/webp",
-          0.8
-        );
-      });
-      // 恢复弹框显示
       setModalVisible(true);
-      return blob;
+      return blob ?? null;
     } catch (error) {
       console.error("截图失败：", error);
       message.warning("截图失败，工单仍可提交");
@@ -60,64 +86,111 @@ export const TicketCreatePage: React.FC = () => {
     }
   };
 
-  // 提交工单（截图 → 创建工单 → 上传 S3 → 确认）
+  // 收集环境信息
+  const collectMetadata = (description: string) => ({
+    description,
+    submittedAt: new Date().toISOString(),
+    operateDuration: Date.now() - pageEnterTime,
+    pageUrl: window.location.href,
+    deviceInfo: {
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      language: navigator.language,
+      screenSize: `${window.screen.width}x${window.screen.height}`,
+      viewportSize: `${window.innerWidth}x${window.innerHeight}`,
+      devicePixelRatio: window.devicePixelRatio,
+      colorDepth: window.screen.colorDepth,
+    },
+    performance: {
+      memory: (performance as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory
+        ? {
+            usedJSHeapSize: (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize,
+            totalJSHeapSize: (performance as unknown as { memory: { totalJSHeapSize: number } }).memory.totalJSHeapSize,
+          }
+        : null,
+      timing: performance.getEntriesByType("navigation")[0]
+        ? {
+            domContentLoaded: Math.round(
+              (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).domContentLoadedEventEnd
+            ),
+            loadComplete: Math.round(
+              (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventEnd
+            ),
+          }
+        : null,
+    },
+  });
+
+  // 打包所有信息为 zip
+  const buildReportZip = async (
+    description: string,
+    screenshotBlob: Blob | null
+  ): Promise<Blob> => {
+    const zip = new JSZip();
+
+    // 1. 截图
+    if (screenshotBlob) {
+      zip.file("screenshot.webp", screenshotBlob);
+    }
+
+    // 2. 环境信息
+    const metadata = collectMetadata(description);
+    zip.file("metadata.json", JSON.stringify(metadata, null, 2));
+
+    // 3. 控制台日志
+    const logs = consoleLogs.current.slice();
+    zip.file("console.log", logs.map((e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${e.message}`).join("\n"));
+
+    // 4. 页面 DOM 快照（精简版，保留可见文本结构）
+    const htmlSnapshot = document.documentElement.outerHTML;
+    zip.file("page.html", htmlSnapshot);
+
+    return await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+  };
+
   const handleSubmit = async () => {
-    if (submitting) return; // 防止重复提交
+    if (submitting) return;
     form
       .validateFields()
       .then(async (values) => {
-        setSubmitting(true); // 开启加载状态
+        setSubmitting(true);
 
         try {
-          // 1. 截图 → WebP Blob
+          // 1. 截图
           const screenshotBlob = await captureScreenshotBlob();
-          if (!screenshotBlob) {
-            message.error("截图失败，请稍后重试");
-            setSubmitting(false);
-            return;
-          }
 
-          // 2. 收集环境信息作为 metadata
-          const metadata = {
-            operateDuration: Date.now() - pageEnterTime,
-            pageUrl: window.location.href,
-            deviceInfo: {
-              browser: navigator.userAgent,
-              screenSize: `${window.screen.width}x${window.screen.height}`,
-              os: navigator.platform,
-            },
-          };
+          // 2. 打包为 zip（即使截图失败也继续，打包日志和环境信息）
+          const zipBlob = await buildReportZip(values.description || "", screenshotBlob);
 
           // 3. 创建工单 → 获取 presigned URL
           const { ticketId, uploadUrl } = await createTicket({
             description: values.description || "",
-            filename: `screenshot_${Date.now()}.webp`,
-            contentType: "image/webp",
-            metadata,
+            filename: `report_${Date.now()}.zip`,
+            contentType: "application/zip",
+            metadata: collectMetadata(values.description || ""),
           });
 
-          // 4. 上传截图到 S3
-          await uploadToS3(uploadUrl, screenshotBlob, "image/webp");
+          // 4. 上传 zip 到 OSS
+          await uploadToS3(uploadUrl, zipBlob, "application/zip");
 
           // 5. 确认上传完成
           await confirmTicketUpload(ticketId);
 
           message.success("工单提交成功！");
-          handleCloseModal(); // 提交成功后关闭弹框
+          handleCloseModal();
         } catch (error) {
           console.error("提交工单失败：", error);
           message.error("工单提交失败，请稍后重试");
         } finally {
-          setSubmitting(false); // 关闭加载状态
+          setSubmitting(false);
         }
       })
       .catch((info) => {
         console.log("表单验证失败:", info);
-        message.warning("请填写问题描述后提交！"); // 验证失败提示
+        message.warning("请填写问题描述后提交！");
       });
   };
 
-  // 定义作为标题的 div 节点
   const customTitle = (
     <div
       style={{
@@ -133,7 +206,6 @@ export const TicketCreatePage: React.FC = () => {
 
   return (
     <>
-      {/* 右上角问号按钮 */}
       <Button
         type="text"
         icon={
@@ -161,8 +233,7 @@ export const TicketCreatePage: React.FC = () => {
         open={modalVisible}
         onCancel={handleCloseModal}
         footer={[
-          <div style={{ textAlign: "center" }}>
-            {" "}
+          <div key="footer" style={{ textAlign: "center" }}>
             <Button
               key="submit"
               type="primary"
@@ -173,7 +244,7 @@ export const TicketCreatePage: React.FC = () => {
                 borderRadius: "50px",
                 color: "#060606",
                 fontSize: "16px",
-                padding:'20px 30px'
+                padding: "20px 30px",
               }}
             >
               提交
@@ -206,7 +277,7 @@ export const TicketCreatePage: React.FC = () => {
               fontSize: "20px",
             }}
           >
-            <Input.TextArea placeholder="请输入您遇到的问题..." rows={10} className="ticket-textarea"/>
+            <Input.TextArea placeholder="请输入您遇到的问题..." rows={10} className="ticket-textarea" />
           </Form.Item>
         </Form>
       </Modal>

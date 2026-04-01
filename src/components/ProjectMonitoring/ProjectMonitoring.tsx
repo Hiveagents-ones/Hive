@@ -671,7 +671,7 @@ export function ProjectMonitoring({
           // 如果当前 roundId 不在列表中（新轮次已创建），切到最新轮次
           const currentInList = roundId && data.some((r: { id: string }) => r.id === roundId);
           if (!roundId || !currentInList) {
-            setRoundId(data[data.length - 1].id);
+            setRoundId(data[0].id);
           }
         }
       } catch (err) {

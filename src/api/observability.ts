@@ -5,7 +5,7 @@
  */
 
 import apiClient from './client';
-import { getRealtimeClient, subscribeToChannel } from './realtime';
+import { getRealtimeClient, subscribeToChannel, makeChannel } from './realtime';
 
 // ============ Types ============
 
@@ -168,7 +168,7 @@ export function subscribeToObservabilityStream(
 
       const sseSub = subscribeToChannel(
         client,
-        `sse:${tenantId}`,
+        makeChannel("sse", tenantId),
         (data: Record<string, unknown>) => {
           // Filter by project if specified
           if (projectId) {
