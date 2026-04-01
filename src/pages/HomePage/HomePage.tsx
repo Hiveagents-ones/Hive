@@ -734,8 +734,8 @@ export function HomePage({ className }: HomePageProps) {
       }
 
       // 使用Map来管理需求，键为索引，确保每个需求只被创建一次
-      const requirementMap = new Map<number, Requirement>();
-      let currentStreamingIndex: number | null = null;
+      const requirementMap = new Map<number | string, Requirement>();
+      let currentStreamingIndex: number | string | null = null;
 
       // 解析JSON的辅助函数
       const parseRequirementFromJson = (rawJson: string) => {
@@ -786,17 +786,26 @@ export function HomePage({ className }: HomePageProps) {
 
       // 更新需求列表的辅助函数
       const updateRequirementsFromMap = () => {
-        const reqArray: Requirement[] = [];
-        const maxIndex = Math.max(...Array.from(requirementMap.keys()));
+        const explicitReqs: Requirement[] = [];
+        const implicitReqs: Requirement[] = [];
 
-        for (let i = 0; i <= maxIndex; i++) {
-          const req = requirementMap.get(i);
-          if (req) {
-            reqArray.push(req);
-          }
+        // 先收集显式需求（数字 key），再收集隐式需求（string key）
+        const numericKeys = Array.from(requirementMap.keys())
+          .filter((k): k is number => typeof k === 'number')
+          .sort((a, b) => a - b);
+        for (const k of numericKeys) {
+          const req = requirementMap.get(k);
+          if (req) explicitReqs.push(req);
         }
 
-        setRequirements(reqArray);
+        const stringKeys = Array.from(requirementMap.keys())
+          .filter((k): k is string => typeof k === 'string');
+        for (const k of stringKeys) {
+          const req = requirementMap.get(k);
+          if (req) implicitReqs.push(req);
+        }
+
+        setRequirements([...explicitReqs, ...implicitReqs]);
       };
 
       // 调用流式 chat API
@@ -823,21 +832,23 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementStart: (data) => {
-            currentStreamingIndex = data.index;
-            setStreamingRequirementIndex(data.index);
+            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            currentStreamingIndex = mapKey;
+            setStreamingRequirementIndex(typeof mapKey === 'number' ? mapKey : data.index);
 
             // 只创建一次需求对象
-            if (!requirementMap.has(data.index)) {
+            if (!requirementMap.has(mapKey)) {
               const newRequirement: Requirement = {
-                id: `req-${Date.now()}-${data.index}`,
+                id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
                 content: "",
                 type: "需求",
                 deliveryStandards: [],
                 isStreaming: true,
                 rawJson: "",
+                isImplicit: data.isImplicit || false,
               };
 
-              requirementMap.set(data.index, newRequirement);
+              requirementMap.set(mapKey, newRequirement);
               updateRequirementsFromMap();
             }
           },
@@ -872,7 +883,8 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementEnd: (data) => {
-            const existingReq = requirementMap.get(data.index);
+            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            const existingReq = requirementMap.get(mapKey);
             if (existingReq) {
               // 只更新状态，不创建新对象
               const finalizedReq: Requirement = {
@@ -880,19 +892,20 @@ export function HomePage({ className }: HomePageProps) {
                 isStreaming: false,
               };
 
-              requirementMap.set(data.index, finalizedReq);
+              requirementMap.set(mapKey, finalizedReq);
               updateRequirementsFromMap();
             }
 
-            if (currentStreamingIndex === data.index) {
+            if (currentStreamingIndex === mapKey) {
               currentStreamingIndex = null;
               setStreamingRequirementIndex(null);
             }
           },
 
           onRequirement: (data) => {
+            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
             // 使用已有需求或创建新需求
-            const existingReq = requirementMap.get(data.index);
+            const existingReq = requirementMap.get(mapKey);
 
             if (existingReq) {
               // 更新现有需求
@@ -903,21 +916,23 @@ export function HomePage({ className }: HomePageProps) {
                 deliveryStandards:
                   data.requirement.deliveryStandards ||
                   existingReq.deliveryStandards,
-                isStreaming: data.index === currentStreamingIndex,
+                isStreaming: mapKey === currentStreamingIndex,
+                isImplicit: data.isImplicit || false,
               };
 
-              requirementMap.set(data.index, updatedRequirement);
+              requirementMap.set(mapKey, updatedRequirement);
             } else {
               // 创建新需求
               const newRequirement: Requirement = {
-                id: `req-${Date.now()}-${data.index}`,
+                id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
                 content: data.requirement.content || "",
                 type: mapReqType(data.requirement.type),
                 deliveryStandards: data.requirement.deliveryStandards || [],
-                isStreaming: data.index === currentStreamingIndex,
+                isStreaming: mapKey === currentStreamingIndex,
+                isImplicit: data.isImplicit || false,
               };
 
-              requirementMap.set(data.index, newRequirement);
+              requirementMap.set(mapKey, newRequirement);
             }
 
             updateRequirementsFromMap();
@@ -1081,6 +1096,7 @@ export function HomePage({ className }: HomePageProps) {
                   typeof ds === "string" ? ds : ds.content,
                 ) || [],
               isStreaming: false,
+              isImplicit: req.isImplicit || false,
             });
 
             if (

@@ -37,6 +37,7 @@ export interface Requirement {
   deliveryStandards?: string[];
   isStreaming?: boolean; // Whether this requirement is currently being streamed
   rawJson?: string;
+  isImplicit?: boolean; // Whether this requirement was derived by system
 }
 
 export interface RequirementsLayoutProps {
@@ -448,15 +449,8 @@ export function RequirementsLayout({
   };
 
   // 判断是否应该显示 typing indicator
-  // 当 analysisPhase 存在，且最后一条消息是空的 assistant 消息时显示
-  const shouldShowTyping =
-    analysisPhase &&
-    (analysisPhase === "preparing" ||
-      analysisPhase === "thinking" ||
-      analysisPhase === "inspecting_design" ||
-      analysisPhase === "inspecting_page" ||
-      analysisPhase === "inspecting_element") &&
-    isSending;
+  // 当 analysisPhase 存在且正在发送时显示（覆盖所有阶段，避免 phase 切换时气泡闪烁消失）
+  const shouldShowTyping = !!analysisPhase && isSending;
 
   // V2 布局：包含原型预览和可收起的对话面板
   if (useV2Layout) {
@@ -756,7 +750,7 @@ export function RequirementsLayout({
                       req.deliveryStandards && toggleRequirement(req.id)
                     }
                   >
-                    <span className="requirements-layout__requirement-icon">
+                    <span className={`requirements-layout__requirement-icon${req.isImplicit ? ' requirements-layout__requirement-icon--implicit' : ''}`}>
                       ◎
                     </span>
                     <span className="requirements-layout__requirement-content">
@@ -1076,7 +1070,7 @@ export function RequirementsLayout({
                       req.deliveryStandards && toggleRequirement(req.id)
                     }
                   >
-                    <span className="requirements-layout__requirement-icon">
+                    <span className={`requirements-layout__requirement-icon${req.isImplicit ? ' requirements-layout__requirement-icon--implicit' : ''}`}>
                       ◎
                     </span>
                     <span className="requirements-layout__requirement-content">
