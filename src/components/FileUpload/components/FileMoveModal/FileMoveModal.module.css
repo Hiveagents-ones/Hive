@@ -5,9 +5,9 @@
   transform: translate(-50%, -50%);
   padding: 25px;
   border-radius: 16px;
-  background: #1a1f2b;
-  border-top: 1px solid #364153cc;
-  box-shadow: 0px 25px 50px -12px #00000040;
+  background: var(--v-file-upload-file-move-modal-container-bg-color);
+  border: 1px solid var(--v-file-upload-file-move-modal-container-border-color);
+  box-shadow: var(--v-file-upload-file-move-modal-container-box-shadow-color);
   z-index: 1001;
 }
 
@@ -19,7 +19,7 @@
 .fileMoveModalTitle {
   font-size: 18px;
   font-weight: 600;
-  color: #fff;
+  color: var(--v-file-upload-file-move-modal-title-text-color);
 }
 
 .folderList {
@@ -35,8 +35,8 @@
   align-items: center;
   width: 310px;
   padding: 12px;
-  background: #161b23;
-  border: 1px solid #1e2939cc;
+  background: var(--v-file-upload-folder-item-bg-color);
+  border: 1px solid var(--v-file-upload-folder-item-border-color);
   border-radius: 14px;
   gap: 12px;
   margin-bottom: 8px;
@@ -48,17 +48,17 @@
   height: 40px;
   text-align: center;
   line-height: 40px;
-  color: #3ac1b3;
+  color: var(--v-file-upload-main-color);
   font-size: 22px;
   border-radius: 10px;
-  background: #18332a;
+  background: var(--v-file-upload-folder-icon-bg-color);
   flex-shrink: 0;
 }
 
 .folderName {
   font-size: 14px;
   font-weight: 500;
-  color: #e5e7eb;
+  color: var(--v-file-upload-folder-name-text-color);
 }
 
 .fileMoveFooter {
@@ -73,9 +73,9 @@
   height: 37px;
   line-height: 37px !important;
   border-radius: 14px;
-  background-color: #252c3d !important;
+  background-color: var(--v-file-upload-cancel-btn-bg-color) !important;
   font-size: 14px;
   font-weight: 500;
-  color: #d1d5dc !important;
+  color: var(--v-file-upload-cancel-btn-text-color) !important;
   border: none !important;
 }

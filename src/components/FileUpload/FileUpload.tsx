@@ -232,6 +232,7 @@ const FileUpload = () => {
     if (fileList.length === 0) {
       return;
     }
+    setIsShowFileMenu(false);
     // 每次打开重命名，先清空旧值
     setEditingName("");
 
@@ -290,7 +291,7 @@ const FileUpload = () => {
   };
 
   const handleOpenMultiSelect = (e: React.MouseEvent, currentId: number) => {
-    e.stopPropagation();
+    // e.stopPropagation();
     setIsMultiSelectVisible(true);
     setIsShowFileMenu(false);
     setSelectedItemId(null);
@@ -311,6 +312,7 @@ const FileUpload = () => {
 
   // 处理删除文件 - 打开删除确认弹窗
   const handleDeleteFile = () => {
+    setIsShowFileMenu(false);
     setIsShowMask(true);
     setIsFolderType(false);
     setIsShowDelConfirmModal(true);
@@ -355,6 +357,7 @@ const FileUpload = () => {
 
   //文件移动
   const onFileMove = () => {
+    setIsShowFileMenu(false);
     setIsShowMask(true);
     setIsShowMoveModal(true);
   };
@@ -416,6 +419,7 @@ const FileUpload = () => {
   //关闭文件悬浮菜单
   const onCloseFileMenu = () => {
     handleCloseFolderMenu();
+    setIsShowFileMenu(false);
   };
 
   //新建文件夹
@@ -547,8 +551,8 @@ const FileUpload = () => {
               <Progress
                 percent={50}
                 showInfo={false}
-                strokeColor="#40eae3"
-                trailColor="#252c3d"
+                strokeColor="var(--v-file-upload-user-space-progress-stroke-color)"
+                trailColor="var( --v-file-upload-user-space-progress-trail-color)"
                 size={{ height: 5 }}
               />
             </div>
@@ -578,7 +582,9 @@ const FileUpload = () => {
                         className={styles.folderNameBody}
                         style={{
                           color:
-                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
+                            currentFolderId === item.id
+                              ? "var(--v-file-upload-main-color)"
+                              : "var(--v-file-upload-folder-name-text-color)",
                         }}
                       >
                         <img
@@ -596,9 +602,13 @@ const FileUpload = () => {
                         className={styles.folderCount}
                         style={{
                           color:
-                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
+                            currentFolderId === item.id
+                              ? "var(--v-file-upload-folder-count-active-text-color)"
+                              : "var(--v-file-upload-folder-count-text-color)",
                           backgroundColor:
-                            currentFolderId === item.id ? "#1F4A49" : "#252c3d",
+                            currentFolderId === item.id
+                              ? "var(--v-file-upload-folder-count-active-bg-color)"
+                              : "var(--v-file-upload-folder-count-bg-color)",
                         }}
                       >
                         {item.count}
@@ -622,7 +632,9 @@ const FileUpload = () => {
                         className={styles.folderNameBody}
                         style={{
                           color:
-                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
+                            currentFolderId === item.id
+                              ? "var(--v-file-upload-main-color)"
+                              : "var(--v-file-upload-folder-name-text-color)",
                         }}
                       >
                         <img
@@ -653,9 +665,13 @@ const FileUpload = () => {
                         className={styles.folderCount}
                         style={{
                           color:
-                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
+                            currentFolderId === item.id
+                              ? "var(--v-file-upload-folder-count-active-text-color)"
+                              : "var(--v-file-upload-folder-count-text-color)",
                           backgroundColor:
-                            currentFolderId === item.id ? "#1F4A49" : "#252c3d",
+                            currentFolderId === item.id
+                              ? "var(--v-file-upload-folder-count-active-bg-color)"
+                              : "var(--v-file-upload-folder-count-bg-color)",
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -730,7 +746,12 @@ const FileUpload = () => {
               placeholder="搜索文件"
               className={styles.fileInputBody}
               prefix={
-                <SearchOutlined style={{ color: "#6A7282", fontSize: 20 }} />
+                <SearchOutlined
+                  style={{
+                    color: "var(--v-file-upload-file-input-body-text-color)",
+                    fontSize: 20,
+                  }}
+                />
               }
             />
             <div className={styles.listTypeBody}>
@@ -858,7 +879,8 @@ const FileUpload = () => {
                                 <div
                                   style={{
                                     width: `${item.progress}%`,
-                                    backgroundColor: "#40eae3",
+                                    backgroundColor:
+                                      "var(--v-file-upload-file-item-progress-active-bg-color)",
                                     height: "100%",
                                     transition: "width 0.3s ease",
                                   }}
@@ -955,8 +977,8 @@ const FileUpload = () => {
                                     backgroundColor: selectedFiles.includes(
                                       item.id,
                                     )
-                                      ? "#3ac1b3"
-                                      : "#00000080",
+                                      ? "var(--v-file-upload-main-color)"
+                                      : "var(--v-file-upload-check-file-box-bg-color)",
                                     border: selectedFiles.includes(item.id)
                                       ? "1px solid #3ac1b3"
                                       : "1px solid #99a1af",
@@ -1003,8 +1025,8 @@ const FileUpload = () => {
                                     backgroundColor: selectedFiles.includes(
                                       item.id,
                                     )
-                                      ? "#3ac1b3"
-                                      : "#00000080",
+                                      ? "var(--v-file-upload-main-color)"
+                                      : "var(--v-file-upload-check-file-box-bg-color)",
                                     border: selectedFiles.includes(item.id)
                                       ? "1px solid #3ac1b3"
                                       : "1px solid #99a1af",

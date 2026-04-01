@@ -6,8 +6,9 @@
   width: 400px;
   height: 228px;
   border-radius: 16px;
-  background: #1a1f2b;
-  border-top: 1px solid #364153cc;
+  background: var(--v-file-upload-del-confirm-modal-container-bg-color);
+  border: 1px solid
+    var(--v-file-upload-del-confirm-modal-container-border-color);
   box-shadow: 0px 25px 50px -12px #00000040;
   z-index: 1001;
 }
@@ -36,13 +37,16 @@
 .delConfirmModalHeaderText {
   font-size: 18px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--v-file-upload-del-confirm-modal-header-text-color);
 }
 
 .delConfirmModalContent {
   margin-left: 64px;
+  padding: 8px;
+  background-color: var(--v-file-upload-del-confirm-modal-content-bg-color);
+  border-radius: 4px;
   font-size: 14px;
-  color: #99a1af;
+  color: var(--v-file-upload-del-confirm-modal-content-text-color);
 }
 
 .tips {
@@ -69,8 +73,8 @@
 }
 
 .cancelBtn {
-  background-color: #252c3d !important;
-  color: #d1d5dc !important;
+  background-color: var(--v-file-upload-cancel-btn-bg-color) !important;
+  color: var(--v-file-upload-cancel-btn-text-color) !important;
 }
 
 .confirmBtn {

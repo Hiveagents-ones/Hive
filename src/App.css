@@ -284,6 +284,130 @@
   --v-first-login-guidance-user-name-input-border-color: #5a5a5a;
   /* placeholder */
   --v-first-login-guidance-user-name-input-placeholder-text-color: #d2d2d2;
+  /* ======================================== 
+ *  文件管理器
+ * ======================================== */
+  --v-file-upload-main-color: #3ac1b3;
+  --v-file-upload-container-bg-color: #ffffff;
+  --v-file-upload-container-border-color: #e5e7eb;
+  --v-file-upload-container-box-shadow-color: 0px 8px 30px 0px #0000000a;
+  --v-file-up-load-sider-bg-color: #f8fafc;
+  --v-file-upload-user-img-bg-color: #3ac1b3;
+  --v-file-upload-user-img-box-shadow-color: 0px 1px 3px 0px #3ac1b333;
+  --v-file-upload-user-img-color: #ffffff;
+  --v-file-upload-user-name-color: #101828;
+  /* userSpaceSize */
+  --v-file-upload-user-space-size-color: #6a7282;
+  --v-file-upload-user-space-progress-stroke-color: #3ac1b3;
+  /* userSpaceProgress trailColor */
+  --v-file-upload-user-space-progress-trail-color: #e5e7eb;
+  /* uploadBtn */
+  --v-file-upload-upload-btn-bg-color: #3ac1b3;
+  --v-file-upload-upload-btn-text-color: #ffffff;
+  --v-file-upload-file-item-title-color: #99a1af;
+  /* folderItemActive */
+  --v-file-upload-folder-item-active-bg-color: #3ac1b31a;
+  --v-file-upload-folder-item-hover-bg-color: #f3f3f3;
+  /* folderCount */
+  --v-file-upload-folder-count-active-bg-color: #3ac1b333;
+  --v-file-upload-folder-count-bg-color: #f3f4f6;
+  --v-file-upload-folder-count-text-color: #6a7282;
+  --v-file-upload-folder-count-active-text-color: #3ac1b3;
+  /* folderCount:hover */
+  --v-file-upload-folder-count-hover-bg-color: #e4e4e4;
+  --v-file-upload-folder-count-icon-hover-color: #4a5565;
+  /* folderName */
+  --v-file-upload-folder-name-text-color: #4a5565;
+  /* fileMenuContainer */
+  --v-file-upload-file-menu-container-bg-color: #fffffff2;
+  --v-file-upload-file-menu-container-border-color: #f3f4f6;
+  --v-file-upload-file-menu-container-box-shadow: 0px 15px 40px -10px #0000001a;
+  --v-file-upload-file-menu-list-border-color: #f3f4f6;
+  --v-file-upload-file-menu-list-item-text-color: #4a5565;
+  --v-file-upload-file-input-body-bg-color: #f9fafb;
+  /* border */
+  --v-file-upload-file-input-body-border-color: #e5e7eb;
+  --v-file-upload-file-input-body-text-color: #99a1af;
+  /* typeBody */
+  --v-file-upload-file-input-type-body-bg-color: #f9fafb;
+  /* border */
+  --v-file-upload-file-input-type-border-color: #e5e7eb;
+  --v-file-upload-file-input-type-item-text-color: #99a1af;
+  /* typeItemActive */
+  --v-file-upload-file-input-type-item-active-bg-color: #ffffff;
+  --v-file-upload-file-input-type-item-active-text-color: #1e2939;
+  --v-file-upload-file-input-type-item-active-border-color: #e5e7eb;
+  --v-file-upload-file-detail-content-border-color: #f3f4f6;
+  /* fileToolBar */
+  --v-file-upload-file-tool-bar-bg-color: #e5f4f5;
+  /* border */
+  --v-file-upload-file-tool-bar-border-color: #bcdadc;
+  /* selectFileCnt */
+  --v-file-upload-file-tool-bar-select-file-cnt-text-color: #505050;
+  --v-file-upload-file-move-btn-text-color: #e5e7eb;
+  /* uploadTitle */
+  --v-file-upload-file-tool-bar-upload-title-text-color: #101828;
+  --v-file-upload-dragger-body-bg-color: #3ac1b30d;
+  --v-file-upload-upload-text-text-color: #364153;
+  /* uploadHint */
+  --v-file-upload-file-tool-bar-upload-hint-text-color: #99a1af;
+  --v-file-upload-upload-icon-bg-color: #ffffff;
+  /* border  */
+  --v-file-upload-file-tool-bar-border-color: #f3f4f6;
+  /* box-shadow */
+  --v-file-upload-file-tool-bar-box-shadow: 0px 1px 3px 0px #0000001a;
+  --v-file-upload-file-list-title-text-color: #6a7282;
+  /* uploadFileListProgress */
+  --v-file-upload-file-list-progress-text-color: #4a5565;
+  --v-file-upload-file-list-progress-bg-color: #f3f4f6;
+  --v-file-upload-file-item-bg-color: #ffffff;
+  --v-file-upload-file-item-border-color: #e5e7eb;
+  --v-file-upload-file-item-box-shadow: 0px 1px 3px 0px #0000001a;
+  --v-file-upload-file-item-loading-bg-color: #f9fafb;
+  --v-file-upload-file-item-loading-border-color: #f3f4f6;
+  --v-file-upload-file-item-type-success-bg-color: #3ac1b31a;
+  --v-file-upload-file-item-type-success-border-color: #3ac1b333;
+  --v-file-upload-file-item-type-success-text-color: #3ac1b3;
+  --v-file-upload-file-item-name-text-color: #101828;
+  /* uploadFileProgress */
+  --v-file-upload-file-item-progress-bg-color: #f3f4f6;
+  --v-file-upload-file-item-progress-active-bg-color: #3ac1b3;
+  --v-file-upload-file-detail-item-bg-color: #e5f4f5;
+  --v-file-upload-file-detail-item-border-color: #a6d6d5cc;
+  --v-file-upload-file-detail-item-hover-border-color: #e4e4e4;
+  /* fileDetailFileName */
+  --v-file-upload-file-detail-item-name-text-color: #505050;
+  --v-file-upload-file-detail-file-size-text-color: #95b4b6;
+  --v-file-upload-file-lateral-item-border-color: #b3dcdb;
+  /* fileMoveModalContainer */
+  --v-file-upload-file-move-modal-container-bg-color: #ffffff;
+  --v-file-upload-file-move-modal-container-border-color: #b3dcdb;
+  --v-file-upload-file-move-modal-container-box-shadow-color: 0px 25px
+    50px -12px #00000040;
+  --v-file-upload-file-move-modal-title-text-color: #101828;
+  /* folderItem */
+  --v-file-upload-folder-item-bg-color: #e5f4f5;
+  --v-file-upload-folder-item-border-color: #a6d6d5cc;
+  --v-file-upload-folder-icon-bg-color: #53f1bc29;
+  /* folderName */
+  --v-file-upload-folder-name-text-color: #505050;
+  --v-file-upload-cancel-btn-text-color: #4a5565;
+  --v-file-upload-cancel-btn-bg-color: #f3f4f6;
+  /* delConfirmModalContainer */
+  --v-file-upload-del-confirm-modal-container-bg-color: #ffffff;
+  --v-file-upload-del-confirm-modal-container-border-color: #f3f4f6;
+  /* delConfirmModalHeaderText */
+  --v-file-upload-del-confirm-modal-header-text-color: #101828;
+  --v-file-upload-del-confirm-modal-content-text-color: #6a7282;
+  --v-file-upload-del-confirm-modal-content-bg-color: #fef2f2;
+  --v-file-upload-file-list-empty-icon-bg-color: #ffffff;
+  --v-file-upload-file-list-empty-icon-border-color: #e5e7eb;
+  --v-file-upload-file-list-empty-icon-box-shadow-color: 0px 1px 3px 0px
+    #0000001a;
+  --v-file-upload-file-list-empty-icon-text-color: #d1d5dc;
+  /* fileListEmptyText */
+  --v-file-upload-file-list-empty-text-color: #1e2939;
+  --v-file-upload-check-file-box-bg-color: #f3f4f6;
 }
 
 [data-theme="dark"],
@@ -449,4 +573,136 @@
   /* userNameInput */
   --v-first-login-guidance-user-name-input-border-color: #505051;
   --v-first-login-guidance-user-name-input-placeholder-text-color: #353538;
+  /* ======================================== 
+ *  文件管理器
+ * ======================================== */
+  --v-file-upload-main-color: #40eae3;
+  --v-file-upload-container-bg-color: #1a1f2b;
+  --v-file-upload-container-border-color: #36415380;
+  --v-file-upload-container-box-shadow-color: 0px 25px 50px -12px #00000040;
+  --v-file-up-load-sider-bg-color: #161b23;
+  --v-file-upload-user-img-bg-color: #40eae3;
+  --v-file-upload-user-img-box-shadow-color: 0px 1px 3px 0px #0000001a;
+  --v-file-upload-user-img-color: #0a1a15;
+  /* userName */
+  --v-file-upload-user-name-color: #e2e8f0;
+  --v-file-upload-user-space-size-color: #6a7282;
+  /* userSpaceProgress strokeColor */
+  --v-file-upload-user-space-progress-stroke-color: #40eae3;
+  /* userSpaceProgress trailColor */
+  --v-file-upload-user-space-progress-trail-color: #252c3d;
+  --v-file-upload-upload-btn-bg-color: #40eae3;
+  --v-file-upload-upload-btn-text-color: #0a1a15;
+  /* fileItemTitle */
+  --v-file-upload-file-item-title-color: #6a7282;
+  --v-file-upload-folder-item-active-bg-color: #183332;
+  /* .folderItem:hover */
+  --v-file-upload-folder-item-hover-bg-color: #232a3b;
+  --v-file-upload-folder-count-active-bg-color: #1f4a49;
+  --v-file-upload-folder-count-bg-color: #252c3d;
+  --v-file-upload-folder-count-text-color: #99a1af;
+  --v-file-upload-folder-count-active-text-color: #42d3c4;
+  --v-file-upload-folder-count-hover-bg-color: #424b5e;
+  /* folderCountIcon:hover */
+  --v-file-upload-folder-count-icon-hover-color: #99a1af;
+  --v-file-upload-folder-name-text-color: #99a1af;
+  --v-file-upload-file-menu-container-bg-color: #1a202c;
+  /* fileMenuContainer border  */
+  --v-file-upload-file-menu-container-border-color: #36415380;
+  /* box-shadow: */
+  --v-file-upload-file-menu-container-box-shadow: 0px 12px 40px 0px #00000099;
+  --v-file-upload-file-menu-list-border-color: #1e2939cc;
+  /* fileMenuItem */
+  --v-file-upload-file-menu-list-item-text-color: #d1d5dc;
+  /* fileInputBody */
+  --v-file-upload-file-input-body-bg-color: #11141c;
+  /* border */
+  --v-file-upload-file-input-body-border-color: #1e2939cc;
+  --v-file-upload-file-input-body-text-color: #6a7282;
+  --v-file-upload-file-input-type-body-bg-color: #11141c;
+  /* border */
+  --v-file-upload-file-input-type-border-color: #1e2939cc;
+  /* typeItem */
+  --v-file-upload-file-input-type-item-text-color: #6a7282;
+  --v-file-upload-file-input-type-item-active-bg-color: #42d3c4;
+  --v-file-upload-file-input-type-item-active-text-color: #0a1a15;
+  --v-file-upload-file-input-type-item-active-border-color: transparent;
+  /* fileDetailContent */
+  --v-file-upload-file-detail-content-border-color: #1e2939cc;
+  --v-file-upload-file-tool-bar-bg-color: #1e2532;
+  /* border */
+  --v-file-upload-file-tool-bar-border-color: #374151;
+  --v-file-upload-file-tool-bar-select-file-cnt-text-color: #e5e7eb;
+  /* fileMoveBtn */
+  --v-file-upload-file-move-btn-text-color: #0a1a15;
+  --v-file-upload-file-tool-bar-upload-title-text-color: #f3f4f6;
+  /* draggerBody */
+  --v-file-upload-dragger-body-bg-color: #161b2480;
+  /* uploadText */
+  --v-file-upload-upload-text-text-color: #d1d5dc;
+  --v-file-upload-file-tool-bar-upload-hint-text-color: #6a7282;
+  /* uploadIcon */
+  --v-file-upload-upload-icon-bg-color: #1e2532;
+  --v-file-upload-file-tool-bar-border-color: transparent;
+  /* box-shadow */
+  --v-file-upload-file-tool-bar-box-shadow: none;
+  /* uploadFileListTitle */
+  --v-file-upload-file-list-title-text-color: #99a1af;
+  --v-file-upload-file-list-progress-text-color: #d1d5dc;
+  --v-file-upload-file-list-progress-bg-color: #252c3d;
+  /* uploadFileItem */
+  --v-file-upload-file-item-bg-color: #161b23;
+  /* border  */
+  --v-file-upload-file-item-border-color: #1e2939cc;
+  /* box-shadow: 0px 1px 3px 0px #0000001A; */
+  --v-file-upload-file-item-box-shadow: none;
+  /* uploadFileLoading */
+  --v-file-upload-file-item-loading-bg-color: #1e2532;
+  --v-file-upload-file-item-loading-border-color: transparent;
+  /* uploadFileTypeSuccess */
+  --v-file-upload-file-item-type-success-bg-color: #1e3233;
+  --v-file-upload-file-item-type-success-border-color: transparent;
+  --v-file-upload-file-item-type-success-text-color: #42d3c4;
+  /* uploadFileName */
+  --v-file-upload-file-item-name-text-color: #d1d5dc;
+  --v-file-upload-file-item-progress-bg-color: #1f403d;
+  --v-file-upload-file-item-progress-active-bg-color: #40eae3;
+  /* fileDetailItem */
+  --v-file-upload-file-detail-item-bg-color: #161b24;
+  --v-file-upload-file-detail-item-border-color: #1e2939cc;
+  /* fileDetailItem:hover */
+  --v-file-upload-file-detail-item-hover-border-color: #6a7282;
+  --v-file-upload-file-detail-item-name-text-color: #e5e7eb;
+  /* fileDetailFileSize */
+  --v-file-upload-file-detail-file-size-text-color: #6a7282;
+  /* fileLateralItem */
+  --v-file-upload-file-lateral-item-border-color: #1e2939cc;
+  --v-file-upload-file-move-modal-container-bg-color: #1a1f2b;
+  --v-file-upload-file-move-modal-container-border-color: #364153cc;
+  --v-file-upload-file-move-modal-container-box-shadow-color: 0px 25px
+    50px -12px #00000040;
+  /* fileMoveModalTitle */
+  --v-file-upload-file-move-modal-title-text-color: #fff;
+  --v-file-upload-folder-item-bg-color: #161b23;
+  --v-file-upload-folder-item-border-color: #1e2939cc;
+  /* folderIcon */
+  --v-file-upload-folder-icon-bg-color: #18332a;
+  --v-file-upload-folder-name-text-color: #e5e7eb;
+  /* cancelBtn */
+  --v-file-upload-cancel-btn-text-color: #d1d5dc;
+  --v-file-upload-cancel-btn-bg-color: #252c3d;
+  --v-file-upload-del-confirm-modal-container-bg-color: #1a1f2b;
+  --v-file-upload-del-confirm-modal-container-border-color: #364153cc;
+  --v-file-upload-del-confirm-modal-header-text-color: #ffffff;
+  /* delConfirmModalContent */
+  --v-file-upload-del-confirm-modal-content-text-color: #99a1af;
+  --v-file-upload-del-confirm-modal-content-bg-color: transparent;
+  /* fileListEmptyIcon */
+  --v-file-upload-file-list-empty-icon-bg-color: #1d2433;
+  --v-file-upload-file-list-empty-icon-border-color: transparent;
+  --v-file-upload-file-list-empty-icon-box-shadow-color: none;
+  --v-file-upload-file-list-empty-icon-text-color: #4a5565;
+  --v-file-upload-file-list-empty-text-color: #1e2939;
+  /* checkFileBox */
+  --v-file-upload-check-file-box-bg-color: #00000080;
 }
