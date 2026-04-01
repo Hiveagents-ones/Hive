@@ -110,6 +110,7 @@
   width: 100%;
   height: calc(100% - 200px);
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .fileItem {
@@ -138,7 +139,7 @@
 }
 
 .folderItem:hover {
-  background-color: #232a3b;
+  background: #232a3b;
 }
 
 .folderItem:not(:last-child) {
@@ -158,13 +159,81 @@
   height: 18px;
 }
 
+.folderNameInput {
+  background-color: transparent !important;
+  border: none !important;
+  color: #99a1af !important;
+  font-size: 14px;
+  width: 75% !important;
+}
+
 .folderCount {
+  position: relative;
   padding: 2px 12px;
   border-radius: 12px;
   font-size: 12px;
-  /* color: #99a1af; */
   font-weight: 500;
-  /* background-color: #252c3d; */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 20px;
+}
+
+.folderCountText {
+  display: block;
+}
+.folderCountIcon {
+  display: none;
+  font-size: 12px;
+}
+
+/* 鼠标 hover 时切换样式 */
+.folderItem:hover .folderCount {
+  background-color: #424b5e !important;
+}
+.folderItem:hover .folderCountText {
+  display: none;
+}
+.folderItem:hover .folderCountIcon {
+  display: block;
+  color: #99a1af;
+}
+
+.folderMenuWrapper {
+  position: absolute;
+  top: 20px;
+  right: 5px;
+  z-index: 100;
+}
+
+.addFileBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 5px;
+  margin: 10px 0;
+  /* padding: 10px; */
+}
+
+.addFolderInput {
+  flex: 4;
+  height: 34px;
+  border: 1px solid #3ac1b3 !important;
+  border-radius: 8px;
+  padding: 8px;
+  color: #99a1af !important;
+  background-color: transparent !important;
+}
+
+.confirmAddFolderBtn {
+  width: 34px;
+  height: 34px;
+  background-color: #3ac1b3 !important;
+  color: #fff !important;
+  font-size: 14px;
+  border: none !important;
 }
 
 .addFolderBtn {
@@ -278,16 +347,46 @@
   bottom: 10px;
   left: 50%;
   transform: translate(-50%, 0);
-  /* transform: translateX(-50%); */
+  z-index: 99;
   width: 354px;
   height: 57px;
   border-radius: 50px;
+  background: #1e2532;
   display: flex;
   align-items: center;
-  background: #1e2532;
-  border: 1px solid #364153;
+  justify-content: space-between;
   box-shadow: 0px 15px 40px -10px #000000b2;
-  z-index: 99;
+  border: 1px solid #374151;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 100%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 100%);
+  }
+}
+
+.fileToolBar.show {
+  animation: slideUp 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.fileToolBar.hide {
+  animation: slideDown 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 
 .selectFileCnt {

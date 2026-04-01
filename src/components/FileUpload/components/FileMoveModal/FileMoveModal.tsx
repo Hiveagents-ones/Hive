@@ -1,5 +1,6 @@
 import { Button } from "antd";
 import { FolderFilled } from "@ant-design/icons";
+import type { FileModalProps } from "@/type/fileModal";
 import styles from "./FileMoveModal.module.css";
 
 const folderList = [
@@ -16,11 +17,13 @@ const folderList = [
     name: "旅行照片",
   },
 ];
-const FileMoveModal = () => {
+const FileMoveModal: React.FC<FileModalProps> = ({ fileCount, onClose }) => {
   return (
     <div className={styles.fileMoveModalContainer}>
       <div className={styles.fileMoveModalBody}>
-        <div className={styles.fileMoveModalTitle}>移动 1 个项目至...</div>
+        <div className={styles.fileMoveModalTitle}>
+          移动 {fileCount} 个项目至...
+        </div>
         <div className={styles.folderList}>
           {folderList.map((item) => {
             return (
@@ -34,7 +37,9 @@ const FileMoveModal = () => {
           })}
         </div>
         <div className={styles.fileMoveFooter}>
-          <Button className={styles.cancelBtn}>取消</Button>
+          <Button className={styles.cancelBtn} onClick={onClose}>
+            取消
+          </Button>
         </div>
       </div>
     </div>

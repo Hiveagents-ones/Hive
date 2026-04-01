@@ -20,7 +20,7 @@ import {
 import type { UploadProps } from "antd";
 import type { FileMenuProps } from "@/type/fileUpload";
 import DelConfirmModal from "./components/DelConfirmModal/DelConfirmModal";
-// import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
+import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
 import imageIcon from "@/assets/image_icon.png";
@@ -73,11 +73,6 @@ const quickAccessList = [
     icon: documentIcon,
     activeIcon: activeDocumentIcon,
   },
-];
-
-const folderList = [
-  { id: 5, name: "工作资料", count: 1, icon: fileIcon },
-  { id: 6, name: "旅行照片", count: 0, icon: fileIcon },
 ];
 
 const mockFileList = [
@@ -134,9 +129,6 @@ const mockFileList = [
 
 const FileUpload = () => {
   const [messageApi, contextHolder] = message.useMessage();
-  const [currentActiveFolder, setCurrentActiveFolder] = useState<number | null>(
-    null,
-  );
   const [isUploadVisible, setIsUploadVisible] = useState<boolean>(true);
   const [fileListType, setFileListType] = useState<"list" | "card">("card");
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
@@ -157,21 +149,33 @@ const FileUpload = () => {
   const [fileList, setFileList] = useState(mockFileList);
   const [isShowFileMenu, setIsShowFileMenu] = useState<boolean>(false);
   const [editingName, setEditingName] = useState<string>(""); // 编辑中的文件名
-  const [isMultiSelect, setIsMultiSelect] = useState(false); // 多选模式
+  const [isMultiSelect, setIsMultiSelect] = useState<boolean>(false); // 多选模式
+  const [isMultiSelectVisible, setIsMultiSelectVisible] =
+    useState<boolean>(false);
   const [selectedFiles, setSelectedFiles] = useState<number[]>([]); // 已选中的文件ID
   const [isShowMask, setIsShowMask] = useState<boolean>(false);
   const [isShowDelConfirmModal, setIsShowDelConfirmModal] =
     useState<boolean>(false); // 删除确认弹窗
   const [isFolderType, setIsFolderType] = useState<boolean>(false); // 当前操作是否为文件夹
+  const [isShowMoveModal, setIsShowMoveModal] = useState<boolean>(false); // 文件移动弹窗
+  const [showFolderMenu, setShowFolderMenu] = useState<boolean>(false); // 文件夹操作菜单
+  const [currentFolderId, setCurrentFolderId] = useState<number | null>(null); // 当前点击的文件夹id
+  const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
+  const [folderList, setFolderList] = useState([
+    { id: 5, name: "工作资料", count: 1, icon: fileIcon, isReName: false },
+    { id: 6, name: "旅行照片", count: 0, icon: fileIcon, isReName: false },
+  ]);
+  const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
+  const [newFolderName, setNewFolderName] = useState<string>("");
 
   const handleFolderClick = (id: number) => {
     setIsUploadVisible(false);
-    setCurrentActiveFolder(id);
+    setCurrentFolderId(id);
   };
 
   const handleUploadClick = () => {
     setIsUploadVisible(true);
-    setCurrentActiveFolder(null);
+    setCurrentFolderId(null);
   };
 
   //切换文件列表类型
@@ -207,6 +211,7 @@ const FileUpload = () => {
     e.stopPropagation(); // 阻止冒泡
     setSelectedItemId(itemId);
     setIsShowFileMenu(true);
+    setSelectedFiles([itemId]);
   };
 
   // 删除上传文件
@@ -278,16 +283,22 @@ const FileUpload = () => {
 
   const handleOpenMultiSelect = (e: React.MouseEvent, currentId: number) => {
     e.stopPropagation();
+    setIsMultiSelectVisible(true);
     setIsShowFileMenu(false);
     setSelectedItemId(null);
-    setIsMultiSelect(true);
     setSelectedFiles([currentId]); // 直接把当前项加入选中
+    setTimeout(() => {
+      setIsMultiSelect(true);
+    }, 250); // 动画时长
   };
 
   //取消多选
   const onCancelIsMultiSelect = () => {
-    setIsMultiSelect(false);
-    setSelectedFiles([]);
+    setIsMultiSelectVisible(false); // 先播放消失动画
+    setTimeout(() => {
+      setIsMultiSelect(false);
+      setSelectedFiles([]);
+    }, 250); // 动画时长
   };
 
   // 处理删除文件 - 打开删除确认弹窗
@@ -300,20 +311,33 @@ const FileUpload = () => {
   //取消删除
   const onCancelDel = () => {
     setIsShowDelConfirmModal(false);
-    setIsMultiSelect(false);
-    setSelectedFiles([]);
+    // setIsMultiSelect(false);
+    // setSelectedFiles([]);
     setSelectedItemId(null);
     setIsShowMask(false);
+    setShowFolderMenu(false);
   };
 
   //确认删除
   const onConfirmDel = () => {
-    setFileList((prevFileList) =>
-      prevFileList.filter((file) => !selectedFiles.includes(file.id)),
-    );
+    if (isFolderType && currentFolderId !== null) {
+      // --- 删除文件夹逻辑 ---
+      setFolderList((prev) =>
+        prev.filter((folder) => folder.id !== currentFolderId),
+      );
+      messageApi.success("文件夹删除成功");
 
-    messageApi.success(`成功删除 ${selectedFiles.length} 个文件`);
+      // 重置选中状态
+      setCurrentFolderId(null);
+    } else {
+      // --- 删除文件逻辑 ---
+      setFileList((prevFileList) =>
+        prevFileList.filter((file) => !selectedFiles.includes(file.id)),
+      );
+      messageApi.success(`成功删除 ${selectedFiles.length} 个文件`);
+    }
 
+    // 统一关闭弹窗与遮罩
     setIsShowDelConfirmModal(false);
     setIsMultiSelect(false);
     setSelectedFiles([]);
@@ -321,7 +345,107 @@ const FileUpload = () => {
     setIsShowMask(false);
   };
 
-  const FileMenu: React.FC<FileMenuProps> = ({ onCheck, onRename }) => {
+  //文件移动
+  const onFileMove = () => {
+    setIsShowMask(true);
+    setIsShowMoveModal(true);
+  };
+
+  //取消移动
+  const onFileMoveCancel = () => {
+    setIsShowMask(false);
+    setIsShowMoveModal(false);
+    setSelectedFiles([]);
+    setSelectedItemId(null);
+  };
+
+  // 打开文件夹更多菜单
+  const handleOpenFolderMenu = (id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentFolderId(id);
+    setShowFolderMenu(true);
+  };
+
+  // 关闭文件夹菜单
+  const handleCloseFolderMenu = () => {
+    setShowFolderMenu(false);
+  };
+
+  // 打开文件夹删除确认框
+  const handleOpenFolderDeleteModal = () => {
+    setIsFolderType(true); // 标记是文件夹
+    setIsShowDelConfirmModal(true);
+    setIsShowMask(true);
+  };
+
+  //文件夹重命名
+  const handleRenameFolder = (folderId: number, folderName: string) => {
+    setEditingFolderName(folderName);
+    setFolderList((prev) =>
+      prev.map((item) =>
+        item.id === folderId ? { ...item, isReName: true } : item,
+      ),
+    );
+  };
+
+  // 完成文件夹重命名
+  const handleFinishFolderRename = () => {
+    setFolderList((prev) =>
+      prev.map((folder) =>
+        folder.id === currentFolderId
+          ? { ...folder, isReName: false, name: editingFolderName.trim() }
+          : folder,
+      ),
+    );
+    messageApi.success("文件夹重命名成功");
+  };
+
+  // 键盘回车确认重命名
+  const handleFolderRenameKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") handleFinishFolderRename();
+  };
+
+  //关闭文件悬浮菜单
+  const onCloseFileMenu = () => {
+    handleCloseFolderMenu();
+  };
+
+  //新建文件夹
+  const handleNewFolder = () => {
+    setIsAddFolder(true);
+  };
+
+  const onConfirmAddFolder = () => {
+    if (!newFolderName.trim()) {
+      messageApi.error("请输入文件夹名称");
+      return;
+    }
+
+    const maxId = folderList.reduce((max, item) => Math.max(max, item.id), 5);
+
+    // 新增文件夹
+    const newFolder = {
+      id: maxId + 1,
+      name: newFolderName.trim(),
+      count: 0,
+      icon: fileIcon,
+      isReName: false,
+    };
+
+    setFolderList((prev) => [...prev, newFolder]);
+    messageApi.success("新建文件夹成功");
+
+    // 关闭输入框
+    setIsAddFolder(false);
+    setNewFolderName("");
+  };
+
+  const FileMenu: React.FC<FileMenuProps> = ({
+    onCheck,
+    onRename,
+    onMove,
+    onDelete,
+  }) => {
     return (
       <div className={styles.fileMenuContainer}>
         <div className={styles.fileMenuList}>
@@ -337,12 +461,12 @@ const FileUpload = () => {
             <EditOutlined style={{ fontSize: "18px" }} />
             重命名
           </div>
-          <div className={styles.fileMenuItem}>
+          <div className={styles.fileMenuItem} onClick={onMove}>
             <DragOutlined style={{ fontSize: "18px" }} />
             移动
           </div>
         </div>
-        <div className={styles.delFileBody}>
+        <div className={styles.delFileBody} onClick={onDelete}>
           <DeleteOutlined style={{ fontSize: "18px" }} />
           删除
         </div>
@@ -350,9 +474,29 @@ const FileUpload = () => {
     );
   };
 
-  //关闭文件悬浮菜单
-  const onCloseFileMenu = () => {
-    setSelectedItemId(null);
+  const FolderMenu: React.FC<{
+    onRename: (e: React.MouseEvent) => void;
+    onMove: (e: React.MouseEvent) => void;
+    onDelete: (e: React.MouseEvent) => void;
+  }> = ({ onRename, onMove, onDelete }) => {
+    return (
+      <div className={styles.fileMenuContainer}>
+        <div className={styles.fileMenuList}>
+          <div className={styles.fileMenuItem} onClick={onRename}>
+            <EditOutlined style={{ fontSize: "18px" }} />
+            重命名
+          </div>
+          <div className={styles.fileMenuItem} onClick={onMove}>
+            <DragOutlined style={{ fontSize: "18px" }} />
+            移动
+          </div>
+        </div>
+        <div className={styles.delFileBody} onClick={onDelete}>
+          <DeleteOutlined style={{ fontSize: "18px" }} />
+          删除
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -360,11 +504,20 @@ const FileUpload = () => {
       {contextHolder}
       {/* 遮罩层 */}
       {isShowMask && <div className={styles.mask}></div>}
-      {/* <FileMoveModal /> */}
+      {isShowMoveModal && (
+        <FileMoveModal
+          onClose={onFileMoveCancel}
+          fileCount={selectedFiles.length}
+        />
+      )}
       {/* 确认删除弹窗 */}
       {isShowDelConfirmModal && (
         <DelConfirmModal
-          name={isFolderType ? "" : selectedFiles.length + "个"}
+          name={
+            isFolderType
+              ? folderList.find((f) => f.id === currentFolderId)?.name || ""
+              : selectedFiles.length + "个"
+          }
           isFolder={isFolderType}
           onCancel={onCancelDel}
           onConfirm={onConfirmDel}
@@ -409,7 +562,7 @@ const FileUpload = () => {
                 {quickAccessList.map((item, index) => {
                   return (
                     <div
-                      className={`${styles.folderItem} ${currentActiveFolder === item.id ? styles.folderItemActive : ""}`}
+                      className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
                       key={index}
                       onClick={() => handleFolderClick(item.id)}
                     >
@@ -417,14 +570,12 @@ const FileUpload = () => {
                         className={styles.folderNameBody}
                         style={{
                           color:
-                            currentActiveFolder === item.id
-                              ? "#42D3C4"
-                              : "#99a1af",
+                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
                         }}
                       >
                         <img
                           src={
-                            currentActiveFolder === item.id
+                            currentFolderId === item.id
                               ? item.activeIcon
                               : item.icon
                           }
@@ -437,13 +588,9 @@ const FileUpload = () => {
                         className={styles.folderCount}
                         style={{
                           color:
-                            currentActiveFolder === item.id
-                              ? "#42D3C4"
-                              : "#99a1af",
+                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
                           backgroundColor:
-                            currentActiveFolder === item.id
-                              ? "#1F4A49"
-                              : "#252c3d",
+                            currentFolderId === item.id ? "#1F4A49" : "#252c3d",
                         }}
                       >
                         {item.count}
@@ -459,7 +606,7 @@ const FileUpload = () => {
                 {folderList.map((item, index) => {
                   return (
                     <div
-                      className={`${styles.folderItem} ${currentActiveFolder === item.id ? styles.folderItemActive : ""}`}
+                      className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
                       key={index}
                       onClick={() => handleFolderClick(item.id)}
                     >
@@ -467,46 +614,104 @@ const FileUpload = () => {
                         className={styles.folderNameBody}
                         style={{
                           color:
-                            currentActiveFolder === item.id
-                              ? "#42D3C4"
-                              : "#99a1af",
+                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
                         }}
                       >
                         <img
                           src={
-                            currentActiveFolder === item.id
+                            currentFolderId === item.id
                               ? activeFileIcon
                               : fileIcon
                           }
                           alt="file"
                           className={styles.itemIcon}
                         />
-                        {item.name}
+                        {item.isReName ? (
+                          <Input
+                            autoFocus
+                            value={editingFolderName}
+                            onChange={(e) =>
+                              setEditingFolderName(e.target.value)
+                            }
+                            onBlur={handleFinishFolderRename}
+                            onKeyDown={handleFolderRenameKeyDown}
+                            className={styles.folderNameInput}
+                          />
+                        ) : (
+                          item.name
+                        )}
                       </div>
                       <div
                         className={styles.folderCount}
                         style={{
                           color:
-                            currentActiveFolder === item.id
-                              ? "#42D3C4"
-                              : "#99a1af",
+                            currentFolderId === item.id ? "#42D3C4" : "#99a1af",
                           backgroundColor:
-                            currentActiveFolder === item.id
-                              ? "#1F4A49"
-                              : "#252c3d",
+                            currentFolderId === item.id ? "#1F4A49" : "#252c3d",
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenFolderMenu(item.id, e);
                         }}
                       >
-                        {item.count}
+                        <span className={styles.folderCountText}>
+                          {item.count}
+                        </span>
+                        <MoreOutlined className={styles.folderCountIcon} />
+
+                        {/* 文件夹更多菜单 */}
+                        {showFolderMenu && currentFolderId === item.id && (
+                          <div className={styles.folderMenuWrapper}>
+                            <FolderMenu
+                              onRename={(e) => {
+                                e.stopPropagation();
+                                handleCloseFolderMenu();
+                                handleRenameFolder(item.id, item.name);
+                              }}
+                              onMove={(e) => {
+                                e.stopPropagation();
+                                handleCloseFolderMenu();
+                                onFileMove();
+                              }}
+                              onDelete={(e) => {
+                                e.stopPropagation();
+                                handleCloseFolderMenu();
+                                handleOpenFolderDeleteModal();
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
                 })}
-                <Button className={styles.addFolderBtn}>
-                  <div className={styles.folderNameBody}>
-                    <PlusOutlined />
-                    新建文件夹
+                {isShowAddFolder && (
+                  <div className={styles.addFileBody}>
+                    <Input
+                      autoFocus
+                      placeholder="请输入文件夹名"
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      className={styles.addFolderInput}
+                    />
+                    <Button
+                      className={styles.confirmAddFolderBtn}
+                      onClick={onConfirmAddFolder}
+                    >
+                      <PlusOutlined />
+                    </Button>
                   </div>
-                </Button>
+                )}
+                {!isShowAddFolder && (
+                  <Button
+                    className={styles.addFolderBtn}
+                    onClick={handleNewFolder}
+                  >
+                    <div className={styles.folderNameBody}>
+                      <PlusOutlined />
+                      新建文件夹
+                    </div>
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -543,12 +748,18 @@ const FileUpload = () => {
           <div className={styles.fileDetailContent} onClick={onCloseFileMenu}>
             {/* 多选操作栏 */}
             {isMultiSelect && (
-              <div className={styles.fileToolBar}>
+              <div
+                className={`${styles.fileToolBar} ${
+                  isMultiSelectVisible ? styles.show : styles.hide
+                }`}
+              >
                 <div className={styles.selectFileCnt}>
                   已选择 {selectedFiles.length}项
                 </div>
                 <div className={styles.fileToolBarList}>
-                  <Button className={styles.fileMoveBtn}>移动至...</Button>
+                  <Button className={styles.fileMoveBtn} onClick={onFileMove}>
+                    移动至...
+                  </Button>
                   <Button
                     className={styles.fileDelBtn}
                     onClick={handleDeleteFile}
@@ -733,6 +944,8 @@ const FileUpload = () => {
                               onRename={() =>
                                 handleStartRename(item.id, item.name)
                               }
+                              onMove={onFileMove}
+                              onDelete={handleDeleteFile}
                             />
                           )}
                         </div>
@@ -823,6 +1036,8 @@ const FileUpload = () => {
                                 onRename={() =>
                                   handleStartRename(item.id, item.name)
                                 }
+                                onMove={onFileMove}
+                                onDelete={handleDeleteFile}
                               />
                             )}
                           </div>
