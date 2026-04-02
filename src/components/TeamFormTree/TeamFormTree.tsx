@@ -24,12 +24,12 @@ import {
   ConnectionLineType,
 } from "@xyflow/react";
 import type {
-  Connection,
   Edge,
   NodeTypes,
   NodeProps,
   Node,
   ReactFlowInstance,
+  Connection,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "antd/dist/reset.css";
@@ -41,7 +41,6 @@ import { ShineBorder } from "@/components/ShineBorder/ShineBorder";
 import { SunLoading } from "@/components/SunLoading";
 import {
   TextNode,
-  // BusinessNode,
   generateInitialNodes,
   generateInitialEdges,
   generateRoleNodeGroup,
@@ -201,8 +200,11 @@ export function TeamForm() {
   };
 
   // 支持从 URL 参数或 state 获取数据
-  const [requirements, setRequirements] = useState<Requirement[]>(stateRequirements);
-  const [conversationId, setConversationId] = useState<number | null>(stateConversationId ?? null);
+  const [requirements, setRequirements] =
+    useState<Requirement[]>(stateRequirements);
+  const [conversationId, setConversationId] = useState<number | null>(
+    stateConversationId ?? null,
+  );
 
   // API 状态
   const [loading, setLoading] = useState<boolean>(true);
@@ -283,6 +285,39 @@ export function TeamForm() {
 
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
   const [isPositionReady, setIsPositionReady] = useState(false);
+  // 添加点击计数方法
+  const handleBrowseModeClick = useCallback(
+    (e?: React.MouseEvent) => {
+      // 阻止事件冒泡和默认行为，防止触发原有点击事件
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+
+      // 如果已经在编辑模式，不需要计数
+      if (isEditMode) return;
+
+      // 清除之前的计时器（用于重置计数）
+      if (clickTimerRef.current) {
+        clearTimeout(clickTimerRef.current);
+      }
+
+      // 增加计数
+      setBrowseClickCount((prev) => {
+        const newCount = prev + 1;
+
+        // 达到2次时显示遮罩层
+        if (newCount >= 2) {
+          setIsMaskVisible(true);
+          // 重置计数
+          return 0;
+        }
+        // console.log("handleBrowseModeClick", newCount);
+        return newCount;
+      });
+    },
+    [isEditMode],
+  );
   const handleNodeClick = useCallback(
     (e: CustomEvent) => {
       // 在浏览模式下，使用计数逻辑
@@ -305,8 +340,7 @@ export function TeamForm() {
         data: safeNodeData,
       } as NodeWithDomRect<CustomNodeData>);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nodes excluded to avoid re-registering listener on every node change; handleBrowseModeClick is stable when isEditMode is unchanged
-    [isEditMode],
+    [isEditMode, handleBrowseModeClick, nodes],
   );
   // 监听节点点击事件
   useEffect(() => {
@@ -499,7 +533,8 @@ export function TeamForm() {
         const s = teamPlan[i];
         // team_plan 经过 keysToCamelCase，字段已是 camelCase
         const parentIndices: number[] =
-          (s as RoleSuggestion & { parentRequirementIndices?: number[] }).parentRequirementIndices ??
+          (s as RoleSuggestion & { parentRequirementIndices?: number[] })
+            .parentRequirementIndices ??
           list_range(reqs.filter((r) => !r.type || r.type === "需求").length);
 
         const { nodes: roleNodes, edges: roleEdges } = generateRoleNodeGroup(
@@ -553,24 +588,28 @@ export function TeamForm() {
 
         // 从 main_conversation 获取 requirements
         if (proj.mainConversation) {
-          const conv = await conversationApi.getConversation(proj.mainConversation);
+          const conv = await conversationApi.getConversation(
+            proj.mainConversation,
+          );
           const requirementTypeMap: Record<string, Requirement["type"]> = {
             requirement: "需求",
             delivery_standard: "交付标准",
             constraint: "约束",
             preference: "偏好",
-            "需求": "需求",
-            "交付标准": "交付标准",
-            "约束": "约束",
-            "偏好": "偏好",
+            需求: "需求",
+            交付标准: "交付标准",
+            约束: "约束",
+            偏好: "偏好",
           };
           const convReqs: Requirement[] = (conv.requirements || []).map(
             (r) => ({
               id: String(r.id),
               content: r.content,
               type: requirementTypeMap[r.type] ?? "需求",
-              deliveryStandards: (r.deliveryStandards || []).map(
-                (ds) => (typeof ds === "string" ? ds : (ds as { content: string }).content),
+              deliveryStandards: (r.deliveryStandards || []).map((ds) =>
+                typeof ds === "string"
+                  ? ds
+                  : (ds as { content: string }).content,
               ),
             }),
           );
@@ -726,10 +765,26 @@ export function TeamForm() {
 
       abortControllerRef.current = controller;
     } catch (err: unknown) {
-      setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
-      setLoading(false);
+      console.log("err", err);
+      if (err instanceof Error) {
+        // antMessage.error(err?.message);
+        navigate("/", {
+          state: { messages, requirements, status: err?.message },
+        });
+      }
+      // setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
+      // setLoading(false);
     }
-  }, [requirements, projectIdFromUrl, setNodeList, setEdges, handleSSEEvent, restoreFromTeamPlan, conversationId]);
+  }, [
+    requirements,
+    messages,
+    projectIdFromUrl,
+    setNodeList,
+    setEdges,
+    handleSSEEvent,
+    restoreFromTeamPlan,
+    conversationId,
+  ]);
 
   // 启动项目执行 — 立即跳转，API 调用由 MonitoringPage 的 useLaunchSequence 接管
   const handleStartProject = useCallback(async () => {
@@ -745,9 +800,7 @@ export function TeamForm() {
     );
     const slotCards = primarySlots
       .map((slot) => (slot.data as SlotNodeData)?.card)
-      .filter(
-        (card): card is SlotCardData => !!card && !!card._role,
-      );
+      .filter((card): card is SlotCardData => !!card && !!card._role);
 
     if (slotCards.length === 0) {
       antMessage.error("请至少选择一个 Agent");
@@ -1151,32 +1204,32 @@ export function TeamForm() {
         return "Powered By META SOTA";
       }
     })();
-   const getValidAvatarUrl = (): string => {
-    try {
-      // 排除空对象（转字符串后是 "[object Object]"）、非字符串、空字符串
-      const avatarVal = String(data.avatar);
-      return avatarVal === '[object Object]' || !avatarVal.trim() 
-        ? '' 
-        : avatarVal;
-    } catch {
-      return '';
-    }
-  };
+    const getValidAvatarUrl = (): string => {
+      try {
+        // 排除空对象（转字符串后是 "[object Object]"）、非字符串、空字符串
+        const avatarVal = String(data.avatar);
+        return avatarVal === "[object Object]" || !avatarVal.trim()
+          ? ""
+          : avatarVal;
+      } catch {
+        return "";
+      }
+    };
 
-  // 3. 安全获取 alt 文本（避免 title 也是空对象）
-  const getAvatarAlt = (): string => {
-    try {
-      const titleVal = String(data.title);
-      return titleVal === '[object Object]' || !titleVal.trim() 
-        ? '用户头像' 
-        : titleVal;
-    } catch {
-      return '用户头像';
-    }
-  };
+    // 3. 安全获取 alt 文本（避免 title 也是空对象）
+    const getAvatarAlt = (): string => {
+      try {
+        const titleVal = String(data.title);
+        return titleVal === "[object Object]" || !titleVal.trim()
+          ? "用户头像"
+          : titleVal;
+      } catch {
+        return "用户头像";
+      }
+    };
 
-  const avatarUrl = getValidAvatarUrl();
-  const avatarAlt = getAvatarAlt();
+    const avatarUrl = getValidAvatarUrl();
+    const avatarAlt = getAvatarAlt();
     //  const nodeClassName = isMetaso
     //   ? 'parent-agent-node metaso-node'
     //   : 'parent-agent-node';
@@ -1875,40 +1928,6 @@ export function TeamForm() {
     }
   }, [loading, isEditMode, getModelSwitchPosition]);
 
-  // 添加点击计数方法
-  const handleBrowseModeClick = useCallback(
-    (e?: React.MouseEvent) => {
-      // 阻止事件冒泡和默认行为，防止触发原有点击事件
-      if (e) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-
-      // 如果已经在编辑模式，不需要计数
-      if (isEditMode) return;
-
-      // 清除之前的计时器（用于重置计数）
-      if (clickTimerRef.current) {
-        clearTimeout(clickTimerRef.current);
-      }
-
-      // 增加计数
-      setBrowseClickCount((prev) => {
-        const newCount = prev + 1;
-
-        // 达到2次时显示遮罩层
-        if (newCount >= 2) {
-          setIsMaskVisible(true);
-          // 重置计数
-          return 0;
-        }
-        // console.log("handleBrowseModeClick", newCount);
-        return newCount;
-      });
-    },
-    [isEditMode],
-  );
-
   // 处理"换一个Agent"点击 - 展开子槽位
   const handleChangeAgent = useCallback(
     async (slotId: string, groupId: string) => {
@@ -2443,15 +2462,6 @@ export function TeamForm() {
                     display: "flex",
                     justifyContent: "center",
                     alignItems: "center",
-                    // 添加引导动画的整体容器动画
-                    // animation: showGuideAnimation
-                    //   ? guideAnimationStage === 1
-                    //     ? "pulse-to-edit 1s ease-in-out forwards"
-                    //     : guideAnimationStage === 2
-                    //       ? "pulse-to-view 1s ease-in-out forwards"
-                    //       : "none"
-                    //   : "none",
-                    // 添加回退位置
                     ...(modelSwitchPosition.top <= 0 && {
                       top: "calc(100vh - 120px)",
                       left: "50%",

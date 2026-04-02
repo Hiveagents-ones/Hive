@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import * as echarts from "echarts";
-import { Tabs, Progress, Row, Spin } from "antd";
-import { EditOutlined, CameraOutlined } from "@ant-design/icons";
+import { Tabs, Progress, Row, Spin, Popover, Button } from "antd";
+import {
+  EditOutlined,
+  CameraOutlined,
+  DeleteOutlined,
+  EllipsisOutlined,
+  CloseOutlined,
+} from "@ant-design/icons";
 import "antd/dist/reset.css";
 import "./OverviewHistory.css";
-import { HeaderSearch,PricingModal } from "../../components";
+import { HeaderSearch, PricingModal } from "../../components";
 import {
   TeamOutlined,
   HourglassOutlined,
@@ -16,6 +22,9 @@ import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import moreLeft from "../../assets/more-left.png";
 import moreRight from "../../assets/more-right.png";
+import historyImg from "../../assets/history-img.webp";
+// import historyImg1 from "../../assets/history-img1.webp";
+// import historyImg2 from "../../assets/history-img2.webp";
 import {
   processAvatarImage,
   validateImageFile,
@@ -32,7 +41,7 @@ interface ProjectDisplay {
   runtime: string;
   credits: string;
   progress: number;
-  phase: 'conversation' | 'team_building' | 'working' | 'delivery';
+  phase: "conversation" | "team_building" | "working" | "delivery";
 }
 
 // 配额数据类型
@@ -72,12 +81,14 @@ export function OverviewHistory() {
   // 用户信息状态
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   const [userLoading, setUserLoading] = useState(true);
-  const [avatarUploading, setAvatarUploading] = useState(false); 
-  const [showModal, setShowModal] = useState(false); 
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [showModal, setShowModal] = useState(false);
   // 编辑状态
   const [editingField, setEditingField] = useState<"nickname" | null>(null);
   // 编辑输入值
   const [editValue, setEditValue] = useState("");
+  const [activePopoverId, setActivePopoverId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<number | null>(null);
   // API 数据状态
   const [projects, setProjects] = useState<ProjectDisplay[]>([]);
   const [taskStats, setTaskStats] = useState<TaskStats>({
@@ -143,7 +154,8 @@ export function OverviewHistory() {
                 id: p.id,
                 title: p.name,
                 agents: stats.memberCount,
-                workingAgents: workingCount || Math.floor(stats.memberCount / 2),
+                workingAgents:
+                  workingCount || Math.floor(stats.memberCount / 2),
                 runtime: stats.runTime,
                 credits: stats.creditsUsage.toLocaleString(),
                 progress: p.progress,
@@ -221,46 +233,52 @@ export function OverviewHistory() {
 
     chart.setOption({
       tooltip: { trigger: "item" },
+      backgroundColor: "transparent",
       series: [
         {
           name: "Project Tasks",
           type: "pie",
           radius: "80%",
-          animation: false, //关闭动画避免重绘抖动
+          animation: false,
           data: [
             { value: taskStats.doing, name: "进行中" },
-            { value: taskStats.done, name: "已完成" },
-            { value: taskStats.todo, name: "草稿" },
+            { value: taskStats.done, name: "已完成", label: { color: "#fff" } },
+            { value: taskStats.todo, name: "草稿", label: { color: "#fff" } },
           ],
-          label: { show: true, position: "inside" },
+          label: {
+            show: true,
+            position: "inside",
+            fontSize: 16,
+            color: "#666",
+          },
           labelLine: { show: false },
           itemStyle: {
             color: (params: { name: string }) => {
-              if (params.name === "进行中") {
-                return "#6f6f6f";
-              } else if (params.name === "已完成") {
-                return "#d4d1d1ff";
-              } else {
-                return "#747996";
-              }
+              if (params.name === "进行中") return "#C7FFFE";
+              if (params.name === "已完成") return "#36CFC9";
+              return "#148889";
             },
+            borderWidth: 1,
+            borderColor: "#fff", //饼图分割线
           },
+          // 饼图移到右侧
+          center: ["65%", "40%"],
         },
       ],
       legend: {
-        visible:true,
+        visible: true,
         orient: "vertical",
-        right: 30,
-        top: "center",
-        textStyle: { color: "#6f6f6f" },
-        // marker:{
-        //   symbol:'square',
-        //   style:{
-        //     width:12,
-        //     height:12,
-        //     borderRadio:0
-        //   }
-        // },
+        // 图例移到左侧
+        left: 100,
+        top: "5%",
+        itemWidth: 24,
+        itemHeight: 24,
+        itemGap: 25,
+        textStyle: {
+          color: "#6f6f6f",
+          fontSize: 16,
+        },
+        icon: "rect", // 图例标记为方形
         formatter: (name: string) =>
           `${name}: ${
             name === "进行中"
@@ -270,6 +288,18 @@ export function OverviewHistory() {
                 : taskStats.todo
           }`,
       },
+      graphic: [
+        {
+          type: "text",
+          left: "58%",
+          bottom: 2,
+          style: {
+            text: `总项目数量：${taskStats.doing + taskStats.done + taskStats.todo}`,
+            fontSize: 16,
+            fill: "#666",
+          },
+        },
+      ],
     });
 
     return () => {
@@ -302,7 +332,9 @@ export function OverviewHistory() {
       <div className="overview">
         <HeaderSearch />
         <div style={{ textAlign: "center", padding: "80px 0" }}>
-          <p style={{ fontSize: "16px", color: "#999", marginBottom: "16px" }}>{fetchError}</p>
+          <p style={{ fontSize: "16px", color: "#999", marginBottom: "16px" }}>
+            {fetchError}
+          </p>
           <button
             onClick={() => window.location.reload()}
             style={{
@@ -376,7 +408,7 @@ export function OverviewHistory() {
         const sizeMB = (processed.file.size / 1024 / 1024).toFixed(2);
         const maxSizeMB = (AVATAR_MAX_FILE_SIZE / 1024 / 1024).toFixed(1);
         console.log(
-          `Avatar processed: ${processed.width}x${processed.height}, ${sizeMB}MB (max: ${maxSizeMB}MB)`
+          `Avatar processed: ${processed.width}x${processed.height}, ${sizeMB}MB (max: ${maxSizeMB}MB)`,
         );
 
         // 上传处理后的图片
@@ -400,6 +432,27 @@ export function OverviewHistory() {
     setEditValue(userInfo.nickname || "");
   };
 
+  // 点击删除时的回调
+  const handleDelete = (projectId: string) => {
+    setActivePopoverId((prev) => (prev === projectId ? null : projectId));
+    // setActivePopoverId(null); // 删除后关闭弹窗
+  };
+  const deleteContent = (projectId: string) => (
+    <div className="delete-content">
+      <Button
+        type="primary"
+        danger
+        icon={<DeleteOutlined />}
+        onClick={() => handleDelete(projectId)}
+      >
+        删除
+      </Button>
+      <CloseOutlined
+        style={{ fontSize: "14px", color: "#fff" }}
+        onClick={() => setActivePopoverId(null)}
+      />
+    </div>
+  );
   // 保存编辑
   const saveEdit = async () => {
     if (!editingField || !userInfo) return;
@@ -417,10 +470,13 @@ export function OverviewHistory() {
       setEditingField(null);
     }
   };
+
   return (
     <div className="overview">
       <HeaderSearch />
-      {showModal&& <PricingModal  handleShowModal={()=>setShowModal(false)} />}
+      {showModal && (
+        <PricingModal handleShowModal={() => setShowModal(false)} />
+      )}
       {/* 数据概览区域 */}
       <div style={{ margin: "0 auto", width: "90%" }}>
         <h3 className="overview-h3">我的数据</h3>
@@ -428,7 +484,7 @@ export function OverviewHistory() {
           {/* 个人信息卡片 */}
           <div className="overview-pie">
             {/* 头像区域 */}
-            <div style={{ position: "relative", marginBottom: "12px" }}>
+            <div className="title-content">
               <div
                 className="overview-head"
                 onMouseEnter={() => setAvatarHover(true)}
@@ -439,25 +495,37 @@ export function OverviewHistory() {
                 {userLoading || avatarUploading ? (
                   <Spin size="small" />
                 ) : userInfo?.avatar ? (
-                  <img src={userInfo.avatar} alt="头像" className="img-alt" />
+                  <div className="avatar-container">
+                    <img src={userInfo.avatar} alt="头像" className="img-alt" />
+                  </div>
                 ) : (
-                  // 显示昵称首字母作为默认头像
-                  (userInfo?.nickname || userInfo?.username || "U").charAt(0).toUpperCase()
+                  <div>
+                    {(userInfo?.nickname || userInfo?.username || "U")
+                      .charAt(0)
+                      .toUpperCase()}
+                  </div>
                 )}
-                {/* 相机图标 */}
                 {avatarHover && !avatarUploading && (
                   <div className="overview-avatar">
                     <CameraOutlined style={{ color: "#fff" }} />
                   </div>
                 )}
               </div>
+
+              <div
+                className="tag-date"
+                style={{
+                  backgroundImage: `url(${historyImg})`,
+                }}
+              >
+                <div className="text-img">ТИТАН</div>
+                <div className="time-text">有效时间：2026/06/12</div>
+              </div>
             </div>
 
-            <div style={{ width: "90%" }}>
-              {/* 昵称 */}
+            <div style={{ width: "100%" }}>
               <div className="overview-nickname">
                 <div>
-                  {" "}
                   <span
                     style={{
                       color: "var(--color-text-heading)",
@@ -483,7 +551,9 @@ export function OverviewHistory() {
                     />
                   ) : (
                     <span style={{ fontSize: "16px", fontWeight: "500" }}>
-                      {userLoading ? "..." : (userInfo?.nickname || userInfo?.username || "未设置")}
+                      {userLoading
+                        ? "..."
+                        : userInfo?.nickname || userInfo?.username || "未设置"}
                     </span>
                   )}
                 </div>
@@ -501,7 +571,6 @@ export function OverviewHistory() {
                 }}
               >
                 <div>
-                  {" "}
                   <span
                     style={{
                       color: "var(--color-text-heading)",
@@ -533,7 +602,16 @@ export function OverviewHistory() {
               </div>
               <div className="integral-progress">
                 <Progress
-                  percent={usageQuota.creditsRemaining + usageQuota.creditsUsed > 0 ? Math.round((usageQuota.creditsUsed / (usageQuota.creditsRemaining + usageQuota.creditsUsed)) * 100) : 0}
+                  percent={
+                    usageQuota.creditsRemaining + usageQuota.creditsUsed > 0
+                      ? Math.round(
+                          (usageQuota.creditsUsed /
+                            (usageQuota.creditsRemaining +
+                              usageQuota.creditsUsed)) *
+                            100,
+                        )
+                      : 0
+                  }
                   size="small"
                   strokeColor="var(--color-brand-primary-light)"
                   showInfo={false}
@@ -551,35 +629,75 @@ export function OverviewHistory() {
                 ></span>
               </div>
 
-              <button className="overview-button" onClick={()=>setShowModal(true)}>
+              <button
+                className="overview-button"
+                onClick={() => setShowModal(true)}
+              >
                 <img src={moreLeft} alt="Logo" />
                 <span>需要更多token?</span>
                 <img src={moreRight} alt="Logo" />
               </button>
               <div className="overview-Usage-Details">
                 <a>
-                  token使用详情 <span>→</span>
+                  <span style={{ transform: "rotate(45deg)" }}>→</span>
+                  token使用详情
                 </a>
                 <span>UID：{userInfo?.id || "---"}</span>
               </div>
             </div>
           </div>
 
-          <div className="overview-pie">
+          <div className="overview-pie" style={{ alignItems: "center" }}>
             <div className="overview-project">项目:</div>
             <div
               ref={pieChartRef}
               style={{
-                width: 380,
-                height: 130,
+                width: 600,
+                height: 160,
               }}
-            />
-            <div className="overview-total">
-              总项目数量：{taskStats.doing + taskStats.done + taskStats.todo}
+            ></div>
+            <div
+              style={{
+                marginTop: 40,
+                padding: "0 30px",
+                display: "flex",
+                alignItems: "center",
+                gap: 20,
+                width: "100%",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 13,
+                  color: "var(--color-text-body)",
+                  flexShrink: 0,
+                }}
+              >
+                空间已使用
+              </div>
+              <div
+                style={{
+                  fontSize: 16,
+                  color: "#36CFC9",
+                  fontWeight: 500,
+                  flexShrink: 0,
+                }}
+              >
+                1.5 GB{" "}
+                <span style={{ color: "var(--color-text-body)" }}>/ 2 GB</span>
+              </div>
+              <Progress
+                // percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
+                percent={10}
+                size="small"
+                strokeColor="var(--color-brand-primary-light)"
+                showInfo={false}
+                style={{ flex: 1, minWidth: 0 }} // flex:1 占满剩余空间，minWidth:0 防止溢出
+              />
             </div>
           </div>
           {/* 积分与运行时间卡片 */}
-          <div className="overview-pie">
+          <div className="overview-pie overview-pie-integral">
             <div className="overview-property-Text">已使用积分</div>
 
             <div className="integral">
@@ -618,72 +736,114 @@ export function OverviewHistory() {
 
         <Row style={{ display: "flex", justifyContent: "space-between" }}>
           {filteredProjects.length === 0 && (
-            <div style={{ width: "100%", textAlign: "center", padding: "60px 0", color: "#999" }}>
+            <div
+              style={{
+                width: "100%",
+                textAlign: "center",
+                padding: "60px 0",
+                color: "#999",
+              }}
+            >
               暂无项目数据
             </div>
           )}
           {filteredProjects.map((project) => {
             const coverInfo = generateProjectCover(project.id, project.title);
             return (
-            <div
-              key={project.id}
-              className="overview-project-content"
-              onClick={() => handleOverview(project.id)}
-            >
               <div
-                className="overview-project-img overview-project-cover"
-                style={{
-                  background: coverInfo.gradient,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '20px',
+                key={project.id}
+                className="overview-project-content"
+                style={{ position: "relative" }}
+                // 核心：记录当前悬浮的是哪个项目 ID
+                onMouseEnter={() => setHoverId(project.id)}
+                onMouseLeave={() => {
+                  setHoverId(null);
+                  setActivePopoverId(null);
                 }}
               >
-                <span
+                {/* 只有悬浮当前卡片时，才显示图标 */}
+                {hoverId === project.id && (
+                  <Popover
+                    content={() => deleteContent(project.id.toString())}
+                    trigger="click"
+                    placement="bottomRight"
+                    open={activePopoverId === project.id.toString()}
+                    onOpenChange={(open) => {
+                      setActivePopoverId(open ? project.id.toString() : null);
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 16,
+                        right: 16,
+                        cursor: "pointer",
+                        zIndex: 999,
+                      }}
+                    >
+                      <EllipsisOutlined
+                        style={{ fontSize: 30, color: "#fff" }}
+                      />
+                    </div>
+                  </Popover>
+                )}
+
+                {/* 原有卡片内容 */}
+                <div
+                  className="overview-project-img overview-project-cover"
                   style={{
-                    fontSize: '24px',
-                    fontWeight: 600,
-                    color: coverInfo.textColor,
-                    textShadow: '0 2px 4px rgba(0,0,0,0.15)',
-                    userSelect: 'none',
-                    textAlign: 'center',
-                    wordBreak: 'break-word',
-                    lineHeight: 1.4,
-                    maxWidth: '100%',
+                    background: coverInfo.gradient,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "20px",
                   }}
+                  onClick={() => handleOverview(project.id)}
                 >
-                  {project.title}
-                </span>
-              </div>
-              <div style={{ padding: "20px" }}>
-                <h4 className="overview-project-h4">{project.title}</h4>
-                <div className="overview-project-agents">
-                  当前有{project.workingAgents}名智能体正在工作中
-                </div>
-                <div className="overview-project-span">
-                  <span>
-                    <TeamOutlined style={{ fontSize: "22px" }} />{" "}
-                    {project.agents}
-                  </span>
-                  <span style={{ margin: "0 30px" }}>
-                    <HourglassOutlined style={{ fontSize: "22px" }} />{" "}
-                    {project.runtime}
-                  </span>
-                  <span>
-                    <ThunderboltOutlined style={{ fontSize: "22px" }} />
-                    {project.credits} tokens
+                  <span
+                    style={{
+                      fontSize: "24px",
+                      fontWeight: 600,
+                      color: coverInfo.textColor,
+                      textShadow: "0 2px 4px rgba(0,0,0,0.15)",
+                      userSelect: "none",
+                      textAlign: "center",
+                      wordBreak: "break-word",
+                      lineHeight: 1.4,
+                      maxWidth: "100%",
+                    }}
+                  >
+                    {project.title}
                   </span>
                 </div>
-                <Progress
-                  percent={project.progress}
-                  size="small"
-                  strokeColor="var(--color-brand-primary-light)"
-                  className="overview-project-Progress"
-                />
+                <div style={{ padding: "20px" }}>
+                  <h4 className="overview-project-h4">{project.title}</h4>
+                  <div className="overview-project-agents">
+                    当前有{project.workingAgents}名智能体正在工作中
+                  </div>
+                  <div className="overview-project-span">
+                    <span>
+                      <TeamOutlined style={{ fontSize: "22px" }} />{" "}
+                      {project.agents}
+                    </span>
+                    <span style={{ margin: "0 30px" }}>
+                      <HourglassOutlined style={{ fontSize: "22px" }} />{" "}
+                      {project.runtime}
+                    </span>
+                    <span>
+                      <ThunderboltOutlined style={{ fontSize: "22px" }} />
+                      {project.credits} tokens
+                    </span>
+                  </div>
+                  <Progress
+                    percent={project.progress}
+                    size="small"
+                    strokeColor="var(--color-brand-primary-light)"
+                    className="overview-project-Progress"
+                  />
+                </div>
               </div>
-            </div>
-          );
+            );
           })}
         </Row>
       </div>

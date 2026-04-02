@@ -7,6 +7,7 @@
   position: relative;
   width: 26.875rem;
   min-height: 180px;
+   
 }
 
 .slot-node--primary {
@@ -111,6 +112,10 @@
 .draggable-card__inner {
   position: relative;
   width: 100%;
+  background-image: url("../../../src/assets/mitaIcon.png");
+   background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: 20px;
 }
 
 .draggable-card__content {

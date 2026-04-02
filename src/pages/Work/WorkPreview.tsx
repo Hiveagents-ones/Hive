@@ -1,7 +1,11 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { DoubleRightOutlined, UserOutlined } from "@ant-design/icons";
 import { Avatar as AvataAnt } from "antd";
-import type { WorkPreviewProps, TabItemProps, WorkerPopupProps } from "@/type/work";
+import type {
+  WorkPreviewProps,
+  TabItemProps,
+  WorkerPopupProps,
+} from "@/type/work";
 import styles from "./Work.module.css";
 import { projectApi, observabilityApi } from "@/api";
 import { normalizeAvatarUrl } from "@/lib/utils";
@@ -154,13 +158,26 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   // 历史协作事件
   const historicalCollabEvents = useMemo(() => {
     if (!observabilityData.timelineEvents?.length) return [];
-    return observabilityApi.timelineToCollaborationEvents(observabilityData.timelineEvents);
+    return observabilityApi.timelineToCollaborationEvents(
+      observabilityData.timelineEvents,
+    );
   }, [observabilityData.timelineEvents]);
 
   // 稳定事件数组引用：SSE 事件是追加式的，仅在长度变化时才产生新引用，
   // 避免父组件重渲染传入新数组引用导致 AgentWorkTree 图表反复重绘
-  const prevLenRef = useRef({ agent: 0, tool: 0, taskBoard: 0, collab: 0, hist: 0 });
-  const stableRef = useRef({ agent: [] as typeof sseAgentEvents, tool: [] as typeof sseToolEvents, taskBoard: [] as typeof sseTaskBoardEvents, collab: [] as typeof sseCollaborationEvents });
+  const prevLenRef = useRef({
+    agent: 0,
+    tool: 0,
+    taskBoard: 0,
+    collab: 0,
+    hist: 0,
+  });
+  const stableRef = useRef({
+    agent: [] as typeof sseAgentEvents,
+    tool: [] as typeof sseToolEvents,
+    taskBoard: [] as typeof sseTaskBoardEvents,
+    collab: [] as typeof sseCollaborationEvents,
+  });
 
   const stableSseAgentEvents = useMemo(() => {
     const events = Array.isArray(sseAgentEvents) ? sseAgentEvents : [];
@@ -190,7 +207,9 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   }, [sseTaskBoardEvents]);
 
   const stableSseCollabEvents = useMemo(() => {
-    const events = Array.isArray(sseCollaborationEvents) ? sseCollaborationEvents : [];
+    const events = Array.isArray(sseCollaborationEvents)
+      ? sseCollaborationEvents
+      : [];
     if (events.length !== prevLenRef.current.collab) {
       prevLenRef.current.collab = events.length;
       stableRef.current.collab = events;
@@ -271,7 +290,8 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
       workerInfo: {
         name: item.workerName || `Worker ${item.id}`,
         position: item.workerPosition || "Frontend Developer",
-        description: item.workerDescription || "This is a worker description...",
+        description:
+          item.workerDescription || "This is a worker description...",
         department: item.workerDepartment || "Engineering",
         avatar: item.avatar,
       },
@@ -325,9 +345,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                   item.isActive ? styles.customTabActive : ""
                 }`}
                 style={{
-                  backgroundColor: item.isActive
-                    ? "#fff"
-                    : item.style.bgColor,
+                  backgroundColor: item.isActive ? "#fff" : item.style.bgColor,
                 }}
                 onClick={() => setActiveKey(item.key)}
                 onMouseEnter={(e) => handleMouseEnter(item.key, e)}
@@ -338,7 +356,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
                     {item.avatar ? (
                       <AvataAnt
                         src={normalizeAvatarUrl(item.avatar)}
-                        size={48}
+                        size={34}
                       />
                     ) : (
                       <AvataAnt
