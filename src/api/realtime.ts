@@ -15,12 +15,28 @@ const API_BASE_URL =
 let client: Centrifuge | null = null;
 let connectPromise: Promise<void> | null = null;
 
+/** Channel prefix returned by the backend token endpoint (env-aware). */
+let _channelPrefix = "";
+
+/**
+ * Build a Centrifugo channel name with the environment prefix.
+ *
+ * Mirrors the backend `make_channel()` so that staging and production
+ * channels never collide.
+ *
+ * @example makeChannel("execution", roundId) => "staging.execution:abc-123"
+ */
+export function makeChannel(namespace: string, ...parts: string[]): string {
+  return `${_channelPrefix}${namespace}:${parts.join(":")}`;
+}
+
 /**
  * Fetch Centrifugo connection token from the backend.
  */
 async function fetchConnectionToken(): Promise<{
   token: string;
   ws_url: string;
+  channel_prefix?: string;
 }> {
   const authToken = getAccessToken();
   const resp = await fetch(`${API_BASE_URL}/observability/centrifugo/token/`, {
@@ -32,7 +48,10 @@ async function fetchConnectionToken(): Promise<{
   if (!resp.ok) {
     throw new Error(`Failed to get Centrifugo token: ${resp.status}`);
   }
-  return resp.json();
+  const data = await resp.json();
+  // Store the channel prefix for makeChannel()
+  _channelPrefix = data.channel_prefix || "";
+  return data;
 }
 
 /**

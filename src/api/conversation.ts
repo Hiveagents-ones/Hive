@@ -284,16 +284,20 @@ export interface ChatStreamRequirementsEvent {
 
 export interface ChatStreamRequirementEvent {
   requirement: {
+    id?: number | null;
     content: string;
     type: string;
     deliveryStandards: string[];
+    reason?: string;
   };
   index: number;
+  isImplicit?: boolean;
 }
 
 // New fine-grained streaming events
 export interface ChatStreamRequirementStartEvent {
   index: number;
+  isImplicit?: boolean;
 }
 
 export interface ChatStreamRequirementTokenEvent {
@@ -303,6 +307,7 @@ export interface ChatStreamRequirementTokenEvent {
 
 export interface ChatStreamRequirementEndEvent {
   index: number;
+  isImplicit?: boolean;
 }
 
 // Feature decisions event (新架构)
@@ -400,7 +405,8 @@ export async function chatStream(
 
   // Generate stream_id for Centrifugo channel
   const streamId = crypto.randomUUID();
-  const channel = `chat:${conversationId}:${streamId}`;
+  const { makeChannel } = await import('../api/realtime');
+  const channel = makeChannel("chat", String(conversationId), streamId);
 
   // Subscribe to Centrifugo channel BEFORE sending POST to avoid missing events
   let centrifugoCleanup: (() => void) | undefined;
@@ -537,7 +543,10 @@ function _dispatchChatCentrifugoMessage(
         callbacks.onToken?.(data.content as string);
         break;
       case 'requirement_start':
-        callbacks.onRequirementStart?.({ index: (data.index as number) || 0 });
+        callbacks.onRequirementStart?.({
+          index: (data.index as number) || 0,
+          isImplicit: (data.is_implicit as boolean) || false,
+        });
         break;
       case 'requirement_token':
         callbacks.onRequirementToken?.({
@@ -546,18 +555,24 @@ function _dispatchChatCentrifugoMessage(
         });
         break;
       case 'requirement_end':
-        callbacks.onRequirementEnd?.({ index: (data.index as number) || 0 });
+        callbacks.onRequirementEnd?.({
+          index: (data.index as number) || 0,
+          isImplicit: (data.is_implicit as boolean) || false,
+        });
         break;
       case 'requirement':
         if (data.requirement) {
           const req = data.requirement as Record<string, unknown>;
           callbacks.onRequirement?.({
             requirement: {
+              id: (req.id as number | null | undefined) ?? null,
               content: req.content as string,
               type: req.type as string,
               deliveryStandards: (req.delivery_standards as string[]) || [],
+              reason: (req.reason as string) || '',
             },
             index: (data.index as number) || 0,
+            isImplicit: (data.is_implicit as boolean) || false,
           });
         }
         break;

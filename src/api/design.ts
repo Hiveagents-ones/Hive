@@ -3,7 +3,7 @@
  */
 
 import apiClient from './client';
-import { getRealtimeClient, subscribeToChannel } from './realtime';
+import { getRealtimeClient, subscribeToChannel, makeChannel } from './realtime';
 
 // ============ Types ============
 
@@ -40,6 +40,8 @@ export interface DesignElement {
   placeholder?: string;
   borderColor?: string;
   borderWidth?: number;
+  // Image (AI-generated)
+  imageUrl?: string;
   // Circle
   cx?: number;
   cy?: number;
@@ -444,7 +446,7 @@ export function subscribeToDesignSession(
 
       const designSub = subscribeToChannel(
         client,
-        `design:${sessionId}`,
+        makeChannel("design", sessionId),
         (data: Record<string, unknown>) => {
           dispatchCentrifugoDesignMessage(data, handlers, () => {
             cleanup?.();

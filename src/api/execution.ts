@@ -1239,9 +1239,10 @@ export function subscribeToExecution(
       const buffer: Record<string, unknown>[] = [];
       let directMode = false;
 
+      const { makeChannel } = await import('./realtime');
       const execSub = subscribeToChannel(
         client,
-        `execution:${roundId}`,
+        makeChannel("execution", roundId),
         (data: Record<string, unknown>) => {
           if (directMode) {
             dispatchCentrifugoMessage(data, handlers, () => cleanup?.());

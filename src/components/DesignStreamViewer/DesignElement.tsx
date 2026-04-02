@@ -208,17 +208,45 @@ export function DesignElementRenderer({
             stroke={element.borderColor || '#E0E0E0'}
             strokeWidth={1}
           />
-          {/* Image icon placeholder */}
-          <svg
-            x={(element.x || 0) + (element.w || 200) / 2 - 20}
-            y={(element.y || 0) + (element.h || 150) / 2 - 20}
-            width="40"
-            height="40"
-            viewBox="0 0 24 24"
-            fill="#CCCCCC"
-          >
-            <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
-          </svg>
+          {element.imageUrl ? (
+            /* Real image from AI generation */
+            <image
+              href={element.imageUrl}
+              x={element.x}
+              y={element.y}
+              width={element.w || 200}
+              height={element.h || 150}
+              preserveAspectRatio="xMidYMid slice"
+            />
+          ) : (
+            /* Placeholder: icon + description text */
+            <>
+              <svg
+                x={(element.x || 0) + (element.w || 200) / 2 - 20}
+                y={(element.y || 0) + (element.h || 150) / 2 - (element.placeholder ? 28 : 20)}
+                width="40"
+                height="40"
+                viewBox="0 0 24 24"
+                fill="#CCCCCC"
+              >
+                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
+              </svg>
+              {element.placeholder && (
+                <text
+                  x={(element.x || 0) + (element.w || 200) / 2}
+                  y={(element.y || 0) + (element.h || 150) / 2 + 24}
+                  textAnchor="middle"
+                  fill="#AAAAAA"
+                  fontSize={12}
+                  fontFamily="sans-serif"
+                >
+                  {element.placeholder.length > 20
+                    ? element.placeholder.slice(0, 20) + '...'
+                    : element.placeholder}
+                </text>
+              )}
+            </>
+          )}
           {isSelected && (
             <rect x={element.x} y={element.y} width={element.w || 200} height={element.h || 150}
               fill="none" stroke="#1677ff" strokeWidth={2} />
