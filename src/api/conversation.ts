@@ -284,6 +284,7 @@ export interface ChatStreamRequirementsEvent {
 
 export interface ChatStreamRequirementEvent {
   requirement: {
+    id?: number | null;
     content: string;
     type: string;
     deliveryStandards: string[];
@@ -564,6 +565,7 @@ function _dispatchChatCentrifugoMessage(
           const req = data.requirement as Record<string, unknown>;
           callbacks.onRequirement?.({
             requirement: {
+              id: (req.id as number | null | undefined) ?? null,
               content: req.content as string,
               type: req.type as string,
               deliveryStandards: (req.delivery_standards as string[]) || [],
