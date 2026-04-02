@@ -39,6 +39,7 @@ import {
 import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import FileUpload from "@/components/FileUpload/FileUpload";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -240,6 +241,7 @@ export function HomePage({ className }: HomePageProps) {
     [selectedElements],
   );
   const [showGuidance, setShowGuidance] = useState(is_new_user);
+  const [isShowFileUpload, setIsShowFileUpload] = useState<boolean>(false);
 
   // 设计生成控制回调
   const handleDesignBackground = useCallback(async () => {
@@ -272,6 +274,17 @@ export function HomePage({ className }: HomePageProps) {
   // 处理开始使用
   const handleStartUsing = () => {
     setShowGuidance(false);
+  };
+
+  //文件管理器
+  // 关闭文件管理器
+  const handleCloseFileManager = () => {
+    setIsShowFileUpload(false);
+  };
+
+  //打开文件管理器
+  const handleOpenFileManager = () => {
+    setIsShowFileUpload(true);
   };
 
   // 监听消息容器的滚动事件
@@ -1402,6 +1415,8 @@ export function HomePage({ className }: HomePageProps) {
         showRequirements ? "home-page--full-height" : ""
       } ${className || ""}`}
     >
+      {isShowFileUpload && <FileUpload onClose={handleCloseFileManager} />}
+
       {contextHolder}
       {showModal && (
         <PricingModal handleShowModal={() => setShowModal(false)} />
@@ -1623,7 +1638,13 @@ export function HomePage({ className }: HomePageProps) {
                 />
 
                 <div className="input-card__actions">
-                  <Upload
+                  <button
+                    className="input-card__add-btn"
+                    onClick={handleOpenFileManager}
+                  >
+                    <Plus size={20} />
+                  </button>
+                  {/* <Upload
                     customRequest={customUploadRequest}
                     listType="picture"
                     fileList={fileList}
@@ -1637,7 +1658,7 @@ export function HomePage({ className }: HomePageProps) {
                         <Plus size={20} />
                       </button>
                     </div>
-                  </Upload>
+                  </Upload> */}
                   <button
                     className="input-card__add-btn"
                     onClick={handleNewConversation}

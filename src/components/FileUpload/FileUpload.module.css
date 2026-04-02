@@ -1,0 +1,965 @@
+.fileUploadContainer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1152px;
+  height: 677px;
+  border-radius: 20px;
+  background-color: var(--v-file-upload-container-bg-color);
+  border: 1px solid var(--v-file-upload-container-border-color);
+  box-shadow: var(--v-file-upload-container-box-shadow-color);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.parentMask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
+
+.mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.fileUploadBody {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.fileUploadSideBody {
+  flex: 1;
+  padding: 0 20px;
+  background-color: var(--v-file-up-load-sider-bg-color);
+}
+
+.userInfo {
+  width: 100%;
+}
+
+.userSpace {
+  display: flex;
+  align-items: center;
+  padding: 20px 0;
+  padding-bottom: 0;
+  gap: 15px;
+}
+
+.userImage {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background-color: var(--v-file-upload-main-color);
+  box-shadow: var(--v-file-upload-user-img-box-shadow-color);
+  text-align: center;
+  line-height: 40px;
+  font-size: 24px;
+  color: var(--v-file-upload-user-img-color);
+}
+
+.userSpaceDetail {
+  flex: 1;
+}
+
+.userName {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--v-file-upload-user-name-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userSpaceSize {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--v-file-upload-user-space-size-color);
+  /* margin-top: 5px; */
+}
+
+.userSpaceProgress {
+  width: 100%;
+  /* padding: 20px;
+  padding-top: 0; */
+}
+
+.uploadBtnBody {
+  display: flex;
+  align-items: center;
+  padding: 20px 0;
+  /* padding: 20px;
+  padding-top: 0; */
+}
+
+.uploadBtn {
+  width: 199px;
+  height: 40px;
+  border-radius: 14px;
+  color: var(--v-file-upload-upload-btn-text-color) !important;
+  font-size: 14px;
+  font-weight: 600;
+  background-color: var(--v-file-upload-main-color) !important;
+  border: none !important;
+}
+
+.fileList {
+  width: 100%;
+  height: calc(100% - 200px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.fileItem {
+  width: 100%;
+}
+
+.fileItemTitle {
+  font-size: 12px;
+  color: var(--v-file-upload-file-item-title-color);
+  margin: 10px 0;
+}
+
+.folderItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px;
+  /* background-color: #183332; */
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.folderItemActive {
+  background-color: var(--v-file-upload-folder-item-active-bg-color);
+}
+
+.folderItem:hover {
+  background: var(--v-file-upload-folder-item-hover-bg-color);
+}
+
+.folderItem:not(:last-child) {
+  margin-bottom: 2px;
+}
+
+.folderNameBody {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 12px;
+}
+
+.itemIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.folderNameInput {
+  background-color: transparent !important;
+  border: none !important;
+  color: #99a1af !important;
+  font-size: 14px;
+  width: 75% !important;
+}
+
+.folderCount {
+  position: relative;
+  padding: 2px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 20px;
+}
+
+.folderCountText {
+  display: block;
+}
+.folderCountIcon {
+  display: none;
+  font-size: 12px;
+}
+
+/* 鼠标 hover 时切换样式 */
+.folderItem:hover .folderCount {
+  background-color: var(--v-file-upload-folder-count-hover-bg-color) !important;
+}
+.folderItem:hover .folderCountText {
+  display: none;
+}
+.folderItem:hover .folderCountIcon {
+  display: block;
+  color: var(--v-file-upload-folder-count-icon-hover-color);
+}
+
+.folderMenuWrapper {
+  position: absolute;
+  top: 20px;
+  right: 5px;
+  z-index: 100;
+}
+
+.addFileBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 5px;
+  margin: 10px 0;
+  /* padding: 10px; */
+}
+
+.addFolderInput {
+  flex: 4;
+  height: 34px;
+  border: 1px solid #3ac1b3 !important;
+  border-radius: 8px;
+  padding: 8px;
+  color: #99a1af !important;
+  background-color: transparent !important;
+}
+
+.confirmAddFolderBtn {
+  width: 34px;
+  height: 34px;
+  background-color: #3ac1b3 !important;
+  color: #fff !important;
+  font-size: 14px;
+  border: none !important;
+}
+
+.addFolderBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: transparent !important;
+  color: var(--v-file-upload-folder-name-text-color) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.addFolderBtn:hover {
+  background-color: var(--v-file-upload-folder-item-hover-bg-color) !important;
+  /* color: #99a1af !important; */
+}
+
+.fileUploadDetailBody {
+  flex: 4;
+  /* padding: 0 20px; */
+  border-left: 1px solid var(--v-file-upload-container-border-color);
+}
+
+.fileUploadDetailHeader {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* border-bottom: 1px solid #1e2939cc; */
+}
+
+.fileInputBody {
+  width: 480px;
+  height: 40px;
+  border-radius: 14px;
+  background-color: var(--v-file-upload-file-input-body-bg-color) !important;
+  border: 1px solid var(--v-file-upload-file-input-body-border-color) !important;
+  color: var(--v-file-upload-file-input-body-text-color);
+}
+
+/* placeholder 颜色 */
+.fileInputBody::placeholder,
+.fileInputBody input::placeholder {
+  color: var(--v-file-upload-file-input-body-text-color) !important;
+}
+
+.listTypeBody {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.typeBody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: var(--v-file-upload-file-input-type-body-bg-color);
+  border: 1px solid var(--v-file-upload-file-input-type-border-color);
+}
+
+.typeItem {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--v-file-upload-file-input-type-item-text-color);
+  text-align: center;
+  line-height: 26px;
+  cursor: pointer;
+}
+
+.typeItemActive {
+  background-color: var(--v-file-upload-file-input-type-item-active-bg-color);
+  color: var(--v-file-upload-file-input-type-item-active-text-color);
+  border: 1px solid
+    var(--v-file-upload-file-input-type-item-active-border-color);
+}
+
+.closeBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  text-align: center;
+  line-height: 34px;
+  color: var(--v-file-upload-file-input-type-item-text-color) !important;
+  font-size: 20px;
+  background-color: var(--v-file-upload-close-btn-bg-color) !important;
+  border: 1px solid
+    var(--v-file-upload-file-input-type-item-active-border-color) !important;
+}
+
+.fileDetailContent {
+  position: relative;
+  width: 100%;
+  height: calc(100% - 90px);
+  border-top: 1px solid var(--v-file-upload-file-detail-content-border-color);
+  overflow: hidden;
+}
+
+.fileDetailBody {
+  position: relative;
+  padding: 20px;
+  height: 100%; /* 占满父容器高度 */
+}
+
+.fileToolBar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translate(-50%, 0);
+  z-index: 99;
+  width: 354px;
+  height: 57px;
+  border-radius: 50px;
+  background: var(--v-file-upload-file-tool-bar-bg-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0px 15px 40px -10px #000000b2;
+  border: 1px solid var(--v-file-upload-file-tool-bar-border-color);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 100%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 100%);
+  }
+}
+
+.fileToolBar.show {
+  animation: slideUp 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.fileToolBar.hide {
+  animation: slideDown 0.25s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.selectFileCnt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-tool-bar-select-file-cnt-text-color);
+  padding: 0 20px;
+}
+
+.fileToolBarList {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+}
+
+.fileMoveBtn {
+  padding: 6px 17px;
+  color: var(--v-file-upload-file-move-btn-text-color) !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 20px;
+  background-color: #3ac1b3 !important;
+  border: none !important;
+}
+
+.fileDelBtn {
+  padding: 6px 17px;
+  color: #e5e7eb !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 20px;
+  background-color: #bf312a !important;
+  border: none !important;
+}
+
+.fileCancelBtn {
+  padding: 6px 17px;
+  color: #e5e7eb !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 20px;
+  background-color: #364153 !important;
+  border: none !important;
+}
+
+.uploadTitle {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--v-file-upload-file-tool-bar-upload-title-text-color);
+}
+
+.uploadTip {
+  font-size: 14px;
+  color: #6a7282;
+}
+
+.draggerBody {
+  width: 832px;
+  height: 220px;
+  margin: 20px auto;
+  background: var(--v-file-upload-dragger-body-bg-color);
+}
+
+/* 悬停时的边框样式 */
+.draggerBody :global(.ant-upload-drag:hover) {
+  border-color: #40eae3 !important;
+}
+
+/* 如果有文件拖拽进入时的样式 */
+.draggerBody :global(.ant-upload-drag-hover) {
+  border-color: #40eae3 !important;
+  background-color: rgba(58, 193, 179, 0.05) !important;
+}
+
+.uploadText {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--v-file-upload-upload-text-text-color);
+}
+
+.uploadHint {
+  font-size: 13px;
+  color: var(--v-file-upload-file-tool-bar-upload-hint-text-color);
+}
+
+.uploadIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--v-file-upload-upload-icon-bg-color);
+  text-align: center;
+  line-height: 64px;
+  margin: 10px auto;
+  border: 1px solid var(--v-file-upload-file-tool-bar-border-color);
+  box-shadow: var(--v-file-upload-file-tool-bar-box-shadow);
+}
+
+.uploadImage {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+}
+
+.uploadFileList {
+  width: 100%;
+
+  margin-top: 30px;
+}
+
+.uploadFileListHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.uploadFileListTitle {
+  font-size: 14px;
+  color: var(--v-file-upload-file-list-title-text-color);
+  font-weight: 500;
+}
+
+.uploadFileListProgress {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--v-file-upload-file-list-progress-text-color);
+  font-weight: 500;
+  background-color: var(--v-file-upload-file-list-progress-bg-color);
+}
+
+.uploadFileListBody {
+  width: 100%;
+  height: 210px;
+  overflow-y: auto;
+}
+
+.uploadFileItem {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px;
+  /* height: 77px; */
+  border-radius: 14px;
+  background-color: var(--v-file-upload-file-item-bg-color);
+  border: 1px solid var(--v-file-upload-file-item-border-color);
+  margin-top: 10px;
+  box-shadow: var(--v-file-upload-file-item-box-shadow);
+  cursor: pointer;
+}
+
+.uploadFileInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.uploadFileType {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  text-align: center;
+  line-height: 40px;
+  border-radius: 10px;
+}
+
+.uploadFileLoading {
+  color: #99a1af;
+  background-color: var(--v-file-upload-file-item-loading-bg-color);
+  border: 1px solid var(--v-file-upload-file-item-loading-border-color);
+}
+
+.uploadFileTypeSuccess {
+  color: var(--v-file-upload-main-color);
+  background-color: var(--v-file-upload-file-item-type-success-bg-color);
+  border: 1px solid var(--v-file-upload-file-item-type-success-border-color);
+}
+
+.uploadFileName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-item-name-text-color);
+}
+
+.uploadFileSize {
+  font-size: 12px;
+  color: #6a7282;
+}
+
+.uploadFileAction {
+  display: flex;
+  align-items: center;
+  /* padding-right: 40px; */
+  gap: 10px;
+}
+
+.uploadFileStatus {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6a7282;
+}
+
+.delUploadFileBtn {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: red !important;
+  opacity: 0; /* 默认透明不可见 */
+  transition: opacity 0.2s ease;
+}
+
+.uploadFileItem:hover .delUploadFileBtn {
+  opacity: 1; /* 悬停时显示 */
+}
+
+.delUploadFileBtn:hover {
+  background-color: rgba(255, 77, 79, 0.1) !important;
+}
+
+.uploadFileProgress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+  background-color: var(--v-file-upload-file-item-progress-bg-color);
+  overflow: hidden;
+  /* background-color: #40eae3; */
+}
+
+.fileDetailList {
+  display: flex;
+  gap: 15px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.fileDetailItem {
+  position: relative;
+  width: 154px;
+  height: 204px;
+  border-radius: 14px;
+  background-color: var(--v-file-upload-file-detail-item-bg-color);
+  border: 1px solid var(--v-file-upload-file-detail-item-border-color);
+  /* overflow: hidden; */
+  flex-shrink: 0;
+  margin-bottom: 40px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.fileDetailItem:hover {
+  border-color: var(
+    --v-file-upload-file-detail-item-hover-border-color
+  ); /* 灰色边框 */
+}
+
+.fileDetailItem.active {
+  border-color: var(--v-file-upload-main-color);
+}
+
+.fileDetailItem.active .fileDetailActionList {
+  opacity: 1;
+  visibility: visible;
+}
+
+.fileDetailActionList {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  width: 100%;
+  visibility: hidden; /* 默认隐藏 */
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease; /* 添加过渡效果 */
+}
+
+/* 鼠标经过时显示操作按钮 */
+.fileDetailItem:hover .fileDetailActionList {
+  opacity: 1;
+  visibility: visible;
+}
+
+.fileDetailActionBody {
+  display: flex;
+  /* align-items: flex-end; */
+  /* align-items: center; */
+  justify-content: end;
+  padding: 0 10px;
+  /* gap: 5px; */
+}
+
+.fileDetailActionItem {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1a1a1a99;
+  text-align: center;
+  line-height: 26px;
+  color: #d1d5dc;
+  font-size: 14px;
+}
+
+.checkFileBox {
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  border-radius: 8px;
+  /* background-color: #3ac1b3;
+  border: 1px solid #3ac1b3; */
+  color: #0a1a15;
+  /* background: #00000080;
+  border: 1px solid #99a1af; */
+  cursor: pointer;
+}
+
+.checkFileIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.checkFileBox.active {
+  background-color: var(--v-file-upload-main-color);
+  border: 1px solid var(--v-file-upload-main-color);
+}
+
+.fileDetailImageBody {
+  width: 100%;
+  height: 132px;
+  background-color: #1f403d;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+.fileDetailInfo {
+  /* padding: 20px; */
+  margin: 15px;
+}
+
+.fileDetailFileName {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-detail-item-name-text-color);
+}
+
+.fileDetailFileNameInput {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-detail-item-name-text-color) !important;
+  background-color: transparent !important;
+  border: none !important;
+}
+
+.fileDetailFileSize {
+  font-size: 12px;
+  color: var(--v-file-upload-file-detail-file-size-text-color);
+  margin-top: 5px;
+}
+
+.fileDetailItemContianer {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.listCheckBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-right: 20px; /* 间隔20px */
+  background: transparent; /* 无背景 */
+  border: 1px solid #99a1af;
+}
+
+.fileLateralItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* width: 100%; */
+  flex: 1;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: var(--v-file-upload-file-detail-item-bg-color);
+  cursor: pointer;
+  border: 1px solid var(--v-file-upload-file-lateral-item-border-color);
+  transition: border-color 0.2s ease;
+}
+
+/* 鼠标经过时的样式 - 显示操作按钮并添加灰色边框 */
+.fileLateralItem:hover {
+  border-color: var(
+    --v-file-upload-file-detail-item-hover-border-color
+  ); /* 灰色边框 */
+}
+
+/* 点击选中时的样式 - 青色边框，操作按钮常态显示 */
+.fileLateralItem.active {
+  border-color: var(--v-file-upload-main-color);
+}
+
+.fileLateralItemInfo {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.fileLateralImageBody {
+  width: 48px;
+  height: 48px;
+  background-color: #4a2d3a;
+  border-radius: 10px;
+}
+
+.fileLateralFileName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-detail-item-name-text-color);
+}
+
+.fileLateralFileTime {
+  font-size: 12px;
+  color: #6a7282;
+}
+
+.fileLateralItemAction {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.fileLateralItemSize {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-detail-file-size-text-color);
+}
+
+.fileDetailActionIcon {
+  font-size: 24px;
+  color: var(--v-file-upload-file-detail-file-size-text-color);
+  cursor: pointer;
+}
+
+.fileMenuContainer {
+  position: absolute;
+  top: 40px;
+  right: -15px;
+  width: 144px;
+  /* padding: 16px; */
+  border-radius: 14px;
+  background: var(--v-file-upload-file-menu-container-bg-color);
+  border: 1px solid var(--v-file-upload-file-menu-container-border-color);
+  box-shadow: var(--v-file-upload-file-menu-container-box-shadow);
+  z-index: 99;
+}
+
+.fileMenuList {
+  /* margin-bottom: 4px; */
+  padding: 10px 0;
+  border-bottom: 1px solid var(--v-file-upload-file-menu-list-border-color);
+}
+
+.fileMenuItem {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  color: var(--v-file-upload-file-menu-list-item-text-color);
+  font-weight: 500;
+  font-size: 14px;
+  gap: 15px;
+  border-radius: 14px;
+  margin-top: 2px;
+  cursor: pointer;
+  /* background-color: #fff; */
+}
+
+.fileMenuItem:hover {
+  background-color: var(--v-file-upload-folder-item-hover-bg-color);
+}
+
+.delFileBody {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  color: #f06a6a;
+  font-weight: 500;
+  font-size: 14px;
+  gap: 15px;
+  border-radius: 14px;
+  margin: 2px 0;
+  cursor: pointer;
+}
+
+.delFileBody:hover {
+  background-color: var(--v-file-upload-folder-item-hover-bg-color);
+}
+
+.fileListEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.fileListEmptyBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* 水平居中 */
+  justify-content: center;
+}
+
+.fileListEmptyIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  color: var(--v-file-upload-file-list-empty-icon-text-color);
+  font-size: 40px;
+  border: 1px solid var(--v-file-upload-file-list-empty-icon-border-color);
+  background-color: var(--v-file-upload-file-list-empty-icon-bg-color);
+  box-shadow: var(--v-file-upload-file-list-empty-icon-box-shadow-color);
+}
+
+.fileListEmptyTextContainer {
+  /* width: 195px; */
+  margin-top: 16px;
+  text-align: center; /* 文本居中 */
+}
+
+.fileListEmptyText {
+  /* width: 100%;
+  text-align: center; */
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--v-file-upload-file-list-empty-text-color);
+}
+
+.fileListEmptyTip {
+  font-size: 13px;
+  color: #6a7282;
+  margin-top: 4px;
+}

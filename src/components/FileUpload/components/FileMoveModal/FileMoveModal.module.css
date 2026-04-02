@@ -1,0 +1,81 @@
+.fileMoveModalContainer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 25px;
+  border-radius: 16px;
+  background: var(--v-file-upload-file-move-modal-container-bg-color);
+  border: 1px solid var(--v-file-upload-file-move-modal-container-border-color);
+  box-shadow: var(--v-file-upload-file-move-modal-container-box-shadow-color);
+  z-index: 1001;
+}
+
+.fileMoveModalBody {
+  width: 100%;
+  height: 100%;
+}
+
+.fileMoveModalTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--v-file-upload-file-move-modal-title-text-color);
+}
+
+.folderList {
+  width: 100%;
+  max-height: 400px;
+  margin-top: 16px;
+  margin-bottom: 24px;
+  overflow-y: auto;
+}
+
+.folderItem {
+  display: flex;
+  align-items: center;
+  width: 310px;
+  padding: 12px;
+  background: var(--v-file-upload-folder-item-bg-color);
+  border: 1px solid var(--v-file-upload-folder-item-border-color);
+  border-radius: 14px;
+  gap: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.folderIcon {
+  width: 40px;
+  height: 40px;
+  text-align: center;
+  line-height: 40px;
+  color: var(--v-file-upload-main-color);
+  font-size: 22px;
+  border-radius: 10px;
+  background: var(--v-file-upload-folder-icon-bg-color);
+  flex-shrink: 0;
+}
+
+.folderName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-folder-name-text-color);
+}
+
+.fileMoveFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.cancelBtn {
+  width: 68px;
+  height: 37px;
+  line-height: 37px !important;
+  border-radius: 14px;
+  background-color: var(--v-file-upload-cancel-btn-bg-color) !important;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-cancel-btn-text-color) !important;
+  border: none !important;
+}

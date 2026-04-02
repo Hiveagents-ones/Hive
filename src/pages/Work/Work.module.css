@@ -1026,6 +1026,8 @@
   min-height: 0;
   overflow: hidden;
   min-width: 0;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
   border: 1px solid var(--v-border-color);
 }
 
