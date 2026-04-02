@@ -21,4 +21,5 @@ export interface FileItemProps {
   size: number;
   date: string;
   isReName?: boolean;
+  isFolder?: boolean;
 }
