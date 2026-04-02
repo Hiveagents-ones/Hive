@@ -17,6 +17,7 @@ export { HeaderDock, type HeaderDockProps } from "./HeaderDock"; //dock
 export { MagicCard, type MagicCardProps } from "./MagicCard";
 export { LoginComponent, type LoginComponentProps } from "./LoginComponent";
 export { InteractiveHoverButton } from "./InteractiveHoverButton";
+export { TwoLevelSidebar } from "./TwoLevelSidebar";
 export { RainbowButton } from "./RainbowButton";
 export { StartProject } from "./StartProject";
 export { TeamFormTree } from "./TeamFormTree";

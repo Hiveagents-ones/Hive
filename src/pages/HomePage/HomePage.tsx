@@ -9,6 +9,7 @@ import {
   HeaderSearch,
   PricingModal,
   HeaderDock,
+  TwoLevelSidebar
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
@@ -49,7 +50,8 @@ const getBase64 = (file: FileType): Promise<string> =>
 
 import "./HomePage.css";
 const { Text, Link } = Typography;
-const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
+const CDN_BASE =
+  import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 
 const REQ_TYPE_MAP: Record<string, "需求" | "交付标准" | "约束" | "偏好"> = {
   requirement: "需求",
@@ -163,6 +165,7 @@ export function HomePage({ className }: HomePageProps) {
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [api, contextHolder] = notification.useNotification();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -217,39 +220,47 @@ export function HomePage({ className }: HomePageProps) {
   const [designSessionId, setDesignSessionId] = useState<string | null>(null);
   const [designEpgzUrl, setDesignEpgzUrl] = useState<string | null>(null);
   const [showDesignPreview, setShowDesignPreview] = useState(false);
-  const [designPhase, setDesignPhase] = useState<import('@/api/design').DesignPhase>('idle');
-  const isDesignGenerating = designPhase === 'generating';
-  const [designAction, setDesignAction] = useState<'create' | 'modify'>('create');
+  const [designPhase, setDesignPhase] =
+    useState<import("@/api/design").DesignPhase>("idle");
+  const isDesignGenerating = designPhase === "generating";
+  const [designAction, setDesignAction] = useState<"create" | "modify">(
+    "create",
+  );
   const [uploadFileButton] = useState(false);
   // 用于强制 DesignStreamViewer 重新挂载的 key
   const [designViewerKey, setDesignViewerKey] = useState(0);
   // 追踪 design_session_ready 是否已收到，防止 onDesignDone 闭包中重复设置
   const designSessionReadyRef = useRef(false);
   // 用户在原型上选中的元素（toggle 选中/取消）
-  const [selectedElements, setSelectedElements] = useState<Map<string, import('@/api/design').DesignElement>>(new Map());
-  const selectedElementIds = useMemo(() => new Set(selectedElements.keys()), [selectedElements]);
+  const [selectedElements, setSelectedElements] = useState<
+    Map<string, import("@/api/design").DesignElement>
+  >(new Map());
+  const selectedElementIds = useMemo(
+    () => new Set(selectedElements.keys()),
+    [selectedElements],
+  );
   const [showGuidance, setShowGuidance] = useState(is_new_user);
 
   // 设计生成控制回调
   const handleDesignBackground = useCallback(async () => {
     if (!designSessionId) return;
     try {
-      const { setDesignBackground } = await import('@/api/design');
+      const { setDesignBackground } = await import("@/api/design");
       await setDesignBackground(designSessionId);
-      setDesignPhase('background');
+      setDesignPhase("background");
     } catch (err) {
-      console.error('[design] Failed to set background:', err);
+      console.error("[design] Failed to set background:", err);
     }
   }, [designSessionId]);
 
   const handleDesignStop = useCallback(async () => {
     if (!designSessionId) return;
     try {
-      const { stopDesignGeneration } = await import('@/api/design');
+      const { stopDesignGeneration } = await import("@/api/design");
       await stopDesignGeneration(designSessionId);
-      setDesignPhase('stopped');
+      setDesignPhase("stopped");
     } catch (err) {
-      console.error('[design] Failed to stop:', err);
+      console.error("[design] Failed to stop:", err);
     }
   }, [designSessionId]);
 
@@ -493,7 +504,9 @@ export function HomePage({ className }: HomePageProps) {
   const openNotification = () => {
     api.open({
       message: (
-        <div style={{ color: "var( --color-text-heading)" }}>项目数到达上限</div>
+        <div style={{ color: "var( --color-text-heading)" }}>
+          项目数到达上限
+        </div>
       ),
       description: (
         <div>
@@ -682,17 +695,20 @@ export function HomePage({ className }: HomePageProps) {
   };
 
   // 点击原型元素 toggle 选中/取消
-  const handleElementClick = useCallback((element: import('@/api/design').DesignElement) => {
-    setSelectedElements((prev) => {
-      const next = new Map(prev);
-      if (next.has(element.id)) {
-        next.delete(element.id);
-      } else {
-        next.set(element.id, element);
-      }
-      return next;
-    });
-  }, []);
+  const handleElementClick = useCallback(
+    (element: import("@/api/design").DesignElement) => {
+      setSelectedElements((prev) => {
+        const next = new Map(prev);
+        if (next.has(element.id)) {
+          next.delete(element.id);
+        } else {
+          next.set(element.id, element);
+        }
+        return next;
+      });
+    },
+    [],
+  );
 
   const handleSendMessage = useCallback(async () => {
     if (!inputValue.trim() || isSending) return;
@@ -700,12 +716,15 @@ export function HomePage({ className }: HomePageProps) {
     // If design is generating or in background, signal stop via API.
     // The running task will check for pending modifications and resume
     // in-place — no need to set designPhase to 'stopped' here.
-    if (designSessionId && (designPhase === 'generating' || designPhase === 'background')) {
+    if (
+      designSessionId &&
+      (designPhase === "generating" || designPhase === "background")
+    ) {
       try {
-        const { stopDesignGeneration } = await import('@/api/design');
+        const { stopDesignGeneration } = await import("@/api/design");
         await stopDesignGeneration(designSessionId);
       } catch (e) {
-        console.warn('[design] stop signal failed, backend will handle:', e);
+        console.warn("[design] stop signal failed, backend will handle:", e);
       }
     }
 
@@ -740,17 +759,19 @@ export function HomePage({ className }: HomePageProps) {
       .map((file) => file.response.fileId as number);
 
     // Capture selected elements before clearing
-    const currentSelectedElements = Array.from(selectedElements.values()).map((el) => ({
-      id: el.id,
-      type: el.type,
-      pageId: el.pageId,
-      text: el.text || el.name || '',
-      x: el.x,
-      y: el.y,
-      w: el.w || 0,
-      h: el.h || 0,
-      fill: el.fill || '',
-    }));
+    const currentSelectedElements = Array.from(selectedElements.values()).map(
+      (el) => ({
+        id: el.id,
+        type: el.type,
+        pageId: el.pageId,
+        text: el.text || el.name || "",
+        x: el.x,
+        y: el.y,
+        w: el.w || 0,
+        h: el.h || 0,
+        fill: el.fill || "",
+      }),
+    );
 
     setMessages((prev) => [...prev, tempUserMessage, tempAssistantMessage]);
     setInputValue("");
@@ -822,7 +843,6 @@ export function HomePage({ className }: HomePageProps) {
           }
         } catch (e) {
           console.error("解析JSON失败:", e);
-          
         }
 
         return { content, type, deliveryStandards };
@@ -998,7 +1018,7 @@ export function HomePage({ className }: HomePageProps) {
                 data.decisions.prototypeAction,
               );
               // 预先显示设计预览 Drawer（加载状态）
-              setDesignPhase('generating');
+              setDesignPhase("generating");
               setShowDesignPreview(true);
             }
           },
@@ -1027,8 +1047,8 @@ export function HomePage({ className }: HomePageProps) {
           // 设计开始事件
           onDesignStart: (data) => {
             console.log("[design_start]", data);
-            setDesignPhase('generating');
-            setDesignAction(data.action || 'create');
+            setDesignPhase("generating");
+            setDesignAction(data.action || "create");
             antMessage.loading({
               content:
                 data.action === "modify"
@@ -1048,8 +1068,8 @@ export function HomePage({ className }: HomePageProps) {
           // 设计完成事件
           onDesignDone: (data) => {
             console.log("[design_done] full data:", JSON.stringify(data));
-            setDesignPhase('completed');
-            setDesignAction('create');
+            setDesignPhase("completed");
+            setDesignAction("create");
             antMessage.success({
               content: "设计已完成",
               key: "design_progress",
@@ -1075,16 +1095,21 @@ export function HomePage({ className }: HomePageProps) {
           // 设计错误事件
           onDesignError: (data) => {
             console.error("[design_error]", data.error);
-            setDesignPhase('idle');
-            setDesignAction('create');
+            setDesignPhase("idle");
+            setDesignAction("create");
             antMessage.error(`设计生成失败: ${data.error}`);
           },
 
           // 设计续接事件（running task received pending modification）
           onDesignResuming: (data) => {
-            console.log("[design_resuming] sessionId:", data.sessionId, "action:", data.action);
-            setDesignPhase('generating');
-            setDesignAction(data.action as 'create' | 'modify');
+            console.log(
+              "[design_resuming] sessionId:",
+              data.sessionId,
+              "action:",
+              data.action,
+            );
+            setDesignPhase("generating");
+            setDesignAction(data.action as "create" | "modify");
             antMessage.loading({
               content: "正在应用修改指令...",
               key: "design_progress",
@@ -1207,7 +1232,9 @@ export function HomePage({ className }: HomePageProps) {
           },
         },
         uploadedFileIds.length > 0 ? uploadedFileIds : undefined,
-        currentSelectedElements.length > 0 ? currentSelectedElements : undefined,
+        currentSelectedElements.length > 0
+          ? currentSelectedElements
+          : undefined,
       );
     } catch (err) {
       console.error("Failed to send message:", err);
@@ -1229,7 +1256,14 @@ export function HomePage({ className }: HomePageProps) {
       setLoading(false);
       setIsSending(false);
     }
-  }, [inputValue, isSending, messages.length, conversationId, fileList, selectedElements]);
+  }, [
+    inputValue,
+    isSending,
+    messages.length,
+    conversationId,
+    fileList,
+    selectedElements,
+  ]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1346,7 +1380,15 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         </>
       )}
-
+      
+        <TwoLevelSidebar
+          // onCreateNewConversation={handleCreateNew}
+          // onSearch={handleSearch}
+          // onJumpToHistory={handleJumpToHistory}
+          // onRenameConversation={handleRename}
+          // onDeleteConversation={handleDelete}
+          // onPinConversation={handlePin}
+        />
       {/* Requirements Layout - 等header渐隐后再渐现 */}
       {showRequirements && (
         <>
@@ -1409,19 +1451,6 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         </>
       )}
-
-      {/* {showRequirements && showBackToBottom && (
-        <div className="back-to-bottom-container">
-          <button
-            className="back-to-bottom-button"
-            onClick={scrollToBottom}
-            title="返回底部"
-          >
-            <DownCircleOutlined />
-          </button>
-        </div>
-      )} */}
-      {/* Confirm Button - 只在有需求列表时显示 */}
 
       {/* Input Area - 需求模式下隐藏（输入框内嵌到对话面板），欢迎页显示 */}
       {!showRequirements && (
