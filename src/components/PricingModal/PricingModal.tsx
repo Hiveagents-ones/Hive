@@ -381,7 +381,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         "★ 支持者墙致谢",
       ],
       gradient:
-        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #a855f7 20%, var(--color-avatar-bg) 80%)",
+        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20BBFE 20%, var(--color-avatar-bg) 80%)",
     },
     {
       id: "max",

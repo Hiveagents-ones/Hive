@@ -11,7 +11,6 @@
   justify-content: space-between;
   align-items: center;
   box-sizing: border-box;
-  
 }
 .overview-h3 {
   font-size: 2.5rem;
@@ -19,7 +18,7 @@
   color: var(--color-brand-primary);
 }
 .overview-pie {
-  background: var(--color-avatar-bg);
+  /* background: var(--color-avatar-bg); */
   border: 1px solid var(--color-brand-secondary-lightest);
   box-shadow:
     0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -30,15 +29,24 @@
   width: 32%;
   height: 256;
   border-radius: 0.93rem;
-  display: flex;
   padding: 20px;
+  display: flex;
   flex-direction: column;
-  align-items: center;
+  /* align-items: center; */
   justify-content: flex-start;
   position: relative;
   overflow: hidden;
   float: none;
   clear: both;
+}
+.title-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 15px;
+}
+.overview-pie-integral {
+  align-items: center;
 }
 .integral-progress {
   font-size: 14px;
@@ -144,7 +152,7 @@
 }
 .overview-button {
   margin-top: 5px;
-  width:140px;
+  width: 140px;
   line-height: 25px;
   padding: 5px;
   font-size: 13px;
@@ -156,11 +164,11 @@
   display: flex;
   justify-content: space-between;
 }
-.overview-button > img{
- margin-top: 5px;
- display: block;
+.overview-button > img {
+  margin-top: 5px;
+  display: block;
   height: 15px;
-  width:15px;
+  width: 15px;
 }
 .overview-project-list {
   display: flex;
@@ -184,7 +192,8 @@
   width: 32%;
   /* height: 42.78vh; */
   border-radius: 8px;
-  background: var(--color-avatar-bg);
+  /* background: var(--color-avatar-bg); */
+   border: 1px solid var(--color-brand-secondary-lightest);
   margin: 20px 0;
   box-shadow:
     0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -218,7 +227,7 @@
 }
 
 .overview-project-cover::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: 0;
@@ -249,7 +258,6 @@
   margin-top: 10px;
   display: flex;
   justify-content: space-between;
-  /* margin-left: 110px; */
 }
 .verview-project-h4 {
   margin: 0px 0;
@@ -274,7 +282,7 @@
   color: white;
   font-size: 24px;
   cursor: pointer;
-  overflow: hidden;
+  /* overflow: hidden; */
   position: relative;
 }
 .img-alt {
@@ -336,4 +344,113 @@
 }
 .overview-project-span span {
   font-size: 17px;
+}
+/* 父容器已经在 JSX 中设置了 position: relative */
+.more-icon {
+  position: absolute;
+  top: 12px; /* 距离顶部 */
+  right: 12px; /* 距离右侧 */
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 18px;
+  color: #fff;
+
+  transition: all 0.2s;
+  z-index: 10; /* 确保在卡片上层 */
+}
+
+.more-icon:hover {
+  /* background: rgba(255, 255, 255, 1); */
+  color: #165dff;
+}
+:where(.css-dev-only-do-not-override-198drv2).ant-popover .ant-popover-inner {
+  padding: 6px;
+  border-radius: 16px;
+}
+:where(
+    .css-dev-only-do-not-override-198drv2
+  ).ant-btn-color-dangerous.ant-btn-variant-solid {
+  background: none;
+}
+:where(
+    .css-dev-only-do-not-override-198drv2
+  ).ant-btn-color-dangerous.ant-btn-variant-solid:not(:disabled):not(
+    .ant-btn-disabled
+  ):hover {
+  background: none;
+}
+.delete-content {
+  /* background: #1677ff; */
+  background-color: #1677ff;
+  border-radius: 16px;
+  padding: 2px 12px 2px 0;
+}
+.avatar-container {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.img-alt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-badge {
+  width: 40px;
+  height: 18px;
+  position: absolute;
+  bottom: -5px;
+  right: 0;
+  left: 22px;
+  border-radius: 11px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-brand-primary);
+  text-transform: uppercase;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  text-align: center;
+  border: 1px solid var(--color-brand-primary-lighter);
+}
+
+.tag-date {
+  height: 120px;
+  width: 400px;
+  /* margin-left: 60px; */
+  position: relative;
+  display: inline-block;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.text-img {
+  position: absolute;
+  top: 28%;
+  left: 20%;
+  font-family: "Konstruktor";
+  font-size: 20px;
+  font-weight: 900;
+  color: #888f91;
+  text-shadow:
+    1px 1px 2px rgba(255, 255, 255, 0.6),
+    -1px -1px 2px rgba(0, 0, 0, 0.3);
+  letter-spacing: 2px;
+}
+.time-text {
+  position: absolute;
+  bottom: 35%;
+  left: 20%;
+  font-family: "Geist";
+  font-size: 8px;
+  color: #999f9f;
+  text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
 }

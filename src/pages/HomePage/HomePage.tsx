@@ -7,7 +7,9 @@ import {
   RainbowButton,
   RequirementsLayout,
   HeaderSearch,
+  PricingModal,
   HeaderDock,
+  TwoLevelSidebar
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
@@ -18,6 +20,8 @@ import {
   Typography,
   Popover,
   message as antMessage,
+  notification,
+  Badge,
 } from "antd";
 import type { GetProp, UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
@@ -30,7 +34,7 @@ import { uploadFile, MAX_FILE_SIZE } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
-  // DownCircleOutlined,
+  BellOutlined,
 } from "@ant-design/icons";
 import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
@@ -162,10 +166,13 @@ export function HomePage({ className }: HomePageProps) {
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [api, contextHolder] = notification.useNotification();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
+  const [showModal, setShowModal] = useState(false);
   const [_loading, setLoading] = useState(false);
   // 当前对话 ID（实时对话模式）
   const [conversationId, setConversationId] = useState<number | null>(null);
@@ -303,13 +310,6 @@ export function HomePage({ className }: HomePageProps) {
           const isAtBottom =
             Math.abs(scrollHeight - scrollTop - clientHeight) < 100;
 
-          // console.log("用户手动滚动:", {
-          //   scrollTop,
-          //   lastScrollTop,
-          //   isAtBottom,
-          //   isAutoScrolling,
-          // });
-
           // 只有当用户手动向上滚动并且不在底部时才显示按钮
           if (scrollTop > lastScrollTop + 5 && !isAtBottom) {
             // console.log("用户向上滚动，显示按钮");
@@ -434,7 +434,12 @@ export function HomePage({ className }: HomePageProps) {
   // 注意：只在有路由传参数据时更新状态，避免覆盖用户在首页直接发送消息后的状态
   useEffect(() => {
     const routeMessages = location.state?.messages || [];
+
     const routeRequirements = location.state?.requirements || [];
+    const status = location.state?.status || [];
+    if (status === "Request failed with status code 403") {
+      openNotification();
+    }
     if (routeMessages.length > 0) {
       setShowRequirements(true);
       setMessages(routeMessages);
@@ -509,6 +514,44 @@ export function HomePage({ className }: HomePageProps) {
     }
   }, [showRequirements, setHeaderHidden]);
 
+  const openNotification = () => {
+    api.open({
+      message: (
+        <div style={{ color: "var( --color-text-heading)" }}>
+          项目数到达上限
+        </div>
+      ),
+      description: (
+        <div>
+          <div style={{ color: "var( --color-text-heading)" }}>
+            您的积分余额不足10，为避免影响您的正常使用，建议您及时充值或升级套餐。
+          </div>
+          <Button
+            className="notification-button"
+            onClick={() => setShowModal(true)}
+          >
+            前往充值
+          </Button>
+        </div>
+      ),
+      icon: (
+        <div style={{ marginTop: "30px" }}>
+          <Badge dot={true}>
+            <BellOutlined
+              style={{ fontSize: "22px", color: "var( --color-text-heading)" }}
+            />
+          </Badge>
+        </div>
+      ),
+      onClick: () => {
+        // 点击消息  跳转对应界面。
+        console.log("Notification Clicked!");
+      },
+      style: {
+        backgroundColor: "var(--color-brand-secondary-lightest)",
+      },
+    });
+  };
   const handlePreview = async (file: UploadFile) => {
     if (!file.url && !file.preview) {
       file.preview = await getBase64(file.originFileObj as FileType);
@@ -1297,9 +1340,15 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    navigate("/teamFormTree", {
-      state: { messages, requirements, conversationId },
-    });
+    const status = location.state?.status || [];
+    if (status === "Request failed with status code 403") {
+      openNotification();
+      return;
+    } else {
+      navigate("/teamFormTree", {
+        state: { messages, requirements, conversationId },
+      });
+    }
   }, [navigate, messages, requirements, conversationId]);
 
   // 新建对话
@@ -1368,6 +1417,10 @@ export function HomePage({ className }: HomePageProps) {
     >
       {isShowFileUpload && <FileUpload onClose={handleCloseFileManager} />}
 
+      {contextHolder}
+      {showModal && (
+        <PricingModal handleShowModal={() => setShowModal(false)} />
+      )}
       {showGuidance && (
         <GuidanceModal
           onClose={handleCloseGuidance}
@@ -1393,7 +1446,15 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         </>
       )}
-
+      
+        <TwoLevelSidebar
+          // onCreateNewConversation={handleCreateNew}
+          // onSearch={handleSearch}
+          // onJumpToHistory={handleJumpToHistory}
+          // onRenameConversation={handleRename}
+          // onDeleteConversation={handleDelete}
+          // onPinConversation={handlePin}
+        />
       {/* Requirements Layout - 等header渐隐后再渐现 */}
       {showRequirements && (
         <>
@@ -1456,19 +1517,6 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         </>
       )}
-
-      {/* {showRequirements && showBackToBottom && (
-        <div className="back-to-bottom-container">
-          <button
-            className="back-to-bottom-button"
-            onClick={scrollToBottom}
-            title="返回底部"
-          >
-            <DownCircleOutlined />
-          </button>
-        </div>
-      )} */}
-      {/* Confirm Button - 只在有需求列表时显示 */}
 
       {/* Input Area - 需求模式下隐藏（输入框内嵌到对话面板），欢迎页显示 */}
       {!showRequirements && (

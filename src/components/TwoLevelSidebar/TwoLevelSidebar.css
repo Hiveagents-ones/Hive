@@ -1,0 +1,81 @@
+/* 全局样式重置 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bfbfbf;
+}
+.divider {
+  width: 100%; /* 和你的设计宽度匹配 */
+  height: 1px;
+  /* 核心：从透明过渡到深色再过渡到透明 */
+  background: linear-gradient(
+    to right,
+    transparent,
+    #3ba1a3,
+    /* 中间深色 */ transparent
+  );
+  margin: 24px auto; /* 上下间距 + 水平居中 */
+}
+.render-list {
+  transition: margin-bottom 0.2s ease;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 2px 12px;
+  position: relative;
+}
+.render-item {
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+.drawer-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.conversation-button {
+  position: fixed;
+  left: 0px;
+  top: 45%;
+  z-index: 100;
+  width: 40px !important;
+  height: 90px !important;
+  background-color: #b8b8b868 !important;
+  border-top-right-radius: 20px !important;
+  border-bottom-right-radius: 20px !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: opacity 0.2s ease !important;
+}
+
+/* @keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+} */
