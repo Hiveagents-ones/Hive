@@ -551,7 +551,7 @@ const FileUpload = () => {
               <Progress
                 percent={50}
                 showInfo={false}
-                strokeColor="var(--v-file-upload-user-space-progress-stroke-color)"
+                strokeColor="var(--v-file-upload-main-color)"
                 trailColor="var( --v-file-upload-user-space-progress-trail-color)"
                 size={{ height: 5 }}
               />
@@ -603,7 +603,7 @@ const FileUpload = () => {
                         style={{
                           color:
                             currentFolderId === item.id
-                              ? "var(--v-file-upload-folder-count-active-text-color)"
+                              ? "var(--v-file-upload-main-color)"
                               : "var(--v-file-upload-folder-count-text-color)",
                           backgroundColor:
                             currentFolderId === item.id
@@ -666,7 +666,7 @@ const FileUpload = () => {
                         style={{
                           color:
                             currentFolderId === item.id
-                              ? "var(--v-file-upload-folder-count-active-text-color)"
+                              ? "var(--v-file-upload-main-color)"
                               : "var(--v-file-upload-folder-count-text-color)",
                           backgroundColor:
                             currentFolderId === item.id
@@ -880,7 +880,7 @@ const FileUpload = () => {
                                   style={{
                                     width: `${item.progress}%`,
                                     backgroundColor:
-                                      "var(--v-file-upload-file-item-progress-active-bg-color)",
+                                      "var(--v-file-upload-main-color)",
                                     height: "100%",
                                     transition: "width 0.3s ease",
                                   }}

@@ -51,7 +51,7 @@
   width: 40px;
   height: 40px;
   border-radius: 14px;
-  background-color: var(--v-file-upload-user-img-bg-color);
+  background-color: var(--v-file-upload-main-color);
   box-shadow: var(--v-file-upload-user-img-box-shadow-color);
   text-align: center;
   line-height: 40px;
@@ -102,7 +102,7 @@
   color: var(--v-file-upload-upload-btn-text-color) !important;
   font-size: 14px;
   font-weight: 600;
-  background-color: var(--v-file-upload-upload-btn-bg-color) !important;
+  background-color: var(--v-file-upload-main-color) !important;
   border: none !important;
 }
 
@@ -325,9 +325,7 @@
   line-height: 34px;
   color: var(--v-file-upload-file-input-type-item-text-color) !important;
   font-size: 20px;
-  background-color: var(
-    --v-file-upload-file-input-type-item-active-bg-color
-  ) !important;
+  background-color: var(--v-file-upload-close-btn-bg-color) !important;
   border: 1px solid
     var(--v-file-upload-file-input-type-item-active-border-color) !important;
 }
@@ -564,7 +562,7 @@
 }
 
 .uploadFileTypeSuccess {
-  color: var(--v-file-upload-file-item-type-success-text-color);
+  color: var(--v-file-upload-main-color);
   background-color: var(--v-file-upload-file-item-type-success-bg-color);
   border: 1px solid var(--v-file-upload-file-item-type-success-border-color);
 }
