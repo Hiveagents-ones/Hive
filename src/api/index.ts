@@ -323,6 +323,22 @@ export type { QuotaInfo, TierFeatures } from './tenant';
 // Tenant functions
 export { getQuota } from './tenant';
 
+// Notification API
+import * as notificationApi from './notification';
+export { notificationApi };
+
+// Notification types
+export type { Notification as NotificationItem } from './notification';
+
+// Notification functions
+export {
+  getNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
+  deleteNotification as deleteNotif,
+} from './notification';
+
 // Observability API
 import * as observabilityApi from './observability';
 export { observabilityApi };

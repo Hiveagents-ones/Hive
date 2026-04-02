@@ -8,8 +8,11 @@ import { keysToCamelCase, keysToSnakeCase } from './utils';
 // --- Types ---
 
 export interface CreatePaymentOrderRequest {
-  amountCny: number;
+  amountCny?: number;
   paymentMethod: 'alipay' | 'wechat';
+  orderType?: 'recharge' | 'subscription';
+  subscriptionTier?: 'pro' | 'supporter' | 'max';
+  subscriptionMonths?: number;
 }
 
 export interface PaymentOrder {
@@ -19,6 +22,9 @@ export interface PaymentOrder {
   amountUsd: string;
   exchangeRate: string;
   paymentMethod: 'alipay' | 'wechat';
+  orderType: 'recharge' | 'subscription';
+  subscriptionTier: string;
+  subscriptionMonths: number;
   status: 'pending' | 'paid' | 'expired' | 'failed' | 'refunded';
   qrCodeUrl: string;
   createdAt: string;
@@ -29,6 +35,7 @@ export interface PaymentOrder {
 export interface PaymentOrderStatus {
   orderNo: string;
   status: 'pending' | 'paid' | 'expired' | 'failed' | 'refunded';
+  orderType: 'recharge' | 'subscription';
   paidAt: string | null;
   amountCny: string;
   amountUsd: string;

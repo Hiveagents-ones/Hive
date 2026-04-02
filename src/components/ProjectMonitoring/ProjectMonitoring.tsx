@@ -8,7 +8,7 @@ import {
   Avatar,
   Statistic,
   Badge,
-  notification,
+  Popover,
   Collapse,
   Spin,
 } from "antd";
@@ -26,6 +26,8 @@ import folderPart2 from "../../assets/folder-part2.png";
 import notebook from "../../assets/notebook.png";
 import pen from "../../assets/pen.png";
 import file from "../../assets/file.png";
+import { NotificationPanel } from "@/components/NotificationPanel";
+import { useNotifications } from "@/hooks/useNotifications";
 import Work from "@/pages/Work/Work";
 import WorkPreview from "@/pages/Work/WorkPreview";
 import { projectApi } from "@/api";
@@ -468,7 +470,14 @@ export function ProjectMonitoring({
   filetreeUpdates = [],
 }: ProjectMonitoringProps) {
   const isDarkMode = useDarkModeValue();
-  const [api, contextHolder] = notification.useNotification();
+  const {
+    notifications: notifList,
+    unreadCount: notifUnreadCount,
+    loading: notifLoading,
+    markAsRead: notifMarkAsRead,
+    markAllAsRead: notifMarkAllAsRead,
+    deleteNotification: notifDelete,
+  } = useNotifications();
   const { project } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
   const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
@@ -851,38 +860,7 @@ export function ProjectMonitoring({
     setRoundId(id);
   };
 
-  //消息提示弹框
-  const openNotification = () => {
-    api.open({
-      message: (
-        <div style={{ color: "var( --color-text-heading)" }}>
-          Notification Title
-        </div>
-      ),
-      description: (
-        <div style={{ color: "var( --color-text-heading)" }}>
-          This is the content of the notification. This is the content of the
-          notification. This is the content of the notification
-        </div>
-      ),
-      icon: (
-        <div style={{ marginTop: "30px" }}>
-          <Badge dot={true}>
-            <BellOutlined
-              style={{ fontSize: "22px", color: "var( --color-text-heading)" }}
-            />
-          </Badge>
-        </div>
-      ),
-      onClick: () => {
-        // 点击消息  跳转对应界面。
-        console.log("Notification Clicked!");
-      },
-      style: {
-        backgroundColor: "var(--color-brand-secondary-lightest)",
-      },
-    });
-  };
+  const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   // 解析 runTime 字符串为显示格式（返回数字类型）
   const parseRunTime = (
     runTime: string,
@@ -1223,7 +1201,7 @@ export function ProjectMonitoring({
   ];
   return (
     <PageTransition>
-      {contextHolder}
+      {/* notification panel is rendered in the popover below */}
       <div
         className={cn(
           "project-linear",
@@ -1282,12 +1260,32 @@ export function ProjectMonitoring({
 
         <div className={cn("project-body")}>
           <div className={cn("project-notice")}>
-            <Badge dot={true}>
-              <Avatar
-                size={43}
-                icon={<BellOutlined onClick={openNotification} />}
-              />
-            </Badge>
+            <Popover
+              content={
+                <NotificationPanel
+                  notifications={notifList}
+                  unreadCount={notifUnreadCount}
+                  loading={notifLoading}
+                  onMarkAsRead={notifMarkAsRead}
+                  onMarkAllAsRead={notifMarkAllAsRead}
+                  onDelete={notifDelete}
+                  onClose={() => setNotifPopoverOpen(false)}
+                />
+              }
+              trigger="click"
+              open={notifPopoverOpen}
+              onOpenChange={setNotifPopoverOpen}
+              placement="bottomRight"
+              arrow={false}
+            >
+              <Badge count={notifUnreadCount} size="small" offset={[-4, 4]}>
+                <Avatar
+                  size={43}
+                  icon={<BellOutlined />}
+                  style={{ cursor: "pointer" }}
+                />
+              </Badge>
+            </Popover>
           </div>
           {/* 顶部统计卡片 */}
           <Card className={cn("project-linear-Card")}>

@@ -22,6 +22,9 @@ import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import moreLeft from "../../assets/more-left.png";
 import moreRight from "../../assets/more-right.png";
+import historyImg from "../../assets/history-img.webp";
+// import historyImg1 from "../../assets/history-img1.webp";
+// import historyImg2 from "../../assets/history-img2.webp";
 import {
   processAvatarImage,
   validateImageFile,
@@ -436,7 +439,6 @@ export function OverviewHistory() {
   };
   const deleteContent = (projectId: string) => (
     <div className="delete-content">
-      {" "}
       <Button
         type="primary"
         danger
@@ -482,7 +484,7 @@ export function OverviewHistory() {
           {/* 个人信息卡片 */}
           <div className="overview-pie">
             {/* 头像区域 */}
-            <div style={{ position: "relative", marginBottom: "12px" }}>
+            <div className="title-content">
               <div
                 className="overview-head"
                 onMouseEnter={() => setAvatarHover(true)}
@@ -495,57 +497,35 @@ export function OverviewHistory() {
                 ) : userInfo?.avatar ? (
                   <div className="avatar-container">
                     <img src={userInfo.avatar} alt="头像" className="img-alt" />
-                    <div
-                      className="avatar-badge"
-                      style={{
-                        background:
-                          "linear-gradient(to right, #F7FFFB 0%, #9CF5EF 54%, #C0E7FF 100%)",
-                      }}
-                    >
-                      {"PRO"}
-                    </div>
-                    {/* {userInfo.type && (
-                      <div
-                        className="avatar-badge"
-                        style={{
-                       background: 'linear-gradient(to right, #F7FFFB 0%, #9CF5EF 54%, #C0E7FF 100%)',
-                      }}
-                      >
-                        {userInfo.type === "Pro" ? "PRO" : "MAX"}
-                      </div>
-                    )} */}
                   </div>
                 ) : (
-                  // 显示昵称首字母作为默认头像
                   <div>
                     {(userInfo?.nickname || userInfo?.username || "U")
                       .charAt(0)
                       .toUpperCase()}
-                    <div
-                      className="avatar-badge"
-                      style={{
-                        background:
-                          "linear-gradient(to right, #F7FFFB 0%, #9CF5EF 54%, #C0E7FF 100%)",
-                      }}
-                    >
-                      {"PRO"}
-                    </div>
                   </div>
                 )}
-                {/* 相机图标 */}
                 {avatarHover && !avatarUploading && (
                   <div className="overview-avatar">
                     <CameraOutlined style={{ color: "#fff" }} />
                   </div>
                 )}
               </div>
+
+              <div
+                className="tag-date"
+                style={{
+                  backgroundImage: `url(${historyImg})`,
+                }}
+              >
+                <div className="text-img">ТИТАН</div>
+                <div className="time-text">有效时间：2026/06/12</div>
+              </div>
             </div>
 
-            <div style={{ width: "90%" }}>
-              {/* 昵称 */}
+            <div style={{ width: "100%" }}>
               <div className="overview-nickname">
                 <div>
-                  {" "}
                   <span
                     style={{
                       color: "var(--color-text-heading)",
@@ -591,7 +571,6 @@ export function OverviewHistory() {
                 }}
               >
                 <div>
-                  {" "}
                   <span
                     style={{
                       color: "var(--color-text-heading)",
@@ -623,7 +602,16 @@ export function OverviewHistory() {
               </div>
               <div className="integral-progress">
                 <Progress
-                  percent={usageQuota.creditsRemaining + usageQuota.creditsUsed > 0 ? Math.round((usageQuota.creditsUsed / (usageQuota.creditsRemaining + usageQuota.creditsUsed)) * 100) : 0}
+                  percent={
+                    usageQuota.creditsRemaining + usageQuota.creditsUsed > 0
+                      ? Math.round(
+                          (usageQuota.creditsUsed /
+                            (usageQuota.creditsRemaining +
+                              usageQuota.creditsUsed)) *
+                            100,
+                        )
+                      : 0
+                  }
                   size="small"
                   strokeColor="var(--color-brand-primary-light)"
                   showInfo={false}
@@ -651,14 +639,15 @@ export function OverviewHistory() {
               </button>
               <div className="overview-Usage-Details">
                 <a>
-                  token使用详情 <span>→</span>
+                  <span style={{ transform: "rotate(45deg)" }}>→</span>
+                  token使用详情
                 </a>
                 <span>UID：{userInfo?.id || "---"}</span>
               </div>
             </div>
           </div>
 
-          <div className="overview-pie">
+          <div className="overview-pie" style={{ alignItems: "center" }}>
             <div className="overview-project">项目:</div>
             <div
               ref={pieChartRef}
@@ -666,22 +655,24 @@ export function OverviewHistory() {
                 width: 600,
                 height: 160,
               }}
-            >
-              {/* <div className="overview-total">
-                总项目数量：{taskStats.doing + taskStats.done + taskStats.todo}
-              </div> */}
-            </div>
+            ></div>
             <div
               style={{
                 marginTop: 40,
                 padding: "0 30px",
-                display: "flex", // 开启 flex 布局
-                alignItems: "center", // 垂直方向居中对齐
-                gap: 20, // 元素之间的间距
-                width: "100%", // 占满父容器宽度
+                display: "flex",
+                alignItems: "center",
+                gap: 20,
+                width: "100%",
               }}
             >
-              <div style={{ fontSize: 13, color: "var(--color-text-body)", flexShrink: 0 }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: "var(--color-text-body)",
+                  flexShrink: 0,
+                }}
+              >
                 空间已使用
               </div>
               <div
@@ -692,7 +683,8 @@ export function OverviewHistory() {
                   flexShrink: 0,
                 }}
               >
-                1.5 GB <span style={{ color: "var(--color-text-body)", }}>/ 2 GB</span>
+                1.5 GB{" "}
+                <span style={{ color: "var(--color-text-body)" }}>/ 2 GB</span>
               </div>
               <Progress
                 // percent={Math.round((usageQuota.creditsUsed / 20000) * 100)}
@@ -705,7 +697,7 @@ export function OverviewHistory() {
             </div>
           </div>
           {/* 积分与运行时间卡片 */}
-          <div className="overview-pie">
+          <div className="overview-pie overview-pie-integral">
             <div className="overview-property-Text">已使用积分</div>
 
             <div className="integral">
@@ -764,7 +756,10 @@ export function OverviewHistory() {
                 style={{ position: "relative" }}
                 // 核心：记录当前悬浮的是哪个项目 ID
                 onMouseEnter={() => setHoverId(project.id)}
-                onMouseLeave={() => setHoverId(null)}
+                onMouseLeave={() => {
+                  setHoverId(null);
+                  setActivePopoverId(null);
+                }}
               >
                 {/* 只有悬浮当前卡片时，才显示图标 */}
                 {hoverId === project.id && (
@@ -784,9 +779,11 @@ export function OverviewHistory() {
                         right: 16,
                         cursor: "pointer",
                         zIndex: 999,
-                      }} 
+                      }}
                     >
-                      <EllipsisOutlined style={{ fontSize: 30,color:"#fff" }} />
+                      <EllipsisOutlined
+                        style={{ fontSize: 30, color: "#fff" }}
+                      />
                     </div>
                   </Popover>
                 )}

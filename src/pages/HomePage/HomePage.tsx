@@ -489,6 +489,7 @@ export function HomePage({ className }: HomePageProps) {
       setHeaderHidden(false);
     }
   }, [showRequirements, setHeaderHidden]);
+
   const openNotification = () => {
     api.open({
       message: (
@@ -821,6 +822,7 @@ export function HomePage({ className }: HomePageProps) {
           }
         } catch (e) {
           console.error("解析JSON失败:", e);
+          
         }
 
         return { content, type, deliveryStandards };
