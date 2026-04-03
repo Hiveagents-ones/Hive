@@ -22,8 +22,11 @@ import {
   CloseOutlined,
   EnterOutlined,
 } from "@ant-design/icons";
+// 如果用React Router，取消下面注释
+import { useNavigate, useLocation } from "react-router-dom";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
+import type { Message, Requirement } from "../../components";
 import "./TwoLevelSidebar.css";
 
 // 对话项类型
@@ -37,7 +40,27 @@ export interface ConversationItem {
   isPinned?: boolean; // 是否置顶
 }
 
+// 状态对应路由映射（可根据你的实际路由修改）
+const STATUS_ROUTE_MAP: Record<ConversationItem["status"], string> = {
+  工作中: "/monitoring",
+  已完成: "/completed",
+  等待中: "/pending",
+  报错: "/error",
+};
+
 export const TwoLevelSidebar: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const {
+    messages = [],
+    requirements = [],
+    // conversationId,
+  } = (location.state || {}) as {
+    messages?: Message[];
+    requirements?: Requirement[];
+    // conversationId?: number;
+  };
+
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -45,12 +68,12 @@ export const TwoLevelSidebar: React.FC = () => {
   const listRef = useRef<HTMLDivElement>(null);
   const hoverTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [isDark, setIsDark] = useState(false);
+  const [projectId] = useState<number | null>(null);
   const defaultLogo = isDark ? logoNight : logoDay;
-
-  // 新增：搜索弹窗状态
+  // 搜索弹窗状态
   const [searchModalVisible, setSearchModalVisible] = useState(false);
   const searchInputRef = useRef<InputRef>(null);
-
+  const [popoverVisible, setPopoverVisible] = useState<string | null>(null);
   // 对话列表状态（用于修改名称、置顶）
   const [conversationList, setConversationList] = useState<ConversationItem[]>([
     {
@@ -168,25 +191,21 @@ export const TwoLevelSidebar: React.FC = () => {
     setSelectedId(null);
     setHoveredId(null);
     setEditingId(null);
+    setPopoverVisible(null); // 关闭所有Popover
   };
 
   // 打开搜索弹窗
   const handleHistoryPage = () => {
     setSearchModalVisible(true);
     setSearchValue("");
-    // setDrawerVisible(false);
+    setDrawerVisible(false);
+    setPopoverVisible(null); // 关闭所有Popover
   };
 
   // 关闭搜索弹窗
   const handleCloseSearchModal = () => {
     setSearchModalVisible(false);
     setSearchValue("");
-  };
-
-  // 新建对话（弹窗内）
-  const handleNewChatInModal = () => {
-    handleCloseSearchModal();
-    handleNewChat();
   };
 
   // 处理鼠标进入事件（带延迟防抖动）
@@ -214,6 +233,7 @@ export const TwoLevelSidebar: React.FC = () => {
   const handleRename = (item: ConversationItem) => {
     setEditingId(item.id);
     setEditValue(item.title);
+    setPopoverVisible(null); // 🔴 关键：点击重命名时，关闭Popover弹框
   };
 
   //保存重命名（失焦/回车触发）
@@ -238,6 +258,7 @@ export const TwoLevelSidebar: React.FC = () => {
       prev.map((i) => (i.id === item.id ? { ...i, isPinned: !i.isPinned } : i)),
     );
     message.success(item.isPinned ? "已取消置顶" : "已置顶");
+    setPopoverVisible(null); // 🔴 点击置顶时，也关闭Popover弹框
   };
 
   // 操作菜单（绑定点击事件）
@@ -249,24 +270,47 @@ export const TwoLevelSidebar: React.FC = () => {
         if (key === "delete") {
           setConversationList((prev) => prev.filter((i) => i.id !== item.id));
           message.success("已删除");
+          setPopoverVisible(null); // 🔴 点击删除时，也关闭Popover弹框
         }
       }}
-    >
-      <Menu.Item key="rename" icon={<EditOutlined />}>
-        重命名
-      </Menu.Item>
-      <Menu.Item key="pin" icon={<PushpinOutlined />}>
-        {item.isPinned ? "取消置顶" : "置顶该项目"}
-      </Menu.Item>
-      <Menu.Item key="delete" icon={<DeleteOutlined />} danger>
-        删除
-      </Menu.Item>
-    </Menu>
+      items={[
+        {
+          key: "rename",
+          icon: <EditOutlined />,
+          label: <span>重命名</span>,
+        },
+        {
+          key: "pin",
+          icon: <PushpinOutlined />,
+          label: <span>{item.isPinned ? "取消置顶" : "置顶该项目"}</span>,
+        },
+        {
+          key: "delete",
+          icon: <DeleteOutlined style={{ color: "#ff4d4f" }} />,
+          label: <span style={{ color: "#ff4d4f" }}>删除</span>,
+        },
+      ]}
+    />
   );
 
   // 列表项右侧三点按钮
   const renderAction = (item: ConversationItem) => (
-    <Popover content={actionMenu(item)} trigger="click" placement="bottomLeft">
+    <Popover
+      content={actionMenu(item)}
+      trigger="click"
+      placement="bottomLeft"
+      //  classNames={{ root: "dark-menu-popover" }}
+      overlayClassName="dark-menu-popover"
+      arrow={false} // 去掉箭头
+      open={popoverVisible === item.id}
+      onOpenChange={(visible) => {
+        if (visible) {
+          setPopoverVisible(item.id);
+        } else {
+          setPopoverVisible(null);
+        }
+      }}
+    >
       <Button
         type="text"
         shape="circle"
@@ -291,57 +335,80 @@ export const TwoLevelSidebar: React.FC = () => {
   );
 
   // 绿色卡片组件
-  const GreenCard = ({ item }: { item: ConversationItem }) => (
-    <div
-      style={{
-        color: "#333",
-        fontSize: "11px",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", marginTop: "4px" }}>
-        <Progress
-          percent={item.progress || 20}
-          showInfo={false}
-          strokeColor="#00c853"
-          trailColor="#e5e5e5"
-          style={{ flex: 1, marginRight: "8px" }}
-        />
-        <span>{item.progress || 20}%</span>
-      </div>
+  const GreenCard = ({ item }: { item: ConversationItem }) => {
+    const handleCardClick = () => {
+      setSelectedId(item.id);
+      // 关闭搜索弹窗
+      handleCloseSearchModal();
+      //根据状态跳转到对应页面
+      const targetRoute = STATUS_ROUTE_MAP[item.status];
+      console.log(`跳转到${item.status}对应页面: ${targetRoute}`);
+      navigate(`/monitoring/${item.id}`, {
+        state: {
+          messages,
+          requirements,
+          projectId,
+          executionRoundId: item.id,
+        },
+      });
+    };
+    return (
       <div
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: "8px",
-          color: "var(--color-text-heading)",
+          color: "#333",
+          fontSize: "11px",
         }}
+        onClick={handleCardClick}
       >
-        <span style={{ fontWeight: "bold" }}>用时: {item.time}</span>
-        <span style={{ fontWeight: "bold" }}>已用积分: {item.points}</span>
-        <span>
-          状态:
-          <span
-            style={{
-              fontWeight: "bold",
-              color:
-                item.status === "工作中"
-                  ? "#1890ff"
-                  : item.status === "已完成"
-                    ? "#52c41a"
-                    : item.status === "等待中"
-                      ? "#faad14"
-                      : "#FF5158",
-            }}
-          >
-            {item.status}
+        <div
+          style={{ display: "flex", alignItems: "center", marginTop: "4px" }}
+        >
+          <Progress
+            percent={item.progress || 20}
+            showInfo={false}
+            strokeColor="var(--color-brand-primary)"
+            trailColor="var(--color-brand-primary-lightest)"
+            style={{ flex: 1, marginRight: "8px" }}
+          />
+          <span style={{ color: "var(--color-text-heading)" }}>
+            {item.progress || 20}%
           </span>
-        </span>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginBottom: "8px",
+            color: "var(--color-text-heading)",
+          }}
+        >
+          <span style={{ fontWeight: "bold" }}>用时: {item.time}</span>
+          <span style={{ fontWeight: "bold" }}>已用积分: {item.points}</span>
+          <span>
+            状态:
+            <span
+              style={{
+                fontWeight: "bold",
+                color:
+                  item.status === "工作中"
+                    ? "#1890ff"
+                    : item.status === "已完成"
+                      ? "#52c41a"
+                      : item.status === "等待中"
+                        ? "#faad14"
+                        : "#FF5158",
+              }}
+            >
+              {item.status}
+            </span>
+          </span>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // 列表项渲染（新增编辑状态判断）
-  const renderListItem = (item: ConversationItem, index: number) => {
+  const renderListItem = (item: ConversationItem) => {
     const isHovered = hoveredId === item.id;
     const isSelected = selectedId === item.id;
     const isEditing = editingId === item.id;
@@ -375,6 +442,7 @@ export const TwoLevelSidebar: React.FC = () => {
                   background: "none",
                   borderBottom: "1px solid #b6b5b5",
                   borderRadius: "0",
+                  color: "var(--color-text-heading)",
                 }}
               />
             ) : (
@@ -398,27 +466,54 @@ export const TwoLevelSidebar: React.FC = () => {
     );
   };
 
-  // 搜索弹窗列表项渲染
+  // 搜索弹窗列表项点击事件，实现按状态跳转
   const renderSearchListItem = (item: ConversationItem) => {
     const isSelected = selectedId === item.id;
+
+    // 点击列表项的处理函数
+    const handleItemClick = () => {
+      setSelectedId(item.id);
+      // 关闭搜索弹窗
+      handleCloseSearchModal();
+      //根据状态跳转到对应页面
+      const targetRoute = STATUS_ROUTE_MAP[item.status];
+      console.log(`跳转到${item.status}对应页面: ${targetRoute}`);
+      navigate(`/monitoring/${item.id}`, {
+        state: {
+          messages,
+          requirements,
+          projectId,
+          executionRoundId: item.id,
+        },
+      });
+    };
+
     return (
       <List.Item
         key={item.id}
         style={{
           padding: "8px 16px",
           cursor: "pointer",
-          backgroundColor: isSelected ? "#f0f0f0" : "transparent",
+          backgroundColor: isSelected
+            ? "var(--color-text-disabled)"
+            : "transparent",
           borderRadius: "12px",
           marginBottom: "4px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          border:"none"
+          border: "none",
         }}
-        onClick={() => {
-          setSelectedId(item.id);
-          // 这里可添加选中对话的逻辑
+        onMouseEnter={(e) => {
+          (e.currentTarget as HTMLElement).style.backgroundColor =
+            "var(--color-text-disabled)";
         }}
+        onMouseLeave={(e) => {
+          (e.currentTarget as HTMLElement).style.backgroundColor = isSelected
+            ? "var(--color-text-disabled)"
+            : "transparent";
+        }}
+        onClick={handleItemClick}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div
@@ -426,13 +521,19 @@ export const TwoLevelSidebar: React.FC = () => {
               width: "16px",
               height: "16px",
               borderRadius: "50%",
-              border: "2px solid #666",
+              border: "2px solid var(--color-text-heading)",
             }}
           />
-          <span style={{ fontSize: "16px", color: "#333" }}>{item.title}</span>
+          <span
+            style={{ fontSize: "16px", color: "var(--color-text-heading)" }}
+          >
+            {item.title}
+          </span>
         </div>
         {isSelected && (
-          <EnterOutlined style={{ fontSize: "18px", color: "#999" }} />
+          <EnterOutlined
+            style={{ fontSize: "18px", color: "var(--color-text-heading)" }}
+          />
         )}
       </List.Item>
     );
@@ -473,6 +574,7 @@ export const TwoLevelSidebar: React.FC = () => {
           setSelectedId(null);
           setHoveredId(null);
           setEditingId(null);
+          setPopoverVisible(null); // 关闭所有Popover
         }}
         width={300}
         style={{
@@ -498,13 +600,13 @@ export const TwoLevelSidebar: React.FC = () => {
               marginBottom: 24,
             }}
           >
-            <div onClick={handleNewChat}>
+            <div onClick={handleNewChat} style={{ cursor: "pointer" }}>
               <FormOutlined style={{ fontSize: "16px" }} />
               <span style={{ fontSize: "15px", marginLeft: "10px" }}>
                 新的对话
               </span>
             </div>
-            <div onClick={handleHistoryPage}>
+            <div onClick={handleHistoryPage} style={{ cursor: "pointer" }}>
               <SearchOutlined style={{ fontSize: "18px" }} />
               <span style={{ fontSize: "15px", marginLeft: "10px" }}>
                 查找对话记录
@@ -530,7 +632,7 @@ export const TwoLevelSidebar: React.FC = () => {
           >
             <List
               dataSource={filteredList}
-              renderItem={(item, index) => renderListItem(item, index)}
+              renderItem={(item) => renderListItem(item)}
               style={{
                 padding: 0,
                 margin: 0,
@@ -549,14 +651,14 @@ export const TwoLevelSidebar: React.FC = () => {
         centered
         width={620}
         style={{ borderRadius: "20px" }}
-        bodyStyle={{
-          padding: "32px",
-          borderRadius: "20px",
-          // backgroundColor: "#f9f9f9",
-        }}
+        styles={{ body: { padding: "32px", borderRadius: "20px" } }}
         closeIcon={
           <CloseOutlined
-            style={{ fontSize: "24px", color: "#999", padding: "8px" }}
+            style={{
+              fontSize: "24px",
+              color: "var(--color-text-heading)",
+              padding: "8px",
+            }}
           />
         }
       >
@@ -568,7 +670,9 @@ export const TwoLevelSidebar: React.FC = () => {
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             prefix={
-              <SearchOutlined style={{ fontSize: "24px", color: "#333" }} />
+              <SearchOutlined
+                style={{ fontSize: "24px", color: "var(--color-text-heading)" }}
+              />
             }
             style={{
               fontSize: "24px",
@@ -577,27 +681,9 @@ export const TwoLevelSidebar: React.FC = () => {
               borderBottom: "1px solid #e0e0e0",
               borderRadius: 0,
               backgroundColor: "transparent",
+              color: "var(--color-text-heading)",
             }}
           />
-        </div>
-
-        {/* 新建对话 */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            padding: "12px 0",
-            cursor: "pointer",
-            marginBottom: "18px",
-            marginLeft:"13px"
-          }}
-          onClick={handleNewChatInModal}
-        >
-          <FormOutlined style={{ fontSize: "20px", color: "#333" }} />
-          <span style={{ fontSize: "14px",  }}>
-            New chat
-          </span>
         </div>
 
         {/* 对话列表 */}
@@ -605,10 +691,10 @@ export const TwoLevelSidebar: React.FC = () => {
           <span
             style={{
               fontSize: "16px",
-              color: "#999",
+              color: "var(--color-text-heading)",
               marginBottom: "12px",
               display: "block",
-              marginLeft:'13px'
+              marginLeft: "13px",
             }}
           >
             Today

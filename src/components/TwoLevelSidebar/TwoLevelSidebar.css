@@ -54,11 +54,11 @@
   left: 0px;
   top: 45%;
   z-index: 100;
-  width: 40px !important;
-  height: 90px !important;
+  width: 25px !important;
+  height: 75px !important;
   background-color: #b8b8b868 !important;
-  border-top-right-radius: 20px !important;
-  border-bottom-right-radius: 20px !important;
+  border-top-right-radius: 15px !important;
+  border-bottom-right-radius: 15px !important;
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
   display: flex !important;
@@ -68,14 +68,24 @@
   cursor: pointer !important;
   transition: opacity 0.2s ease !important;
 }
+.dark-menu-popover .ant-popover-inner {
+  background-color: var(--color-avatar-bg);
+  border-radius: 12px !important;
+   border: 1px solid var(--color-brand-secondary-light) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+}
+.dark-menu-popover .ant-menu {
+  background-color: transparent !important;
+  color: var(--color-text-heading) !important;
+}
+.dark-menu-popover .ant-menu-item {
+   color: var(--color-text-heading) !important;
+}
 
-/* @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-} */
+.ant-menu-light .ant-menu-item-selected, .ant-menu-light > .ant-menu .ant-menu-item-selected{
+  background-color: transparent;
+}
+:where(.css-dev-only-do-not-override-198drv2).ant-modal .ant-modal-content{
+  background-color: var(--color-avatar-bg);
+   color: var(--color-text-heading) !important;
+}
