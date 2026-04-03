@@ -18,6 +18,7 @@ import {
   DragOutlined,
   CheckSquareOutlined,
   FolderOutlined,
+  FolderAddOutlined,
 } from "@ant-design/icons";
 import type { UploadProps } from "antd";
 import type {
@@ -335,7 +336,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const getTenantFile = async (id: number, source: FileSource) => {
     try {
       const res = await tenantApi.getQuotaFiles({ source });
-      console.log("获取文件列表成功:", res);
+      //   console.log("获取文件列表成功:", res);
       const list = transformFileList(res);
       setFileList(list);
       setCurrentFolderId(id);
@@ -666,28 +667,39 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   };
 
   // 完成重命名
-  const handleFinishRename = (itemId: number, oldName: string) => {
-    let newName = oldName;
+  const handleFinishRename = async (itemId: number, oldName: string) => {
+    if (selectedItemId && editingName) {
+      try {
+        const res = await fileApi.renameFile(selectedItemId, editingName);
+        console.log("重命名成功:", res);
+        let newName = oldName;
 
-    // 生成新文件名
-    if (editingName.trim()) {
-      const ext = oldName.includes(".") ? "." + oldName.split(".").pop() : "";
-      newName = editingName.trim() + ext;
+        // 生成新文件名
+        if (editingName.trim()) {
+          const ext = oldName.includes(".")
+            ? "." + oldName.split(".").pop()
+            : "";
+          newName = editingName.trim() + ext;
+        }
+
+        setFileList((prev) =>
+          prev.map((item) =>
+            item.id === itemId
+              ? { ...item, isReName: false, name: newName }
+              : item,
+          ),
+        );
+
+        // 提示
+        if (editingName.trim()) {
+          messageApi.success(`重命名成功: ${newName}`);
+        }
+        setEditingName("");
+        setSelectedItemId(null);
+      } catch {
+        messageApi.error("重命名失败");
+      }
     }
-
-    setFileList((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, isReName: false, name: newName } : item,
-      ),
-    );
-
-    // 提示
-    if (editingName.trim()) {
-      messageApi.success(`重命名成功: ${newName}`);
-    }
-
-    setEditingName("");
-    setSelectedItemId(null);
   };
 
   // 处理键盘事件
@@ -749,6 +761,50 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     // setShowFolderMenu(false);
   };
 
+  const onConfirmDelFile = async () => {
+    if (selectedFiles.length === 0) {
+      messageApi.warning("请选择要删除的文件");
+      return;
+    }
+
+    let successCount = 0;
+    let failCount = 0;
+
+    for (const id of selectedFiles) {
+      try {
+        await fileApi.deleteFile(id);
+        successCount++;
+        // console.log(`文件 ${id} 删除成功`);
+      } catch (error) {
+        failCount++;
+        console.error(`文件 ${id} 删除失败:`, error);
+      }
+    }
+
+    // 更新文件列表，移除所有成功删除的文件
+    if (successCount > 0) {
+      setFileList((prevFileList) =>
+        prevFileList.filter((file) => !selectedFiles.includes(file.id)),
+      );
+    }
+
+    // 显示删除结果
+    if (failCount === 0) {
+      messageApi.success(`成功删除 ${successCount} 个文件`);
+    } else {
+      messageApi.warning(
+        `删除完成：成功 ${successCount} 个，失败 ${failCount} 个`,
+      );
+    }
+
+    // 关闭弹窗并清空选中状态
+    setIsShowDelConfirmModal(false);
+    setIsMultiSelect(false);
+    setSelectedFiles([]);
+    setSelectedItemId(null);
+    setIsShowMask(false);
+  };
+
   //确认删除
   const onConfirmDel = () => {
     if (isFolderType && currentFolderId !== null) {
@@ -762,18 +818,19 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       setCurrentFolderId(null);
     } else {
       // --- 删除文件逻辑 ---
-      setFileList((prevFileList) =>
-        prevFileList.filter((file) => !selectedFiles.includes(file.id)),
-      );
-      messageApi.success(`成功删除 ${selectedFiles.length} 个文件`);
+      onConfirmDelFile();
+      //   setFileList((prevFileList) =>
+      //     prevFileList.filter((file) => !selectedFiles.includes(file.id)),
+      //   );
+      //   messageApi.success(`成功删除 ${selectedFiles.length} 个文件`);
     }
 
     // 统一关闭弹窗与遮罩
-    setIsShowDelConfirmModal(false);
-    setIsMultiSelect(false);
-    setSelectedFiles([]);
-    setSelectedItemId(null);
-    setIsShowMask(false);
+    // setIsShowDelConfirmModal(false);
+    // setIsMultiSelect(false);
+    // setSelectedFiles([]);
+    // setSelectedItemId(null);
+    // setIsShowMask(false);
   };
 
   // 全选
@@ -786,7 +843,13 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   };
 
   //文件移动
-  const onFileMove = () => {
+  const onFileMove = async () => {
+    try {
+      const res = await fileApi.getFolders();
+      console.log("res:", res);
+    } catch {
+      messageApi.error("获取文件夹列表失败");
+    }
     setIsShowFileMenu(false);
     setIsShowMask(true);
     setIsShowMoveModal(true);
@@ -1166,17 +1229,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       </Button>
                     </div>
                   )} */}
-                  {/* {!isShowAddFolder && (
-                    <Button
-                      className={styles.addFolderBtn}
-                      onClick={handleNewFolder}
-                    >
-                      <div className={styles.folderNameBody}>
-                        <PlusOutlined />
-                        新建文件夹
-                      </div>
-                    </Button>
-                  )} */}
                 </div>
               </div>
             </div>
@@ -1383,13 +1435,24 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       className={styles.fileDetailBody}
                       style={{ overflowY: "auto" }}
                     >
+                      <div className={styles.fileDetailHeader}>
+                        <div className={styles.filePath}>
+                          <div className={styles.filePathText}>用户上传</div>
+                          <div className={styles.filePathText}>项目方案</div>
+                        </div>
+                        <Button
+                          type="primary"
+                          icon={
+                            <FolderAddOutlined style={{ fontSize: "18px" }} />
+                          }
+                          className={styles.addFolderBtn}
+                        >
+                          创建文件夹
+                        </Button>
+                      </div>
                       {/* 文件列表 */}
                       {fileListType === "card" ? (
                         <div className={styles.fileDetailList}>
-                          <div className={styles.filePath}>
-                            <div className={styles.filePathText}>用户上传</div>
-                            <div className={styles.filePathText}>项目方案</div>
-                          </div>
                           {fileList.map((item) => {
                             return (
                               <div
