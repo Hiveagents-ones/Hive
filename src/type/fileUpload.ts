@@ -1,7 +1,42 @@
+import type { QuotaInfo, File, FileType, FileSource } from "@/api";
+
 export interface FileUpLoadProps {
   onClose: () => void;
 }
 
+export interface UserQuotaInfo extends QuotaInfo {
+  storage: {
+    usedBytes: number;
+    limitBytes: number;
+    fileCount: number;
+    limitBytesStr: string;
+    usedBytesStr: string;
+  };
+}
+
+export interface FileItemProps extends File {
+  sizeStr: string;
+  imgSrc?: string;
+  isReName?: boolean;
+  isFolder?: boolean;
+}
+
+export interface QuickAccessItemProps {
+  id: number;
+  name: string;
+  count: number;
+  icon: string;
+  activeIcon: string;
+  fileType: FileType | "all";
+}
+
+export interface FolderItemProps {
+  id: number;
+  name: string;
+  count: number;
+  icon: string;
+  source: FileSource;
+}
 export interface FileMenuProps {
   onCheck: (e: React.MouseEvent) => void;
   onRename: (e: React.MouseEvent) => void;
@@ -9,17 +44,8 @@ export interface FileMenuProps {
   onDelete: (e: React.MouseEvent) => void;
 }
 
-export interface FolderMenuProps {
-  onRename: (e: React.MouseEvent) => void;
-  onMove: (e: React.MouseEvent) => void;
-  onDelete: (e: React.MouseEvent) => void;
-}
-
-export interface FileItemProps {
-  id: number;
-  name: string;
-  size: number;
-  date: string;
-  isReName?: boolean;
-  isFolder?: boolean;
-}
+// export interface FolderMenuProps {
+//   onRename: (e: React.MouseEvent) => void;
+//   onMove: (e: React.MouseEvent) => void;
+//   onDelete: (e: React.MouseEvent) => void;
+// }

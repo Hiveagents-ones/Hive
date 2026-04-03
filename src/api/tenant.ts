@@ -2,8 +2,9 @@
  * Tenant API - Quota and tier information
  */
 
-import apiClient from './client';
-import { keysToCamelCase } from './utils';
+import apiClient from "./client";
+import type { FileType } from "./types";
+import { keysToCamelCase, buildQueryString, extractResults } from "./utils";
 
 export interface TierFeatures {
   videoGeneration: boolean;
@@ -33,7 +34,41 @@ export interface QuotaInfo {
   supportResponseHours: number;
 }
 
+export type FileSource = "user_upload" | "design" | "execution";
+
+export interface TenantFile {
+  id: number;
+  name: string;
+  size: number;
+  mime_type: string;
+  url: string;
+  s3Key: string;
+  thumbnailUrl: string;
+  contentStatus: string;
+  path: string;
+  uploadedBy: number;
+  uploadedByName: string;
+  createdAt: string;
+  updatedAt: string;
+  fileType: FileType;
+}
+
 export async function getQuota(): Promise<QuotaInfo> {
-  const response = await apiClient.get('/tenant/quota/');
+  const response = await apiClient.get("/tenant/quota/");
   return keysToCamelCase(response.data) as QuotaInfo;
+}
+
+interface FileFilters {
+  source?: FileSource;
+}
+
+export async function getQuotaFiles(
+  filters?: FileFilters,
+): Promise<TenantFile[]> {
+  const queryString = filters
+    ? buildQueryString(filters as Record<string, unknown>)
+    : "";
+  const response = await apiClient.get(`/tenant/files/${queryString}`);
+  const results = extractResults<TenantFile>(response.data);
+  return keysToCamelCase<TenantFile[]>(results);
 }

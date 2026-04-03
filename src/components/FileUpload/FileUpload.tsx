@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Progress, Button, Input, message, Upload } from "antd";
 import {
   FolderFilled,
   UploadOutlined,
-  PlusOutlined,
+  //   PlusOutlined,
   SearchOutlined,
   TableOutlined,
   BarsOutlined,
@@ -21,36 +21,53 @@ import {
 import type { UploadProps } from "antd";
 import type {
   FileUpLoadProps,
+  UserQuotaInfo,
   FileMenuProps,
-  //   FolderMenuProps,
   FileItemProps,
+  QuickAccessItemProps,
+  FolderItemProps,
 } from "@/type/fileUpload";
+import type {
+  UserProfile,
+  FileType,
+  FileSource,
+  File,
+  TenantFile,
+} from "@/api";
 import DelConfirmModal from "./components/DelConfirmModal/DelConfirmModal";
 import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
+import { fileApi, tenantApi } from "@/api";
+import styles from "./FileUpload.module.css";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
 import imageIcon from "@/assets/image_icon.png";
 import activeImageIcon from "@/assets/active_image_icon.png";
 import videoIcon from "@/assets/video_icon.png";
 import activeVideoIcon from "@/assets/active_video_icon.png";
-import audioIcon from "@/assets/audio_icon.png";
-import activeAudioIcon from "@/assets/active_audio_icon.png";
 import documentIcon from "@/assets/document_icon.png";
 import activeDocumentIcon from "@/assets/active_document_icon.png";
+import spreadsheetIcon from "@/assets/spreadsheet_icon.png";
+import activeSpreadsheetIcon from "@/assets/active_spreadsheet_icon.png";
+import otherIcon from "@/assets/other_icon.png";
+import activeOtherIcon from "@/assets/active_other_icon.png";
+import presentationIcon from "@/assets/presentation_icon.png";
+import activePresentationIcon from "@/assets/active_presentation_icon.png";
+import codeIcon from "@/assets/code_icon.png";
+import activeCodeIcon from "@/assets/active_code_icon.png";
 import uploadIcon from "@/assets/upload_icon.png";
 import fileCheckIcon from "@/assets/file_check_icon.png";
 import folderImg from "@/assets/folder_img.png";
-import styles from "./FileUpload.module.css";
 
 const { Dragger } = Upload;
 
-const quickAccessList = [
+const quickAccessList: Array<QuickAccessItemProps> = [
   {
     id: 0,
     name: "全部文件",
     count: 9,
     icon: fileIcon,
     activeIcon: activeFileIcon,
+    fileType: "all",
   },
   {
     id: 1,
@@ -58,6 +75,7 @@ const quickAccessList = [
     count: 5,
     icon: imageIcon,
     activeIcon: activeImageIcon,
+    fileType: "image",
   },
   {
     id: 2,
@@ -65,92 +83,79 @@ const quickAccessList = [
     count: 2,
     icon: videoIcon,
     activeIcon: activeVideoIcon,
+    fileType: "video",
   },
   {
     id: 3,
-    name: "音频",
+    name: "演示",
     count: 1,
-    icon: audioIcon,
-    activeIcon: activeAudioIcon,
+    icon: presentationIcon,
+    activeIcon: activePresentationIcon,
+    fileType: "presentation",
   },
   {
     id: 4,
+    name: "表格",
+    count: 1,
+    icon: spreadsheetIcon,
+    activeIcon: activeSpreadsheetIcon,
+    fileType: "spreadsheet",
+  },
+  {
+    id: 5,
     name: "文档",
     count: 1,
     icon: documentIcon,
     activeIcon: activeDocumentIcon,
-  },
-];
-
-const mockFileList = [
-  {
-    id: 0,
-    name: "全家福1.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
-  },
-  {
-    id: 1,
-    name: "全家福2.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
-  },
-  {
-    id: 2,
-    name: "全家福3.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
-  },
-  {
-    id: 3,
-    name: "全家福4.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
-  },
-  {
-    id: 4,
-    name: "全家福5.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
-  },
-  {
-    id: 5,
-    name: "全家福6.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
+    fileType: "document",
   },
   {
     id: 6,
-    name: "全家福7.png",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: false,
+    name: "代码",
+    count: 1,
+    icon: codeIcon,
+    activeIcon: activeCodeIcon,
+    fileType: "code",
   },
   {
     id: 7,
-    name: "文件夹1",
-    size: 2.29,
-    date: "2025年12月10日 17:27",
-    isReName: false,
-    isFolder: true,
+    name: "其他",
+    count: 1,
+    icon: otherIcon,
+    activeIcon: activeOtherIcon,
+    fileType: "other",
+  },
+];
+
+const folderList: Array<FolderItemProps> = [
+  {
+    id: 8,
+    name: "用户上传",
+    count: 1,
+    icon: fileIcon,
+    source: "user_upload",
+  },
+  {
+    id: 9,
+    name: "项目原型",
+    count: 0,
+    icon: fileIcon,
+    source: "design",
+  },
+  {
+    id: 10,
+    name: "交付文件",
+    count: 0,
+    icon: fileIcon,
+    source: "execution",
   },
 ];
 
 const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [messageApi, contextHolder] = message.useMessage();
+  const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
+  // 存储用户配额信息
+  const [userQuota, setUserQuota] = useState<UserQuotaInfo | null>(null);
   const [isUploadVisible, setIsUploadVisible] = useState<boolean>(true);
   const [fileListType, setFileListType] = useState<"list" | "card">("card");
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
@@ -168,7 +173,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       progress: 67,
     },
   ]);
-  const [fileList, setFileList] = useState<FileItemProps[]>(mockFileList);
+  const [fileList, setFileList] = useState<FileItemProps[]>([]);
   const [isShowFileMenu, setIsShowFileMenu] = useState<boolean>(false);
   const [editingName, setEditingName] = useState<string>(""); // 编辑中的文件名
   const [isMultiSelect, setIsMultiSelect] = useState<boolean>(false); // 多选模式
@@ -182,17 +187,170 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [isShowMoveModal, setIsShowMoveModal] = useState<boolean>(false); // 文件移动弹窗
   //   const [showFolderMenu, setShowFolderMenu] = useState<boolean>(false); // 文件夹操作菜单
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null); // 当前点击的文件夹id
-  const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
-  const [folderList, setFolderList] = useState([
-    { id: 5, name: "用户上传", count: 1, icon: fileIcon, isReName: false },
-    { id: 6, name: "项目原型", count: 0, icon: fileIcon, isReName: false },
-    { id: 7, name: "交付文件", count: 0, icon: fileIcon, isReName: false },
-  ]);
-  const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
-  const [newFolderName, setNewFolderName] = useState<string>("");
-  const handleFolderClick = (id: number) => {
-    setIsUploadVisible(false);
-    setCurrentFolderId(id);
+  //   const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
+
+  //   const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
+  //   const [newFolderName, setNewFolderName] = useState<string>("");
+
+  // 获取用户信息
+  const getUserInfo = async () => {
+    const stored = localStorage.getItem("user_profile");
+    const userInfo = stored ? JSON.parse(stored) : null;
+    Promise.resolve().then(() => {
+      setUserInfo(userInfo);
+    });
+  };
+
+  // 获取用户配额用量
+  const getUserQuota = async () => {
+    try {
+      const res = await tenantApi.getQuota();
+      // 原始字节
+      const { limitBytes, usedBytes } = res.storage;
+      // 转换单位
+      const limitGB = (limitBytes / 1024 / 1024 / 1024).toFixed(2);
+      const usedMB = (usedBytes / 1024 / 1024).toFixed(2);
+      // 构造带字符串的新对象
+      const quotaWithStr: UserQuotaInfo = {
+        ...res,
+        storage: {
+          ...res.storage,
+          limitBytesStr: `${limitGB} GB`,
+          usedBytesStr: `${usedMB} MB`,
+        },
+      };
+      setUserQuota(quotaWithStr);
+    } catch (error) {
+      console.log("获取配额失败", error);
+    }
+  };
+
+  useEffect(() => {
+    const init = async () => {
+      getUserInfo();
+      await getUserQuota();
+    };
+    init();
+  }, []);
+
+  // 定义统一的转换函数，同时支持 File 和 TenantFile
+  const transformFileList = (list: (File | TenantFile)[]): FileItemProps[] => {
+    // 定义文件类型与图标的映射
+    const fileIconMap: Record<FileType, string> = {
+      image: imageIcon,
+      video: videoIcon,
+      document: documentIcon,
+      spreadsheet: spreadsheetIcon,
+      presentation: presentationIcon,
+      code: codeIcon,
+      other: otherIcon,
+    };
+
+    return list.map((item) => {
+      // 判断是 File 类型还是 TenantFile 类型
+      const isFileType = "project" in item; // File 类型有 project 字段
+
+      if (isFileType) {
+        // 处理 File 类型
+        const fileItem = item as File;
+        return {
+          id: fileItem.id,
+          name: fileItem.name,
+          size: fileItem.size,
+          fileType: fileItem.fileType,
+          url: fileItem.url,
+          thumbnailUrl: fileItem.thumbnailUrl,
+          createdAt: fileItem.createdAt,
+          updatedAt: fileItem.updatedAt,
+          project: fileItem.project,
+          folder: fileItem.folder,
+          mimeType: fileItem.mimeType,
+          description: fileItem.description,
+          path: fileItem.path,
+          // 扩展字段
+          sizeStr: (fileItem.size / 1024 / 1024).toFixed(2) + "MB",
+          isReName: false,
+          isFolder: false,
+          imgSrc:
+            fileItem.fileType === "image" && fileItem.url
+              ? fileItem.url
+              : fileIconMap[fileItem.fileType] || otherIcon,
+        };
+      } else {
+        // 处理 TenantFile 类型
+        const tenantItem = item as TenantFile;
+        return {
+          id: tenantItem.id,
+          name: tenantItem.name,
+          size: tenantItem.size,
+          fileType: tenantItem.fileType,
+          url: tenantItem.url,
+          thumbnailUrl: tenantItem.thumbnailUrl,
+          createdAt: tenantItem.createdAt,
+          updatedAt: tenantItem.updatedAt,
+          // File 类型必需但 TenantFile 没有的字段，设置默认值
+          project: 0,
+          folder: null,
+          mimeType: tenantItem.mime_type,
+          description: "",
+          path: tenantItem.path,
+          // 扩展字段
+          sizeStr: (tenantItem.size / 1024 / 1024).toFixed(2) + "MB",
+          isReName: false,
+          isFolder: false,
+          imgSrc: fileIconMap[tenantItem.fileType] || otherIcon,
+        };
+      }
+    });
+  };
+
+  const getQuickAccessFile = async (id: number, fileType: FileType | null) => {
+    try {
+      let res = [];
+      if (fileType) {
+        res = await fileApi.getFiles({ fileType });
+      } else {
+        res = await fileApi.getFiles();
+      }
+      const list = transformFileList(res);
+      setFileList(list);
+      setCurrentFolderId(id);
+      setIsUploadVisible(false);
+    } catch (error) {
+      console.log("获取文件列表失败", error);
+      messageApi.error("获取文件列表失败");
+    }
+  };
+
+  const getTenantFile = async (id: number, source: FileSource) => {
+    try {
+      const res = await tenantApi.getQuotaFiles({ source });
+      console.log("获取文件列表成功:", res);
+      const list = transformFileList(res);
+      setFileList(list);
+      setCurrentFolderId(id);
+      setIsUploadVisible(false);
+    } catch (error) {
+      console.log("获取文件列表失败", error);
+      messageApi.error("获取文件列表失败");
+    }
+  };
+
+  const handleFolderClick = async (
+    id: number,
+    fileType?: FileType | null | "all",
+    source?: FileSource,
+  ) => {
+    if (fileType) {
+      if (fileType === "all") {
+        getQuickAccessFile(id, null);
+      } else {
+        getQuickAccessFile(id, fileType);
+      }
+    }
+    if (source) {
+      getTenantFile(id, source);
+    }
   };
 
   const handleUploadClick = () => {
@@ -307,7 +465,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     );
   };
 
-  const handleOpenMultiSelect = (e: React.MouseEvent, currentId: number) => {
+  const handleOpenMultiSelect = (currentId: number) => {
     // e.stopPropagation();
     setIsMultiSelectVisible(true);
     setIsShowFileMenu(false);
@@ -349,10 +507,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const onConfirmDel = () => {
     if (isFolderType && currentFolderId !== null) {
       // --- 删除文件夹逻辑 ---
-      setFolderList((prev) =>
-        prev.filter((folder) => folder.id !== currentFolderId),
-      );
-      messageApi.success("文件夹删除成功");
+      //   setFolderList((prev) =>
+      //     prev.filter((folder) => folder.id !== currentFolderId),
+      //   );
+      //   messageApi.success("文件夹删除成功");
 
       // 重置选中状态
       setCurrentFolderId(null);
@@ -426,21 +584,21 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //   };
 
   // 完成文件夹重命名
-  const handleFinishFolderRename = () => {
-    setFolderList((prev) =>
-      prev.map((folder) =>
-        folder.id === currentFolderId
-          ? { ...folder, isReName: false, name: editingFolderName.trim() }
-          : folder,
-      ),
-    );
-    messageApi.success("文件夹重命名成功");
-  };
+  //   const handleFinishFolderRename = () => {
+  //     setFolderList((prev) =>
+  //       prev.map((folder) =>
+  //         folder.id === currentFolderId
+  //           ? { ...folder, isReName: false, name: editingFolderName.trim() }
+  //           : folder,
+  //       ),
+  //     );
+  //     messageApi.success("文件夹重命名成功");
+  //   };
 
   // 键盘回车确认重命名
-  const handleFolderRenameKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") handleFinishFolderRename();
-  };
+  //   const handleFolderRenameKeyDown = (e: React.KeyboardEvent) => {
+  //     if (e.key === "Enter") handleFinishFolderRename();
+  //   };
 
   //关闭文件悬浮菜单
   const onCloseFileMenu = () => {
@@ -453,30 +611,30 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //     setIsAddFolder(true);
   //   };
 
-  const onConfirmAddFolder = () => {
-    if (!newFolderName.trim()) {
-      messageApi.error("请输入文件夹名称");
-      return;
-    }
+  //   const onConfirmAddFolder = () => {
+  //     if (!newFolderName.trim()) {
+  //       messageApi.error("请输入文件夹名称");
+  //       return;
+  //     }
 
-    const maxId = folderList.reduce((max, item) => Math.max(max, item.id), 5);
+  //     const maxId = folderList.reduce((max, item) => Math.max(max, item.id), 5);
 
-    // 新增文件夹
-    const newFolder = {
-      id: maxId + 1,
-      name: newFolderName.trim(),
-      count: 0,
-      icon: fileIcon,
-      isReName: false,
-    };
+  //     // 新增文件夹
+  //     const newFolder = {
+  //       id: maxId + 1,
+  //       name: newFolderName.trim(),
+  //       count: 0,
+  //       icon: fileIcon,
+  //       isReName: false,
+  //     };
 
-    setFolderList((prev) => [...prev, newFolder]);
-    messageApi.success("新建文件夹成功");
+  //     setFolderList((prev) => [...prev, newFolder]);
+  //     messageApi.success("新建文件夹成功");
 
-    // 关闭输入框
-    setIsAddFolder(false);
-    setNewFolderName("");
-  };
+  //     // 关闭输入框
+  //     setIsAddFolder(false);
+  //     setNewFolderName("");
+  //   };
 
   const FileMenu: React.FC<FileMenuProps> = ({
     onCheck,
@@ -572,13 +730,28 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                   <FolderFilled />
                 </div>
                 <div className={styles.userSpaceDetail}>
-                  <div className={styles.userName}>userName的空间</div>
-                  <div className={styles.userSpaceSize}>155.69 MB / 1 GB</div>
+                  <div className={styles.userName}>
+                    {userInfo?.nickname || "我的"}的空间
+                  </div>
+                  <div className={styles.userSpaceSize}>
+                    {userQuota?.storage.usedBytesStr} /{" "}
+                    {userQuota?.storage.limitBytesStr}
+                  </div>
                 </div>
               </div>
               <div className={styles.userSpaceProgress}>
                 <Progress
-                  percent={50}
+                  percent={
+                    userQuota?.storage?.usedBytes &&
+                    userQuota?.storage?.limitBytes
+                      ? Math.min(
+                          (userQuota.storage.usedBytes /
+                            userQuota.storage.limitBytes) *
+                            100,
+                          100,
+                        )
+                      : 0
+                  }
                   showInfo={false}
                   strokeColor="var(--v-file-upload-main-color)"
                   trailColor="var( --v-file-upload-user-space-progress-trail-color)"
@@ -605,7 +778,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       <div
                         className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
                         key={index}
-                        onClick={() => handleFolderClick(item.id)}
+                        onClick={() =>
+                          handleFolderClick(item.id, item.fileType)
+                        }
                       >
                         <div
                           className={styles.folderNameBody}
@@ -655,7 +830,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       <div
                         className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
                         key={index}
-                        onClick={() => handleFolderClick(item.id)}
+                        onClick={() =>
+                          handleFolderClick(item.id, null, item.source)
+                        }
                       >
                         <div
                           className={styles.folderNameBody}
@@ -675,20 +852,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                             alt="file"
                             className={styles.itemIcon}
                           />
-                          {item.isReName ? (
-                            <Input
-                              autoFocus
-                              value={editingFolderName}
-                              onChange={(e) =>
-                                setEditingFolderName(e.target.value)
-                              }
-                              onBlur={handleFinishFolderRename}
-                              onKeyDown={handleFolderRenameKeyDown}
-                              className={styles.folderNameInput}
-                            />
-                          ) : (
-                            item.name
-                          )}
+                          {item.name}
                         </div>
                         <div
                           className={styles.folderCount}
@@ -738,7 +902,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       </div>
                     );
                   })}
-                  {isShowAddFolder && (
+                  {/* {isShowAddFolder && (
                     <div className={styles.addFileBody}>
                       <Input
                         autoFocus
@@ -753,7 +917,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                         <PlusOutlined />
                       </Button>
                     </div>
-                  )}
+                  )} */}
                   {/* {!isShowAddFolder && (
                     <Button
                       className={styles.addFolderBtn}
@@ -985,9 +1149,22 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     className={styles.folderImage}
                                   />
                                 ) : (
-                                  <div
-                                    className={styles.fileDetailImageBody}
-                                  ></div>
+                                  <div className={styles.fileDetailImageBody}>
+                                    <img
+                                      src={item.imgSrc}
+                                      className={styles.fileDetailImage}
+                                      style={{
+                                        width:
+                                          item.fileType === "image"
+                                            ? "100%"
+                                            : "66px",
+                                        height:
+                                          item.fileType === "image"
+                                            ? "100%"
+                                            : "66px",
+                                      }}
+                                    />
+                                  </div>
                                 )}
                                 <div className={styles.fileDetailInfo}>
                                   {item.isReName ? (
@@ -1013,7 +1190,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   )}
 
                                   <div className={styles.fileDetailFileSize}>
-                                    {item.size} MB
+                                    {item.sizeStr}
                                   </div>
                                 </div>
                                 <div className={styles.fileDetailActionList}>
@@ -1058,8 +1235,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                 {isShowFileMenu &&
                                   selectedItemId === item.id && (
                                     <FileMenu
-                                      onCheck={(e) =>
-                                        handleOpenMultiSelect(e, item.id)
+                                      onCheck={() =>
+                                        handleOpenMultiSelect(item.id)
                                       }
                                       onRename={() =>
                                         handleStartRename(item.id, item.name)
@@ -1119,7 +1296,22 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     ) : (
                                       <div
                                         className={styles.fileLateralImageBody}
-                                      ></div>
+                                      >
+                                        <img
+                                          src={item.imgSrc}
+                                          className={styles.fileLateralImage}
+                                          style={{
+                                            width:
+                                              item.fileType === "image"
+                                                ? "100%"
+                                                : "24px",
+                                            height:
+                                              item.fileType === "image"
+                                                ? "100%"
+                                                : "24px",
+                                          }}
+                                        />
+                                      </div>
                                     )}
                                     <div
                                       className={styles.fileLateralFileDetail}
@@ -1155,13 +1347,13 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                       <div
                                         className={styles.fileLateralFileTime}
                                       >
-                                        {item.date}
+                                        {item.updatedAt}
                                       </div>
                                     </div>
                                   </div>
                                   <div className={styles.fileLateralItemAction}>
                                     <div className={styles.fileLateralItemSize}>
-                                      {item.size} MB
+                                      {item.sizeStr}
                                     </div>
                                     <div
                                       className={styles.fileDetailActionIcon}
@@ -1175,8 +1367,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   {isShowFileMenu &&
                                     selectedItemId === item.id && (
                                       <FileMenu
-                                        onCheck={(e) =>
-                                          handleOpenMultiSelect(e, item.id)
+                                        onCheck={() =>
+                                          handleOpenMultiSelect(item.id)
                                         }
                                         onRename={() =>
                                           handleStartRename(item.id, item.name)
