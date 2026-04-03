@@ -706,6 +706,10 @@
   flex-shrink: 0;
 }
 
+.requirements-layout__requirement-icon--implicit {
+  color: var(--color-warning, #faad14);
+}
+
 .requirements-layout__requirement-content {
   flex: 1;
   font-size: 15px;

@@ -39,6 +39,7 @@ import {
 import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import FileUpload from "@/components/FileUpload/FileUpload";
 type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
 const getBase64 = (file: FileType): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -240,6 +241,7 @@ export function HomePage({ className }: HomePageProps) {
     [selectedElements],
   );
   const [showGuidance, setShowGuidance] = useState(is_new_user);
+  const [isShowFileUpload, setIsShowFileUpload] = useState<boolean>(false);
 
   // 设计生成控制回调
   const handleDesignBackground = useCallback(async () => {
@@ -272,6 +274,17 @@ export function HomePage({ className }: HomePageProps) {
   // 处理开始使用
   const handleStartUsing = () => {
     setShowGuidance(false);
+  };
+
+  //文件管理器
+  // 关闭文件管理器
+  const handleCloseFileManager = () => {
+    setIsShowFileUpload(false);
+  };
+
+  //打开文件管理器
+  const handleOpenFileManager = () => {
+    setIsShowFileUpload(true);
   };
 
   // 监听消息容器的滚动事件
@@ -782,8 +795,7 @@ export function HomePage({ className }: HomePageProps) {
 
     setLoading(true);
 
-    // 重置需求数组
-    setRequirements([]);
+    // 增量模式：不再清空需求数组，保留已有需求
     let chatDoneReceived = false;
 
     try {
@@ -797,9 +809,15 @@ export function HomePage({ className }: HomePageProps) {
         setConversationId(currentConversationId);
       }
 
-      // 使用Map来管理需求，键为索引，确保每个需求只被创建一次
-      const requirementMap = new Map<number, Requirement>();
-      let currentStreamingIndex: number | null = null;
+      // 使用Map来管理需求，预填充已有需求以支持增量更新
+      const requirementMap = new Map<number | string, Requirement>();
+      // 预填充已有需求（以 DB ID 为键）
+      requirements.forEach((req) => {
+        if (/^\d+$/.test(req.id)) {
+          requirementMap.set(req.id, { ...req });
+        }
+      });
+      let currentStreamingIndex: number | string | null = null;
 
       // 解析JSON的辅助函数
       const parseRequirementFromJson = (rawJson: string) => {
@@ -850,17 +868,38 @@ export function HomePage({ className }: HomePageProps) {
 
       // 更新需求列表的辅助函数
       const updateRequirementsFromMap = () => {
-        const reqArray: Requirement[] = [];
-        const maxIndex = Math.max(...Array.from(requirementMap.keys()));
+        const explicitReqs: Requirement[] = [];
+        const implicitReqs: Requirement[] = [];
 
-        for (let i = 0; i <= maxIndex; i++) {
-          const req = requirementMap.get(i);
-          if (req) {
-            reqArray.push(req);
-          }
+        // DB ID keys (纯数字字符串，如 "1489") - 已有需求，保持原有顺序
+        const dbIdKeys = Array.from(requirementMap.keys())
+          .filter((k): k is string => typeof k === 'string' && /^\d+$/.test(k));
+        // 数字 key (流式新增的临时 key)
+        const numericKeys = Array.from(requirementMap.keys())
+          .filter((k): k is number => typeof k === 'number')
+          .sort((a, b) => a - b);
+        // 其他字符串 key (implicit- 或 new- 前缀)
+        const otherStringKeys = Array.from(requirementMap.keys())
+          .filter((k): k is string => typeof k === 'string' && !/^\d+$/.test(k));
+
+        // 先放已有需求（保持原始顺序）
+        for (const k of dbIdKeys) {
+          const req = requirementMap.get(k);
+          if (req && !req.isImplicit) explicitReqs.push(req);
+          else if (req && req.isImplicit) implicitReqs.push(req);
+        }
+        // 再放流式新增的需求（数字 key）
+        for (const k of numericKeys) {
+          const req = requirementMap.get(k);
+          if (req) explicitReqs.push(req);
+        }
+        // 最后放隐式/新增字符串 key 需求
+        for (const k of otherStringKeys) {
+          const req = requirementMap.get(k);
+          if (req) implicitReqs.push(req);
         }
 
-        setRequirements(reqArray);
+        setRequirements([...explicitReqs, ...implicitReqs]);
       };
 
       // 调用流式 chat API
@@ -887,21 +926,23 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementStart: (data) => {
-            currentStreamingIndex = data.index;
-            setStreamingRequirementIndex(data.index);
+            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            currentStreamingIndex = mapKey;
+            setStreamingRequirementIndex(typeof mapKey === 'number' ? mapKey : data.index);
 
             // 只创建一次需求对象
-            if (!requirementMap.has(data.index)) {
+            if (!requirementMap.has(mapKey)) {
               const newRequirement: Requirement = {
-                id: `req-${Date.now()}-${data.index}`,
+                id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
                 content: "",
                 type: "需求",
                 deliveryStandards: [],
                 isStreaming: true,
                 rawJson: "",
+                isImplicit: data.isImplicit || false,
               };
 
-              requirementMap.set(data.index, newRequirement);
+              requirementMap.set(mapKey, newRequirement);
               updateRequirementsFromMap();
             }
           },
@@ -936,7 +977,8 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementEnd: (data) => {
-            const existingReq = requirementMap.get(data.index);
+            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            const existingReq = requirementMap.get(mapKey);
             if (existingReq) {
               // 只更新状态，不创建新对象
               const finalizedReq: Requirement = {
@@ -944,44 +986,65 @@ export function HomePage({ className }: HomePageProps) {
                 isStreaming: false,
               };
 
-              requirementMap.set(data.index, finalizedReq);
+              requirementMap.set(mapKey, finalizedReq);
               updateRequirementsFromMap();
             }
 
-            if (currentStreamingIndex === data.index) {
+            if (currentStreamingIndex === mapKey) {
               currentStreamingIndex = null;
               setStreamingRequirementIndex(null);
             }
           },
 
           onRequirement: (data) => {
-            // 使用已有需求或创建新需求
-            const existingReq = requirementMap.get(data.index);
+            const dbId = data.requirement.id;
 
-            if (existingReq) {
-              // 更新现有需求
-              const updatedRequirement: Requirement = {
-                ...existingReq,
-                content: data.requirement.content || existingReq.content,
-                type: mapReqType(data.requirement.type),
-                deliveryStandards:
-                  data.requirement.deliveryStandards ||
-                  existingReq.deliveryStandards,
-                isStreaming: data.index === currentStreamingIndex,
-              };
-
-              requirementMap.set(data.index, updatedRequirement);
-            } else {
-              // 创建新需求
-              const newRequirement: Requirement = {
-                id: `req-${Date.now()}-${data.index}`,
-                content: data.requirement.content || "",
+            if (dbId != null) {
+              // 增量更新：通过 DB ID 更新已有需求
+              const existingKey = dbId.toString();
+              const existingReq = requirementMap.get(existingKey);
+              requirementMap.set(existingKey, {
+                ...(existingReq || {}),
+                id: existingKey,
+                content: data.requirement.content || '',
                 type: mapReqType(data.requirement.type),
                 deliveryStandards: data.requirement.deliveryStandards || [],
-                isStreaming: data.index === currentStreamingIndex,
-              };
+                isStreaming: false,
+                isImplicit: data.isImplicit || false,
+              });
+              // 清理对应的流式临时 key
+              const streamKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+              if (requirementMap.has(streamKey)) {
+                requirementMap.delete(streamKey);
+              }
+            } else {
+              // 新增需求（无 DB ID）
+              const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+              const existingReq = requirementMap.get(mapKey);
 
-              requirementMap.set(data.index, newRequirement);
+              if (existingReq) {
+                // 更新流式阶段创建的临时需求
+                requirementMap.set(mapKey, {
+                  ...existingReq,
+                  content: data.requirement.content || existingReq.content,
+                  type: mapReqType(data.requirement.type),
+                  deliveryStandards:
+                    data.requirement.deliveryStandards ||
+                    existingReq.deliveryStandards,
+                  isStreaming: mapKey === currentStreamingIndex,
+                  isImplicit: data.isImplicit || false,
+                });
+              } else {
+                // 创建新需求
+                requirementMap.set(mapKey, {
+                  id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
+                  content: data.requirement.content || "",
+                  type: mapReqType(data.requirement.type),
+                  deliveryStandards: data.requirement.deliveryStandards || [],
+                  isStreaming: mapKey === currentStreamingIndex,
+                  isImplicit: data.isImplicit || false,
+                });
+              }
             }
 
             updateRequirementsFromMap();
@@ -1141,7 +1204,7 @@ export function HomePage({ className }: HomePageProps) {
               return [...filtered, userMsg, assistantMsg];
             });
 
-            // 处理最终需求 - 增量更新
+            // 处理最终需求 - 增量合并模式
             const createdRequirements = data.requirementsCreated || [];
             const updatedRequirements = data.requirementsUpdated || [];
 
@@ -1155,29 +1218,30 @@ export function HomePage({ className }: HomePageProps) {
                   typeof ds === "string" ? ds : ds.content,
                 ) || [],
               isStreaming: false,
+              isImplicit: req.isImplicit || false,
             });
 
             if (
               createdRequirements.length > 0 ||
               updatedRequirements.length > 0
             ) {
-              // done 是权威数据源，替换流式阶段的临时数据
+              // 增量合并：保留所有已有需求，覆盖更新的，追加新增的
               setRequirements((prev) => {
                 const reqMap = new Map<string, Requirement>();
 
-                // 只保留之前已持久化的需求（真实 DB ID 是纯数字）
-                // 流式阶段的临时 ID（req-xxx-0）会被自然过滤掉
+                // 保留所有已有需求（包括之前轮次的）
                 prev.forEach((req) => {
                   if (req.content && /^\d+$/.test(req.id)) {
                     reqMap.set(req.id, { ...req, isStreaming: false });
                   }
                 });
 
-                // 用 done 事件的权威数据覆盖
+                // 覆盖更新的需求
                 updatedRequirements.forEach((req) => {
                   const formatted = formatRequirement(req);
                   reqMap.set(formatted.id, formatted);
                 });
+                // 追加新增的需求
                 createdRequirements.forEach((req) => {
                   const formatted = formatRequirement(req);
                   reqMap.set(formatted.id, formatted);
@@ -1188,11 +1252,11 @@ export function HomePage({ className }: HomePageProps) {
                 );
               });
             } else {
-              // 如果没有最终需求，确保所有需求都标记为完成
-              requirementMap.forEach((req, key) => {
-                requirementMap.set(key, { ...req, isStreaming: false });
-              });
-              updateRequirementsFromMap();
+              // 增量模式：LLM 输出空数组表示不需要改动，保留所有已有需求
+              // 只需要标记流式状态结束
+              setRequirements((prev) =>
+                prev.map((req) => ({ ...req, isStreaming: false })),
+              );
             }
 
             // 更新预计交付物
@@ -1351,6 +1415,8 @@ export function HomePage({ className }: HomePageProps) {
         showRequirements ? "home-page--full-height" : ""
       } ${className || ""}`}
     >
+      {isShowFileUpload && <FileUpload onClose={handleCloseFileManager} />}
+
       {contextHolder}
       {showModal && (
         <PricingModal handleShowModal={() => setShowModal(false)} />
@@ -1572,7 +1638,13 @@ export function HomePage({ className }: HomePageProps) {
                 />
 
                 <div className="input-card__actions">
-                  <Upload
+                  <button
+                    className="input-card__add-btn"
+                    onClick={handleOpenFileManager}
+                  >
+                    <Plus size={20} />
+                  </button>
+                  {/* <Upload
                     customRequest={customUploadRequest}
                     listType="picture"
                     fileList={fileList}
@@ -1586,7 +1658,7 @@ export function HomePage({ className }: HomePageProps) {
                         <Plus size={20} />
                       </button>
                     </div>
-                  </Upload>
+                  </Upload> */}
                   <button
                     className="input-card__add-btn"
                     onClick={handleNewConversation}

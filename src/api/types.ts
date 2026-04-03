@@ -289,6 +289,8 @@ export interface Requirement {
   type: RequirementType;
   deliveryStandards: DeliveryStandard[];
   createdAt: string;
+  isImplicit?: boolean;
+  reason?: string;
 }
 
 export interface RequirementCreate {
