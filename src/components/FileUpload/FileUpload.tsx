@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Progress, Button, Input, message, Upload } from "antd";
 import {
   FolderFilled,
@@ -31,12 +32,12 @@ import type {
   UserProfile,
   FileType,
   FileSource,
-  File,
+  File as ApiFileType,
   TenantFile,
 } from "@/api";
 import DelConfirmModal from "./components/DelConfirmModal/DelConfirmModal";
 import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
-import { fileApi, tenantApi } from "@/api";
+import { fileApi, tenantApi, projectApi, conversationApi } from "@/api";
 import styles from "./FileUpload.module.css";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
@@ -151,6 +152,19 @@ const folderList: Array<FolderItemProps> = [
   },
 ];
 
+// ============ 类型定义 ============
+interface UploadFileItem {
+  id: string;
+  name: string;
+  size: string;
+  sizeBytes: number;
+  progress: number;
+  file?: globalThis.File;
+  fileId?: number;
+  status: "uploading" | "completed" | "error";
+  errorMessage?: string;
+}
+
 const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [messageApi, contextHolder] = message.useMessage();
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
@@ -159,20 +173,14 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [isUploadVisible, setIsUploadVisible] = useState<boolean>(true);
   const [fileListType, setFileListType] = useState<"list" | "card">("card");
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
-  const [uploadFileList, setUploadFileList] = useState([
-    {
-      id: 0,
-      name: "20251210-172735.jpeg",
-      size: 2.29,
-      progress: 100,
-    },
-    {
-      id: 1,
-      name: "20251210-172735.jpeg",
-      size: 2.29,
-      progress: 67,
-    },
-  ]);
+  const [searchParams] = useSearchParams();
+  const projectIdFromUrl = searchParams.get("projectId");
+
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  //   const [isLoadingConversation, setIsLoadingConversation] = useState(false);
+  const [uploadFileList, setUploadFileList] = useState<UploadFileItem[]>([]);
+  // 添加 ref 跟踪正在上传的文件
+  const uploadingFileNamesRef = useRef<Set<string>>(new Set());
   const [fileList, setFileList] = useState<FileItemProps[]>([]);
   const [isShowFileMenu, setIsShowFileMenu] = useState<boolean>(false);
   const [editingName, setEditingName] = useState<string>(""); // 编辑中的文件名
@@ -234,7 +242,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   }, []);
 
   // 定义统一的转换函数，同时支持 File 和 TenantFile
-  const transformFileList = (list: (File | TenantFile)[]): FileItemProps[] => {
+  const transformFileList = (
+    list: (ApiFileType | TenantFile)[],
+  ): FileItemProps[] => {
     // 定义文件类型与图标的映射
     const fileIconMap: Record<FileType, string> = {
       image: imageIcon,
@@ -252,7 +262,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
 
       if (isFileType) {
         // 处理 File 类型
-        const fileItem = item as File;
+        const fileItem = item as ApiFileType;
         return {
           id: fileItem.id,
           name: fileItem.name,
@@ -288,7 +298,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
           thumbnailUrl: tenantItem.thumbnailUrl,
           createdAt: tenantItem.createdAt,
           updatedAt: tenantItem.updatedAt,
-          // File 类型必需但 TenantFile 没有的字段，设置默认值
+          // ApiFileType 类型必需但 TenantFile 没有的字段，设置默认值
           project: 0,
           folder: null,
           mimeType: tenantItem.mime_type,
@@ -360,31 +370,275 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
 
   //切换文件列表类型
   const handleFileListTypeChange = (type: "list" | "card") => {
+    if (isUploadVisible) {
+      messageApi.warning("上传文件下无法切换文件列表类型");
+      return;
+    }
     setFileListType(type);
     setIsShowFileMenu(false);
     setIsMultiSelect(false);
     setSelectedFiles([]);
   };
 
-  const props: UploadProps = {
-    name: "file",
-    multiple: true,
-    action: "https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload",
-    onChange(info) {
-      const { status } = info.file;
-      if (status !== "uploading") {
-        console.log(info.file, info.fileList);
+  // 获取或创建 conversationId
+  const getOrCreateConversationId = useCallback(async (): Promise<
+    number | null
+  > => {
+    if (conversationId) return conversationId;
+
+    // setIsLoadingConversation(true);
+    try {
+      // 如果有 projectId，尝试获取已有的 conversation
+      if (projectIdFromUrl) {
+        try {
+          const proj = await projectApi.getProject(Number(projectIdFromUrl));
+          if (proj.mainConversation) {
+            const conv = await conversationApi.getConversation(
+              proj.mainConversation,
+            );
+            setConversationId(conv.id);
+            return conv.id;
+          }
+        } catch (err) {
+          console.warn("Failed to get conversation from project:", err);
+        }
       }
-      if (status === "done") {
-        messageApi.success(`${info.file.name} file uploaded successfully.`);
-      } else if (status === "error") {
-        messageApi.error(`${info.file.name} file upload failed.`);
-      }
-    },
-    onDrop(e) {
-      console.log("Dropped files", e.dataTransfer.files);
-    },
+
+      // 创建新对话
+      const newConversation = await conversationApi.createConversation({
+        title: `文件上传-${new Date().toLocaleString()}`,
+      });
+      setConversationId(newConversation.id);
+      localStorage.setItem(
+        "last_used_conversation_id",
+        String(newConversation.id),
+      );
+      return newConversation.id;
+    } catch {
+      messageApi.error("创建对话失败");
+      return null;
+    } finally {
+      //   setIsLoadingConversation(false);
+    }
+  }, [conversationId, projectIdFromUrl]);
+
+  // 格式化文件大小
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return "0 B";
+    const k = 1024;
+    const sizes = ["B", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
+
+  // 更新文件进度
+  const updateFileProgress = (fileId: string, progress: number) => {
+    setUploadFileList((prev) =>
+      prev.map((item) => (item.id === fileId ? { ...item, progress } : item)),
+    );
+  };
+
+  // 更新文件状态
+  const updateFileStatus = (
+    fileId: string,
+    status: "uploading" | "completed" | "error",
+    progress: number,
+    backendFileId?: number,
+    errorMessage?: string,
+  ) => {
+    setUploadFileList((prev) =>
+      prev.map((item) =>
+        item.id === fileId
+          ? {
+              ...item,
+              status,
+              progress,
+              fileId: backendFileId || item.fileId,
+              errorMessage,
+            }
+          : item,
+      ),
+    );
+  };
+
+  // 处理文件上传
+  const handleFileUpload = useCallback(
+    async (file: File) => {
+      // 检查是否正在上传
+      if (uploadingFileNamesRef.current.has(file.name)) {
+        // messageApi.warning(`文件 ${file.name} 正在上传中，请勿重复添加`);
+        return;
+      }
+
+      // 检查是否已存在相同文件正在上传（从列表中检查）
+      const existingFile = uploadFileList.find(
+        (item) => item.name === file.name && item.status === "uploading",
+      );
+      if (existingFile) {
+        messageApi.warning(`文件 ${file.name} 正在上传中`);
+        return;
+      }
+
+      // 添加到上传中集合
+      uploadingFileNamesRef.current.add(file.name);
+
+      // 获取对话 ID
+      const currentConvId = await getOrCreateConversationId();
+      if (!currentConvId) {
+        messageApi.error("无法获取对话 ID");
+        uploadingFileNamesRef.current.delete(file.name);
+        return;
+      }
+
+      // 创建文件项
+      const fileItemId = `${Date.now()}-${Math.random()}`;
+      const newFileItem: UploadFileItem = {
+        id: fileItemId,
+        name: file.name,
+        size: formatFileSize(file.size),
+        sizeBytes: file.size,
+        progress: 0,
+        file,
+        status: "uploading",
+      };
+
+      setUploadFileList((prev) => [...prev, newFileItem]);
+
+      try {
+        // 使用 fileApi.uploadFile - 内部自动处理分片上传
+        const uploadedFile = await fileApi.uploadFile(
+          file,
+          currentConvId,
+          (percent: number) => {
+            updateFileProgress(fileItemId, percent);
+          },
+        );
+
+        // 上传成功
+        updateFileStatus(fileItemId, "completed", 100, uploadedFile.id);
+        messageApi.success(`${file.name} 上传成功`);
+
+        // 如果有 projectId，关联文件到项目
+        if (projectIdFromUrl && uploadedFile.id) {
+          try {
+            await fileApi.updateFile(uploadedFile.id, {
+              projectId: parseInt(projectIdFromUrl),
+            });
+          } catch (err) {
+            console.warn("Failed to associate file with project:", err);
+          }
+        }
+
+        // 刷新当前文件列表
+        if (currentFolderId !== null) {
+          await refreshCurrentFileList();
+        }
+      } catch (error) {
+        console.error("Upload failed:", error);
+        const errorMessage =
+          error instanceof Error ? error.message : "上传失败";
+        updateFileStatus(fileItemId, "error", 0, undefined, errorMessage);
+        messageApi.error(`${file.name} 上传失败: ${errorMessage}`);
+      } finally {
+        // 无论成功还是失败，都从集合中移除
+        uploadingFileNamesRef.current.delete(file.name);
+      }
+    },
+    [
+      uploadFileList,
+      getOrCreateConversationId,
+      projectIdFromUrl,
+      currentFolderId,
+      messageApi,
+    ],
+  );
+
+  // 刷新当前文件列表（根据当前选中的文件夹）
+  const refreshCurrentFileList = async () => {
+    if (currentFolderId === null) return;
+
+    const currentQuickAccess = quickAccessList.find(
+      (item) => item.id === currentFolderId,
+    );
+    const currentFolder = folderList.find(
+      (item) => item.id === currentFolderId,
+    );
+
+    if (currentQuickAccess) {
+      if (currentQuickAccess.fileType === "all") {
+        await getQuickAccessFile(currentFolderId, null);
+      } else if (currentQuickAccess.fileType) {
+        await getQuickAccessFile(currentFolderId, currentQuickAccess.fileType);
+      }
+    } else if (currentFolder?.source) {
+      await getTenantFile(currentFolderId, currentFolder.source);
+    }
+  };
+
+  // 删除/取消上传
+  const handleDeleteUploadFile = (fileId: string, fileName: string) => {
+    // 从上传中集合移除
+    uploadingFileNamesRef.current.delete(fileName);
+    setUploadFileList((prev) => prev.filter((item) => item.id !== fileId));
+    messageApi.success(`已删除: ${fileName}`);
+  };
+
+  const draggerProps: UploadProps = useMemo(
+    () => ({
+      name: "file",
+      multiple: true,
+      showUploadList: false,
+      accept: ".jpg,.jpeg,.png,.gif,.mp4,.pdf,.psd,.ai,.doc,.docx,.ppt,.pptx",
+      customRequest: async ({ file, onSuccess, onError }) => {
+        const uploadFile = file as File;
+
+        // 文件大小校验（2GB）
+        const maxSize = 2 * 1024 * 1024 * 1024;
+        if (uploadFile.size > maxSize) {
+          messageApi.error(`文件 ${uploadFile.name} 超过 2GB 限制`);
+          onError?.(new Error("文件过大"));
+          return;
+        }
+
+        try {
+          await handleFileUpload(uploadFile);
+          onSuccess?.({});
+        } catch (error) {
+          onError?.(error as Error);
+        }
+      },
+      onDrop(e) {
+        const files = Array.from(e.dataTransfer.files);
+        const maxBatchSize = 10;
+        if (files.length > maxBatchSize) {
+          messageApi.warning(`一次最多上传 ${maxBatchSize} 个文件`);
+          return;
+        }
+        // 使用 setTimeout 避免阻塞
+        setTimeout(() => {
+          files.forEach((file) => handleFileUpload(file));
+        }, 0);
+      },
+    }),
+    [handleFileUpload, messageApi],
+  );
+
+  // 获取上传统计
+  const getUploadStats = () => {
+    const total = uploadFileList.length;
+    const completed = uploadFileList.filter(
+      (item) => item.status === "completed",
+    ).length;
+    const uploading = uploadFileList.filter(
+      (item) => item.status === "uploading",
+    ).length;
+    const failed = uploadFileList.filter(
+      (item) => item.status === "error",
+    ).length;
+    return { total, completed, uploading, failed };
+  };
+
+  const { total, completed, failed } = getUploadStats();
 
   // 处理文件项点击事件
   const handleFileItemClick = (itemId: number, e: React.MouseEvent) => {
@@ -392,14 +646,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     setSelectedItemId(itemId);
     setIsShowFileMenu(true);
     setSelectedFiles([itemId]);
-  };
-
-  // 删除上传文件
-  const handleDeleteUploadFile = (fileId: number, fileName: string) => {
-    setUploadFileList((prevList) =>
-      prevList.filter((item) => item.id !== fileId),
-    );
-    messageApi.success(`文件删除成功: ${fileName}`);
   };
 
   // 开始重命名
@@ -715,7 +961,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
             name={
               isFolderType
                 ? folderList.find((f) => f.id === currentFolderId)?.name || ""
-                : selectedFiles.length + "个"
+                : isMultiSelect
+                  ? selectedFiles.length + "个"
+                  : fileList.find((f) => f.id === selectedItemId)?.name || ""
             }
             isFolder={isFolderType}
             onCancel={onCancelDel}
@@ -936,6 +1184,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
           <div className={styles.fileUploadDetailBody}>
             <div className={styles.fileUploadDetailHeader}>
               <Input
+                disabled={isUploadVisible}
                 placeholder="搜索文件"
                 className={styles.fileInputBody}
                 prefix={
@@ -1014,7 +1263,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       将文件拖拽至下方区域，或点击选择文件
                     </p>
                     <div className={styles.draggerBody}>
-                      <Dragger {...props}>
+                      <Dragger {...draggerProps}>
                         <div className={styles.uploadIcon}>
                           <img
                             src={uploadIcon}
@@ -1035,7 +1284,12 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                           正在上传
                         </div>
                         <div className={styles.uploadFileListProgress}>
-                          1 / 3 项
+                          {completed} / {total} 项
+                          {failed > 0 && (
+                            <span className={styles.failedBadge}>
+                              失败: {failed}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className={styles.uploadFileListBody}>
@@ -1051,6 +1305,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                 >
                                   {item.progress === 100 ? (
                                     <CheckCircleOutlined />
+                                  ) : item.status === "error" ? (
+                                    <CloseOutlined />
                                   ) : (
                                     <FileOutlined />
                                   )}
@@ -1066,9 +1322,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                               </div>
                               <div className={styles.uploadFileAction}>
                                 <div className={styles.uploadFileStatus}>
-                                  {item.progress === 100
+                                  {item.status === "completed"
                                     ? "完成"
-                                    : `${item.progress}%`}
+                                    : item.status === "error"
+                                      ? "失败"
+                                      : `${item.progress}%`}
                                 </div>
                                 <Button
                                   type="primary"
