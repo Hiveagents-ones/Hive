@@ -13,6 +13,7 @@ import type {
   FileTree,
 } from "./types";
 import { keysToCamelCase, buildQueryString, extractResults } from "./utils";
+import type { FileSource } from "./tenant";
 
 // ============ Folder CRUD ============
 
@@ -25,7 +26,7 @@ interface FolderFilters {
  * Get all folders with optional filters
  */
 export async function getFolders(
-  filters?: FolderFilters
+  filters?: FolderFilters,
 ): Promise<FolderListItem[]> {
   const queryString = filters
     ? buildQueryString(filters as Record<string, unknown>)
@@ -50,7 +51,7 @@ export async function createFolder(data: FolderCreate): Promise<Folder> {
   const payload = {
     project: data.projectId,
     name: data.name,
-    parent: data.parentId || null,
+    parent: data.parentId,
   };
   const response = await apiClient.post("/folders/", payload);
   return keysToCamelCase<Folder>(response.data);
@@ -61,7 +62,7 @@ export async function createFolder(data: FolderCreate): Promise<Folder> {
  */
 export async function updateFolder(
   id: number,
-  data: Partial<FolderCreate>
+  data: Partial<FolderCreate>,
 ): Promise<Folder> {
   const payload: Record<string, unknown> = {};
   if (data.name !== undefined) payload.name = data.name;
@@ -139,7 +140,7 @@ export async function createFile(data: FileCreate): Promise<File> {
  */
 export async function updateFile(
   id: number,
-  data: Partial<FileCreate>
+  data: Partial<FileCreate>,
 ): Promise<File> {
   const payload: Record<string, unknown> = {};
 
@@ -166,17 +167,19 @@ export async function deleteFile(id: number): Promise<void> {
 
 // ============ File Search ============
 
+export interface FileKeys {
+  name: string;
+  fileType: FileType;
+  source: FileSource;
+}
+
 /**
  * Search files by name
  */
 export async function searchFiles(
-  query: string,
-  projectId?: number
+  fileKeys: Record<string, unknown>,
 ): Promise<File[]> {
-  const params: Record<string, unknown> = { q: query };
-  if (projectId) params.project = projectId;
-
-  const queryString = buildQueryString(params);
+  const queryString = fileKeys ? buildQueryString(fileKeys) : "";
   const response = await apiClient.get(`/files/search/${queryString}`);
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
@@ -184,17 +187,25 @@ export async function searchFiles(
 
 export async function searchPreviewFiles(
   query: string,
-  projectId?: number
+  projectId?: number,
 ): Promise<File[]> {
   const params: Record<string, unknown> = { q: query };
   if (projectId) params.project = projectId;
 
   const queryString = buildQueryString(params);
   const response = await apiClient.get(
-    `/files/search-previewable/${queryString}`
+    `/files/search-previewable/${queryString}`,
   );
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
+}
+// ============ File  ============
+/**
+ * rename file
+ */
+export async function renameFile(fileId: number, name: string): Promise<File> {
+  const response = await apiClient.post(`/files/${fileId}/rename/`, { name });
+  return keysToCamelCase<File>(response);
 }
 
 // ============ File Tree ============
@@ -249,7 +260,7 @@ export async function getPresignedUploadUrl(
   filename: string,
   contentType: string,
   size: number,
-  conversationId: number
+  conversationId?: number,
 ): Promise<PresignedUploadResponse> {
   const response = await apiClient.post("/files/presigned-upload/", {
     filename,
@@ -267,7 +278,7 @@ export async function uploadToS3(
   uploadUrl: string,
   file: Blob | ArrayBuffer,
   contentType: string,
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -314,7 +325,7 @@ async function initMultipartUpload(
   filename: string,
   contentType: string,
   size: number,
-  conversationId: number
+  conversationId?: number,
 ): Promise<MultipartInitResponse> {
   const response = await apiClient.post("/files/multipart-upload/init/", {
     filename,
@@ -332,7 +343,7 @@ async function initMultipartUpload(
 async function getMultipartPresignedUrls(
   s3Key: string,
   uploadId: string,
-  partNumbers: number[]
+  partNumbers: number[],
 ): Promise<MultipartPresignResponse> {
   const response = await apiClient.post("/files/multipart-upload/presign/", {
     s3_key: s3Key,
@@ -349,20 +360,17 @@ async function completeMultipartUpload(
   fileId: number,
   s3Key: string,
   uploadId: string,
-  parts: UploadPart[]
+  parts: UploadPart[],
 ): Promise<File> {
-  const response = await apiClient.post(
-    "/files/multipart-upload/complete/",
-    {
-      file_id: fileId,
-      s3_key: s3Key,
-      upload_id: uploadId,
-      parts: parts.map((p) => ({
-        part_number: p.partNumber,
-        etag: p.etag,
-      })),
-    }
-  );
+  const response = await apiClient.post("/files/multipart-upload/complete/", {
+    file_id: fileId,
+    s3_key: s3Key,
+    upload_id: uploadId,
+    parts: parts.map((p) => ({
+      part_number: p.partNumber,
+      etag: p.etag,
+    })),
+  });
   return keysToCamelCase<File>(response.data);
 }
 
@@ -373,7 +381,7 @@ async function completeMultipartUpload(
 async function uploadPart(
   url: string,
   data: Blob,
-  onProgress?: (loaded: number) => void
+  onProgress?: (loaded: number) => void,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -413,7 +421,7 @@ async function uploadPartsWithConcurrency(
   file: globalThis.File,
   urls: Record<number, string>,
   partSize: number,
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number) => void,
 ): Promise<UploadPart[]> {
   const partNumbers = Object.keys(urls)
     .map(Number)
@@ -460,7 +468,11 @@ async function uploadPartsWithConcurrency(
 
   // Launch concurrent workers
   const workers: Promise<void>[] = [];
-  for (let i = 0; i < Math.min(MULTIPART_CONCURRENCY, partNumbers.length); i++) {
+  for (
+    let i = 0;
+    i < Math.min(MULTIPART_CONCURRENCY, partNumbers.length);
+    i++
+  ) {
     workers.push(runNext());
   }
 
@@ -477,13 +489,13 @@ async function uploadPartsWithConcurrency(
  */
 export async function uploadFile(
   file: globalThis.File,
-  conversationId: number,
-  onProgress?: (percent: number) => void
+  // conversationId?: number,
+  onProgress?: (percent: number) => void,
 ): Promise<File> {
   // File size check
   if (file.size > MAX_FILE_SIZE) {
     throw new Error(
-      `File size (${(file.size / 1024 / 1024 / 1024).toFixed(1)}GB) exceeds the maximum allowed size (2GB)`
+      `File size (${(file.size / 1024 / 1024 / 1024).toFixed(1)}GB) exceeds the maximum allowed size (2GB)`,
     );
   }
 
@@ -492,19 +504,27 @@ export async function uploadFile(
   // Use multipart upload for large files
   if (file.size > MULTIPART_THRESHOLD) {
     // Step 1: Initialize multipart upload
-    const { fileId, uploadId, s3Key, partCount } =
-      await initMultipartUpload(file.name, contentType, file.size, conversationId);
+    const { fileId, uploadId, s3Key, partCount } = await initMultipartUpload(
+      file.name,
+      contentType,
+      file.size,
+      // conversationId,
+    );
 
     // Step 2: Get presigned URLs for all parts
     const partNumbers = Array.from({ length: partCount }, (_, i) => i + 1);
-    const { urls } = await getMultipartPresignedUrls(s3Key, uploadId, partNumbers);
+    const { urls } = await getMultipartPresignedUrls(
+      s3Key,
+      uploadId,
+      partNumbers,
+    );
 
     // Step 3: Upload parts with concurrency
     const parts = await uploadPartsWithConcurrency(
       file,
       urls,
       MULTIPART_PART_SIZE,
-      onProgress
+      onProgress,
     );
 
     // Step 4: Complete multipart upload
@@ -517,7 +537,7 @@ export async function uploadFile(
     file.name,
     contentType,
     file.size,
-    conversationId
+    // conversationId,
   );
 
   // Step 2: Upload to S3
