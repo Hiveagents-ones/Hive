@@ -38,6 +38,7 @@ export interface FolderItemProps {
   source: FileSource;
 }
 export interface FileMenuProps {
+  onPreview: (e: React.MouseEvent) => void;
   onCheck: (e: React.MouseEvent) => void;
   onRename: (e: React.MouseEvent) => void;
   onMove: (e: React.MouseEvent) => void;

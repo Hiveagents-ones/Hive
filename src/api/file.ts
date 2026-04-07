@@ -13,6 +13,7 @@ import type {
   FileTree,
 } from "./types";
 import { keysToCamelCase, buildQueryString, extractResults } from "./utils";
+import type { FileSource } from "./tenant";
 
 // ============ Folder CRUD ============
 
@@ -166,17 +167,19 @@ export async function deleteFile(id: number): Promise<void> {
 
 // ============ File Search ============
 
+export interface FileKeys {
+  name: string;
+  fileType: FileType;
+  source: FileSource;
+}
+
 /**
  * Search files by name
  */
 export async function searchFiles(
-  query: string,
-  projectId?: number,
+  fileKeys: Record<string, unknown>,
 ): Promise<File[]> {
-  const params: Record<string, unknown> = { q: query };
-  if (projectId) params.project = projectId;
-
-  const queryString = buildQueryString(params);
+  const queryString = fileKeys ? buildQueryString(fileKeys) : "";
   const response = await apiClient.get(`/files/search/${queryString}`);
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
@@ -322,7 +325,7 @@ async function initMultipartUpload(
   filename: string,
   contentType: string,
   size: number,
-  conversationId: number,
+  conversationId?: number,
 ): Promise<MultipartInitResponse> {
   const response = await apiClient.post("/files/multipart-upload/init/", {
     filename,
@@ -486,7 +489,7 @@ async function uploadPartsWithConcurrency(
  */
 export async function uploadFile(
   file: globalThis.File,
-  conversationId: number,
+  // conversationId?: number,
   onProgress?: (percent: number) => void,
 ): Promise<File> {
   // File size check
@@ -505,7 +508,7 @@ export async function uploadFile(
       file.name,
       contentType,
       file.size,
-      conversationId,
+      // conversationId,
     );
 
     // Step 2: Get presigned URLs for all parts
@@ -534,7 +537,7 @@ export async function uploadFile(
     file.name,
     contentType,
     file.size,
-    conversationId,
+    // conversationId,
   );
 
   // Step 2: Upload to S3

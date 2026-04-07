@@ -38,7 +38,8 @@ import type {
 } from "@/api";
 import DelConfirmModal from "./components/DelConfirmModal/DelConfirmModal";
 import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
-import { fileApi, tenantApi, projectApi, conversationApi } from "@/api";
+import PreviewModal from "./components/PreviewModal/PreviewModal";
+import { fileApi, tenantApi } from "@/api";
 import styles from "./FileUpload.module.css";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
@@ -176,9 +177,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [searchParams] = useSearchParams();
   const projectIdFromUrl = searchParams.get("projectId");
-
-  const [conversationId, setConversationId] = useState<number | null>(null);
-  //   const [isLoadingConversation, setIsLoadingConversation] = useState(false);
   const [uploadFileList, setUploadFileList] = useState<UploadFileItem[]>([]);
   // 添加 ref 跟踪正在上传的文件
   const uploadingFileNamesRef = useRef<Set<string>>(new Set());
@@ -197,6 +195,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //   const [showFolderMenu, setShowFolderMenu] = useState<boolean>(false); // 文件夹操作菜单
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null); // 当前点击的文件夹id
   const [newFolderId, setNewFolderId] = useState<number | null>(null); // 新增的文件夹ID
+  const [previewVisible, setPreviewVisible] = useState<boolean>(false);
+  const [previewFile, setPreviewFile] = useState<FileItemProps | null>(null);
   //   const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
 
   //   const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
@@ -382,48 +382,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     setSelectedFiles([]);
   };
 
-  // 获取或创建 conversationId
-  const getOrCreateConversationId = useCallback(async (): Promise<
-    number | null
-  > => {
-    if (conversationId) return conversationId;
-
-    // setIsLoadingConversation(true);
-    try {
-      // 如果有 projectId，尝试获取已有的 conversation
-      if (projectIdFromUrl) {
-        try {
-          const proj = await projectApi.getProject(Number(projectIdFromUrl));
-          if (proj.mainConversation) {
-            const conv = await conversationApi.getConversation(
-              proj.mainConversation,
-            );
-            setConversationId(conv.id);
-            return conv.id;
-          }
-        } catch (err) {
-          console.warn("Failed to get conversation from project:", err);
-        }
-      }
-
-      // 创建新对话
-      const newConversation = await conversationApi.createConversation({
-        title: `文件上传-${new Date().toLocaleString()}`,
-      });
-      setConversationId(newConversation.id);
-      localStorage.setItem(
-        "last_used_conversation_id",
-        String(newConversation.id),
-      );
-      return newConversation.id;
-    } catch {
-      messageApi.error("创建对话失败");
-      return null;
-    } finally {
-      //   setIsLoadingConversation(false);
-    }
-  }, [conversationId, projectIdFromUrl]);
-
   // 格式化文件大小
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return "0 B";
@@ -484,14 +442,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       // 添加到上传中集合
       uploadingFileNamesRef.current.add(file.name);
 
-      // 获取对话 ID
-      const currentConvId = await getOrCreateConversationId();
-      if (!currentConvId) {
-        messageApi.error("无法获取对话 ID");
-        uploadingFileNamesRef.current.delete(file.name);
-        return;
-      }
-
       // 创建文件项
       const fileItemId = `${Date.now()}-${Math.random()}`;
       const newFileItem: UploadFileItem = {
@@ -510,7 +460,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         // 使用 fileApi.uploadFile - 内部自动处理分片上传
         const uploadedFile = await fileApi.uploadFile(
           file,
-          currentConvId,
           (percent: number) => {
             updateFileProgress(fileItemId, percent);
           },
@@ -546,13 +495,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         uploadingFileNamesRef.current.delete(file.name);
       }
     },
-    [
-      uploadFileList,
-      getOrCreateConversationId,
-      projectIdFromUrl,
-      currentFolderId,
-      messageApi,
-    ],
+    [uploadFileList, projectIdFromUrl, currentFolderId, messageApi],
   );
 
   // 刷新当前文件列表（根据当前选中的文件夹）
@@ -643,13 +586,27 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const { total, completed, failed } = getUploadStats();
 
   // 处理文件项点击事件
-  const handleFileItemClick = (itemId: number, e: React.MouseEvent) => {
+  const handleFileItemClick = (item: FileItemProps, e: React.MouseEvent) => {
     e.stopPropagation(); // 阻止冒泡
-    if (currentFolderId === 8) {
+
+    // 如果是用户上传文件夹（id === 8）且是文件（不是文件夹），显示菜单
+    if (currentFolderId === 8 && !item.isFolder) {
       setIsShowFileMenu(true);
+      setSelectedItemId(item.id);
+      setSelectedFiles([item.id]);
+      return;
     }
-    setSelectedItemId(itemId);
-    setSelectedFiles([itemId]);
+
+    // 如果是文件，打开预览弹窗
+    if (!item.isFolder) {
+      // 检查文件是否有 URL
+      if (!item.url) {
+        messageApi.warning("该文件无法预览");
+        return;
+      }
+      setPreviewFile(item);
+      setPreviewVisible(true);
+    }
   };
 
   // 新建文件夹
@@ -951,41 +908,34 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const onSearchFile = async (keywords: string) => {
     const key = keywords.trim();
 
-    // 空内容 → 刷新当前列表
     if (!key) {
       refreshCurrentFileList();
       return;
     }
 
     try {
-      // 1. 找到当前选中的分类
-      //   const currentQuickAccess = quickAccessList.find(
-      //     (item) => item.id === currentFolderId,
-      //   );
-      //   const currentFolder = folderList.find(
-      //     (item) => item.id === currentFolderId,
-      //   );
+      const currentQuickAccess = quickAccessList.find(
+        (item) => item.id === currentFolderId,
+      );
+      const currentFolder = folderList.find(
+        (item) => item.id === currentFolderId,
+      );
 
-      let params = "";
+      // 构建对象参数
+      const params: Record<string, unknown> = { name: key };
 
-      //   // 2. 快速访问分类 → 带 fileType
-      //   if (currentQuickAccess) {
-      //     const fileType = currentQuickAccess.fileType;
-      //     if (fileType && fileType !== "all") {
-      //       params = `${key}&fileType=${fileType}`;
-      //     } else {
-      //       params = `${key}`;
-      //     }
-      //   }
-      //   // 3. 文件夹分类 → 带 source
-      //   else if (currentFolder?.source) {
-      //     params = `${key}&source=${currentFolder.source}`;
-      //   }
-      //   // 4. 都不是 → 只搜名称
-      //   else {
-      //     params = `${key}`;
-      //   }
-      params = `${key}`;
+      // 2. 快速访问分类 → 带 fileType
+      if (currentQuickAccess) {
+        const fileType = currentQuickAccess.fileType;
+        if (fileType && fileType !== "all") {
+          params.fileType = fileType;
+        }
+      }
+      // 3. 文件夹分类 → 带 source
+      else if (currentFolder?.source) {
+        params.source = currentFolder.source;
+      }
+
       // 5. 调用接口
       const res = await fileApi.searchFiles(params);
       const list = transformFileList(res);
@@ -1074,6 +1024,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //   };
 
   const FileMenu: React.FC<FileMenuProps> = ({
+    onPreview,
     onCheck,
     onRename,
     onMove,
@@ -1082,7 +1033,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     return (
       <div className={styles.fileMenuContainer}>
         <div className={styles.fileMenuList}>
-          <div className={styles.fileMenuItem}>
+          <div className={styles.fileMenuItem} onClick={onPreview}>
             <EyeOutlined style={{ fontSize: "18px" }} />
             预览
           </div>
@@ -1106,31 +1057,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       </div>
     );
   };
-
-  //   const FolderMenu: React.FC<FolderMenuProps> = ({
-  //     onRename,
-  //     onMove,
-  //     onDelete,
-  //   }) => {
-  //     return (
-  //       <div className={styles.fileMenuContainer}>
-  //         <div className={styles.fileMenuList}>
-  //           <div className={styles.fileMenuItem} onClick={onRename}>
-  //             <EditOutlined style={{ fontSize: "18px" }} />
-  //             重命名
-  //           </div>
-  //           <div className={styles.fileMenuItem} onClick={onMove}>
-  //             <DragOutlined style={{ fontSize: "18px" }} />
-  //             移动
-  //           </div>
-  //         </div>
-  //         <div className={styles.delFileBody} onClick={onDelete}>
-  //           <DeleteOutlined style={{ fontSize: "18px" }} />
-  //           删除
-  //         </div>
-  //       </div>
-  //     );
-  //   };
 
   return (
     <>
@@ -1161,6 +1087,16 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
             onConfirm={onConfirmDel}
           />
         )}
+
+        {/* 预览弹窗 */}
+        <PreviewModal
+          visible={previewVisible}
+          onClose={() => {
+            setPreviewVisible(false);
+            setPreviewFile(null);
+          }}
+          file={previewFile}
+        />
         <div className={styles.fileUploadBody}>
           <div className={styles.fileUploadSideBody}>
             <div className={styles.userInfo}>
@@ -1313,50 +1249,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                           <span className={styles.folderCountText}>
                             {item.count}
                           </span>
-                          {/* <MoreOutlined className={styles.folderCountIcon} /> */}
-
-                          {/* 文件夹更多菜单 */}
-                          {/* {showFolderMenu && currentFolderId === item.id && (
-                            <div className={styles.folderMenuWrapper}>
-                              <FolderMenu
-                                onRename={(e) => {
-                                  e.stopPropagation();
-                                  handleCloseFolderMenu();
-                                  handleRenameFolder(item.id, item.name);
-                                }}
-                                onMove={(e) => {
-                                  e.stopPropagation();
-                                  handleCloseFolderMenu();
-                                  onFileMove();
-                                }}
-                                onDelete={(e) => {
-                                  e.stopPropagation();
-                                  handleCloseFolderMenu();
-                                  handleOpenFolderDeleteModal();
-                                }}
-                              />
-                            </div>
-                          )} */}
                         </div>
                       </div>
                     );
                   })}
-                  {/* {isShowAddFolder && (
-                    <div className={styles.addFileBody}>
-                      <Input
-                        autoFocus
-                        placeholder="请输入文件夹名"
-                        onChange={(e) => setNewFolderName(e.target.value)}
-                        className={styles.addFolderInput}
-                      />
-                      <Button
-                        className={styles.confirmAddFolderBtn}
-                        onClick={onConfirmAddFolder}
-                      >
-                        <PlusOutlined />
-                      </Button>
-                    </div>
-                  )} */}
                 </div>
               </div>
             </div>
@@ -1656,7 +1552,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     <div
                                       className={styles.fileDetailActionItem}
                                       onClick={(e) =>
-                                        handleFileItemClick(item.id, e)
+                                        handleFileItemClick(item, e)
                                       }
                                     >
                                       {currentFolderId === 8 ? (
@@ -1697,6 +1593,15 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                 {isShowFileMenu &&
                                   selectedItemId === item.id && (
                                     <FileMenu
+                                      onPreview={() => {
+                                        setIsShowFileMenu(false);
+                                        if (!item.url) {
+                                          messageApi.warning("该文件无法预览");
+                                          return;
+                                        }
+                                        setPreviewFile(item);
+                                        setPreviewVisible(true);
+                                      }}
                                       onCheck={() =>
                                         handleOpenMultiSelect(item.id)
                                       }
@@ -1820,7 +1725,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     <div
                                       className={styles.fileDetailActionIcon}
                                       onClick={(e) =>
-                                        handleFileItemClick(item.id, e)
+                                        handleFileItemClick(item, e)
                                       }
                                     >
                                       <MoreOutlined />
@@ -1829,6 +1734,17 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   {isShowFileMenu &&
                                     selectedItemId === item.id && (
                                       <FileMenu
+                                        onPreview={() => {
+                                          setIsShowFileMenu(false);
+                                          if (!item.url) {
+                                            messageApi.warning(
+                                              "该文件无法预览",
+                                            );
+                                            return;
+                                          }
+                                          setPreviewFile(item);
+                                          setPreviewVisible(true);
+                                        }}
                                         onCheck={() =>
                                           handleOpenMultiSelect(item.id)
                                         }
