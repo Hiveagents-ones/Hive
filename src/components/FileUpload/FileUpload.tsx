@@ -196,6 +196,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [isShowMoveModal, setIsShowMoveModal] = useState<boolean>(false); // 文件移动弹窗
   //   const [showFolderMenu, setShowFolderMenu] = useState<boolean>(false); // 文件夹操作菜单
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null); // 当前点击的文件夹id
+  const [newFolderId, setNewFolderId] = useState<number | null>(null); // 新增的文件夹ID
   //   const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
 
   //   const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
@@ -644,9 +645,80 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   // 处理文件项点击事件
   const handleFileItemClick = (itemId: number, e: React.MouseEvent) => {
     e.stopPropagation(); // 阻止冒泡
+    if (currentFolderId === 8) {
+      setIsShowFileMenu(true);
+    }
     setSelectedItemId(itemId);
-    setIsShowFileMenu(true);
     setSelectedFiles([itemId]);
+  };
+
+  // 新建文件夹
+  const addFolder = () => {
+    const newId = Date.now(); // 临时ID
+    const newItem: FileItemProps = {
+      id: newId,
+      project: fileList[0]?.project ?? 0,
+      folder: null,
+      name: "", // 空名称，触发重命名输入框
+      fileType: "other",
+      size: 0,
+      mimeType: "",
+      url: "",
+      thumbnailUrl: "",
+      description: "",
+      path: currentFolderId ? `/${currentFolderId}` : "/",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      sizeStr: "0B",
+      imgSrc: folderImg,
+      isReName: true, // 自动进入编辑状态
+      isFolder: true,
+    };
+
+    setFileList([newItem, ...fileList]);
+    setNewFolderId(newId);
+    setEditingName(""); // 清空编辑名称
+  };
+
+  //新建文件夹
+  const handleAddFolder = async (itemId: number) => {
+    try {
+      // 调用创建文件夹接口
+      const res = await fileApi.createFolder({
+        name: editingName.trim(),
+        parentId: 0,
+        // projectId: 0,
+      });
+      console.log("handleAddFolder res", res);
+      // 更新文件列表，用真实数据替换临时数据
+      setFileList((prev) =>
+        prev.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                id: res.id, // 使用后端返回的真实ID
+                name: editingName.trim(),
+                isReName: false,
+                updatedAt: new Date().toISOString(),
+              }
+            : item,
+        ),
+      );
+
+      messageApi.success(`创建文件夹成功: ${editingName.trim()}`);
+      setNewFolderId(null);
+      setEditingName("");
+      setSelectedItemId(null);
+
+      await refreshCurrentFileList();
+    } catch (error) {
+      console.error("创建文件夹失败:", error);
+      messageApi.error("创建文件夹失败");
+      // 移除临时文件夹
+      setFileList((prev) => prev.filter((item) => item.id !== itemId));
+      setNewFolderId(null);
+      setEditingName("");
+    }
   };
 
   // 开始重命名
@@ -668,6 +740,28 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
 
   // 完成重命名
   const handleFinishRename = async (itemId: number, oldName: string) => {
+    const targetFile = fileList.find((item) => item.id === itemId);
+
+    if (!targetFile) return;
+
+    // 如果是新建的文件夹（还没有实际创建）
+    if (
+      targetFile.isFolder &&
+      targetFile.name === "" &&
+      newFolderId === itemId
+    ) {
+      if (!editingName.trim()) {
+        messageApi.error("请输入文件夹名称");
+        // 移除临时文件夹
+        setFileList((prev) => prev.filter((item) => item.id !== itemId));
+        setNewFolderId(null);
+        setEditingName("");
+        return;
+      }
+      handleAddFolder(itemId);
+      return;
+    }
+
     if (selectedItemId && editingName) {
       try {
         const res = await fileApi.renameFile(selectedItemId, editingName);
@@ -808,29 +902,12 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //确认删除
   const onConfirmDel = () => {
     if (isFolderType && currentFolderId !== null) {
-      // --- 删除文件夹逻辑 ---
-      //   setFolderList((prev) =>
-      //     prev.filter((folder) => folder.id !== currentFolderId),
-      //   );
-      //   messageApi.success("文件夹删除成功");
-
       // 重置选中状态
       setCurrentFolderId(null);
     } else {
       // --- 删除文件逻辑 ---
       onConfirmDelFile();
-      //   setFileList((prevFileList) =>
-      //     prevFileList.filter((file) => !selectedFiles.includes(file.id)),
-      //   );
-      //   messageApi.success(`成功删除 ${selectedFiles.length} 个文件`);
     }
-
-    // 统一关闭弹窗与遮罩
-    // setIsShowDelConfirmModal(false);
-    // setIsMultiSelect(false);
-    // setSelectedFiles([]);
-    // setSelectedItemId(null);
-    // setIsShowMask(false);
   };
 
   // 全选
@@ -868,6 +945,57 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     e.stopPropagation();
     setCurrentFolderId(id);
     // setShowFolderMenu(true);
+  };
+
+  // 搜索文件
+  const onSearchFile = async (keywords: string) => {
+    const key = keywords.trim();
+
+    // 空内容 → 刷新当前列表
+    if (!key) {
+      refreshCurrentFileList();
+      return;
+    }
+
+    try {
+      // 1. 找到当前选中的分类
+      //   const currentQuickAccess = quickAccessList.find(
+      //     (item) => item.id === currentFolderId,
+      //   );
+      //   const currentFolder = folderList.find(
+      //     (item) => item.id === currentFolderId,
+      //   );
+
+      let params = "";
+
+      //   // 2. 快速访问分类 → 带 fileType
+      //   if (currentQuickAccess) {
+      //     const fileType = currentQuickAccess.fileType;
+      //     if (fileType && fileType !== "all") {
+      //       params = `${key}&fileType=${fileType}`;
+      //     } else {
+      //       params = `${key}`;
+      //     }
+      //   }
+      //   // 3. 文件夹分类 → 带 source
+      //   else if (currentFolder?.source) {
+      //     params = `${key}&source=${currentFolder.source}`;
+      //   }
+      //   // 4. 都不是 → 只搜名称
+      //   else {
+      //     params = `${key}`;
+      //   }
+      params = `${key}`;
+      // 5. 调用接口
+      const res = await fileApi.searchFiles(params);
+      const list = transformFileList(res);
+      setFileList(list);
+
+      messageApi.success(`找到 ${list.length} 个结果`);
+    } catch (error) {
+      console.error("搜索失败", error);
+      messageApi.error("搜索失败");
+    }
   };
 
   // 关闭文件夹菜单
@@ -1247,6 +1375,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                     }}
                   />
                 }
+                onPressEnter={(e) => {
+                  const value = (e.target as HTMLInputElement).value;
+                  onSearchFile(value);
+                }}
+                allowClear
               />
               <div className={styles.listTypeBody}>
                 <div className={styles.typeBody}>
@@ -1413,6 +1546,24 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
               ) : (
                 //   {/* 文件列表 */}
                 <>
+                  {currentFolderId === 8 && (
+                    <div className={styles.fileDetailHeader}>
+                      <div className={styles.filePath}>
+                        <div className={styles.filePathText}>用户上传</div>
+                        <div className={styles.filePathText}>项目方案</div>
+                      </div>
+                      <Button
+                        type="primary"
+                        icon={
+                          <FolderAddOutlined style={{ fontSize: "18px" }} />
+                        }
+                        className={styles.addFolderBtn}
+                        onClick={addFolder}
+                      >
+                        创建文件夹
+                      </Button>
+                    </div>
+                  )}
                   {fileList.length === 0 && (
                     <div className={styles.fileListEmpty}>
                       <div className={styles.fileListEmptyBody}>
@@ -1435,21 +1586,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       className={styles.fileDetailBody}
                       style={{ overflowY: "auto" }}
                     >
-                      <div className={styles.fileDetailHeader}>
-                        <div className={styles.filePath}>
-                          <div className={styles.filePathText}>用户上传</div>
-                          <div className={styles.filePathText}>项目方案</div>
-                        </div>
-                        <Button
-                          type="primary"
-                          icon={
-                            <FolderAddOutlined style={{ fontSize: "18px" }} />
-                          }
-                          className={styles.addFolderBtn}
-                        >
-                          创建文件夹
-                        </Button>
-                      </div>
                       {/* 文件列表 */}
                       {fileListType === "card" ? (
                         <div className={styles.fileDetailList}>
@@ -1492,6 +1628,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     <Input
                                       className={styles.fileDetailFileNameInput}
                                       autoFocus
+                                      placeholder="请输入文件夹名称"
                                       value={editingName}
                                       onChange={(e) =>
                                         setEditingName(e.target.value)
@@ -1522,7 +1659,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                         handleFileItemClick(item.id, e)
                                       }
                                     >
-                                      <MoreOutlined />
+                                      {currentFolderId === 8 ? (
+                                        <MoreOutlined />
+                                      ) : (
+                                        <EyeOutlined />
+                                      )}
                                     </div>
                                   </div>
                                 </div>

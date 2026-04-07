@@ -24,7 +24,7 @@ export interface AgentListItem {
   duty: string;
   avatar?: string | null;
   costPerMin: number;
-  description:string,
+  description: string;
 }
 
 export interface AgentThinking {
@@ -51,7 +51,7 @@ export interface AgentCollaboration {
   id: number;
   agent: number;
   project: number;
-  direction: 'received' | 'sent';
+  direction: "received" | "sent";
   fromAgent: number | null;
   fromAgentDetail: AgentListItem | null;
   toAgent: number | null;
@@ -70,13 +70,17 @@ export interface AgentDetailPanel {
 // ============ Project Types ============
 
 /** Project workflow phases (四个阶段) */
-export type ProjectPhase = 'conversation' | 'team_building' | 'working' | 'delivery';
+export type ProjectPhase =
+  | "conversation"
+  | "team_building"
+  | "working"
+  | "delivery";
 
 export interface Project {
   id: number;
   name: string;
   description: string;
-  status: 'draft' | 'in_progress' | 'completed' | 'cancelled';
+  status: "draft" | "in_progress" | "completed" | "cancelled";
   phase: ProjectPhase;
   mainConversation: number | null;
   memberCount: number;
@@ -160,7 +164,7 @@ export interface ExecutionSnapshot {
 export interface ProjectListItem {
   id: number;
   name: string;
-  status: 'draft' | 'in_progress' | 'completed' | 'cancelled';
+  status: "draft" | "in_progress" | "completed" | "cancelled";
   phase: ProjectPhase;
   mainConversation: number | null;
   memberCount: number;
@@ -183,7 +187,7 @@ export interface ProjectStats {
 
 // ============ Team Member Types ============
 
-export type MemberStatus = 'Complete' | 'Error' | 'Working' | 'Await';
+export type MemberStatus = "Complete" | "Error" | "Working" | "Await";
 
 export interface TeamMember {
   id: number;
@@ -204,8 +208,8 @@ export interface TeamMemberCreate {
 
 // ============ Task Types ============
 
-export type TaskStatus = 'Complete' | 'Error' | 'Working' | 'Await';
-export type AgentType = 'FE' | 'BE' | 'PM' | 'QA' | 'Design';
+export type TaskStatus = "Complete" | "Error" | "Working" | "Await";
+export type AgentType = "FE" | "BE" | "PM" | "QA" | "Design";
 
 export interface Task {
   id: number;
@@ -259,7 +263,7 @@ export interface ConversationCreate {
 
 // ============ Message Types ============
 
-export type MessageType = 'user' | 'assistant';
+export type MessageType = "user" | "assistant";
 
 export interface Message {
   id: number;
@@ -275,7 +279,11 @@ export interface MessageCreate {
 
 // ============ Requirement Types ============
 
-export type RequirementType = 'requirement' | 'delivery_standard' | 'constraint' | 'preference';
+export type RequirementType =
+  | "requirement"
+  | "delivery_standard"
+  | "constraint"
+  | "preference";
 
 export interface DeliveryStandard {
   id: number;
@@ -302,7 +310,14 @@ export interface RequirementCreate {
 
 // ============ File/Folder Types ============
 
-export type FileType = 'document' | 'image' | 'video' | 'spreadsheet' | 'presentation' | 'code' | 'other';
+export type FileType =
+  | "document"
+  | "image"
+  | "video"
+  | "spreadsheet"
+  | "presentation"
+  | "code"
+  | "other";
 
 export interface File {
   id: number;
@@ -379,7 +394,7 @@ export interface FileCreate {
 }
 
 export interface FolderCreate {
-  projectId: number;
+  projectId?: number;
   name: string;
   parentId?: number;
 }
@@ -424,7 +439,7 @@ export interface AvatarGenerationAgent {
 
 export interface AvatarGenerationRequest {
   agents: AvatarGenerationAgent[];
-  style?: 'professional' | 'cartoon' | 'pixel' | '3d';
+  style?: "professional" | "cartoon" | "pixel" | "3d";
 }
 
 export interface AvatarResult {

@@ -50,7 +50,7 @@ export async function createFolder(data: FolderCreate): Promise<Folder> {
   const payload = {
     project: data.projectId,
     name: data.name,
-    parent: data.parentId || null,
+    parent: data.parentId,
   };
   const response = await apiClient.post("/folders/", payload);
   return keysToCamelCase<Folder>(response.data);
@@ -257,7 +257,7 @@ export async function getPresignedUploadUrl(
   filename: string,
   contentType: string,
   size: number,
-  conversationId: number,
+  conversationId?: number,
 ): Promise<PresignedUploadResponse> {
   const response = await apiClient.post("/files/presigned-upload/", {
     filename,
