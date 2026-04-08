@@ -14,7 +14,6 @@ import {
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
   Button,
-  Upload,
   Image,
   Card,
   Typography,
@@ -23,14 +22,13 @@ import {
   notification,
   Badge,
 } from "antd";
-import type { GetProp, UploadFile, UploadProps } from "antd";
+import type { UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
 import { conversationApi, projectApi } from "@/api";
-import { uploadFile, MAX_FILE_SIZE } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
@@ -40,14 +38,6 @@ import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import FileUpload from "@/components/FileUpload/FileUpload";
-type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
-const getBase64 = (file: FileType): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = (error) => reject(error);
-  });
 
 import "./HomePage.css";
 const { Text, Link } = Typography;
@@ -166,7 +156,7 @@ export function HomePage({ className }: HomePageProps) {
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const [api, contextHolder] = notification.useNotification();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -552,59 +542,8 @@ export function HomePage({ className }: HomePageProps) {
       },
     });
   };
-  const handlePreview = async (file: UploadFile) => {
-    if (!file.url && !file.preview) {
-      file.preview = await getBase64(file.originFileObj as FileType);
-    }
-
-    setPreviewImage(file.url || (file.preview as string));
-    setPreviewOpen(true);
-  };
-
   const handleChange: UploadProps["onChange"] = ({ fileList: newFileList }) =>
     setFileList(newFileList);
-
-  // Custom upload request to S3
-  const customUploadRequest: UploadProps["customRequest"] = async (options) => {
-    const { file, onProgress, onSuccess, onError } = options;
-    const uploadFileObj = file as globalThis.File;
-
-    if (uploadFileObj.size > MAX_FILE_SIZE) {
-      const sizeMB = (uploadFileObj.size / 1024 / 1024).toFixed(0);
-      antMessage.error(`文件过大（${sizeMB}MB），最大支持 2GB`);
-      onError?.(new Error("File too large"));
-      return;
-    }
-
-    try {
-      // Need a conversation ID to upload files
-      let targetConversationId = conversationId;
-      if (!targetConversationId) {
-        // Create a conversation first if needed
-        const newConversation = await conversationApi.createConversation({
-          title: "新对话",
-        });
-        targetConversationId = newConversation.id;
-        setConversationId(targetConversationId);
-      }
-
-      // Upload file to S3
-      const uploadedFile = await uploadFile(
-        uploadFileObj,
-        targetConversationId,
-        (percent) => {
-          onProgress?.({ percent });
-        },
-      );
-
-      // Store the backend file ID in the response for later use
-      onSuccess?.({ fileId: uploadedFile.id }, new XMLHttpRequest());
-    } catch (error) {
-      console.error("File upload failed:", error);
-      onError?.(error as Error);
-      antMessage.error("文件上传失败，请重试");
-    }
-  };
 
   // 组件卸载时恢复header
   useEffect(() => {
