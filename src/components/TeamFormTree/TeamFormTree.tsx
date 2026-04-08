@@ -643,17 +643,9 @@ export function TeamForm() {
 
           // 无 team_plan，走 SSE
           setLoadingPhase("正在连接 AI 服务...");
-          const reqItems = convReqs.filter(
-            (r) => (!r.type || r.type === "需求") && r.content,
-          );
           const controller = projectApi.suggestAgentsStream(
             proj.id,
-            {
-              requirements: reqItems.map((req) => ({
-                id: String(req.id),
-                content: req.content,
-              })),
-            },
+            {},
             handleSSEEvent,
             (error) => {
               setError(error.message || "流式加载失败，请重试");
@@ -744,18 +736,10 @@ export function TeamForm() {
 
       setLoadingPhase("正在连接 AI 服务...");
 
-      // 4. 启动 SSE 流式加载
-      const reqItems = requirements.filter(
-        (r) => (!r.type || r.type === "需求") && r.content,
-      );
+      // 4. 启动 SSE 流式加载（后端从数据库读取 requirements）
       const controller = projectApi.suggestAgentsStream(
         currentProjectId!,
-        {
-          requirements: reqItems.map((req) => ({
-            id: String(req.id),
-            content: req.content,
-          })),
-        },
+        {},
         handleSSEEvent,
         (error) => {
           setError(error.message || "流式加载失败，请重试");

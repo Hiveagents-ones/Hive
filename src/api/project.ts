@@ -443,7 +443,7 @@ export function suggestAgentsStream(
       const { makeChannel } = await import('./realtime');
       const suggestSub = subscribeToChannel(
         client,
-        makeChannel("suggest", projectId, streamId),
+        makeChannel("suggest", String(projectId), streamId),
         (msg: Record<string, unknown>) => {
           const eventType = msg.type as SSEEventType;
           // Strip the 'type' key from the payload — it's already in eventType
