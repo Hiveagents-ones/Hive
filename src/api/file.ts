@@ -49,9 +49,9 @@ export async function getFolder(id: number): Promise<Folder> {
  */
 export async function createFolder(data: FolderCreate): Promise<Folder> {
   const payload = {
-    project: data.projectId,
+    project: data.projectId || null,
     name: data.name,
-    parent: data.parentId,
+    parent: data.parentId || null,
   };
   const response = await apiClient.post("/folders/", payload);
   return keysToCamelCase<Folder>(response.data);
