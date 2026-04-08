@@ -1214,9 +1214,11 @@ export function HomePage({ className }: HomePageProps) {
               content: req.content,
               type: mapReqType(req.type),
               deliveryStandards:
-                req.deliveryStandards?.map((ds) =>
-                  typeof ds === "string" ? ds : ds.content,
-                ) || [],
+                Array.isArray(req.deliveryStandards)
+                  ? req.deliveryStandards.map((ds) =>
+                      typeof ds === "string" ? ds : ds.content,
+                    )
+                  : [],
               isStreaming: false,
               isImplicit: req.isImplicit || false,
             });

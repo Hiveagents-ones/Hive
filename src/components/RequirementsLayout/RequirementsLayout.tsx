@@ -770,7 +770,7 @@ export function RequirementsLayout({
 
                   {/* Delivery Standards */}
                   {expandedRequirements.has(req.id) &&
-                    req.deliveryStandards && (
+                    Array.isArray(req.deliveryStandards) && req.deliveryStandards.length > 0 && (
                       <div className="requirements-layout__delivery-standards">
                         {req.deliveryStandards.map((standard, idx) => (
                           <div
@@ -1090,7 +1090,7 @@ export function RequirementsLayout({
 
                   {/* Delivery Standards */}
                   {expandedRequirements.has(req.id) &&
-                    req.deliveryStandards && (
+                    Array.isArray(req.deliveryStandards) && req.deliveryStandards.length > 0 && (
                       <div className="requirements-layout__delivery-standards">
                         {req.deliveryStandards.map((standard, idx) => (
                           <div
