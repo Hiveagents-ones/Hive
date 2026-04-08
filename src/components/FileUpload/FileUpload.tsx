@@ -192,6 +192,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     useState<boolean>(false); // 删除确认弹窗
   const [isFolderType, setIsFolderType] = useState<boolean>(false); // 当前操作是否为文件夹
   const [isShowMoveModal, setIsShowMoveModal] = useState<boolean>(false); // 文件移动弹窗
+  const [moveFolders, setMoveFolders] = useState<{ id: number; name: string }[]>([]);
   //   const [showFolderMenu, setShowFolderMenu] = useState<boolean>(false); // 文件夹操作菜单
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null); // 当前点击的文件夹id
   const [newFolderId, setNewFolderId] = useState<number | null>(null); // 新增的文件夹ID
@@ -480,10 +481,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
           }
         }
 
-        // 刷新当前文件列表
+        // 刷新当前文件列表和配额
         if (currentFolderId !== null) {
           await refreshCurrentFileList();
         }
+        getUserQuota();
       } catch (error) {
         console.error("Upload failed:", error);
         const errorMessage =
@@ -761,6 +763,13 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   ) => {
     if (e.key === "Enter") {
       handleFinishRename(itemId, oldName);
+    } else if (e.key === "Escape") {
+      setEditingName(oldName);
+      setFileList((prev) =>
+        prev.map((item) =>
+          item.id === itemId ? { ...item, isReName: false } : item,
+        ),
+      );
     }
   };
 
@@ -880,13 +889,38 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const onFileMove = async () => {
     try {
       const res = await fileApi.getFolders();
-      console.log("res:", res);
+      setMoveFolders(res.map((f) => ({ id: f.id, name: f.name })));
     } catch {
       messageApi.error("获取文件夹列表失败");
+      return;
     }
     setIsShowFileMenu(false);
     setIsShowMask(true);
     setIsShowMoveModal(true);
+  };
+
+  // 确认移动
+  const onFileMoveConfirm = async (folderId: number | null) => {
+    let successCount = 0;
+    let failCount = 0;
+    for (const id of selectedFiles) {
+      try {
+        await fileApi.moveFile(id, folderId);
+        successCount++;
+      } catch {
+        failCount++;
+      }
+    }
+    if (failCount === 0) {
+      messageApi.success(`成功移动 ${successCount} 个文件`);
+    } else {
+      messageApi.warning(`移动完成：成功 ${successCount} 个，失败 ${failCount} 个`);
+    }
+    setIsShowMask(false);
+    setIsShowMoveModal(false);
+    setSelectedFiles([]);
+    setSelectedItemId(null);
+    await refreshCurrentFileList();
   };
 
   //取消移动
@@ -1069,7 +1103,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         {isShowMoveModal && (
           <FileMoveModal
             onClose={onFileMoveCancel}
+            onConfirm={onFileMoveConfirm}
             fileCount={selectedFiles.length}
+            folders={moveFolders}
           />
         )}
         {/* 确认删除弹窗 */}

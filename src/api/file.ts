@@ -199,6 +199,19 @@ export async function searchPreviewFiles(
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
 }
+/**
+ * Move file to a different folder (or root if folderId is null)
+ */
+export async function moveFile(
+  fileId: number,
+  folderId: number | null,
+): Promise<File> {
+  const response = await apiClient.post(`/files/${fileId}/move/`, {
+    folder: folderId,
+  });
+  return keysToCamelCase<File>(response.data);
+}
+
 // ============ File  ============
 /**
  * rename file
