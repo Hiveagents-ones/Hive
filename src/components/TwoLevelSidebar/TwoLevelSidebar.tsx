@@ -542,6 +542,11 @@ export const TwoLevelSidebar: React.FC = () => {
                   wordBreak: "break-all",
                 }}
               >
+                {item.isPinned && (
+                  <PushpinOutlined
+                    style={{ fontSize: "12px", color: "#1890ff" }}
+                  />
+                )}
                 {item.title}
               </div>
             )}
@@ -667,8 +672,7 @@ export const TwoLevelSidebar: React.FC = () => {
           },
         }}
         style={{
-          backgroundColor:
-            " color-mix(in srgb, var( --color-brand-primary-lightest) 85%, transparent) ",
+          backgroundColor: "var( --color-brand-primary-lightest) ",
           color: "var(--color-text-heading)",
           overflow: "hidden",
         }}
