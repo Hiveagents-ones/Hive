@@ -49,9 +49,9 @@ export async function getFolder(id: number): Promise<Folder> {
  */
 export async function createFolder(data: FolderCreate): Promise<Folder> {
   const payload = {
-    project: data.projectId,
+    project: data.projectId || null,
     name: data.name,
-    parent: data.parentId,
+    parent: data.parentId || null,
   };
   const response = await apiClient.post("/folders/", payload);
   return keysToCamelCase<Folder>(response.data);
@@ -199,6 +199,19 @@ export async function searchPreviewFiles(
   const results = extractResults<File>(response.data);
   return keysToCamelCase<File[]>(results);
 }
+/**
+ * Move file to a different folder (or root if folderId is null)
+ */
+export async function moveFile(
+  fileId: number,
+  folderId: number | null,
+): Promise<File> {
+  const response = await apiClient.post(`/files/${fileId}/move/`, {
+    folder: folderId,
+  });
+  return keysToCamelCase<File>(response.data);
+}
+
 // ============ File  ============
 /**
  * rename file

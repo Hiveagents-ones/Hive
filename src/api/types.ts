@@ -409,7 +409,7 @@ export interface RequirementItem {
 }
 
 export interface SuggestAgentsRequest {
-  requirements: RequirementItem[];
+  requirements?: RequirementItem[];
 }
 
 export interface AgentSuggestion {

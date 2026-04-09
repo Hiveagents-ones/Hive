@@ -734,10 +734,11 @@ export function ProjectMonitoring({
       }
     }
     fetchExecutionRound();
-    // Only re-fetch when roundId changes, requirements load, or execution reaches terminal state.
-    // Using isExecutionDone (derived from sseStatus) avoids refetching on every progress update.
+    // Re-fetch when roundId changes, requirements load, execution reaches
+    // terminal state, OR when SSE status transitions to "running" (so that
+    // started_at is picked up for the real-time timer).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundId, projectRequirements, isExecutionDone]);
+  }, [roundId, projectRequirements, isExecutionDone, sseStatus === "running"]);
 
   // REST fallback: 页面刷新后 SSE topology 为空，从 API 恢复
   useEffect(() => {

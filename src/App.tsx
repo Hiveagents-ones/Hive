@@ -20,6 +20,7 @@ import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer
 import { TicketCreatePage } from "@/components/TicketCreatePage/TicketCreatePage";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./App.css";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
@@ -85,6 +86,7 @@ function AppContent() {
       {/* {!showDock && !isLogin && <HeaderSearch />} */}
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
       {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
+      <ErrorBoundary>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
@@ -110,6 +112,7 @@ function AppContent() {
           element={<OAuthCallbackPage />}
         />
       </Routes>
+      </ErrorBoundary>
       {/* File Preview Dialog */}
       <FilePreviewDialog
         open={showFilePreview}
