@@ -330,6 +330,19 @@ export const TwoLevelSidebar: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    // 监听打开侧边栏的自定义事件
+    const handleOpenSidebar = () => {
+      setDrawerVisible(true);
+    };
+
+    window.addEventListener("openSidebarDrawer", handleOpenSidebar);
+
+    return () => {
+      window.removeEventListener("openSidebarDrawer", handleOpenSidebar);
+    };
+  }, []);
+
   // 操作菜单（绑定点击事件）
   const actionMenu = (item: ConversationItem) => (
     <Menu

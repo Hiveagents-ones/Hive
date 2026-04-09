@@ -27,6 +27,10 @@ interface AppContextValue {
   // 登录弹窗状态
   showLoginModal: boolean;
   setShowLoginModal: (show: boolean) => void;
+
+  // 新增：项目创建错误状态
+  projectError: string | null;
+  setProjectError: (error: string | null) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -35,6 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [headerHidden, setHeaderHiddenState] = useState(false);
   const [project, setProjectState] = useState<ProjectListItem | null>(null);
   const [showLoginModal, setShowLoginModalState] = useState(false);
+  const [projectError, setProjectErrorState] = useState<string | null>(null);
 
   const setHeaderHidden = useCallback((hidden: boolean) => {
     setHeaderHiddenState(hidden);
@@ -44,6 +49,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const setShowLoginModal = useCallback((show: boolean) => {
     setShowLoginModalState(show);
+  }, []);
+  const setProjectError = useCallback((error: string | null) => {
+    setProjectErrorState(error);
   }, []);
 
   // 监听 401 事件，显示登录弹窗
@@ -64,6 +72,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProject,
     showLoginModal,
     setShowLoginModal,
+    projectError,
+    setProjectError,
   };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
