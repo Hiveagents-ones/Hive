@@ -447,10 +447,10 @@
 }
 .time-text {
   position: absolute;
-  bottom: 35%;
-  left: 20%;
+  bottom: 42%;
+  left: 17%;
   font-family: "Geist";
   font-size: 8px;
-  color: #999f9f;
+  color: #545555;
   text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
 }

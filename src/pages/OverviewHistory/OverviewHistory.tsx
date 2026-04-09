@@ -25,6 +25,7 @@ import moreRight from "../../assets/more-right.png";
 import historyImg from "../../assets/history-img.webp";
 // import historyImg1 from "../../assets/history-img1.webp";
 // import historyImg2 from "../../assets/history-img2.webp";
+// import historyImg3 from "../../assets/history-img3.webp";
 import {
   processAvatarImage,
   validateImageFile,
@@ -518,7 +519,7 @@ export function OverviewHistory() {
                   backgroundImage: `url(${historyImg})`,
                 }}
               >
-                <div className="text-img">ТИТАН</div>
+                {/* <div className="text-img">ТИТАН</div> */}
                 <div className="time-text">有效时间：2026/06/12</div>
               </div>
             </div>

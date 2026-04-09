@@ -121,9 +121,9 @@
   z-index: 20;
   bottom: 24px;
   /* 定位到右侧需求面板下方 */
-  right: 24px;
+  right: 0;
   /* 宽度匹配需求面板 (V1: ~33%, V2: min 300px max 450px) */
-  width: min(450px, max(300px, calc(33.33vw - 32px)));
+  width: min(410px, max(300px, calc(33.33vw - 32px)));
   display: flex;
   justify-content: center;
   padding: 0;

@@ -2,13 +2,14 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import {
   ChevronRight,
   ChevronDown,
-  ChevronsUpDown,
-  ChevronsDownUp,
   Send,
   Loader2,
   Plus,
   MessageSquarePlus,
   FileText,
+  Lightbulb,
+  ChevronsUpDown,
+  ChevronsDownUp
 } from "lucide-react";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import ReactMarkdown from "react-markdown";
@@ -35,9 +36,10 @@ export interface Requirement {
   content: string;
   type: "需求" | "交付标准" | "约束" | "偏好";
   deliveryStandards?: string[];
-  isStreaming?: boolean; // Whether this requirement is currently being streamed
+  isStreaming?: boolean; 
   rawJson?: string;
-  isImplicit?: boolean; // Whether this requirement was derived by system
+  isImplicit?: boolean; 
+  reason?: string; // 隐式需求的推断原因
 }
 
 export interface RequirementsLayoutProps {
@@ -54,7 +56,7 @@ export interface RequirementsLayoutProps {
   isDesignGenerating?: boolean; // 是否正在生成设计
   designEpgzUrl?: string | null; // EPGZ 下载链接
   designViewerKey?: number; // 强制重新渲染 DesignStreamViewer 的 key
-  designAction?: 'create' | 'modify'; // 当前设计操作类型
+  designAction?: "create" | "modify"; // 当前设计操作类型
   inputValue?: string; // 输入框值
   onInputChange?: (value: string) => void; // 输入框变化
   onSendMessage?: () => void; // 发送消息
@@ -67,8 +69,8 @@ export interface RequirementsLayoutProps {
   showBackToBottom?: boolean; // 是否显示返回底部按钮
   onBackToBottom?: () => void; // 返回底部点击回调
   selectedElementIds?: Set<string>; // 选中的设计元素 ID
-  onElementClick?: (element: import('@/api/design').DesignElement) => void; // 元素点击回调
-  designPhase?: import('@/api/design').DesignPhase; // 设计生成阶段
+  onElementClick?: (element: import("@/api/design").DesignElement) => void; // 元素点击回调
+  designPhase?: import("@/api/design").DesignPhase; // 设计生成阶段
   onDesignBackground?: () => void; // 后台生成回调
   onDesignStop?: () => void; // 停止生成回调
 }
@@ -134,9 +136,7 @@ export function RequirementsLayout({
   const [requirementsAtBottom, setRequirementsAtBottom] = useState(true);
   const [requirementsAtTop, setRequirementsAtTop] = useState(true);
 
-  // 新增：跟踪面板是否应该保持展开状态
   const [shouldKeepPanelExpanded, setShouldKeepPanelExpanded] = useState(false);
-  // 新增：延迟收起的定时器
   const shrinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // const messagesRef = useRef<HTMLDivElement>(null);
@@ -157,11 +157,15 @@ export function RequirementsLayout({
     [expandedRequirements],
   );
 
-  // 检查是否有正在流式传输的需求
-  // const hasStreamingRequirements = useMemo(
-  //   () => requirements.some((req) => req.isStreaming === true),
-  //   [requirements]
-  // );
+  // 统计明确提及/猜您想要的数量
+  const explicitCount = useMemo(
+    () => requirements.filter((req) => !req.isImplicit).length,
+    [requirements],
+  );
+  const implicitCount = useMemo(
+    () => requirements.filter((req) => req.isImplicit).length,
+    [requirements],
+  );
 
   // V2: 追踪未读消息（对话收起时）
   useEffect(() => {
@@ -184,7 +188,7 @@ export function RequirementsLayout({
 
   // V2: 后台生成 / 停止时自动展开对话面板（用户不再盯着预览，方便继续对话）
   useEffect(() => {
-    if (designPhase === 'background' || designPhase === 'stopped') {
+    if (designPhase === "background" || designPhase === "stopped") {
       setIsChatCollapsed(false);
     }
   }, [designPhase]);
@@ -258,9 +262,6 @@ export function RequirementsLayout({
       }
     };
   }, []);
-
-  // Auto-expand panel when any requirement is expanded
-  // const isExpanded = expandedRequirements.size > 0;
 
   // V2: 判断是否使用新布局
   const useV2Layout = showPrototypePreview || isDesignGenerating;
@@ -452,6 +453,228 @@ export function RequirementsLayout({
   // 当 analysisPhase 存在且正在发送时显示（覆盖所有阶段，避免 phase 切换时气泡闪烁消失）
   const shouldShowTyping = !!analysisPhase && isSending;
 
+  // ================== 需求面板 ==================
+  const renderRequirementsPanel = () => {
+    return (
+      <div className="requirements-layout-v2__panel--new-style requirements-layout__panel--new-style">
+        {/* 面板头部 */}
+        <div className="requirements-layout-v2__panel-header--new-style requirements-layout__panel-header--new-style">
+          <h2 className="requirements-layout-v2__panel-title--new-style requirements-layout__panel-title--new-style">
+            你的需求
+          </h2>
+          {expandableIds.length > 0 && (
+              <div className="requirements-layout__toggle-buttons">
+                <button
+                  className="requirements-layout__toggle-btn"
+                  onClick={() =>
+                    setExpandedRequirements(new Set<string>(expandableIds))
+                  }
+                  disabled={allExpanded}
+                  title="展开全部"
+                >
+                  <ChevronsUpDown size={14} />
+                </button>
+                <button
+                  className="requirements-layout__toggle-btn"
+                  onClick={() => setExpandedRequirements(new Set<string>())}
+                  disabled={expandedRequirements.size === 0}
+                  title="收起全部"
+                >
+                  <ChevronsDownUp size={14} />
+                </button>
+              </div>
+            )}
+        </div>
+
+        {/* 标签栏：明确提及 / 猜您想要 */}
+        <div className="requirements-layout-v2__tabs-bar--new-style requirements-layout__tabs-bar--new-style">
+          <div
+            className={cn(
+              "requirements-layout-v2__tab--new-style requirements-layout__tab--new-style",
+              "requirements-layout-v2__tab--explicit requirements-layout__tab--explicit",
+            )}
+          >
+            <span className="requirements-layout-v2__tab-dot--explicit requirements-layout__tab-dot--explicit">
+              ●
+            </span>
+            明确提及 {explicitCount}
+          </div>
+          <div
+            className={cn(
+              "requirements-layout-v2__tab--new-style requirements-layout__tab--new-style",
+              "requirements-layout-v2__tab--implicit requirements-layout__tab--implicit",
+            )}
+          >
+            <span className="requirements-layout-v2__tab-dot--implicit requirements-layout__tab-dot--implicit">
+              ▲
+            </span>
+            猜您想要 {implicitCount}
+          </div>
+        </div>
+        <div
+          style={{
+            background: "var(--color-brand-primary-lighter)",
+            height: "2px",
+            width:'90%',
+            marginLeft:'20px'
+          }}
+        ></div>
+
+        {/* 需求列表 */}
+        <div
+          ref={requirementsRef}
+          className={cn(
+            "requirements-layout-v2__requirements--new-style requirements-layout__requirements--new-style",
+            !requirementsAtBottom &&
+              "requirements-layout__requirements--has-more-below",
+            !requirementsAtTop &&
+              "requirements-layout__requirements--has-more-above",
+          )}
+        >
+          {requirements.map((req) => (
+            <div
+              key={req.id}
+              className={cn(
+                "requirements-layout-v2__req-card--new-style requirements-layout__req-card--new-style",
+                req.isImplicit
+                  ? "requirements-layout-v2__req-card--implicit requirements-layout__req-card--implicit"
+                  : "",
+              )}
+            >
+              {/* 需求头部 */}
+              <div
+                className="requirements-layout-v2__req-header--new-style requirements-layout__req-header--new-style"
+                onClick={() =>
+                  req.deliveryStandards && toggleRequirement(req.id)
+                }
+              >
+                <span
+                  className={cn(
+                    "requirements-layout-v2__req-icon--new-style requirements-layout__req-icon--new-style",
+                    req.isImplicit
+                      ? "requirements-layout-v2__req-icon--implicit requirements-layout__req-icon--implicit"
+                      : "requirements-layout-v2__req-icon--explicit requirements-layout__req-icon--explicit",
+                  )}
+                >
+                  {req.isImplicit ? "▲" : "●"}
+                </span>
+                <span className="requirements-layout-v2__req-text--new-style requirements-layout__req-text--new-style">
+                  {req.content || "处理中..."}
+                </span>
+                <span
+                  className={cn(
+                    "requirements-layout-v2__req-tag--new-style requirements-layout__req-tag--new-style",
+                    req.isImplicit
+                      ? "requirements-layout-v2__req-tag--implicit requirements-layout__req-tag--implicit"
+                      : "requirements-layout-v2__req-tag--explicit requirements-layout__req-tag--explicit",
+                  )}
+                >
+                  {req.isImplicit ? "推测" : "明确"}
+                </span>
+                {req.deliveryStandards && req.deliveryStandards.length > 0 && (
+                  <span className="requirements-layout-v2__req-toggle--new-style requirements-layout__req-toggle--new-style">
+                    {expandedRequirements.has(req.id) ? (
+                      <ChevronDown size={16} />
+                    ) : (
+                      <ChevronRight size={16} />
+                    )}
+                  </span>
+                )}
+              </div>
+
+              {/* 展开内容：交付标准 + 推断原因 */}
+              {expandedRequirements.has(req.id) && (
+                <div className="requirements-layout-v2__req-expand--new-style requirements-layout__req-expand--new-style">
+                  {/* 交付标准列表 */}
+                  {req.deliveryStandards &&
+                    req.deliveryStandards.length > 0 && (
+                      <div className="requirements-layout-v2__req-standards--new-style requirements-layout__req-standards--new-style">
+                        {req.deliveryStandards.map((standard, idx) => (
+                          <div
+                            key={idx}
+                            className="requirements-layout-v2__req-standard-item--new-style requirements-layout__req-standard-item--new-style"
+                          >
+                             <span className="requirements-layout__standard-bullet">
+                              •
+                            </span>
+                            {standard}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  {/* 隐式需求的推断原因 */}
+
+                  {req.isImplicit && req.reason && (
+                    <div className="requirements-layout-v2__req-reason--new-style requirements-layout__req-reason--new-style">
+                      <Lightbulb
+                        size={16}
+                        className="requirements-layout-v2__req-reason-icon--new-style requirements-layout__req-reason-icon--new-style"
+                      />
+                      <span className="requirements-layout-v2__req-reason-text--new-style requirements-layout__req-reason-text--new-style">
+                        想要原因：{req.reason}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* 预计交付物 */}
+        {deliverables.length > 0 && (
+          <div className="requirements-layout-v2__deliverables-section--new-style">
+            <div className="requirements-layout-v2__deliverables-title--new-style">
+              预计交付物 · {deliverables.length}个文件
+            </div>
+            <div className="requirements-layout-v2__deliverables-list--new-style">
+              {deliverables.map((item, index) => (
+                <div
+                  key={index}
+                  className="requirements-layout-v2__deliverable-card--final"
+                >
+                  {/* 标题行：图标 + 文字 + 箭头（一行显示） */}
+                  <div
+                    className="requirements-layout-v2__deliverable-header--final"
+                    onClick={() => toggleDeliverable(index)}
+                  >
+                    <FileText
+                      size={16}
+                      className="requirements-layout-v2__deliverable-icon--final"
+                    />
+                    <span className="requirements-layout-v2__deliverable-text--final">
+                      {item.name}
+                    </span>
+                    <span className="requirements-layout-v2__deliverable-toggle--final">
+                      {expandedDeliverables.has(index) ? (
+                        <ChevronDown size={16} />
+                      ) : (
+                        <ChevronRight size={16} />
+                      )}
+                    </span>
+                  </div>
+
+                  {/* 展开内容：format + description */}
+                  {expandedDeliverables.has(index) && (
+                    <div className="requirements-layout-v2__deliverable-expand--final">
+                      <span className="requirements-layout-v2__deliverable-format--final">
+                        {item.format}
+                      </span>
+                      <span className="requirements-layout-v2__deliverable-desc--final">
+                        {item.description}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // V2 布局：包含原型预览和可收起的对话面板
   if (useV2Layout) {
     return (
@@ -522,11 +745,14 @@ export function RequirementsLayout({
             )}
           </button>
           {/* 悬浮面板（展开态） — 后台生成/停止时自动放大 */}
-          <div className={cn(
-            "requirements-layout-v2__chat requirements-layout-v2__chat--floating",
-            isChatCollapsed && "requirements-layout-v2__chat--collapsed",
-            (designPhase === 'background' || designPhase === 'stopped') && "requirements-layout-v2__chat--expanded",
-          )}>
+          <div
+            className={cn(
+              "requirements-layout-v2__chat requirements-layout-v2__chat--floating",
+              isChatCollapsed && "requirements-layout-v2__chat--collapsed",
+              (designPhase === "background" || designPhase === "stopped") &&
+                "requirements-layout-v2__chat--expanded",
+            )}
+          >
             {/* 标题栏 - 点击收起 */}
             <div
               className="requirements-layout-v2__chat-header"
@@ -647,7 +873,9 @@ export function RequirementsLayout({
                           accept="image/*,.pdf,.doc,.docx,.txt,.md"
                           beforeUpload={(file) => {
                             if (file.size > MAX_FILE_SIZE) {
-                              antMessage.error(`文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`);
+                              antMessage.error(
+                                `文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`,
+                              );
                               return Upload.LIST_IGNORE;
                             }
                             return false;
@@ -699,160 +927,8 @@ export function RequirementsLayout({
           </div>
         </div>
 
-        {/* 右侧需求面板 */}
-        {hasRequirements && (
-          <div className="requirements-layout-v2__panel">
-            <div className="requirements-layout-v2__panel-header">
-              <h2 className="requirements-layout-v2__panel-title">你的需求</h2>
-              {expandableIds.length > 0 && (
-                <div className="requirements-layout__toggle-buttons">
-                  <button
-                    className="requirements-layout__toggle-btn"
-                    onClick={() =>
-                      setExpandedRequirements(new Set<string>(expandableIds))
-                    }
-                    disabled={allExpanded}
-                    title="展开全部"
-                  >
-                    <ChevronsUpDown size={14} />
-                  </button>
-                  <button
-                    className="requirements-layout__toggle-btn"
-                    onClick={() => setExpandedRequirements(new Set<string>())}
-                    disabled={expandedRequirements.size === 0}
-                    title="收起全部"
-                  >
-                    <ChevronsDownUp size={14} />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div
-              ref={requirementsRef}
-              className={cn(
-                "requirements-layout-v2__requirements",
-                !requirementsAtBottom &&
-                  "requirements-layout__requirements--has-more-below",
-                !requirementsAtTop &&
-                  "requirements-layout__requirements--has-more-above",
-              )}
-            >
-              {requirements.map((req, index) => (
-                <div
-                  key={req.id}
-                  className="requirements-layout__requirement"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <div
-                    className="requirements-layout__requirement-header"
-                    onClick={() =>
-                      req.deliveryStandards && toggleRequirement(req.id)
-                    }
-                  >
-                    <span className={`requirements-layout__requirement-icon${req.isImplicit ? ' requirements-layout__requirement-icon--implicit' : ''}`}>
-                      ◎
-                    </span>
-                    <span className="requirements-layout__requirement-content">
-                      {req.content || "处理中..."}
-                    </span>
-                    {req.deliveryStandards &&
-                      req.deliveryStandards.length > 0 && (
-                        <span className="requirements-layout__requirement-toggle">
-                          {expandedRequirements.has(req.id) ? (
-                            <ChevronDown size={16} />
-                          ) : (
-                            <ChevronRight size={16} />
-                          )}
-                        </span>
-                      )}
-                  </div>
-
-                  {/* Delivery Standards */}
-                  {expandedRequirements.has(req.id) &&
-                    req.deliveryStandards && (
-                      <div className="requirements-layout__delivery-standards">
-                        {req.deliveryStandards.map((standard, idx) => (
-                          <div
-                            key={idx}
-                            className="requirements-layout__delivery-standard"
-                          >
-                            <span className="requirements-layout__standard-bullet">
-                              •
-                            </span>
-                            {standard}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                  {/* Separator line */}
-                  {index < requirements.length - 1 && (
-                    <div className="requirements-layout__requirement-separator" />
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Deliverables Section */}
-            {deliverables.length > 0 && (
-              <>
-                <div className="requirements-layout__deliverables-divider" />
-                <div className="requirements-layout__deliverables-header">
-                  <h3 className="requirements-layout__deliverables-title">
-                    预计交付物
-                    <span className="requirements-layout__deliverables-count">
-                      {deliverables.length}个文件
-                    </span>
-                  </h3>
-                </div>
-                <div className="requirements-layout__deliverables">
-                  {deliverables.map((item, index) => (
-                    <div
-                      key={index}
-                      className="requirements-layout__deliverable"
-                      style={{ animationDelay: `${index * 0.1}s` }}
-                    >
-                      <div
-                        className="requirements-layout__deliverable-header"
-                        onClick={() => toggleDeliverable(index)}
-                      >
-                        <span className="requirements-layout__deliverable-icon">
-                          <FileText size={14} />
-                        </span>
-                        <span className="requirements-layout__deliverable-name">
-                          {item.name}
-                        </span>
-                        <span className="requirements-layout__deliverable-toggle">
-                          {expandedDeliverables.has(index) ? (
-                            <ChevronDown size={14} />
-                          ) : (
-                            <ChevronRight size={14} />
-                          )}
-                        </span>
-                      </div>
-
-                      {expandedDeliverables.has(index) && (
-                        <div className="requirements-layout__deliverable-detail">
-                          <span className="requirements-layout__deliverable-format">
-                            {item.format}
-                          </span>
-                          <span className="requirements-layout__deliverable-desc">
-                            {item.description}
-                          </span>
-                        </div>
-                      )}
-
-                      {index < deliverables.length - 1 && (
-                        <div className="requirements-layout__requirement-separator" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        {/* 右侧需求面板（图2样式，背景白色） */}
+        {hasRequirements && renderRequirementsPanel()}
       </div>
     );
   }
@@ -967,7 +1043,9 @@ export function RequirementsLayout({
                     accept="image/*,.pdf,.doc,.docx,.txt,.md"
                     beforeUpload={(file) => {
                       if (file.size > MAX_FILE_SIZE) {
-                        antMessage.error(`文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`);
+                        antMessage.error(
+                          `文件过大（${(file.size / 1024 / 1024).toFixed(0)}MB），最大支持 2GB`,
+                        );
                         return Upload.LIST_IGNORE;
                       }
                       return false;
@@ -1018,162 +1096,8 @@ export function RequirementsLayout({
       {/* Divider */}
       {hasRequirements && <div className="requirements-layout__divider" />}
 
-      {/* Requirements Panel */}
-      {hasRequirements && (
-        <div className="requirements-layout__panel">
-          <div className="requirements-layout__panel-header">
-            <h2 className="requirements-layout__panel-title">你的需求</h2>
-            {expandableIds.length > 0 && (
-              <div className="requirements-layout__toggle-buttons">
-                <button
-                  className="requirements-layout__toggle-btn"
-                  onClick={() =>
-                    setExpandedRequirements(new Set<string>(expandableIds))
-                  }
-                  disabled={allExpanded}
-                  title="展开全部"
-                >
-                  <ChevronsUpDown size={14} />
-                </button>
-                <button
-                  className="requirements-layout__toggle-btn"
-                  onClick={() => setExpandedRequirements(new Set<string>())}
-                  disabled={expandedRequirements.size === 0}
-                  title="收起全部"
-                >
-                  <ChevronsDownUp size={14} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div
-            ref={requirementsRef}
-            className={cn(
-              "requirements-layout__requirements",
-              !requirementsAtBottom &&
-                "requirements-layout__requirements--has-more-below",
-              !requirementsAtTop &&
-                "requirements-layout__requirements--has-more-above",
-            )}
-          >
-            {requirements.map((req, index) => {
-              return (
-                <div
-                  key={req.id}
-                  className="requirements-layout__requirement"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <div
-                    className="requirements-layout__requirement-header"
-                    onClick={() =>
-                      req.deliveryStandards && toggleRequirement(req.id)
-                    }
-                  >
-                    <span className={`requirements-layout__requirement-icon${req.isImplicit ? ' requirements-layout__requirement-icon--implicit' : ''}`}>
-                      ◎
-                    </span>
-                    <span className="requirements-layout__requirement-content">
-                      {req.content || "处理中..."}
-                    </span>
-                    {req.deliveryStandards &&
-                      req.deliveryStandards.length > 0 && (
-                        <span className="requirements-layout__requirement-toggle">
-                          {expandedRequirements.has(req.id) ? (
-                            <ChevronDown size={16} />
-                          ) : (
-                            <ChevronRight size={16} />
-                          )}
-                        </span>
-                      )}
-                  </div>
-
-                  {/* Delivery Standards */}
-                  {expandedRequirements.has(req.id) &&
-                    req.deliveryStandards && (
-                      <div className="requirements-layout__delivery-standards">
-                        {req.deliveryStandards.map((standard, idx) => (
-                          <div
-                            key={idx}
-                            className="requirements-layout__delivery-standard"
-                          >
-                            <span className="requirements-layout__standard-bullet">
-                              •
-                            </span>
-                            {standard}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                  {/* Separator line */}
-                  {index < requirements.length - 1 && (
-                    <div className="requirements-layout__requirement-separator" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Deliverables Section */}
-          {deliverables.length > 0 && (
-            <>
-              <div className="requirements-layout__deliverables-divider" />
-              <div className="requirements-layout__deliverables-header">
-                <h3 className="requirements-layout__deliverables-title">
-                  预计交付物
-                  <span className="requirements-layout__deliverables-count">
-                    {deliverables.length}个文件
-                  </span>
-                </h3>
-              </div>
-              <div className="requirements-layout__deliverables">
-                {deliverables.map((item, index) => (
-                  <div
-                    key={index}
-                    className="requirements-layout__deliverable"
-                    style={{ animationDelay: `${index * 0.1}s` }}
-                  >
-                    <div
-                      className="requirements-layout__deliverable-header"
-                      onClick={() => toggleDeliverable(index)}
-                    >
-                      <span className="requirements-layout__deliverable-icon">
-                        <FileText size={14} />
-                      </span>
-                      <span className="requirements-layout__deliverable-name">
-                        {item.name}
-                      </span>
-                      <span className="requirements-layout__deliverable-toggle">
-                        {expandedDeliverables.has(index) ? (
-                          <ChevronDown size={14} />
-                        ) : (
-                          <ChevronRight size={14} />
-                        )}
-                      </span>
-                    </div>
-
-                    {expandedDeliverables.has(index) && (
-                      <div className="requirements-layout__deliverable-detail">
-                        <span className="requirements-layout__deliverable-format">
-                          {item.format}
-                        </span>
-                        <span className="requirements-layout__deliverable-desc">
-                          {item.description}
-                        </span>
-                      </div>
-                    )}
-
-                    {index < deliverables.length - 1 && (
-                      <div className="requirements-layout__requirement-separator" />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      {/* 右侧需求面板（图2样式，背景白色） */}
+      {hasRequirements && renderRequirementsPanel()}
     </div>
   );
 }
