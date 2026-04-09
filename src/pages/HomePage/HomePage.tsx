@@ -9,7 +9,7 @@ import {
   HeaderSearch,
   PricingModal,
   HeaderDock,
-  TwoLevelSidebar
+  TwoLevelSidebar,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
@@ -163,6 +163,8 @@ export function HomePage({ className }: HomePageProps) {
   const is_new_user = location.state?.is_new_user || false;
   const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
+  const { projectError, setProjectError } = useAppContext();
+  const [messageApi, contextHolderMessage] = antMessage.useMessage();
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
@@ -515,6 +517,10 @@ export function HomePage({ className }: HomePageProps) {
   }, [showRequirements, setHeaderHidden]);
 
   const openNotification = () => {
+    // messageApi.warning(
+    //   "项目数到达上限，请管理项目。为避免影响您的正常使用，建议您及时充值或升级套餐",
+    // );
+    // return;
     api.open({
       message: (
         <div style={{ color: "var( --color-text-heading)" }}>
@@ -872,15 +878,17 @@ export function HomePage({ className }: HomePageProps) {
         const implicitReqs: Requirement[] = [];
 
         // DB ID keys (纯数字字符串，如 "1489") - 已有需求，保持原有顺序
-        const dbIdKeys = Array.from(requirementMap.keys())
-          .filter((k): k is string => typeof k === 'string' && /^\d+$/.test(k));
+        const dbIdKeys = Array.from(requirementMap.keys()).filter(
+          (k): k is string => typeof k === "string" && /^\d+$/.test(k),
+        );
         // 数字 key (流式新增的临时 key)
         const numericKeys = Array.from(requirementMap.keys())
-          .filter((k): k is number => typeof k === 'number')
+          .filter((k): k is number => typeof k === "number")
           .sort((a, b) => a - b);
         // 其他字符串 key (implicit- 或 new- 前缀)
-        const otherStringKeys = Array.from(requirementMap.keys())
-          .filter((k): k is string => typeof k === 'string' && !/^\d+$/.test(k));
+        const otherStringKeys = Array.from(requirementMap.keys()).filter(
+          (k): k is string => typeof k === "string" && !/^\d+$/.test(k),
+        );
 
         // 先放已有需求（保持原始顺序）
         for (const k of dbIdKeys) {
@@ -926,14 +934,18 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementStart: (data) => {
-            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            const mapKey = data.isImplicit
+              ? `implicit-${data.index}`
+              : data.index;
             currentStreamingIndex = mapKey;
-            setStreamingRequirementIndex(typeof mapKey === 'number' ? mapKey : data.index);
+            setStreamingRequirementIndex(
+              typeof mapKey === "number" ? mapKey : data.index,
+            );
 
             // 只创建一次需求对象
             if (!requirementMap.has(mapKey)) {
               const newRequirement: Requirement = {
-                id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
+                id: `req-${Date.now()}-${data.index}${data.isImplicit ? "-implicit" : ""}`,
                 content: "",
                 type: "需求",
                 deliveryStandards: [],
@@ -977,7 +989,9 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementEnd: (data) => {
-            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            const mapKey = data.isImplicit
+              ? `implicit-${data.index}`
+              : data.index;
             const existingReq = requirementMap.get(mapKey);
             if (existingReq) {
               // 只更新状态，不创建新对象
@@ -1006,20 +1020,24 @@ export function HomePage({ className }: HomePageProps) {
               requirementMap.set(existingKey, {
                 ...(existingReq || {}),
                 id: existingKey,
-                content: data.requirement.content || '',
+                content: data.requirement.content || "",
                 type: mapReqType(data.requirement.type),
                 deliveryStandards: data.requirement.deliveryStandards || [],
                 isStreaming: false,
                 isImplicit: data.isImplicit || false,
               });
               // 清理对应的流式临时 key
-              const streamKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+              const streamKey = data.isImplicit
+                ? `implicit-${data.index}`
+                : data.index;
               if (requirementMap.has(streamKey)) {
                 requirementMap.delete(streamKey);
               }
             } else {
               // 新增需求（无 DB ID）
-              const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+              const mapKey = data.isImplicit
+                ? `implicit-${data.index}`
+                : data.index;
               const existingReq = requirementMap.get(mapKey);
 
               if (existingReq) {
@@ -1037,7 +1055,7 @@ export function HomePage({ className }: HomePageProps) {
               } else {
                 // 创建新需求
                 requirementMap.set(mapKey, {
-                  id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
+                  id: `req-${Date.now()}-${data.index}${data.isImplicit ? "-implicit" : ""}`,
                   content: data.requirement.content || "",
                   type: mapReqType(data.requirement.type),
                   deliveryStandards: data.requirement.deliveryStandards || [],
@@ -1340,16 +1358,36 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    const status = location.state?.status || [];
-    if (status === "Request failed with status code 403") {
-      openNotification();
+    // 从 context 获取当前错误
+    const error = projectError;
+
+    if (error) {
+      if (error.includes("403")) {
+        openNotification();
+        window.dispatchEvent(new CustomEvent("openSidebarDrawer"));
+      } else if (error.includes("400")) {
+        messageApi.error(
+          "请求错误，请检查输入内容或稍后重试。如问题持续，请联系技术支持。",
+        );
+      }
+      // 清除错误，避免下次重复
+      setProjectError(null);
       return;
-    } else {
-      navigate("/teamFormTree", {
-        state: { messages, requirements, conversationId },
-      });
     }
-  }, [navigate, messages, requirements, conversationId]);
+
+    // 没有错误，正常跳转
+    navigate("/teamFormTree", {
+      state: { messages, requirements, conversationId },
+    });
+  }, [
+    projectError,
+    setProjectError,
+    navigate,
+    messages,
+    requirements,
+    conversationId,
+    messageApi,
+  ]);
 
   // 新建对话
   const handleNewConversation = useCallback(() => {
@@ -1416,7 +1454,7 @@ export function HomePage({ className }: HomePageProps) {
       } ${className || ""}`}
     >
       {isShowFileUpload && <FileUpload onClose={handleCloseFileManager} />}
-
+      {contextHolderMessage}
       {contextHolder}
       {showModal && (
         <PricingModal handleShowModal={() => setShowModal(false)} />
@@ -1446,15 +1484,15 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         </>
       )}
-      
-        <TwoLevelSidebar
-          // onCreateNewConversation={handleCreateNew}
-          // onSearch={handleSearch}
-          // onJumpToHistory={handleJumpToHistory}
-          // onRenameConversation={handleRename}
-          // onDeleteConversation={handleDelete}
-          // onPinConversation={handlePin}
-        />
+
+      <TwoLevelSidebar
+      // onCreateNewConversation={handleCreateNew}
+      // onSearch={handleSearch}
+      // onJumpToHistory={handleJumpToHistory}
+      // onRenameConversation={handleRename}
+      // onDeleteConversation={handleDelete}
+      // onPinConversation={handlePin}
+      />
       {/* Requirements Layout - 等header渐隐后再渐现 */}
       {showRequirements && (
         <>

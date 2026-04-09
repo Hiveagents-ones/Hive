@@ -71,17 +71,35 @@ import { SlotNode } from "./components/SlotNode";
 import { SlotDragProvider } from "./components/SlotDragProvider";
 import { useSlotCardSwap } from "./hooks/useSlotCardSwap";
 import type { SlotNodeData, SlotCardData } from "./types";
+import { useAppContext } from "@/contexts/AppContext";
 
 const { Title, Text } = Typography;
-const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
+const CDN_BASE =
+  import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 
 const _DEFAULT_AVATARS = [
-  "Avatar-14.png", "Avatar-23.png", "Avatar-30.png", "Avatar-8.png",
-  "Avatar-9.png", "Frame_1.png", "Frame_11.png", "Frame_12.png",
-  "Frame_15.png", "Frame_16.png", "Frame_17.png", "Frame_18.png",
-  "Frame_19.png", "Frame_2.png", "Frame_21.png", "Frame_24.png",
-  "Frame_26.png", "Frame_3.png", "Frame_4.png", "Frame_5.png",
-  "Frame_7.png", "Group_9.png",
+  "Avatar-14.png",
+  "Avatar-23.png",
+  "Avatar-30.png",
+  "Avatar-8.png",
+  "Avatar-9.png",
+  "Frame_1.png",
+  "Frame_11.png",
+  "Frame_12.png",
+  "Frame_15.png",
+  "Frame_16.png",
+  "Frame_17.png",
+  "Frame_18.png",
+  "Frame_19.png",
+  "Frame_2.png",
+  "Frame_21.png",
+  "Frame_24.png",
+  "Frame_26.png",
+  "Frame_3.png",
+  "Frame_4.png",
+  "Frame_5.png",
+  "Frame_7.png",
+  "Group_9.png",
 ];
 
 /** Pick a random default avatar URL. */
@@ -189,6 +207,7 @@ export function TeamForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const projectIdFromUrl = searchParams.get("projectId");
+  const { setProjectError } = useAppContext();
   const {
     messages = [],
     requirements: stateRequirements = [],
@@ -766,11 +785,16 @@ export function TeamForm() {
       abortControllerRef.current = controller;
     } catch (err: unknown) {
       console.log("err", err);
+      // if (err instanceof Error) {
+      //   // antMessage.error(err?.message);
+      //   navigate("/", {
+      //     state: { messages, requirements, status: err?.message },
+      //   });
+      // }
       if (err instanceof Error) {
-        // antMessage.error(err?.message);
-        navigate("/", {
-          state: { messages, requirements, status: err?.message },
-        });
+        // 使用 context 设置错误，而不是通过 navigate 传递
+        setProjectError(err?.message);
+        // navigate("/"); // 不传递 state
       }
       // setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
       // setLoading(false);
@@ -1036,9 +1060,7 @@ export function TeamForm() {
           id: `${id}-child-${i}`,
           type: "card",
           data: {
-            avatar:
-              candidate.avatar ||
-              randomAvatar(),
+            avatar: candidate.avatar || randomAvatar(),
             title: candidate.name,
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
@@ -2031,9 +2053,7 @@ export function TeamForm() {
           const childCard: SlotCardData | null = candidate
             ? {
                 cardId: `${childSlotId}-card`,
-                avatar:
-                  candidate.avatar ||
-                  randomAvatar(),
+                avatar: candidate.avatar || randomAvatar(),
                 title: candidate.name,
                 price: candidate.costPerMin
                   ? `¥${candidate.costPerMin}/分钟`
