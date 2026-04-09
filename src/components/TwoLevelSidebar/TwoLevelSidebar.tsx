@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   Drawer,
   List,
@@ -22,124 +22,165 @@ import {
   CloseOutlined,
   EnterOutlined,
 } from "@ant-design/icons";
-// 如果用React Router，取消下面注释
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
-import type { Message, Requirement } from "../../components";
+import { conversationApi, projectApi } from "../../api";
+import type { ConversationListItem, ProjectListItem } from "../../api/types";
 import "./TwoLevelSidebar.css";
 
-// 对话项类型
+// 侧边栏展示的对话项（由 conversation + project 聚合而来）
+export type DisplayStatus = "对话中" | "组建中" | "工作中" | "已完成" | "已取消";
+
 export interface ConversationItem {
-  id: string;
+  id: string; // conversation id
   title: string;
-  time: string;
-  points: number;
-  status: "工作中" | "已完成" | "等待中" | "报错";
-  progress?: number;
-  isPinned?: boolean; // 是否置顶
+  status: DisplayStatus;
+  progress: number;
+  isPinned: boolean;
+  createdAt: string;
+  // 关联的 project 信息（如果有）
+  projectId: number | null;
+  projectPhase: string | null;
 }
 
-// 状态对应路由映射（可根据你的实际路由修改）
-const STATUS_ROUTE_MAP: Record<ConversationItem["status"], string> = {
-  工作中: "/monitoring",
-  已完成: "/completed",
-  等待中: "/pending",
-  报错: "/error",
+/**
+ * Derive display status from project data.
+ */
+function deriveStatus(project: ProjectListItem | undefined): DisplayStatus {
+  if (!project) return "对话中";
+  if (project.status === "cancelled") return "已取消";
+  if (project.status === "completed") return "已完成";
+  switch (project.phase) {
+    case "conversation":
+      return "对话中";
+    case "team_building":
+      return "组建中";
+    case "working":
+      return "工作中";
+    case "delivery":
+      return "已完成";
+    default:
+      return "对话中";
+  }
+}
+
+const STATUS_COLOR_MAP: Record<DisplayStatus, string> = {
+  对话中: "#722ed1",
+  组建中: "#faad14",
+  工作中: "#1890ff",
+  已完成: "#52c41a",
+  已取消: "#FF5158",
 };
 
 export const TwoLevelSidebar: React.FC = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const {
-    messages = [],
-    requirements = [],
-    // conversationId,
-  } = (location.state || {}) as {
-    messages?: Message[];
-    requirements?: Requirement[];
-    // conversationId?: number;
-  };
 
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const hoverTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [isDark, setIsDark] = useState(false);
-  const [projectId] = useState<number | null>(null);
   const defaultLogo = isDark ? logoNight : logoDay;
   // 搜索弹窗状态
   const [searchModalVisible, setSearchModalVisible] = useState(false);
   const searchInputRef = useRef<InputRef>(null);
   const [popoverVisible, setPopoverVisible] = useState<string | null>(null);
-  // 对话列表状态（用于修改名称、置顶）
-  const [conversationList, setConversationList] = useState<ConversationItem[]>([
-    {
-      id: "1",
-      title: "公司主页设计建议",
-      time: "5mins",
-      points: 12,
-      status: "工作中",
-      progress: 20,
-      isPinned: false,
+  // 对话列表状态
+  const [conversationList, setConversationList] = useState<ConversationItem[]>(
+    [],
+  );
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const pageRef = useRef(1);
+  const projectMapRef = useRef<Map<number, ProjectListItem>>(new Map());
+  const convToProjectMapRef = useRef<Map<number, ProjectListItem>>(new Map());
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // 将 conversation + project 数据聚合为 ConversationItem
+  const toConversationItem = useCallback(
+    (conv: ConversationListItem): ConversationItem => {
+      const project =
+        (conv.project
+          ? projectMapRef.current.get(conv.project)
+          : undefined) ?? convToProjectMapRef.current.get(conv.id);
+
+      return {
+        id: String(conv.id),
+        title: conv.title || `对话 #${conv.id}`,
+        status: deriveStatus(project),
+        progress: project?.progress ?? 0,
+        isPinned: conv.isPinned ?? false,
+        createdAt: conv.createdAt,
+        projectId: project?.id ?? null,
+        projectPhase: project?.phase ?? null,
+      };
     },
-    {
-      id: "2",
-      title: "公司主页设计建议",
-      time: "5mins",
-      points: 12,
-      status: "已完成",
-      progress: 100,
-      isPinned: false,
+    [],
+  );
+
+  // 加载一页对话数据
+  const fetchPage = useCallback(
+    async (page: number, reset = false) => {
+      if (loading) return;
+      setLoading(true);
+      try {
+        // 首页时同步加载 projects 建立索引
+        if (page === 1) {
+          const [paginated, projects] = await Promise.all([
+            conversationApi.getConversationsPaginated(1),
+            projectApi.getProjects(),
+          ]);
+
+          projectMapRef.current = new Map(
+            projects.map((p) => [p.id, p]),
+          );
+          convToProjectMapRef.current = new Map(
+            projects
+              .filter((p) => p.mainConversation)
+              .map((p) => [p.mainConversation!, p]),
+          );
+
+          const items = paginated.results.map(toConversationItem);
+          setConversationList(items);
+          setHasMore(paginated.next !== null);
+          pageRef.current = 1;
+        } else {
+          const paginated =
+            await conversationApi.getConversationsPaginated(page);
+          const items = paginated.results.map(toConversationItem);
+          setConversationList((prev) =>
+            reset ? items : [...prev, ...items],
+          );
+          setHasMore(paginated.next !== null);
+          pageRef.current = page;
+        }
+      } catch (err) {
+        console.error("Failed to fetch conversations:", err);
+      } finally {
+        setLoading(false);
+      }
     },
-    {
-      id: "3",
-      title: "公司主页设计建议",
-      time: "5mins",
-      points: 12,
-      status: "等待中",
-      progress: 50,
-      isPinned: false,
+    [loading, toConversationItem],
+  );
+
+  // 加载更多
+  const loadMore = useCallback(() => {
+    if (hasMore && !loading) {
+      fetchPage(pageRef.current + 1);
+    }
+  }, [hasMore, loading, fetchPage]);
+
+  // 滚动到底部时触发加载
+  const handleScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 100) {
+        loadMore();
+      }
     },
-    {
-      id: "4",
-      title: "公司主页设计建议",
-      time: "5mins",
-      points: 12,
-      status: "报错",
-      progress: 0,
-      isPinned: false,
-    },
-    {
-      id: "5",
-      title: "俄语单词翻译",
-      time: "3mins",
-      points: 8,
-      status: "已完成",
-      progress: 100,
-      isPinned: false,
-    },
-    {
-      id: "6",
-      title: "免费用户体验优化",
-      time: "10mins",
-      points: 20,
-      status: "工作中",
-      progress: 20,
-      isPinned: false,
-    },
-    {
-      id: "7",
-      title: "PR模版建议",
-      time: "7mins",
-      points: 15,
-      status: "报错",
-      progress: 0,
-      isPinned: false,
-    },
-  ]);
+    [loadMore],
+  );
 
   // 编辑状态（记录当前正在重命名的项）
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -152,6 +193,13 @@ export const TwoLevelSidebar: React.FC = () => {
     };
     updateTheme();
   }, []);
+
+  // 打开抽屉时加载第一页
+  useEffect(() => {
+    if (drawerVisible) {
+      fetchPage(1, true);
+    }
+  }, [drawerVisible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 编辑时自动聚焦输入框
   useEffect(() => {
@@ -169,15 +217,46 @@ export const TwoLevelSidebar: React.FC = () => {
   }, [searchModalVisible]);
 
   // 过滤对话列表（置顶项优先展示）
-  const filteredList = conversationList
-    .filter((item) =>
-      item.title.toLowerCase().includes(searchValue.toLowerCase()),
-    )
-    .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0)); // 置顶项排前面
+  // 后端已按 -is_pinned, -pinned_at, -created_at 排序，前端只做搜索过滤
+  const filteredList = conversationList.filter((item) =>
+    item.title.toLowerCase().includes(searchValue.toLowerCase()),
+  );
 
   // 搜索弹窗过滤列表
   const searchFilteredList = conversationList.filter((item) =>
     item.title.toLowerCase().includes(searchValue.toLowerCase()),
+  );
+
+  // 根据对话项状态导航到对应页面
+  const navigateToItem = useCallback(
+    (item: ConversationItem) => {
+      const convId = Number(item.id);
+      switch (item.status) {
+        case "对话中":
+          // 回到首页继续对话，通过 projectId query 参数加载
+          if (item.projectId) {
+            navigate(`/?projectId=${item.projectId}`);
+          } else {
+            navigate("/", { state: { conversationId: convId } });
+          }
+          break;
+        case "组建中":
+          // 跳转到团队组建页
+          navigate("/teamFormTree", {
+            state: { conversationId: convId },
+          });
+          break;
+        case "工作中":
+        case "已完成":
+        case "已取消":
+          // 跳转到监控页
+          if (item.projectId) {
+            navigate(`/monitoring/${item.projectId}`);
+          }
+          break;
+      }
+    },
+    [navigate],
   );
 
   // 打开抽屉
@@ -185,13 +264,13 @@ export const TwoLevelSidebar: React.FC = () => {
     setDrawerVisible(true);
   };
 
-  // 关闭抽屉
+  // 新对话
   const handleNewChat = () => {
     setDrawerVisible(false);
     setSelectedId(null);
-    setHoveredId(null);
     setEditingId(null);
-    setPopoverVisible(null); // 关闭所有Popover
+    setPopoverVisible(null);
+    navigate("/");
   };
 
   // 打开搜索弹窗
@@ -208,27 +287,6 @@ export const TwoLevelSidebar: React.FC = () => {
     setSearchValue("");
   };
 
-  // 处理鼠标进入事件（带延迟防抖动）
-  const handleMouseEnter = (id: string) => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-    }
-
-    hoverTimerRef.current = setTimeout(() => {
-      setHoveredId(id);
-      setSelectedId(id);
-    }, 50);
-  };
-
-  // 处理鼠标离开事件
-  const handleMouseLeave = () => {
-    if (hoverTimerRef.current) {
-      clearTimeout(hoverTimerRef.current);
-    }
-    setHoveredId(null);
-    setSelectedId(null);
-  };
-
   //重命名处理
   const handleRename = (item: ConversationItem) => {
     setEditingId(item.id);
@@ -237,40 +295,58 @@ export const TwoLevelSidebar: React.FC = () => {
   };
 
   //保存重命名（失焦/回车触发）
-  const handleSaveRename = () => {
+  const handleSaveRename = async () => {
     if (!editingId || !editValue.trim()) {
       setEditingId(null);
       return;
     }
 
-    setConversationList((prev) =>
-      prev.map((item) =>
-        item.id === editingId ? { ...item, title: editValue.trim() } : item,
-      ),
-    );
+    try {
+      await conversationApi.updateConversation(Number(editingId), {
+        title: editValue.trim(),
+      });
+      setConversationList((prev) =>
+        prev.map((item) =>
+          item.id === editingId ? { ...item, title: editValue.trim() } : item,
+        ),
+      );
+      message.success("名称已保存");
+    } catch {
+      message.error("重命名失败");
+    }
     setEditingId(null);
-    message.success("名称已保存");
   };
 
-  // 置顶处理
-  const handlePin = (item: ConversationItem) => {
-    setConversationList((prev) =>
-      prev.map((i) => (i.id === item.id ? { ...i, isPinned: !i.isPinned } : i)),
-    );
-    message.success(item.isPinned ? "已取消置顶" : "已置顶");
-    setPopoverVisible(null); // 🔴 点击置顶时，也关闭Popover弹框
+  // 置顶处理（调用后端 API，然后重新加载第一页保证排序正确）
+  const handlePin = async (item: ConversationItem) => {
+    setPopoverVisible(null);
+    try {
+      await conversationApi.togglePin(Number(item.id));
+      message.success(item.isPinned ? "已取消置顶" : "已置顶");
+      // 重新加载以获取正确排序
+      fetchPage(1, true);
+    } catch {
+      message.error("操作失败");
+    }
   };
 
   // 操作菜单（绑定点击事件）
   const actionMenu = (item: ConversationItem) => (
     <Menu
-      onClick={({ key }) => {
+      onClick={async ({ key }) => {
         if (key === "rename") handleRename(item);
         if (key === "pin") handlePin(item);
         if (key === "delete") {
-          setConversationList((prev) => prev.filter((i) => i.id !== item.id));
-          message.success("已删除");
-          setPopoverVisible(null); // 🔴 点击删除时，也关闭Popover弹框
+          try {
+            await conversationApi.deleteConversation(Number(item.id));
+            setConversationList((prev) =>
+              prev.filter((i) => i.id !== item.id),
+            );
+            message.success("已删除");
+          } catch {
+            message.error("删除失败");
+          }
+          setPopoverVisible(null);
         }
       }}
       items={[
@@ -320,38 +396,43 @@ export const TwoLevelSidebar: React.FC = () => {
         <EllipsisOutlined
           style={{
             fontSize: "20px",
-            color:
-              item.status === "工作中"
-                ? "#1890ff"
-                : item.status === "已完成"
-                  ? "#52c41a"
-                  : item.status === "等待中"
-                    ? "#faad14"
-                    : "#FF5158",
+            color: STATUS_COLOR_MAP[item.status],
           }}
         />
       </Button>
     </Popover>
   );
 
-  // 绿色卡片组件
-  const GreenCard = ({ item }: { item: ConversationItem }) => {
+  // 根据 phase 推导阶段进度
+  const getPhaseProgress = (item: ConversationItem): number => {
+    if (!item.projectId) return 0;
+    // 优先使用真实进度（如果后端已填充）
+    if (item.progress > 0) return item.progress;
+    // 否则按阶段推导
+    switch (item.projectPhase) {
+      case "conversation":
+        return 10;
+      case "team_building":
+        return 30;
+      case "working":
+        return 60;
+      case "delivery":
+        return 100;
+      default:
+        return 0;
+    }
+  };
+
+  // 详情卡片组件
+  const DetailCard = ({ item }: { item: ConversationItem }) => {
     const handleCardClick = () => {
       setSelectedId(item.id);
-      // 关闭搜索弹窗
       handleCloseSearchModal();
-      //根据状态跳转到对应页面
-      const targetRoute = STATUS_ROUTE_MAP[item.status];
-      console.log(`跳转到${item.status}对应页面: ${targetRoute}`);
-      navigate(`/monitoring/${item.id}`, {
-        state: {
-          messages,
-          requirements,
-          projectId,
-          executionRoundId: item.id,
-        },
-      });
+      setDrawerVisible(false);
+      navigateToItem(item);
     };
+    const statusColor = STATUS_COLOR_MAP[item.status];
+    const phaseProgress = getPhaseProgress(item);
     return (
       <div
         style={{
@@ -360,20 +441,22 @@ export const TwoLevelSidebar: React.FC = () => {
         }}
         onClick={handleCardClick}
       >
-        <div
-          style={{ display: "flex", alignItems: "center", marginTop: "4px" }}
-        >
-          <Progress
-            percent={item.progress || 20}
-            showInfo={false}
-            strokeColor="var(--color-brand-primary)"
-            trailColor="var(--color-brand-primary-lightest)"
-            style={{ flex: 1, marginRight: "8px" }}
-          />
-          <span style={{ color: "var(--color-text-heading)" }}>
-            {item.progress || 20}%
-          </span>
-        </div>
+        {item.projectId && (
+          <div
+            style={{ display: "flex", alignItems: "center", marginTop: "4px" }}
+          >
+            <Progress
+              percent={phaseProgress}
+              showInfo={false}
+              strokeColor={statusColor}
+              trailColor="var(--color-brand-primary-lightest)"
+              style={{ flex: 1, marginRight: "8px" }}
+            />
+            <span style={{ color: "var(--color-text-heading)" }}>
+              {phaseProgress}%
+            </span>
+          </div>
+        )}
         <div
           style={{
             display: "flex",
@@ -382,23 +465,10 @@ export const TwoLevelSidebar: React.FC = () => {
             color: "var(--color-text-heading)",
           }}
         >
-          <span style={{ fontWeight: "bold" }}>用时: {item.time}</span>
-          <span style={{ fontWeight: "bold" }}>已用积分: {item.points}</span>
           <span>
             状态:
-            <span
-              style={{
-                fontWeight: "bold",
-                color:
-                  item.status === "工作中"
-                    ? "#1890ff"
-                    : item.status === "已完成"
-                      ? "#52c41a"
-                      : item.status === "等待中"
-                        ? "#faad14"
-                        : "#FF5158",
-              }}
-            >
+            <span style={{ fontWeight: "bold", color: statusColor }}>
+              {" "}
               {item.status}
             </span>
           </span>
@@ -407,27 +477,41 @@ export const TwoLevelSidebar: React.FC = () => {
     );
   };
 
-  // 列表项渲染（新增编辑状态判断）
+  // 列表项渲染
   const renderListItem = (item: ConversationItem) => {
-    const isHovered = hoveredId === item.id;
-    const isSelected = selectedId === item.id;
     const isEditing = editingId === item.id;
 
     return (
       <div
         key={item.id}
         className="render-list"
-        style={{
-          backgroundColor: isHovered
-            ? "color-mix(in srgb, var(--color-brand-primary-lighter) 30%, transparent)"
-            : "transparent",
+        onMouseEnter={(e) => {
+          const el = e.currentTarget;
+          el.classList.add("hovered");
+          const wrapper = el.querySelector(
+            ".detail-card-wrapper",
+          ) as HTMLElement;
+          if (!wrapper) return;
+          const scrollH = wrapper.scrollHeight;
+          const current = wrapper.offsetHeight;
+          wrapper.style.maxHeight = `${current}px`;
+          void wrapper.offsetHeight;
+          wrapper.style.maxHeight = `${scrollH}px`;
         }}
-        onMouseLeave={handleMouseLeave}
+        onMouseLeave={(e) => {
+          const el = e.currentTarget;
+          el.classList.remove("hovered");
+          const wrapper = el.querySelector(
+            ".detail-card-wrapper",
+          ) as HTMLElement;
+          if (!wrapper) return;
+          const current = wrapper.offsetHeight;
+          wrapper.style.maxHeight = `${current}px`;
+          void wrapper.offsetHeight;
+          wrapper.style.maxHeight = "0";
+        }}
       >
-        <div
-          onMouseEnter={() => handleMouseEnter(item.id)}
-          className="render-item"
-        >
+        <div className="render-item">
           <List.Item actions={[renderAction(item)]}>
             {isEditing ? (
               <Input
@@ -449,9 +533,13 @@ export const TwoLevelSidebar: React.FC = () => {
               <div
                 style={{
                   color: "var(--color-text-heading)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  lineHeight: "1.4",
+                  wordBreak: "break-all",
                 }}
               >
                 {item.title}
@@ -460,8 +548,10 @@ export const TwoLevelSidebar: React.FC = () => {
           </List.Item>
         </div>
 
-        {/* 悬浮时展开的卡片 */}
-        {isSelected && <GreenCard item={item} />}
+        {/* 悬浮时展开的卡片（JS 控制 max-height） */}
+        <div className="detail-card-wrapper">
+          <DetailCard item={item} />
+        </div>
       </div>
     );
   };
@@ -470,22 +560,10 @@ export const TwoLevelSidebar: React.FC = () => {
   const renderSearchListItem = (item: ConversationItem) => {
     const isSelected = selectedId === item.id;
 
-    // 点击列表项的处理函数
     const handleItemClick = () => {
       setSelectedId(item.id);
-      // 关闭搜索弹窗
       handleCloseSearchModal();
-      //根据状态跳转到对应页面
-      const targetRoute = STATUS_ROUTE_MAP[item.status];
-      console.log(`跳转到${item.status}对应页面: ${targetRoute}`);
-      navigate(`/monitoring/${item.id}`, {
-        state: {
-          messages,
-          requirements,
-          projectId,
-          executionRoundId: item.id,
-        },
-      });
+      navigateToItem(item);
     };
 
     return (
@@ -572,11 +650,22 @@ export const TwoLevelSidebar: React.FC = () => {
         onClose={() => {
           setDrawerVisible(false);
           setSelectedId(null);
-          setHoveredId(null);
-          setEditingId(null);
-          setPopoverVisible(null); // 关闭所有Popover
+                setEditingId(null);
+          setPopoverVisible(null);
         }}
         width={300}
+        styles={{
+          mask: {
+            backgroundColor: "rgba(255, 255, 255, 0.2)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+          },
+          body: {
+            overflow: "hidden",
+            padding: "24px",
+            height: "100%",
+          },
+        }}
         style={{
           backgroundColor:
             " color-mix(in srgb, var( --color-brand-primary-lightest) 85%, transparent) ",
@@ -588,16 +677,19 @@ export const TwoLevelSidebar: React.FC = () => {
           ref={listRef}
           style={{
             height: "100%",
+            display: "flex",
+            flexDirection: "column",
             overflow: "hidden",
           }}
         >
-          {/* 顶部功能栏 */}
+          {/* 顶部功能栏（固定） */}
           <div
             style={{
+              flexShrink: 0,
               display: "flex",
               flexDirection: "column",
-              gap: 16,
-              marginBottom: 24,
+              gap: 12,
+              marginBottom: 0,
             }}
           >
             <div onClick={handleNewChat} style={{ cursor: "pointer" }}>
@@ -616,23 +708,32 @@ export const TwoLevelSidebar: React.FC = () => {
           </div>
 
           <div
-            style={{ fontSize: "15px", color: "#A1A1A1", padding: "5px 12px" }}
+            style={{
+              flexShrink: 0,
+              fontSize: "15px",
+              color: "#A1A1A1",
+              padding: "5px 12px",
+            }}
           >
             你的对话
           </div>
 
-          {/* 对话列表 */}
+          {/* 对话列表（可滚动，滚动到底加载更多） */}
           <div
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
             style={{
-              height: "calc(100vh - 240px)",
+              flex: 1,
               overflowY: "auto",
               overflowX: "hidden",
               paddingRight: "4px",
             }}
           >
             <List
+              loading={loading}
               dataSource={filteredList}
               renderItem={(item) => renderListItem(item)}
+              locale={{ emptyText: "暂无对话" }}
               style={{
                 padding: 0,
                 margin: 0,
