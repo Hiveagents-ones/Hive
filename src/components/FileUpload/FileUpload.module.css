@@ -1035,3 +1035,29 @@
   color: #6a7282;
   margin-top: 4px;
 }
+
+/* 面包屑导航 */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px 0;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.breadcrumbLink {
+  color: var(--v-file-upload-main-color);
+  cursor: pointer;
+}
+
+.breadcrumbLink:hover {
+  text-decoration: underline;
+}
+
+.breadcrumbSeparator {
+  color: var(--v-file-upload-folder-count-text-color);
+}
+
+.breadcrumbCurrent {
+  color: var(--v-file-upload-folder-name-text-color);
+}

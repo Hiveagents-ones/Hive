@@ -63,95 +63,21 @@ import folderImg from "@/assets/folder_img.png";
 
 const { Dragger } = Upload;
 
-const quickAccessList: Array<QuickAccessItemProps> = [
-  {
-    id: 0,
-    name: "全部文件",
-    count: 9,
-    icon: fileIcon,
-    activeIcon: activeFileIcon,
-    fileType: "all",
-  },
-  {
-    id: 1,
-    name: "图片",
-    count: 5,
-    icon: imageIcon,
-    activeIcon: activeImageIcon,
-    fileType: "image",
-  },
-  {
-    id: 2,
-    name: "视频",
-    count: 2,
-    icon: videoIcon,
-    activeIcon: activeVideoIcon,
-    fileType: "video",
-  },
-  {
-    id: 3,
-    name: "演示",
-    count: 1,
-    icon: presentationIcon,
-    activeIcon: activePresentationIcon,
-    fileType: "presentation",
-  },
-  {
-    id: 4,
-    name: "表格",
-    count: 1,
-    icon: spreadsheetIcon,
-    activeIcon: activeSpreadsheetIcon,
-    fileType: "spreadsheet",
-  },
-  {
-    id: 5,
-    name: "文档",
-    count: 1,
-    icon: documentIcon,
-    activeIcon: activeDocumentIcon,
-    fileType: "document",
-  },
-  {
-    id: 6,
-    name: "代码",
-    count: 1,
-    icon: codeIcon,
-    activeIcon: activeCodeIcon,
-    fileType: "code",
-  },
-  {
-    id: 7,
-    name: "其他",
-    count: 1,
-    icon: otherIcon,
-    activeIcon: activeOtherIcon,
-    fileType: "other",
-  },
+const QUICK_ACCESS_ITEMS: Array<Omit<QuickAccessItemProps, "count">> = [
+  { id: 0, name: "全部文件", icon: fileIcon, activeIcon: activeFileIcon, fileType: "all" },
+  { id: 1, name: "图片", icon: imageIcon, activeIcon: activeImageIcon, fileType: "image" },
+  { id: 2, name: "视频", icon: videoIcon, activeIcon: activeVideoIcon, fileType: "video" },
+  { id: 3, name: "演示", icon: presentationIcon, activeIcon: activePresentationIcon, fileType: "presentation" },
+  { id: 4, name: "表格", icon: spreadsheetIcon, activeIcon: activeSpreadsheetIcon, fileType: "spreadsheet" },
+  { id: 5, name: "文档", icon: documentIcon, activeIcon: activeDocumentIcon, fileType: "document" },
+  { id: 6, name: "代码", icon: codeIcon, activeIcon: activeCodeIcon, fileType: "code" },
+  { id: 7, name: "其他", icon: otherIcon, activeIcon: activeOtherIcon, fileType: "other" },
 ];
 
-const folderList: Array<FolderItemProps> = [
-  {
-    id: 8,
-    name: "用户上传",
-    count: 1,
-    icon: fileIcon,
-    source: "user_upload",
-  },
-  {
-    id: 9,
-    name: "项目原型",
-    count: 0,
-    icon: fileIcon,
-    source: "design",
-  },
-  {
-    id: 10,
-    name: "交付文件",
-    count: 0,
-    icon: fileIcon,
-    source: "execution",
-  },
+const FOLDER_ITEMS: Array<Omit<FolderItemProps, "count">> = [
+  { id: 8, name: "用户上传", icon: fileIcon, source: "user_upload" },
+  { id: 9, name: "项目原型", icon: fileIcon, source: "design" },
+  { id: 10, name: "交付文件", icon: fileIcon, source: "execution" },
 ];
 
 // ============ 类型定义 ============
@@ -203,6 +129,62 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //   const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
   //   const [newFolderName, setNewFolderName] = useState<string>("");
 
+  // 交付文件项目层级浏览
+  const [executionProjectId, setExecutionProjectId] = useState<number | null>(null);
+  const [executionBreadcrumb, setExecutionBreadcrumb] = useState<string | null>(null);
+  // 交付文件目录浏览：当前路径 + 缓存的原始文件列表
+  const [executionCurrentPath, setExecutionCurrentPath] = useState<string[]>([]);
+  const executionAllFilesRef = useRef<TenantFile[]>([]);
+
+  // 快速访问列表（动态 count）
+  const [quickAccessList, setQuickAccessList] = useState<Array<QuickAccessItemProps>>(
+    QUICK_ACCESS_ITEMS.map((item) => ({ ...item, count: 0 })),
+  );
+
+  const refreshFileStats = useCallback(async () => {
+    try {
+      const { total, counts } = await fileApi.getFileStats();
+      setQuickAccessList(
+        QUICK_ACCESS_ITEMS.map((item) => ({
+          ...item,
+          count: item.fileType === "all"
+            ? total
+            : (counts[item.fileType as keyof typeof counts] ?? 0),
+        })),
+      );
+    } catch (error) {
+      console.log("获取文件统计失败", error);
+    }
+  }, []);
+
+  // 文件夹列表（动态 count）
+  const [folderList, setFolderList] = useState<Array<FolderItemProps>>(
+    FOLDER_ITEMS.map((item) => ({ ...item, count: 0 })),
+  );
+
+  const refreshFolderStats = useCallback(async () => {
+    try {
+      const [userUpload, design, execution] = await Promise.all([
+        tenantApi.getFileProjectSummary("user_upload"),
+        tenantApi.getFileProjectSummary("design"),
+        tenantApi.getFileProjectSummary("execution"),
+      ]);
+      const sumCount = (items: { fileCount: number }[]) =>
+        items.reduce((acc, i) => acc + i.fileCount, 0);
+      setFolderList(
+        FOLDER_ITEMS.map((item) => ({
+          ...item,
+          count:
+            item.source === "user_upload" ? sumCount(userUpload)
+            : item.source === "design" ? sumCount(design)
+            : sumCount(execution),
+        })),
+      );
+    } catch (error) {
+      console.log("获取文件夹统计失败", error);
+    }
+  }, []);
+
   // 获取用户信息
   const getUserInfo = async () => {
     const stored = localStorage.getItem("user_profile");
@@ -239,10 +221,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   useEffect(() => {
     const init = async () => {
       getUserInfo();
-      await getUserQuota();
+      await Promise.all([getUserQuota(), refreshFileStats(), refreshFolderStats()]);
     };
     init();
-  }, []);
+  }, [refreshFileStats, refreshFolderStats]);
 
   // 定义统一的转换函数，同时支持 File 和 TenantFile
   const transformFileList = (
@@ -335,17 +317,191 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     }
   };
 
-  const getTenantFile = async (id: number, source: FileSource) => {
+  // 根据当前路径，从缓存文件列表构建当前层级的文件夹和文件视图
+  const buildDirectoryView = (allFiles: TenantFile[], currentPath: string[]): FileItemProps[] => {
+    const prefix = currentPath.length > 0 ? currentPath.join("/") + "/" : "";
+    const fileIconMap: Record<FileType, string> = {
+      image: imageIcon, video: videoIcon, document: documentIcon,
+      spreadsheet: spreadsheetIcon, presentation: presentationIcon,
+      code: codeIcon, other: otherIcon,
+    };
+
+    const subFolders = new Map<string, { count: number; totalSize: number }>();
+    const currentFiles: FileItemProps[] = [];
+
+    for (const file of allFiles) {
+      const filePath = file.filePath || file.path || file.name;
+      if (!filePath.startsWith(prefix) && prefix) continue;
+
+      const remaining = prefix ? filePath.slice(prefix.length) : filePath;
+      const parts = remaining.split("/").filter(Boolean);
+
+      if (parts.length <= 1) {
+        // 当前层级的文件
+        currentFiles.push({
+          id: file.id as number,
+          project: file.projectId ?? 0,
+          folder: null,
+          name: parts[0] || file.name,
+          fileType: file.fileType,
+          size: file.size,
+          mimeType: file.mime_type,
+          url: file.url,
+          thumbnailUrl: file.thumbnailUrl,
+          description: "",
+          path: filePath,
+          createdAt: file.createdAt,
+          updatedAt: file.updatedAt,
+          sizeStr: (file.size / 1024 / 1024).toFixed(2) + "MB",
+          isReName: false,
+          isFolder: false,
+          imgSrc: fileIconMap[file.fileType] || otherIcon,
+        });
+      } else {
+        // 子文件夹
+        const folderName = parts[0];
+        const entry = subFolders.get(folderName);
+        if (entry) {
+          entry.count++;
+          entry.totalSize += file.size || 0;
+        } else {
+          subFolders.set(folderName, { count: 1, totalSize: file.size || 0 });
+        }
+      }
+    }
+
+    // 虚拟文件夹排在前面
+    const folderItems: FileItemProps[] = Array.from(subFolders.entries()).map(
+      ([name, info], idx) => ({
+        id: -(idx + 1),
+        project: 0,
+        folder: null,
+        name,
+        fileType: "other" as FileType,
+        size: info.totalSize,
+        mimeType: "",
+        url: "",
+        thumbnailUrl: "",
+        description: "",
+        path: prefix + name,
+        createdAt: "",
+        updatedAt: "",
+        sizeStr: `${info.count} 个文件`,
+        isReName: false,
+        isFolder: true,
+        fileCount: info.count,
+      }),
+    );
+
+    return [...folderItems, ...currentFiles];
+  };
+
+  // 通用：用分组统计接口生成项目文件夹列表
+  const buildProjectFolderList = (
+    summary: { projectId: number; projectName: string; fileCount: number; totalSize: number }[],
+  ): FileItemProps[] =>
+    summary.map((item) => ({
+      id: item.projectId,
+      project: item.projectId,
+      folder: null,
+      name: item.projectName,
+      fileType: "other" as FileType,
+      size: item.totalSize,
+      mimeType: "",
+      url: "",
+      thumbnailUrl: "",
+      description: "",
+      path: "",
+      createdAt: "",
+      updatedAt: "",
+      sizeStr: `${item.fileCount} 个文件`,
+      imgSrc: undefined,
+      isReName: false,
+      isFolder: true,
+      projectId: item.projectId,
+      projectName: item.projectName,
+      fileCount: item.fileCount,
+    }));
+
+  const getTenantFile = async (id: number, source: FileSource, projectId?: number) => {
     try {
-      const res = await tenantApi.getQuotaFiles({ source });
-      //   console.log("获取文件列表成功:", res);
-      const list = transformFileList(res);
-      setFileList(list);
+      if ((source === "execution" || source === "design") && !projectId) {
+        // 交付文件 / 项目原型：用分组统计接口获取项目列表
+        const summary = await tenantApi.getFileProjectSummary(source);
+        const folders = buildProjectFolderList(summary);
+        setFileList(folders);
+        setExecutionProjectId(null);
+        setExecutionBreadcrumb(null);
+        setExecutionCurrentPath([]);
+        executionAllFilesRef.current = [];
+      } else if ((source === "execution" || source === "design") && projectId) {
+        // 项目子级：获取该项目全部文件（后端跳过分页），按目录层级展示
+        const res = await tenantApi.getQuotaFiles({ source, project: projectId });
+        executionAllFilesRef.current = res;
+        setExecutionCurrentPath([]);
+        const items = buildDirectoryView(res, []);
+        setFileList(items);
+      } else {
+        // 用户上传：平铺展示
+        const filters: { source: FileSource; project?: number } = { source };
+        if (projectId) filters.project = projectId;
+        const res = await tenantApi.getQuotaFiles(filters);
+        const list = transformFileList(res);
+        setFileList(list);
+      }
       setCurrentFolderId(id);
       setIsUploadVisible(false);
     } catch (error) {
       console.log("获取文件列表失败", error);
       messageApi.error("获取文件列表失败");
+    }
+  };
+
+  // 点击交付文件中的项目文件夹
+  const handleExecutionProjectClick = async (item: FileItemProps) => {
+    if (item.isFolder && item.projectId) {
+      setExecutionProjectId(item.projectId);
+      setExecutionBreadcrumb(item.projectName || "未知项目");
+      setExecutionCurrentPath([]);
+      const folder = folderList.find((f) => f.id === currentFolderId);
+      const source = folder?.source || "execution";
+      await getTenantFile(currentFolderId ?? 10, source, item.projectId);
+    }
+  };
+
+  // 点击目录层级中的文件夹
+  const handleDirectoryFolderClick = (item: FileItemProps) => {
+    if (!item.isFolder) return;
+    const newPath = [...executionCurrentPath, item.name];
+    setExecutionCurrentPath(newPath);
+    const items = buildDirectoryView(executionAllFilesRef.current, newPath);
+    setFileList(items);
+  };
+
+  // 面包屑导航：返回交付文件项目列表
+  const handleExecutionBack = async () => {
+    setExecutionProjectId(null);
+    setExecutionBreadcrumb(null);
+    setExecutionCurrentPath([]);
+    executionAllFilesRef.current = [];
+    // 根据当前文件夹返回对应的来源
+    const folder = folderList.find((f) => f.id === currentFolderId);
+    const source = folder?.source || "execution";
+    await getTenantFile(currentFolderId ?? 10, source);
+  };
+
+  // 面包屑导航：跳转到指定路径层级
+  const handleBreadcrumbNavigate = (pathIndex: number) => {
+    if (pathIndex < 0) {
+      // 返回项目根目录
+      setExecutionCurrentPath([]);
+      const items = buildDirectoryView(executionAllFilesRef.current, []);
+      setFileList(items);
+    } else {
+      const newPath = executionCurrentPath.slice(0, pathIndex + 1);
+      setExecutionCurrentPath(newPath);
+      const items = buildDirectoryView(executionAllFilesRef.current, newPath);
+      setFileList(items);
     }
   };
 
@@ -362,6 +518,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       }
     }
     if (source) {
+      // 切换到其他文件夹时重置交付文件状态
+      setExecutionProjectId(null);
+      setExecutionBreadcrumb(null);
+      setExecutionCurrentPath([]);
+      executionAllFilesRef.current = [];
       getTenantFile(id, source);
     }
   };
@@ -502,6 +663,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
 
   // 刷新当前文件列表（根据当前选中的文件夹）
   const refreshCurrentFileList = async () => {
+    // 始终刷新统计
+    refreshFileStats();
+    refreshFolderStats();
+
     if (currentFolderId === null) return;
 
     const currentQuickAccess = quickAccessList.find(
@@ -518,7 +683,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         await getQuickAccessFile(currentFolderId, currentQuickAccess.fileType);
       }
     } else if (currentFolder?.source) {
-      await getTenantFile(currentFolderId, currentFolder.source);
+      await getTenantFile(
+        currentFolderId,
+        currentFolder.source,
+        currentFolder.source === "execution" ? executionProjectId ?? undefined : undefined,
+      );
     }
   };
 
@@ -599,11 +768,24 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       return;
     }
 
-    // 如果是文件，打开预览弹窗
+    // 如果是文件，打开预览弹窗或下载
     if (!item.isFolder) {
-      // 检查文件是否有 URL
+      const ext = item.name.split(".").pop()?.toLowerCase();
+      // 设计原型文件可预览（通过 session ID 获取设计状态）
+      const designExts = ["epgz", "pen"];
+      if (ext && designExts.includes(ext)) {
+        setPreviewFile(item);
+        setPreviewVisible(true);
+        return;
+      }
       if (!item.url) {
         messageApi.warning("该文件无法预览");
+        return;
+      }
+      // 不可内联预览的文件类型直接下载
+      const downloadOnlyExts = ["zip", "rar", "7z", "tar", "gz"];
+      if (ext && downloadOnlyExts.includes(ext)) {
+        window.open(item.url, "_blank");
         return;
       }
       setPreviewFile(item);
@@ -1334,6 +1516,35 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
               </div>
             </div>
             <div className={styles.fileDetailContent} onClick={onCloseFileMenu}>
+              {/* 交付文件面包屑导航 */}
+              {(currentFolderId === 9 || currentFolderId === 10) && executionBreadcrumb && (
+                <div className={styles.breadcrumb}>
+                  <span
+                    className={styles.breadcrumbLink}
+                    onClick={handleExecutionBack}
+                  >
+                    {currentFolderId === 9 ? "项目原型" : "交付文件"}
+                  </span>
+                  <span className={styles.breadcrumbSeparator}>/</span>
+                  <span
+                    className={executionCurrentPath.length > 0 ? styles.breadcrumbLink : styles.breadcrumbCurrent}
+                    onClick={executionCurrentPath.length > 0 ? () => handleBreadcrumbNavigate(-1) : undefined}
+                  >
+                    {executionBreadcrumb}
+                  </span>
+                  {executionCurrentPath.map((segment, idx) => (
+                    <span key={idx}>
+                      <span className={styles.breadcrumbSeparator}>/</span>
+                      <span
+                        className={idx < executionCurrentPath.length - 1 ? styles.breadcrumbLink : styles.breadcrumbCurrent}
+                        onClick={idx < executionCurrentPath.length - 1 ? () => handleBreadcrumbNavigate(idx) : undefined}
+                      >
+                        {segment}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              )}
               {/* 多选操作栏 */}
               {isMultiSelect && (
                 <div
@@ -1530,7 +1741,19 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   backgroundColor: item.isFolder
                                     ? "transparent"
                                     : "var(--v-file-upload-file-detail-item-bg-color)",
+                                  cursor: item.isFolder ? "pointer" : undefined,
                                 }}
+                                onClick={
+                                  item.isFolder
+                                    ? () => {
+                                      if (item.projectId) {
+                                        handleExecutionProjectClick(item);
+                                      } else if (item.isFolder) {
+                                        handleDirectoryFolderClick(item);
+                                      }
+                                    }
+                                    : undefined
+                                }
                               >
                                 {item.isFolder ? (
                                   <img
@@ -1689,6 +1912,20 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
 
                                 <div
                                   className={`${styles.fileLateralItem} ${selectedItemId === item.id ? styles.active : ""}`}
+                                  style={{
+                                    cursor: item.isFolder ? "pointer" : undefined,
+                                  }}
+                                  onClick={
+                                    item.isFolder
+                                      ? () => {
+                                      if (item.projectId) {
+                                        handleExecutionProjectClick(item);
+                                      } else if (item.isFolder) {
+                                        handleDirectoryFolderClick(item);
+                                      }
+                                    }
+                                      : undefined
+                                  }
                                 >
                                   <div className={styles.fileLateralItemInfo}>
                                     {item.isFolder ? (

@@ -17,7 +17,9 @@ import {
   keysToSnakeCase,
   buildQueryString,
   extractResults,
+  extractPaginated,
 } from "./utils";
+import type { PaginatedResponse } from "./utils";
 
 // ============ Conversation CRUD ============
 
@@ -37,6 +39,20 @@ export async function getConversations(
   const response = await apiClient.get(`/conversations/${queryString}`);
   const results = extractResults<ConversationListItem>(response.data);
   return keysToCamelCase<ConversationListItem[]>(results);
+}
+
+/**
+ * Get conversations with pagination
+ */
+export async function getConversationsPaginated(
+  page = 1
+): Promise<PaginatedResponse<ConversationListItem>> {
+  const response = await apiClient.get(`/conversations/?page=${page}`);
+  const paginated = extractPaginated<ConversationListItem>(response.data);
+  return {
+    ...paginated,
+    results: keysToCamelCase<ConversationListItem[]>(paginated.results),
+  };
 }
 
 /**
@@ -80,6 +96,16 @@ export async function updateConversation(
  */
 export async function deleteConversation(id: number): Promise<void> {
   await apiClient.delete(`/conversations/${id}/`);
+}
+
+/**
+ * Toggle pin status of a conversation
+ */
+export async function togglePin(
+  id: number
+): Promise<ConversationListItem> {
+  const response = await apiClient.post(`/conversations/${id}/toggle-pin/`);
+  return keysToCamelCase<ConversationListItem>(response.data);
 }
 
 // ============ Conversation Messages ============

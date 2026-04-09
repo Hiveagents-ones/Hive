@@ -253,6 +253,8 @@ export interface ConversationListItem {
   project: number | null;
   title: string;
   messageCount: number;
+  isPinned: boolean;
+  pinnedAt: string | null;
   createdAt: string;
 }
 

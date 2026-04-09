@@ -79,6 +79,21 @@ export async function deleteFolder(id: number): Promise<void> {
   await apiClient.delete(`/folders/${id}/`);
 }
 
+// ============ File Stats ============
+
+export interface FileStats {
+  total: number;
+  counts: Partial<Record<FileType, number>>;
+}
+
+/**
+ * Get file count grouped by file_type
+ */
+export async function getFileStats(): Promise<FileStats> {
+  const response = await apiClient.get("/files/stats/");
+  return response.data as FileStats;
+}
+
 // ============ File CRUD ============
 
 interface FileFilters {

@@ -83,7 +83,7 @@ export function buildQueryString(params: Record<string, unknown>): string {
 /**
  * DRF paginated response structure
  */
-interface PaginatedResponse<T> {
+export interface PaginatedResponse<T> {
   count: number;
   next: string | null;
   previous: string | null;
@@ -107,6 +107,19 @@ export function extractResults<T>(data: unknown): T[] {
 
   // Fallback: return empty array
   return [];
+}
+
+/**
+ * Extract paginated response (results + metadata)
+ */
+export function extractPaginated<T>(data: unknown): PaginatedResponse<T> {
+  if (data && typeof data === "object" && "results" in data) {
+    const p = data as PaginatedResponse<T>;
+    return { count: p.count, next: p.next, previous: p.previous, results: p.results };
+  }
+  // Fallback: wrap as single page
+  const results = Array.isArray(data) ? (data as T[]) : [];
+  return { count: results.length, next: null, previous: null, results };
 }
 
 /**
