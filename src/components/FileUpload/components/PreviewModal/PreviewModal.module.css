@@ -1,0 +1,244 @@
+.previewModal :global(.ant-modal-content) {
+  background-color: var(--v-file-upload-container-bg-color, #1a1a2e);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.previewModal :global(.ant-modal-header) {
+  background-color: var(--v-file-upload-container-bg-color, #1a1a2e);
+  border-bottom: 1px solid var(--v-file-upload-container-border-color, #2a2a3e);
+  padding: 16px 24px;
+}
+
+.previewModal :global(.ant-modal-close) {
+  color: var(
+    --v-file-upload-file-input-type-item-text-color,
+    #99a1af
+  ) !important;
+}
+
+.modalTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.modalTitleText {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--v-file-upload-user-name-color, #e5e7eb);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 70%;
+}
+
+.modalTitleType {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background-color: var(--v-file-upload-main-color, #3ac1b3);
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.previewContainer {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: var(--v-file-upload-file-detail-item-bg-color, #1e1e2e);
+}
+
+/* 加载状态 */
+.previewLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 300px;
+}
+
+/* 空状态 */
+.previewEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 300px;
+  gap: 20px;
+}
+
+.fileNameHint {
+  font-size: 12px;
+  color: #6a7282;
+  display: block;
+  margin-top: 8px;
+}
+
+.downloadLink {
+  color: var(--v-file-upload-main-color, #3ac1b3);
+  text-decoration: none;
+  font-size: 14px;
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--v-file-upload-main-color, #3ac1b3);
+  transition: all 0.2s ease;
+}
+
+.downloadLink:hover {
+  background-color: var(--v-file-upload-main-color, #3ac1b3);
+  color: #fff;
+}
+
+/* 图片预览 */
+.imagePreview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: #0a0a0a;
+  overflow: auto;
+  padding: 20px;
+}
+
+.previewImage {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* PDF 预览 */
+.pdfPreview {
+  width: 100%;
+  height: 100%;
+}
+
+.previewIframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background-color: #525659;
+}
+
+/* Markdown 预览 */
+.markdownPreview {
+  padding: 24px;
+  height: 100%;
+  overflow: auto;
+  color: var(--v-file-upload-file-detail-item-name-text-color, #e5e7eb);
+  line-height: 1.6;
+}
+
+.markdownPreview :global(h1),
+.markdownPreview :global(h2),
+.markdownPreview :global(h3),
+.markdownPreview :global(h4) {
+  color: var(--v-file-upload-user-name-color, #e5e7eb);
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.markdownPreview :global(p) {
+  margin-bottom: 16px;
+}
+
+.markdownPreview :global(code) {
+  background-color: rgba(58, 193, 179, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: "Courier New", monospace;
+  font-size: 0.9em;
+  color: #3ac1b3;
+}
+
+.markdownPreview :global(pre) {
+  background-color: #0d1117;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.markdownPreview :global(pre code) {
+  background-color: transparent;
+  padding: 0;
+  color: #e5e7eb;
+}
+
+.markdownPreview :global(blockquote) {
+  border-left: 4px solid #3ac1b3;
+  padding-left: 16px;
+  margin: 16px 0;
+  color: #6a7282;
+}
+
+.markdownPreview :global(a) {
+  color: #3ac1b3;
+  text-decoration: none;
+}
+
+.markdownPreview :global(a):hover {
+  text-decoration: underline;
+}
+
+.markdownPreview :global(img) {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.markdownPreview :global(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 16px 0;
+}
+
+.markdownPreview :global(th),
+.markdownPreview :global(td) {
+  border: 1px solid #2a2a3e;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.markdownPreview :global(th) {
+  background-color: rgba(58, 193, 179, 0.1);
+}
+
+/* 代码预览 */
+.codePreview {
+  height: 100%;
+  overflow: auto;
+  background-color: #0d1117;
+}
+
+.codeContent {
+  margin: 0;
+  padding: 20px;
+  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #e5e7eb;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  tab-size: 2;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .previewModal :global(.ant-modal) {
+    width: 95vw !important;
+  }
+
+  .markdownPreview {
+    padding: 16px;
+  }
+
+  .codeContent {
+    padding: 12px;
+    font-size: 12px;
+  }
+}

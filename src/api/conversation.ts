@@ -568,7 +568,7 @@ function _dispatchChatCentrifugoMessage(
               id: (req.id as number | null | undefined) ?? null,
               content: req.content as string,
               type: req.type as string,
-              deliveryStandards: (req.delivery_standards as string[]) || [],
+              deliveryStandards: Array.isArray(req.delivery_standards) ? req.delivery_standards as string[] : [],
               reason: (req.reason as string) || '',
             },
             index: (data.index as number) || 0,
@@ -578,11 +578,11 @@ function _dispatchChatCentrifugoMessage(
         break;
       case 'requirements':
         callbacks.onRequirements?.({
-          requirements: ((data.requirements as Array<Record<string, unknown>>) || []).map(
+          requirements: (Array.isArray(data.requirements) ? data.requirements as Array<Record<string, unknown>> : []).map(
             (req) => ({
               content: req.content as string,
               type: req.type as string,
-              deliveryStandards: (req.delivery_standards as string[]) || [],
+              deliveryStandards: Array.isArray(req.delivery_standards) ? req.delivery_standards as string[] : [],
             })
           ),
         });
@@ -636,9 +636,9 @@ function _dispatchChatCentrifugoMessage(
           type: 'done',
           userMessage: keysToCamelCase(data.user_message as Record<string, unknown>),
           assistantMessage: keysToCamelCase(data.assistant_message as Record<string, unknown>),
-          requirementsCreated: keysToCamelCase(data.requirements_created as unknown[]),
-          requirementsUpdated: keysToCamelCase(data.requirements_updated as unknown[]) || [],
-          deliverables: keysToCamelCase(data.deliverables as unknown[]),
+          requirementsCreated: keysToCamelCase(Array.isArray(data.requirements_created) ? data.requirements_created : []),
+          requirementsUpdated: keysToCamelCase(Array.isArray(data.requirements_updated) ? data.requirements_updated : []),
+          deliverables: keysToCamelCase(Array.isArray(data.deliverables) ? data.deliverables : []),
         });
         break;
       case 'error':
