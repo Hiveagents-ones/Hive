@@ -41,6 +41,11 @@
   gap: 12px;
   margin-bottom: 8px;
   cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.folderItemActive {
+  border-color: var(--v-file-upload-main-color);
 }
 
 .folderIcon {
@@ -66,6 +71,7 @@
   justify-content: flex-end;
   align-items: center;
   margin-top: 16px;
+  gap: 20px;
 }
 
 .cancelBtn {
@@ -77,5 +83,17 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--v-file-upload-cancel-btn-text-color) !important;
+  border: none !important;
+}
+
+.confirmBtn {
+  width: 88px;
+  height: 37px;
+  line-height: 37px !important;
+  border-radius: 14px;
+  background-color: var(--v-file-upload-main-color) !important;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--v-file-upload-upload-btn-text-color) !important;
   border: none !important;
 }

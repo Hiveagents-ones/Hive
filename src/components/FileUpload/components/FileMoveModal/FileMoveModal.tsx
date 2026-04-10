@@ -46,7 +46,11 @@ const FileMoveModal: React.FC<FileModalProps> = ({
           <Button className={styles.cancelBtn} onClick={onClose}>
             取消
           </Button>
-          <Button type="primary" onClick={() => onConfirm(selectedId)}>
+          <Button
+            type="primary"
+            className={styles.confirmBtn}
+            onClick={() => onConfirm(selectedId)}
+          >
             确认移动
           </Button>
         </div>

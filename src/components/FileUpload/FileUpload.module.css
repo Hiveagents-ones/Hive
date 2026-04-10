@@ -164,7 +164,9 @@
 .folderChildrenList {
   padding-left: 35px;
   overflow: hidden;
-  transition: max-height 0.3s ease, opacity 0.3s ease;
+  transition:
+    max-height 0.3s ease,
+    opacity 0.3s ease;
 }
 
 .folderChildrenExpanded {
@@ -360,7 +362,7 @@
   width: 100%;
   height: calc(100% - 90px);
   border-top: 1px solid var(--v-file-upload-file-detail-content-border-color);
-  overflow: hidden;
+  /* overflow: hidden; 移除，避免裁剪筛选菜单 */
 }
 
 .fileDetailBody {
@@ -669,8 +671,9 @@
 .fileDetailHeader {
   width: 100%;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
+  height: 40px;
   margin: 10px 0;
   padding: 0 20px;
 }
@@ -699,6 +702,83 @@
   font-size: 10px;
 }
 
+.fileDetailFilterBody {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #508a92;
+  gap: 2px;
+  cursor: pointer;
+  position: relative;
+  padding: 4px 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.fileDetailFilterIcon {
+  width: 24px;
+  height: 24px;
+}
+
+/* 排序筛选菜单 */
+.sortMenuContainer {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  width: 144px;
+  border-radius: 14px;
+  background: var(--v-file-upload-file-menu-container-bg-color);
+  /* border: 1px solid #2d3d4f; */
+  box-shadow: var(--v-file-upload-file-menu-container-box-shadow);
+  z-index: 9999;
+  padding: 8px 0;
+  /* 确保菜单可见 */
+  visibility: visible;
+  opacity: 1;
+}
+
+.sortMenuList {
+  padding: 0;
+}
+
+.sortMenuItem {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  color: var(--v-file-upload-file-menu-list-item-text-color);
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 14px;
+  gap: 8px;
+}
+
+.sortMenuItem:hover {
+  background-color: var(--v-file-upload-folder-item-hover-bg-color);
+}
+
+.sortMenuCheck {
+  width: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sortMenuLabel {
+  flex: 1;
+}
+
+.sortMenuDivider {
+  height: 1px;
+  background-color: var(--v-file-upload-file-menu-list-border-color);
+  margin: 8px 0;
+}
+
+/* 鼠标经过阴影效果 */
+.fileDetailFilterBody:hover {
+  box-shadow: 0 2px 8px rgba(58, 193, 179, 0.3);
+  border-radius: 8px;
+}
+
 .addFolderBtn {
   width: 135px;
   height: 40px;
@@ -710,6 +790,7 @@
   border-radius: 14px;
   box-shadow: 0px 1px 3px 0px #0000001a;
   border: none !important;
+  margin-right: 27px;
 }
 
 .fileDetailItem {

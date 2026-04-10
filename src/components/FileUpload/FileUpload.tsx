@@ -20,6 +20,7 @@ import {
   FolderOutlined,
   FolderAddOutlined,
   DownOutlined,
+  CheckOutlined,
 } from "@ant-design/icons";
 import type { UploadProps } from "antd";
 import type {
@@ -61,6 +62,7 @@ import codeIcon from "@/assets/code_icon.png";
 import uploadIcon from "@/assets/upload_icon.png";
 import fileCheckIcon from "@/assets/file_check_icon.png";
 import folderImg from "@/assets/folder_img.png";
+import fileUploadFilterIcon from "@/assets/file_upload_filter_icon.png";
 
 const { Dragger } = Upload;
 
@@ -151,6 +153,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [newFolderId, setNewFolderId] = useState<number | null>(null); // 新增的文件夹ID
   const [previewVisible, setPreviewVisible] = useState<boolean>(false);
   const [previewFile, setPreviewFile] = useState<FileItemProps | null>(null);
+  // 排序筛选菜单
+  const [isShowSortMenu, setIsShowSortMenu] = useState<boolean>(false);
+  const [sortType, setSortType] = useState<
+    "default" | "size" | "type" | "time"
+  >("default");
   //   const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
 
   //   const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
@@ -266,6 +273,18 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     init();
   }, [refreshFileStats, refreshFolderStats]);
 
+  // 点击外部关闭排序菜单
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest(`.${styles.fileDetailFilterBody}`)) {
+        setIsShowSortMenu(false);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, []);
+
   // 定义统一的转换函数，同时支持 File 和 TenantFile
   const transformFileList = (
     list: (ApiFileType | TenantFile)[],
@@ -303,7 +322,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
           description: fileItem.description,
           path: fileItem.path,
           // 扩展字段
-          sizeStr: (fileItem.size / 1024 / 1024).toFixed(2) + "MB",
+          sizeStr: formatFileSize(fileItem.size),
           isReName: false,
           isFolder: false,
           imgSrc:
@@ -330,7 +349,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
           description: "",
           path: tenantItem.path,
           // 扩展字段
-          sizeStr: (tenantItem.size / 1024 / 1024).toFixed(2) + "MB",
+          sizeStr: formatFileSize(tenantItem.size),
           isReName: false,
           isFolder: false,
           imgSrc: fileIconMap[tenantItem.fileType] || otherIcon,
@@ -399,7 +418,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
           path: filePath,
           createdAt: file.createdAt,
           updatedAt: file.updatedAt,
-          sizeStr: (file.size / 1024 / 1024).toFixed(2) + "MB",
+          sizeStr: formatFileSize(file.size),
           isReName: false,
           isFolder: false,
           imgSrc: fileIconMap[file.fileType] || otherIcon,
@@ -1521,7 +1540,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   }}
                                 >
                                   <img
-                                    src={currentFolderId === child.id ? activeFileIcon : child.icon}
+                                    src={
+                                      currentFolderId === child.id
+                                        ? activeFileIcon
+                                        : child.icon
+                                    }
                                     alt="file"
                                     className={styles.itemIcon}
                                   />
@@ -1797,7 +1820,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     {item.name}
                                   </div>
                                   <div className={styles.uploadFileSize}>
-                                    {item.size} MB
+                                    {item.size}
                                   </div>
                                 </div>
                               </div>
@@ -1842,12 +1865,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
               ) : (
                 //   {/* 文件列表 */}
                 <>
-                  {currentFolderId === 8 && (
-                    <div className={styles.fileDetailHeader}>
-                      <div className={styles.filePath}>
-                        {/* <div className={styles.filePathText}>用户上传</div>
-                        <div className={styles.filePathText}>项目方案</div> */}
-                      </div>
+                  <div className={styles.fileDetailHeader}>
+                    {currentFolderId === 8 && (
                       <Button
                         type="primary"
                         icon={
@@ -1858,8 +1877,78 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                       >
                         创建文件夹
                       </Button>
+                    )}
+                    <div
+                      className={styles.fileDetailFilterBody}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsShowSortMenu(!isShowSortMenu);
+                      }}
+                    >
+                      <img
+                        src={fileUploadFilterIcon}
+                        className={styles.fileDetailFilterIcon}
+                      />
+                      <DownOutlined />
+                      {/* 排序筛选菜单 */}
+                      {isShowSortMenu && (
+                        <div className={styles.sortMenuContainer}>
+                          <div className={styles.sortMenuList}>
+                            {[
+                              { key: "size", label: "文件大小" },
+                              { key: "type", label: "文件类型" },
+                              { key: "time", label: "创建时间" },
+                            ].map((item) => (
+                              <div
+                                key={item.key}
+                                className={styles.sortMenuItem}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSortType(item.key as typeof sortType);
+                                  setIsShowSortMenu(false);
+                                }}
+                              >
+                                <span className={styles.sortMenuCheck}>
+                                  {sortType === item.key && (
+                                    <CheckOutlined
+                                      style={{
+                                        color:
+                                          "var(--v-file-upload-main-color)",
+                                      }}
+                                    />
+                                  )}
+                                </span>
+                                <span className={styles.sortMenuLabel}>
+                                  {item.label}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className={styles.sortMenuDivider} />
+                          <div
+                            className={styles.sortMenuItem}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSortType("default");
+                              setIsShowSortMenu(false);
+                            }}
+                          >
+                            <span className={styles.sortMenuCheck}>
+                              {sortType === "default" && (
+                                <CheckOutlined
+                                  style={{
+                                    color: "var(--v-file-upload-main-color)",
+                                  }}
+                                />
+                              )}
+                            </span>
+                            <span className={styles.sortMenuLabel}>默认</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </div>
+
                   {fileList.length === 0 && (
                     <div className={styles.fileListEmpty}>
                       <div className={styles.fileListEmptyBody}>
@@ -1959,22 +2048,27 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                     {item.sizeStr}
                                   </div>
                                 </div>
-                                <div className={styles.fileDetailActionList}>
-                                  <div className={styles.fileDetailActionBody}>
+                                {!item.isFolder && (
+                                  <div className={styles.fileDetailActionList}>
                                     <div
-                                      className={styles.fileDetailActionItem}
-                                      onClick={(e) =>
-                                        handleFileItemClick(item, e)
-                                      }
+                                      className={styles.fileDetailActionBody}
                                     >
-                                      {currentFolderId === 8 ? (
-                                        <MoreOutlined />
-                                      ) : (
-                                        <EyeOutlined />
-                                      )}
+                                      <div
+                                        className={styles.fileDetailActionItem}
+                                        onClick={(e) =>
+                                          handleFileItemClick(item, e)
+                                        }
+                                      >
+                                        {currentFolderId === 8 ? (
+                                          <MoreOutlined />
+                                        ) : (
+                                          <EyeOutlined />
+                                        )}
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
+                                )}
+
                                 {/* 多选框 - 只有开启多选才显示 */}
                                 {isMultiSelect && (
                                   <div
