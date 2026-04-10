@@ -30,7 +30,12 @@ import type { ConversationListItem, ProjectListItem } from "../../api/types";
 import "./TwoLevelSidebar.css";
 
 // 侧边栏展示的对话项（由 conversation + project 聚合而来）
-export type DisplayStatus = "对话中" | "组建中" | "工作中" | "已完成" | "已取消";
+export type DisplayStatus =
+  | "对话中"
+  | "组建中"
+  | "工作中"
+  | "已完成"
+  | "已取消";
 
 export interface ConversationItem {
   id: string; // conversation id
@@ -101,9 +106,8 @@ export const TwoLevelSidebar: React.FC = () => {
   const toConversationItem = useCallback(
     (conv: ConversationListItem): ConversationItem => {
       const project =
-        (conv.project
-          ? projectMapRef.current.get(conv.project)
-          : undefined) ?? convToProjectMapRef.current.get(conv.id);
+        (conv.project ? projectMapRef.current.get(conv.project) : undefined) ??
+        convToProjectMapRef.current.get(conv.id);
 
       return {
         id: String(conv.id),
@@ -132,9 +136,7 @@ export const TwoLevelSidebar: React.FC = () => {
             projectApi.getProjects(),
           ]);
 
-          projectMapRef.current = new Map(
-            projects.map((p) => [p.id, p]),
-          );
+          projectMapRef.current = new Map(projects.map((p) => [p.id, p]));
           convToProjectMapRef.current = new Map(
             projects
               .filter((p) => p.mainConversation)
@@ -149,9 +151,7 @@ export const TwoLevelSidebar: React.FC = () => {
           const paginated =
             await conversationApi.getConversationsPaginated(page);
           const items = paginated.results.map(toConversationItem);
-          setConversationList((prev) =>
-            reset ? items : [...prev, ...items],
-          );
+          setConversationList((prev) => (reset ? items : [...prev, ...items]));
           setHasMore(paginated.next !== null);
           pageRef.current = page;
         }
@@ -291,7 +291,7 @@ export const TwoLevelSidebar: React.FC = () => {
   const handleRename = (item: ConversationItem) => {
     setEditingId(item.id);
     setEditValue(item.title);
-    setPopoverVisible(null); // 🔴 关键：点击重命名时，关闭Popover弹框
+    setPopoverVisible(null); // 点击重命名时，关闭Popover弹框
   };
 
   //保存重命名（失焦/回车触发）
@@ -352,9 +352,7 @@ export const TwoLevelSidebar: React.FC = () => {
         if (key === "delete") {
           try {
             await conversationApi.deleteConversation(Number(item.id));
-            setConversationList((prev) =>
-              prev.filter((i) => i.id !== item.id),
-            );
+            setConversationList((prev) => prev.filter((i) => i.id !== item.id));
             message.success("已删除");
           } catch {
             message.error("删除失败");
@@ -614,14 +612,14 @@ export const TwoLevelSidebar: React.FC = () => {
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div
             style={{
-              width: "16px",
-              height: "16px",
+              width: "15px",
+              height: "15px",
               borderRadius: "50%",
               border: "2px solid var(--color-text-heading)",
             }}
           />
           <span
-            style={{ fontSize: "16px", color: "var(--color-text-heading)" }}
+            style={{ fontSize: "15px", color: "var(--color-text-heading)" }}
           >
             {item.title}
           </span>
@@ -668,7 +666,7 @@ export const TwoLevelSidebar: React.FC = () => {
         onClose={() => {
           setDrawerVisible(false);
           setSelectedId(null);
-                setEditingId(null);
+          setEditingId(null);
           setPopoverVisible(null);
         }}
         width={300}
@@ -767,9 +765,8 @@ export const TwoLevelSidebar: React.FC = () => {
         onCancel={handleCloseSearchModal}
         footer={null}
         centered
-        width={620}
-        style={{ borderRadius: "20px" }}
-        styles={{ body: { padding: "32px", borderRadius: "20px" } }}
+        width={850}
+        style={{ borderRadius: "20px", padding: "10px", height: "80%" }}
         closeIcon={
           <CloseOutlined
             style={{
