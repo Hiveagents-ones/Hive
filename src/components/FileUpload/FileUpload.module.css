@@ -133,6 +133,23 @@
   margin: 10px 0;
 }
 
+.folderItemContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.folderItemArrow {
+  color: var(--v-file-upload-main-color);
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.folderItemArrowRotated {
+  transform: rotate(-90deg);
+}
+
 .folderItem {
   display: flex;
   align-items: center;
@@ -142,6 +159,22 @@
   /* background-color: #183332; */
   border-radius: 14px;
   cursor: pointer;
+}
+
+.folderChildrenList {
+  padding-left: 35px;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+}
+
+.folderChildrenExpanded {
+  max-height: 500px;
+  opacity: 1;
+}
+
+.folderChildrenCollapsed {
+  max-height: 0;
+  opacity: 0;
 }
 
 .folderItemActive {

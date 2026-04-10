@@ -31,6 +31,8 @@ export interface QuickAccessItemProps {
   icon: string;
   activeIcon: string;
   fileType: FileType | "all";
+  isShowMore?: boolean;
+  children?: Array<FolderItemProps>;
 }
 
 export interface FolderItemProps {

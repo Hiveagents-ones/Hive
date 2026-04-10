@@ -19,6 +19,7 @@ import {
   CheckSquareOutlined,
   FolderOutlined,
   FolderAddOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
 import type { UploadProps } from "antd";
 import type {
@@ -44,19 +45,19 @@ import styles from "./FileUpload.module.css";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
 import imageIcon from "@/assets/image_icon.png";
-import activeImageIcon from "@/assets/active_image_icon.png";
+// import activeImageIcon from "@/assets/active_image_icon.png";
 import videoIcon from "@/assets/video_icon.png";
-import activeVideoIcon from "@/assets/active_video_icon.png";
+// import activeVideoIcon from "@/assets/active_video_icon.png";
 import documentIcon from "@/assets/document_icon.png";
-import activeDocumentIcon from "@/assets/active_document_icon.png";
+// import activeDocumentIcon from "@/assets/active_document_icon.png";
 import spreadsheetIcon from "@/assets/spreadsheet_icon.png";
-import activeSpreadsheetIcon from "@/assets/active_spreadsheet_icon.png";
+// import activeSpreadsheetIcon from "@/assets/active_spreadsheet_icon.png";
 import otherIcon from "@/assets/other_icon.png";
-import activeOtherIcon from "@/assets/active_other_icon.png";
+// import activeOtherIcon from "@/assets/active_other_icon.png";
 import presentationIcon from "@/assets/presentation_icon.png";
-import activePresentationIcon from "@/assets/active_presentation_icon.png";
+// import activePresentationIcon from "@/assets/active_presentation_icon.png";
 import codeIcon from "@/assets/code_icon.png";
-import activeCodeIcon from "@/assets/active_code_icon.png";
+// import activeCodeIcon from "@/assets/active_code_icon.png";
 import uploadIcon from "@/assets/upload_icon.png";
 import fileCheckIcon from "@/assets/file_check_icon.png";
 import folderImg from "@/assets/folder_img.png";
@@ -64,14 +65,38 @@ import folderImg from "@/assets/folder_img.png";
 const { Dragger } = Upload;
 
 const QUICK_ACCESS_ITEMS: Array<Omit<QuickAccessItemProps, "count">> = [
-  { id: 0, name: "全部文件", icon: fileIcon, activeIcon: activeFileIcon, fileType: "all" },
-  { id: 1, name: "图片", icon: imageIcon, activeIcon: activeImageIcon, fileType: "image" },
-  { id: 2, name: "视频", icon: videoIcon, activeIcon: activeVideoIcon, fileType: "video" },
-  { id: 3, name: "演示", icon: presentationIcon, activeIcon: activePresentationIcon, fileType: "presentation" },
-  { id: 4, name: "表格", icon: spreadsheetIcon, activeIcon: activeSpreadsheetIcon, fileType: "spreadsheet" },
-  { id: 5, name: "文档", icon: documentIcon, activeIcon: activeDocumentIcon, fileType: "document" },
-  { id: 6, name: "代码", icon: codeIcon, activeIcon: activeCodeIcon, fileType: "code" },
-  { id: 7, name: "其他", icon: otherIcon, activeIcon: activeOtherIcon, fileType: "other" },
+  {
+    id: 0,
+    name: "全部文件",
+    icon: fileIcon,
+    activeIcon: activeFileIcon,
+    fileType: "all",
+    isShowMore: false,
+    children: [
+      {
+        id: 8,
+        name: "用户上传",
+        icon: fileIcon,
+        source: "user_upload",
+        count: 0,
+      },
+      { id: 9, name: "项目原型", icon: fileIcon, source: "design", count: 0 },
+      {
+        id: 10,
+        name: "交付文件",
+        icon: fileIcon,
+        source: "execution",
+        count: 0,
+      },
+    ],
+  },
+  //   { id: 1, name: "图片", icon: imageIcon, activeIcon: activeImageIcon, fileType: "image" },
+  //   { id: 2, name: "视频", icon: videoIcon, activeIcon: activeVideoIcon, fileType: "video" },
+  //   { id: 3, name: "演示", icon: presentationIcon, activeIcon: activePresentationIcon, fileType: "presentation" },
+  //   { id: 4, name: "表格", icon: spreadsheetIcon, activeIcon: activeSpreadsheetIcon, fileType: "spreadsheet" },
+  //   { id: 5, name: "文档", icon: documentIcon, activeIcon: activeDocumentIcon, fileType: "document" },
+  //   { id: 6, name: "代码", icon: codeIcon, activeIcon: activeCodeIcon, fileType: "code" },
+  //   { id: 7, name: "其他", icon: otherIcon, activeIcon: activeOtherIcon, fileType: "other" },
 ];
 
 const FOLDER_ITEMS: Array<Omit<FolderItemProps, "count">> = [
@@ -118,7 +143,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     useState<boolean>(false); // 删除确认弹窗
   const [isFolderType, setIsFolderType] = useState<boolean>(false); // 当前操作是否为文件夹
   const [isShowMoveModal, setIsShowMoveModal] = useState<boolean>(false); // 文件移动弹窗
-  const [moveFolders, setMoveFolders] = useState<{ id: number; name: string }[]>([]);
+  const [moveFolders, setMoveFolders] = useState<
+    { id: number; name: string }[]
+  >([]);
   //   const [showFolderMenu, setShowFolderMenu] = useState<boolean>(false); // 文件夹操作菜单
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null); // 当前点击的文件夹id
   const [newFolderId, setNewFolderId] = useState<number | null>(null); // 新增的文件夹ID
@@ -130,16 +157,22 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   //   const [newFolderName, setNewFolderName] = useState<string>("");
 
   // 交付文件项目层级浏览
-  const [executionProjectId, setExecutionProjectId] = useState<number | null>(null);
-  const [executionBreadcrumb, setExecutionBreadcrumb] = useState<string | null>(null);
+  const [executionProjectId, setExecutionProjectId] = useState<number | null>(
+    null,
+  );
+  const [executionBreadcrumb, setExecutionBreadcrumb] = useState<string | null>(
+    null,
+  );
   // 交付文件目录浏览：当前路径 + 缓存的原始文件列表
-  const [executionCurrentPath, setExecutionCurrentPath] = useState<string[]>([]);
+  const [executionCurrentPath, setExecutionCurrentPath] = useState<string[]>(
+    [],
+  );
   const executionAllFilesRef = useRef<TenantFile[]>([]);
 
   // 快速访问列表（动态 count）
-  const [quickAccessList, setQuickAccessList] = useState<Array<QuickAccessItemProps>>(
-    QUICK_ACCESS_ITEMS.map((item) => ({ ...item, count: 0 })),
-  );
+  const [quickAccessList, setQuickAccessList] = useState<
+    Array<QuickAccessItemProps>
+  >(QUICK_ACCESS_ITEMS.map((item) => ({ ...item, count: 0 })));
 
   const refreshFileStats = useCallback(async () => {
     try {
@@ -147,9 +180,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       setQuickAccessList(
         QUICK_ACCESS_ITEMS.map((item) => ({
           ...item,
-          count: item.fileType === "all"
-            ? total
-            : (counts[item.fileType as keyof typeof counts] ?? 0),
+          count:
+            item.fileType === "all"
+              ? total
+              : (counts[item.fileType as keyof typeof counts] ?? 0),
         })),
       );
     } catch (error) {
@@ -175,9 +209,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         FOLDER_ITEMS.map((item) => ({
           ...item,
           count:
-            item.source === "user_upload" ? sumCount(userUpload)
-            : item.source === "design" ? sumCount(design)
-            : sumCount(execution),
+            item.source === "user_upload"
+              ? sumCount(userUpload)
+              : item.source === "design"
+                ? sumCount(design)
+                : sumCount(execution),
         })),
       );
     } catch (error) {
@@ -221,7 +257,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   useEffect(() => {
     const init = async () => {
       getUserInfo();
-      await Promise.all([getUserQuota(), refreshFileStats(), refreshFolderStats()]);
+      await Promise.all([
+        getUserQuota(),
+        refreshFileStats(),
+        refreshFolderStats(),
+      ]);
     };
     init();
   }, [refreshFileStats, refreshFolderStats]);
@@ -318,12 +358,19 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   };
 
   // 根据当前路径，从缓存文件列表构建当前层级的文件夹和文件视图
-  const buildDirectoryView = (allFiles: TenantFile[], currentPath: string[]): FileItemProps[] => {
+  const buildDirectoryView = (
+    allFiles: TenantFile[],
+    currentPath: string[],
+  ): FileItemProps[] => {
     const prefix = currentPath.length > 0 ? currentPath.join("/") + "/" : "";
     const fileIconMap: Record<FileType, string> = {
-      image: imageIcon, video: videoIcon, document: documentIcon,
-      spreadsheet: spreadsheetIcon, presentation: presentationIcon,
-      code: codeIcon, other: otherIcon,
+      image: imageIcon,
+      video: videoIcon,
+      document: documentIcon,
+      spreadsheet: spreadsheetIcon,
+      presentation: presentationIcon,
+      code: codeIcon,
+      other: otherIcon,
     };
 
     const subFolders = new Map<string, { count: number; totalSize: number }>();
@@ -398,7 +445,12 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
 
   // 通用：用分组统计接口生成项目文件夹列表
   const buildProjectFolderList = (
-    summary: { projectId: number; projectName: string; fileCount: number; totalSize: number }[],
+    summary: {
+      projectId: number;
+      projectName: string;
+      fileCount: number;
+      totalSize: number;
+    }[],
   ): FileItemProps[] =>
     summary.map((item) => ({
       id: item.projectId,
@@ -423,7 +475,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       fileCount: item.fileCount,
     }));
 
-  const getTenantFile = async (id: number, source: FileSource, projectId?: number) => {
+  const getTenantFile = async (
+    id: number,
+    source: FileSource,
+    projectId?: number,
+  ) => {
     try {
       if ((source === "execution" || source === "design") && !projectId) {
         // 交付文件 / 项目原型：用分组统计接口获取项目列表
@@ -436,7 +492,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         executionAllFilesRef.current = [];
       } else if ((source === "execution" || source === "design") && projectId) {
         // 项目子级：获取该项目全部文件（后端跳过分页），按目录层级展示
-        const res = await tenantApi.getQuotaFiles({ source, project: projectId });
+        const res = await tenantApi.getQuotaFiles({
+          source,
+          project: projectId,
+        });
         executionAllFilesRef.current = res;
         setExecutionCurrentPath([]);
         const items = buildDirectoryView(res, []);
@@ -510,12 +569,14 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     fileType?: FileType | null | "all",
     source?: FileSource,
   ) => {
-    if (fileType) {
-      if (fileType === "all") {
-        getQuickAccessFile(id, null);
-      } else {
-        getQuickAccessFile(id, fileType);
-      }
+    // 点击全部文件时，自动展开子元素
+    if (fileType === "all") {
+      setQuickAccessList((prev) =>
+        prev.map((q) => (q.id === id ? { ...q, isShowMore: true } : q)),
+      );
+      getQuickAccessFile(id, null);
+    } else if (fileType) {
+      getQuickAccessFile(id, fileType);
     }
     if (source) {
       // 切换到其他文件夹时重置交付文件状态
@@ -686,7 +747,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       await getTenantFile(
         currentFolderId,
         currentFolder.source,
-        currentFolder.source === "execution" ? executionProjectId ?? undefined : undefined,
+        currentFolder.source === "execution"
+          ? (executionProjectId ?? undefined)
+          : undefined,
       );
     }
   };
@@ -1096,7 +1159,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     if (failCount === 0) {
       messageApi.success(`成功移动 ${successCount} 个文件`);
     } else {
-      messageApi.warning(`移动完成：成功 ${successCount} 个，失败 ${failCount} 个`);
+      messageApi.warning(
+        `移动完成：成功 ${successCount} 个，失败 ${failCount} 个`,
+      );
     }
     setIsShowMask(false);
     setIsShowMoveModal(false);
@@ -1114,11 +1179,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   };
 
   // 打开文件夹更多菜单
-  const handleOpenFolderMenu = (id: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setCurrentFolderId(id);
-    // setShowFolderMenu(true);
-  };
+  // const handleOpenFolderMenu = (id: number, e: React.MouseEvent) => {
+  //   e.stopPropagation();
+  //   setCurrentFolderId(id);
+  //   // setShowFolderMenu(true);
+  // };
 
   // 搜索文件
   const onSearchFile = async (keywords: string) => {
@@ -1364,58 +1429,129 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
             </div>
             <div className={styles.fileList}>
               <div className={styles.fileItem}>
-                <div className={styles.fileItemTitle}>快速访问</div>
+                {/* <div className={styles.fileItemTitle}>快速访问</div> */}
                 <div className={styles.fileItemContent}>
                   {quickAccessList.map((item, index) => {
                     return (
-                      <div
-                        className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
-                        key={index}
-                        onClick={() =>
-                          handleFolderClick(item.id, item.fileType)
-                        }
-                      >
-                        <div
-                          className={styles.folderNameBody}
-                          style={{
-                            color:
-                              currentFolderId === item.id
-                                ? "var(--v-file-upload-main-color)"
-                                : "var(--v-file-upload-folder-name-text-color)",
-                          }}
-                        >
-                          <img
-                            src={
-                              currentFolderId === item.id
-                                ? item.activeIcon
-                                : item.icon
+                      <div key={index}>
+                        {/* 父级项 */}
+                        <div className={styles.folderItemContainer}>
+                          <div
+                            className={`${styles.folderItemArrow} ${!item.isShowMore ? styles.folderItemArrowRotated : ""}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setQuickAccessList((prev) =>
+                                prev.map((q, i) =>
+                                  i === index
+                                    ? { ...q, isShowMore: !q.isShowMore }
+                                    : q,
+                                ),
+                              );
+                            }}
+                          >
+                            <DownOutlined />
+                          </div>
+                          <div
+                            className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
+                            onClick={() =>
+                              handleFolderClick(item.id, item.fileType)
                             }
-                            alt="file"
-                            className={styles.itemIcon}
-                          />
-                          {item.name}
+                          >
+                            <div
+                              className={styles.folderNameBody}
+                              style={{
+                                color:
+                                  currentFolderId === item.id
+                                    ? "var(--v-file-upload-main-color)"
+                                    : "var(--v-file-upload-folder-name-text-color)",
+                              }}
+                            >
+                              <img
+                                src={
+                                  currentFolderId === item.id
+                                    ? item.activeIcon
+                                    : item.icon
+                                }
+                                alt="file"
+                                className={styles.itemIcon}
+                              />
+                              {item.name}
+                            </div>
+                            <div
+                              className={styles.folderCount}
+                              style={{
+                                color:
+                                  currentFolderId === item.id
+                                    ? "var(--v-file-upload-main-color)"
+                                    : "var(--v-file-upload-folder-count-text-color)",
+                                backgroundColor:
+                                  currentFolderId === item.id
+                                    ? "var(--v-file-upload-folder-count-active-bg-color)"
+                                    : "var(--v-file-upload-folder-count-bg-color)",
+                              }}
+                            >
+                              {item.count}
+                            </div>
+                          </div>
                         </div>
-                        <div
-                          className={styles.folderCount}
-                          style={{
-                            color:
-                              currentFolderId === item.id
-                                ? "var(--v-file-upload-main-color)"
-                                : "var(--v-file-upload-folder-count-text-color)",
-                            backgroundColor:
-                              currentFolderId === item.id
-                                ? "var(--v-file-upload-folder-count-active-bg-color)"
-                                : "var(--v-file-upload-folder-count-bg-color)",
-                          }}
-                        >
-                          {item.count}
-                        </div>
+                        {/* 子级项（带缩进） */}
+                        {item.children && item.children.length > 0 && (
+                          <div
+                            className={`${styles.folderChildrenList} ${item.isShowMore ? styles.folderChildrenExpanded : styles.folderChildrenCollapsed}`}
+                          >
+                            {item.children.map((child, childIndex) => (
+                              <div
+                                className={`${styles.folderItem} ${currentFolderId === child.id ? styles.folderItemActive : ""}`}
+                                key={`${index}-${childIndex}`}
+                                onClick={() =>
+                                  handleFolderClick(
+                                    child.id,
+                                    null,
+                                    child.source,
+                                  )
+                                }
+                              >
+                                <div
+                                  className={styles.folderNameBody}
+                                  style={{
+                                    color:
+                                      currentFolderId === child.id
+                                        ? "var(--v-file-upload-main-color)"
+                                        : "var(--v-file-upload-folder-name-text-color)",
+                                  }}
+                                >
+                                  <img
+                                    src={currentFolderId === child.id ? activeFileIcon : child.icon}
+                                    alt="file"
+                                    className={styles.itemIcon}
+                                  />
+                                  {child.name}
+                                </div>
+                                <div
+                                  className={styles.folderCount}
+                                  style={{
+                                    color:
+                                      currentFolderId === child.id
+                                        ? "var(--v-file-upload-main-color)"
+                                        : "var(--v-file-upload-folder-count-text-color)",
+                                    backgroundColor:
+                                      currentFolderId === child.id
+                                        ? "var(--v-file-upload-folder-count-active-bg-color)"
+                                        : "var(--v-file-upload-folder-count-bg-color)",
+                                  }}
+                                >
+                                  {child.count}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
               </div>
-              <div className={styles.fileItem}>
+              {/* <div className={styles.fileItem}>
                 <div className={styles.fileItemTitle}>文件夹</div>
                 <div className={styles.fileItemContent}>
                   {folderList.map((item, index) => {
@@ -1472,7 +1608,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                     );
                   })}
                 </div>
-              </div>
+              </div> */}
             </div>
           </div>
           <div className={styles.fileUploadDetailBody}>
@@ -1517,34 +1653,51 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
             </div>
             <div className={styles.fileDetailContent} onClick={onCloseFileMenu}>
               {/* 交付文件面包屑导航 */}
-              {(currentFolderId === 9 || currentFolderId === 10) && executionBreadcrumb && (
-                <div className={styles.breadcrumb}>
-                  <span
-                    className={styles.breadcrumbLink}
-                    onClick={handleExecutionBack}
-                  >
-                    {currentFolderId === 9 ? "项目原型" : "交付文件"}
-                  </span>
-                  <span className={styles.breadcrumbSeparator}>/</span>
-                  <span
-                    className={executionCurrentPath.length > 0 ? styles.breadcrumbLink : styles.breadcrumbCurrent}
-                    onClick={executionCurrentPath.length > 0 ? () => handleBreadcrumbNavigate(-1) : undefined}
-                  >
-                    {executionBreadcrumb}
-                  </span>
-                  {executionCurrentPath.map((segment, idx) => (
-                    <span key={idx}>
-                      <span className={styles.breadcrumbSeparator}>/</span>
-                      <span
-                        className={idx < executionCurrentPath.length - 1 ? styles.breadcrumbLink : styles.breadcrumbCurrent}
-                        onClick={idx < executionCurrentPath.length - 1 ? () => handleBreadcrumbNavigate(idx) : undefined}
-                      >
-                        {segment}
-                      </span>
+              {(currentFolderId === 9 || currentFolderId === 10) &&
+                executionBreadcrumb && (
+                  <div className={styles.breadcrumb}>
+                    <span
+                      className={styles.breadcrumbLink}
+                      onClick={handleExecutionBack}
+                    >
+                      {currentFolderId === 9 ? "项目原型" : "交付文件"}
                     </span>
-                  ))}
-                </div>
-              )}
+                    <span className={styles.breadcrumbSeparator}>/</span>
+                    <span
+                      className={
+                        executionCurrentPath.length > 0
+                          ? styles.breadcrumbLink
+                          : styles.breadcrumbCurrent
+                      }
+                      onClick={
+                        executionCurrentPath.length > 0
+                          ? () => handleBreadcrumbNavigate(-1)
+                          : undefined
+                      }
+                    >
+                      {executionBreadcrumb}
+                    </span>
+                    {executionCurrentPath.map((segment, idx) => (
+                      <span key={idx}>
+                        <span className={styles.breadcrumbSeparator}>/</span>
+                        <span
+                          className={
+                            idx < executionCurrentPath.length - 1
+                              ? styles.breadcrumbLink
+                              : styles.breadcrumbCurrent
+                          }
+                          onClick={
+                            idx < executionCurrentPath.length - 1
+                              ? () => handleBreadcrumbNavigate(idx)
+                              : undefined
+                          }
+                        >
+                          {segment}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               {/* 多选操作栏 */}
               {isMultiSelect && (
                 <div
@@ -1692,8 +1845,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                   {currentFolderId === 8 && (
                     <div className={styles.fileDetailHeader}>
                       <div className={styles.filePath}>
-                        <div className={styles.filePathText}>用户上传</div>
-                        <div className={styles.filePathText}>项目方案</div>
+                        {/* <div className={styles.filePathText}>用户上传</div>
+                        <div className={styles.filePathText}>项目方案</div> */}
                       </div>
                       <Button
                         type="primary"
@@ -1746,12 +1899,12 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                 onClick={
                                   item.isFolder
                                     ? () => {
-                                      if (item.projectId) {
-                                        handleExecutionProjectClick(item);
-                                      } else if (item.isFolder) {
-                                        handleDirectoryFolderClick(item);
+                                        if (item.projectId) {
+                                          handleExecutionProjectClick(item);
+                                        } else if (item.isFolder) {
+                                          handleDirectoryFolderClick(item);
+                                        }
                                       }
-                                    }
                                     : undefined
                                 }
                               >
@@ -1913,17 +2066,19 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                 <div
                                   className={`${styles.fileLateralItem} ${selectedItemId === item.id ? styles.active : ""}`}
                                   style={{
-                                    cursor: item.isFolder ? "pointer" : undefined,
+                                    cursor: item.isFolder
+                                      ? "pointer"
+                                      : undefined,
                                   }}
                                   onClick={
                                     item.isFolder
                                       ? () => {
-                                      if (item.projectId) {
-                                        handleExecutionProjectClick(item);
-                                      } else if (item.isFolder) {
-                                        handleDirectoryFolderClick(item);
-                                      }
-                                    }
+                                          if (item.projectId) {
+                                            handleExecutionProjectClick(item);
+                                          } else if (item.isFolder) {
+                                            handleDirectoryFolderClick(item);
+                                          }
+                                        }
                                       : undefined
                                   }
                                 >
