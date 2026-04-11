@@ -205,6 +205,26 @@ export interface ExecutionLog {
   timestamp: string;
 }
 
+export interface PreviewServiceCredential {
+  role?: string;
+  username?: string;
+  password?: string;
+  login_url?: string;
+  note?: string;
+}
+
+export interface PreviewServiceEntry {
+  name: string;
+  type: 'frontend' | 'backend';
+  slug: string;
+  label: string;
+  port: number;
+  is_primary: boolean;
+  url: string;
+  credentials: PreviewServiceCredential[];
+  description: string;
+}
+
 export interface PreviewSession {
   status: 'pending' | 'building' | 'running' | 'stopped' | 'error';
   preview_type: 'static' | 'frontend' | 'backend' | 'fullstack';
@@ -217,6 +237,7 @@ export interface PreviewSession {
   started_at: string | null;
   status_message: string;
   entry_files: string[];
+  services?: PreviewServiceEntry[];
 }
 
 // ============ SSE Event Types ============
