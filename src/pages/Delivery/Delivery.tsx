@@ -352,14 +352,13 @@ const Delivery = () => {
           previewSession?.preview_url &&
           previewSession.status === "running"
         ) {
-          // 动态应用：preview 服务在 HTTP 端口运行，
-          // HTTPS 页面无法在 iframe 中加载 HTTP URL（mixed content），
-          // 不设置 previewUrl，渲染区会显示引导提示
+          // 动态应用：preview 走 https://p{hash}.ones.yisuitec.com/
+          // 通配符子域名反代，可以直接在 iframe 里加载。
           console.log(
-            "动态应用预览运行中，引导用户点击访问网站:",
+            "动态应用预览运行中:",
             previewSession.preview_url,
           );
-          setPreviewUrl(null);
+          setPreviewUrl(previewSession.preview_url);
           return;
         }
         // 回退到 CDN URL（纯静态站点）
