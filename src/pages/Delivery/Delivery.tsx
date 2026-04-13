@@ -352,14 +352,13 @@ const Delivery = () => {
           previewSession?.preview_url &&
           previewSession.status === "running"
         ) {
-          // 动态应用：preview 服务在 HTTP 端口运行，
-          // HTTPS 页面无法在 iframe 中加载 HTTP URL（mixed content），
-          // 不设置 previewUrl，渲染区会显示引导提示
+          // 动态应用：preview 走 https://p{hash}.ones.yisuitec.com/
+          // 通配符子域名反代，可以直接在 iframe 里加载。
           console.log(
-            "动态应用预览运行中，引导用户点击访问网站:",
+            "动态应用预览运行中:",
             previewSession.preview_url,
           );
-          setPreviewUrl(null);
+          setPreviewUrl(previewSession.preview_url);
           return;
         }
         // 回退到 CDN URL（纯静态站点）
@@ -915,6 +914,66 @@ const Delivery = () => {
                       访问网站
                     </a>
                   </div>
+                </div>
+              )}
+
+              {/* 多服务入口列表（用户端/管理后台/商户端等） */}
+              {previewSession?.services &&
+                previewSession.services.length > 0 && (
+                <div className={styles.servicesList}>
+                  <div className={styles.servicesListTitle}>
+                    项目入口（{previewSession.services.length}）
+                  </div>
+                  {previewSession.services.map((svc) => (
+                    <div key={svc.slug} className={styles.serviceItem}>
+                      <div className={styles.serviceItemHeader}>
+                        <span className={styles.serviceItemIcon}>
+                          {svc.type === "frontend" ? "🖥️" : "🔌"}
+                        </span>
+                        <span className={styles.serviceItemLabel}>
+                          {svc.label}
+                          {svc.is_primary && (
+                            <span className={styles.servicePrimaryBadge}>
+                              主入口
+                            </span>
+                          )}
+                        </span>
+                        <a
+                          href={svc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.serviceItemLink}
+                        >
+                          打开 →
+                        </a>
+                      </div>
+                      {svc.description && (
+                        <div className={styles.serviceItemDesc}>
+                          {svc.description}
+                        </div>
+                      )}
+                      {svc.credentials && svc.credentials.length > 0 && (
+                        <div className={styles.serviceItemCreds}>
+                          {svc.credentials.map((c, idx) => (
+                            <div key={idx} className={styles.credRow}>
+                              <span className={styles.credRole}>
+                                {c.role || "测试账号"}:
+                              </span>
+                              <code className={styles.credValue}>
+                                {c.username}
+                                {c.password ? ` / ${c.password}` : ""}
+                              </code>
+                              {c.login_url && (
+                                <span className={styles.credLoginUrl}>
+                                  @ {c.login_url}
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
 
