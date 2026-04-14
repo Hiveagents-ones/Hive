@@ -368,7 +368,7 @@
 .fileDetailBody {
   position: relative;
   padding: 0 20px;
-  padding-bottom: 10px;
+  padding-bottom: 80px;
   /* margin-top: 10px; */
   height: 100%; /* 占满父容器高度 */
 }
@@ -1179,4 +1179,45 @@
 
 .breadcrumbCurrent {
   color: var(--v-file-upload-folder-name-text-color);
+}
+
+/* 按文件类型分组展示 */
+.fileGroupedList {
+  width: 100%;
+}
+
+.fileTypeGroup {
+  margin-bottom: 20px;
+}
+
+.fileTypeGroupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  margin-bottom: 8px;
+}
+
+.fileTypeGroupTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v-file-upload-file-detail-item-name-text-color);
+}
+
+.fileTypeGroupToggle {
+  font-size: 12px;
+  color: #8c8f95;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fileTypeGroupToggle:hover {
+  text-decoration: underline;
+}
+
+.fileTypeGroupDivider {
+  width: 100%;
+  height: 1px;
+  background-color: var(--v-file-upload-file-detail-content-border-color);
+  margin-bottom: 12px;
 }

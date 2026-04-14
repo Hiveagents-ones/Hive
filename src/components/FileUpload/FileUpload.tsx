@@ -152,6 +152,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [sortType, setSortType] = useState<
     "default" | "size" | "type" | "time"
   >("default");
+  // 按文件类型分类时，记录已展开显示全部的分类
+  const [expandedTypes, setExpandedTypes] = useState<Set<string>>(new Set());
 
   // 交付文件项目层级浏览
   const [executionProjectId, setExecutionProjectId] = useState<number | null>(
@@ -1279,6 +1281,269 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     );
   };
 
+  // 文件类型中文映射
+  const FILE_TYPE_LABELS: Record<string, string> = {
+    image: "图片",
+    video: "视频",
+    document: "文档",
+    spreadsheet: "表格",
+    presentation: "演示文稿",
+    code: "代码",
+    other: "其他",
+  };
+
+  // 按文件类型分组（仅在 sortType === "type" 时使用）
+  const groupedFileList = useMemo(() => {
+    if (sortType !== "type") return null;
+    const groups: Record<string, FileItemProps[]> = {};
+    fileList.forEach((item) => {
+      const type = item.fileType || "other";
+      if (!groups[type]) groups[type] = [];
+      groups[type].push(item);
+    });
+    const typeOrder = [
+      "image",
+      "video",
+      "document",
+      "spreadsheet",
+      "presentation",
+      "code",
+      "other",
+    ];
+    return typeOrder
+      .filter((type) => groups[type] && groups[type].length > 0)
+      .map((type) => ({
+        type,
+        label: FILE_TYPE_LABELS[type] || type,
+        items: groups[type],
+      }));
+  }, [fileList, sortType]);
+
+  const toggleExpandedType = (type: string) => {
+    setExpandedTypes((prev) => {
+      const next = new Set(prev);
+      if (next.has(type)) {
+        next.delete(type);
+      } else {
+        next.add(type);
+      }
+      return next;
+    });
+  };
+
+  // card 模式下默认显示一行（5 个文件）
+  const DEFAULT_CARD_ROW_COUNT = 5;
+
+  const renderCardItem = (item: FileItemProps) => (
+    <div
+      className={`${styles.fileDetailItem} ${selectedItemId === item.id ? styles.active : ""}`}
+      key={item.id}
+      style={{
+        backgroundColor: item.isFolder
+          ? "transparent"
+          : "var(--v-file-upload-file-detail-item-bg-color)",
+        cursor: item.isFolder ? "pointer" : undefined,
+      }}
+      onClick={
+        item.isFolder
+          ? () => {
+              if (item.projectId) {
+                handleExecutionProjectClick(item);
+              } else if (item.isFolder) {
+                handleDirectoryFolderClick(item);
+              }
+            }
+          : undefined
+      }
+    >
+      {item.isFolder ? (
+        <img src={folderImg} className={styles.folderImage} />
+      ) : (
+        <div className={styles.fileDetailImageBody}>
+          <img
+            src={item.imgSrc}
+            className={styles.fileDetailImage}
+            style={{
+              width: item.fileType === "image" ? "100%" : "66px",
+              height: item.fileType === "image" ? "100%" : "66px",
+            }}
+          />
+        </div>
+      )}
+      <div className={styles.fileDetailInfo}>
+        {item.isReName ? (
+          <Input
+            className={styles.fileDetailFileNameInput}
+            autoFocus
+            placeholder="请输入文件夹名称"
+            value={editingName}
+            onChange={(e) => setEditingName(e.target.value)}
+            onBlur={() => handleFinishRename(item.id, item.name)}
+            onKeyDown={(e) => handleKeyDown(e, item.id, item.name)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          <div className={styles.fileDetailFileName}>{item.name}</div>
+        )}
+        <div className={styles.fileDetailFileSize}>{item.sizeStr}</div>
+      </div>
+      {!item.isFolder && (
+        <div className={styles.fileDetailActionList}>
+          <div className={styles.fileDetailActionBody}>
+            <div
+              className={styles.fileDetailActionItem}
+              onClick={(e) => handleFileItemClick(item, e)}
+            >
+              {currentFolderId === 8 ? <MoreOutlined /> : <EyeOutlined />}
+            </div>
+          </div>
+        </div>
+      )}
+      {isMultiSelect && (
+        <div
+          className={styles.checkFileBox}
+          onClick={(e) => toggleFileSelect(item.id, e)}
+          style={{
+            backgroundColor: selectedFiles.includes(item.id)
+              ? "var(--v-file-upload-main-color)"
+              : "var(--v-file-upload-check-file-box-bg-color)",
+            border: selectedFiles.includes(item.id)
+              ? "1px solid #3ac1b3"
+              : "1px solid #99a1af",
+          }}
+        >
+          {selectedFiles.includes(item.id) && (
+            <img
+              src={fileCheckIcon}
+              alt="check"
+              className={styles.checkFileIcon}
+            />
+          )}
+        </div>
+      )}
+      {isShowFileMenu && selectedItemId === item.id && (
+        <FileMenu
+          onPreview={() => {
+            setIsShowFileMenu(false);
+            if (!item.url) {
+              messageApi.warning("该文件无法预览");
+              return;
+            }
+            setPreviewFile(item);
+            setPreviewVisible(true);
+          }}
+          onCheck={() => handleOpenMultiSelect(item.id)}
+          onRename={() => handleStartRename(item.id, item.name)}
+          onMove={onFileMove}
+          onDelete={handleDeleteFile}
+        />
+      )}
+    </div>
+  );
+
+  const renderListItem = (item: FileItemProps) => (
+    <div className={styles.fileDetailItemContianer} key={item.id}>
+      {isMultiSelect && (
+        <div
+          className={styles.listCheckBox}
+          onClick={(e) => toggleFileSelect(item.id, e)}
+          style={{
+            backgroundColor: selectedFiles.includes(item.id)
+              ? "var(--v-file-upload-main-color)"
+              : "var(--v-file-upload-check-file-box-bg-color)",
+            border: selectedFiles.includes(item.id)
+              ? "1px solid #3ac1b3"
+              : "1px solid #99a1af",
+          }}
+        >
+          {selectedFiles.includes(item.id) && (
+            <img
+              src={fileCheckIcon}
+              alt="check"
+              className={styles.checkFileIcon}
+            />
+          )}
+        </div>
+      )}
+      <div
+        className={`${styles.fileLateralItem} ${selectedItemId === item.id ? styles.active : ""}`}
+        style={{
+          cursor: item.isFolder ? "pointer" : undefined,
+        }}
+        onClick={
+          item.isFolder
+            ? () => {
+                if (item.projectId) {
+                  handleExecutionProjectClick(item);
+                } else if (item.isFolder) {
+                  handleDirectoryFolderClick(item);
+                }
+              }
+            : undefined
+        }
+      >
+        <div className={styles.fileLateralItemInfo}>
+          {item.isFolder ? (
+            <img src={folderImg} className={styles.folderLateralImage} />
+          ) : (
+            <div className={styles.fileLateralImageBody}>
+              <img
+                src={item.imgSrc}
+                className={styles.fileLateralImage}
+                style={{
+                  width: item.fileType === "image" ? "100%" : "24px",
+                  height: item.fileType === "image" ? "100%" : "24px",
+                }}
+              />
+            </div>
+          )}
+          <div className={styles.fileLateralFileDetail}>
+            {item.isReName ? (
+              <Input
+                className={styles.fileDetailFileNameInput}
+                autoFocus
+                value={editingName}
+                onChange={(e) => setEditingName(e.target.value)}
+                onBlur={() => handleFinishRename(item.id, item.name)}
+                onKeyDown={(e) => handleKeyDown(e, item.id, item.name)}
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <div className={styles.fileLateralFileName}>{item.name}</div>
+            )}
+            <div className={styles.fileLateralFileTime}>{item.updatedAt}</div>
+          </div>
+        </div>
+        <div className={styles.fileLateralItemAction}>
+          <div className={styles.fileLateralItemSize}>{item.sizeStr}</div>
+          <div
+            className={styles.fileDetailActionIcon}
+            onClick={(e) => handleFileItemClick(item, e)}
+          >
+            <MoreOutlined />
+          </div>
+        </div>
+        {isShowFileMenu && selectedItemId === item.id && (
+          <FileMenu
+            onPreview={() => {
+              setIsShowFileMenu(false);
+              if (!item.url) {
+                messageApi.warning("该文件无法预览");
+                return;
+              }
+              setPreviewFile(item);
+              setPreviewVisible(true);
+            }}
+            onCheck={() => handleOpenMultiSelect(item.id)}
+            onRename={() => handleStartRename(item.id, item.name)}
+            onMove={onFileMove}
+            onDelete={handleDeleteFile}
+          />
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className={styles.parentMask}></div>
@@ -1836,322 +2101,80 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                     >
                       {/* 文件列表 */}
                       {fileListType === "card" ? (
-                        <div className={styles.fileDetailList}>
-                          {fileList.map((item) => {
-                            return (
-                              <div
-                                className={`${styles.fileDetailItem} ${selectedItemId === item.id ? styles.active : ""}`}
-                                key={item.id}
-                                style={{
-                                  backgroundColor: item.isFolder
-                                    ? "transparent"
-                                    : "var(--v-file-upload-file-detail-item-bg-color)",
-                                  cursor: item.isFolder ? "pointer" : undefined,
-                                }}
-                                onClick={
-                                  item.isFolder
-                                    ? () => {
-                                        if (item.projectId) {
-                                          handleExecutionProjectClick(item);
-                                        } else if (item.isFolder) {
-                                          handleDirectoryFolderClick(item);
-                                        }
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {item.isFolder ? (
-                                  <img
-                                    src={folderImg}
-                                    className={styles.folderImage}
-                                  />
-                                ) : (
-                                  <div className={styles.fileDetailImageBody}>
-                                    {/* <img
-                                      src={fileZipIcon}
-                                      className={styles.zipIcon}
-                                    /> */}
-                                    <img
-                                      src={item.imgSrc}
-                                      className={styles.fileDetailImage}
-                                      style={{
-                                        width:
-                                          item.fileType === "image"
-                                            ? "100%"
-                                            : "66px",
-                                        height:
-                                          item.fileType === "image"
-                                            ? "100%"
-                                            : "66px",
-                                      }}
-                                    />
-                                  </div>
-                                )}
-                                <div className={styles.fileDetailInfo}>
-                                  {item.isReName ? (
-                                    <Input
-                                      className={styles.fileDetailFileNameInput}
-                                      autoFocus
-                                      placeholder="请输入文件夹名称"
-                                      value={editingName}
-                                      onChange={(e) =>
-                                        setEditingName(e.target.value)
-                                      }
-                                      onBlur={() =>
-                                        handleFinishRename(item.id, item.name)
-                                      }
-                                      onKeyDown={(e) =>
-                                        handleKeyDown(e, item.id, item.name)
-                                      }
-                                      onClick={(e) => e.stopPropagation()}
-                                    />
-                                  ) : (
-                                    <div className={styles.fileDetailFileName}>
-                                      {item.name}
-                                    </div>
-                                  )}
-
-                                  <div className={styles.fileDetailFileSize}>
-                                    {item.sizeStr}
-                                  </div>
-                                </div>
-                                {!item.isFolder && (
-                                  <div className={styles.fileDetailActionList}>
-                                    <div
-                                      className={styles.fileDetailActionBody}
+                        sortType === "type" && groupedFileList ? (
+                          <div className={styles.fileGroupedList}>
+                            {groupedFileList.map((group) => {
+                              const isExpanded = expandedTypes.has(group.type);
+                              const showToggle =
+                                group.items.length > DEFAULT_CARD_ROW_COUNT;
+                              const displayItems = isExpanded
+                                ? group.items
+                                : group.items.slice(0, DEFAULT_CARD_ROW_COUNT);
+                              return (
+                                <div
+                                  key={group.type}
+                                  className={styles.fileTypeGroup}
+                                >
+                                  <div className={styles.fileTypeGroupHeader}>
+                                    <span
+                                      className={styles.fileTypeGroupTitle}
                                     >
-                                      <div
-                                        className={styles.fileDetailActionItem}
-                                        onClick={(e) =>
-                                          handleFileItemClick(item, e)
+                                      {group.label}
+                                    </span>
+                                    {showToggle && (
+                                      <span
+                                        className={styles.fileTypeGroupToggle}
+                                        onClick={() =>
+                                          toggleExpandedType(group.type)
                                         }
                                       >
-                                        {currentFolderId === 8 ? (
-                                          <MoreOutlined />
-                                        ) : (
-                                          <EyeOutlined />
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 多选框 - 只有开启多选才显示 */}
-                                {isMultiSelect && (
-                                  <div
-                                    className={styles.checkFileBox}
-                                    onClick={(e) =>
-                                      toggleFileSelect(item.id, e)
-                                    }
-                                    style={{
-                                      backgroundColor: selectedFiles.includes(
-                                        item.id,
-                                      )
-                                        ? "var(--v-file-upload-main-color)"
-                                        : "var(--v-file-upload-check-file-box-bg-color)",
-                                      border: selectedFiles.includes(item.id)
-                                        ? "1px solid #3ac1b3"
-                                        : "1px solid #99a1af",
-                                    }}
-                                  >
-                                    {selectedFiles.includes(item.id) && (
-                                      <img
-                                        src={fileCheckIcon}
-                                        alt="check"
-                                        className={styles.checkFileIcon}
-                                      />
+                                        {isExpanded
+                                          ? `收起（${group.items.length}）`
+                                          : `展示所有（${group.items.length}）`}
+                                      </span>
                                     )}
                                   </div>
-                                )}
-                                {isShowFileMenu &&
-                                  selectedItemId === item.id && (
-                                    <FileMenu
-                                      onPreview={() => {
-                                        setIsShowFileMenu(false);
-                                        if (!item.url) {
-                                          messageApi.warning("该文件无法预览");
-                                          return;
-                                        }
-                                        setPreviewFile(item);
-                                        setPreviewVisible(true);
-                                      }}
-                                      onCheck={() =>
-                                        handleOpenMultiSelect(item.id)
-                                      }
-                                      onRename={() =>
-                                        handleStartRename(item.id, item.name)
-                                      }
-                                      onMove={onFileMove}
-                                      onDelete={handleDeleteFile}
-                                    />
-                                  )}
+                                  <div
+                                    className={styles.fileTypeGroupDivider}
+                                  />
+                                  <div className={styles.fileDetailList}>
+                                    {displayItems.map((item) =>
+                                      renderCardItem(item),
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className={styles.fileDetailList}>
+                            {fileList.map((item) => renderCardItem(item))}
+                          </div>
+                        )
+                      ) : sortType === "type" && groupedFileList ? (
+                        <div className={styles.fileGroupedList}>
+                          {groupedFileList.map((group) => (
+                            <div
+                              key={group.type}
+                              className={styles.fileTypeGroup}
+                            >
+                              <div className={styles.fileTypeGroupHeader}>
+                                <span className={styles.fileTypeGroupTitle}>
+                                  {group.label}
+                                </span>
                               </div>
-                            );
-                          })}
+                              <div className={styles.fileTypeGroupDivider} />
+                              <div className={styles.fileDetailList}>
+                                {group.items.map((item) =>
+                                  renderListItem(item),
+                                )}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       ) : (
                         <div className={styles.fileDetailList}>
-                          {fileList.map((item) => {
-                            return (
-                              <div
-                                className={styles.fileDetailItemContianer}
-                                key={item.id}
-                              >
-                                {isMultiSelect && (
-                                  <div
-                                    className={styles.listCheckBox}
-                                    onClick={(e) =>
-                                      toggleFileSelect(item.id, e)
-                                    }
-                                    style={{
-                                      backgroundColor: selectedFiles.includes(
-                                        item.id,
-                                      )
-                                        ? "var(--v-file-upload-main-color)"
-                                        : "var(--v-file-upload-check-file-box-bg-color)",
-                                      border: selectedFiles.includes(item.id)
-                                        ? "1px solid #3ac1b3"
-                                        : "1px solid #99a1af",
-                                    }}
-                                  >
-                                    {selectedFiles.includes(item.id) && (
-                                      <img
-                                        src={fileCheckIcon}
-                                        alt="check"
-                                        className={styles.checkFileIcon}
-                                      />
-                                    )}
-                                  </div>
-                                )}
-
-                                <div
-                                  className={`${styles.fileLateralItem} ${selectedItemId === item.id ? styles.active : ""}`}
-                                  style={{
-                                    cursor: item.isFolder
-                                      ? "pointer"
-                                      : undefined,
-                                  }}
-                                  onClick={
-                                    item.isFolder
-                                      ? () => {
-                                          if (item.projectId) {
-                                            handleExecutionProjectClick(item);
-                                          } else if (item.isFolder) {
-                                            handleDirectoryFolderClick(item);
-                                          }
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  <div className={styles.fileLateralItemInfo}>
-                                    {item.isFolder ? (
-                                      <img
-                                        src={folderImg}
-                                        className={styles.folderLateralImage}
-                                      />
-                                    ) : (
-                                      <div
-                                        className={styles.fileLateralImageBody}
-                                      >
-                                        {/* <img
-                                      src={fileZipIcon}
-                                      className={styles.zipIcon}
-                                    /> */}
-                                        <img
-                                          src={item.imgSrc}
-                                          className={styles.fileLateralImage}
-                                          style={{
-                                            width:
-                                              item.fileType === "image"
-                                                ? "100%"
-                                                : "24px",
-                                            height:
-                                              item.fileType === "image"
-                                                ? "100%"
-                                                : "24px",
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-                                    <div
-                                      className={styles.fileLateralFileDetail}
-                                    >
-                                      {item.isReName ? (
-                                        <Input
-                                          className={
-                                            styles.fileDetailFileNameInput
-                                          }
-                                          autoFocus
-                                          value={editingName}
-                                          onChange={(e) =>
-                                            setEditingName(e.target.value)
-                                          }
-                                          onBlur={() =>
-                                            handleFinishRename(
-                                              item.id,
-                                              item.name,
-                                            )
-                                          }
-                                          onKeyDown={(e) =>
-                                            handleKeyDown(e, item.id, item.name)
-                                          }
-                                          onClick={(e) => e.stopPropagation()}
-                                        />
-                                      ) : (
-                                        <div
-                                          className={styles.fileLateralFileName}
-                                        >
-                                          {item.name}
-                                        </div>
-                                      )}
-                                      <div
-                                        className={styles.fileLateralFileTime}
-                                      >
-                                        {item.updatedAt}
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className={styles.fileLateralItemAction}>
-                                    <div className={styles.fileLateralItemSize}>
-                                      {item.sizeStr}
-                                    </div>
-                                    <div
-                                      className={styles.fileDetailActionIcon}
-                                      onClick={(e) =>
-                                        handleFileItemClick(item, e)
-                                      }
-                                    >
-                                      <MoreOutlined />
-                                    </div>
-                                  </div>
-                                  {isShowFileMenu &&
-                                    selectedItemId === item.id && (
-                                      <FileMenu
-                                        onPreview={() => {
-                                          setIsShowFileMenu(false);
-                                          if (!item.url) {
-                                            messageApi.warning(
-                                              "该文件无法预览",
-                                            );
-                                            return;
-                                          }
-                                          setPreviewFile(item);
-                                          setPreviewVisible(true);
-                                        }}
-                                        onCheck={() =>
-                                          handleOpenMultiSelect(item.id)
-                                        }
-                                        onRename={() =>
-                                          handleStartRename(item.id, item.name)
-                                        }
-                                        onMove={onFileMove}
-                                        onDelete={handleDeleteFile}
-                                      />
-                                    )}
-                                </div>
-                              </div>
-                            );
-                          })}
+                          {fileList.map((item) => renderListItem(item))}
                         </div>
                       )}
                     </div>
