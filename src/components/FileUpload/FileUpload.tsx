@@ -1291,8 +1291,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     code: "代码",
     other: "其他",
   };
-
-  // 按文件类型分组（仅在 sortType === "type" 时使用）
+  // TOOD: 为了开发排序样式仅在 sortType === "type" 时使用，后续需要兼容其他排序方式的样式调整
+  // 按文件类型分组
   const groupedFileList = useMemo(() => {
     if (sortType !== "type") return null;
     const groups: Record<string, FileItemProps[]> = {};
@@ -2116,9 +2116,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   className={styles.fileTypeGroup}
                                 >
                                   <div className={styles.fileTypeGroupHeader}>
-                                    <span
-                                      className={styles.fileTypeGroupTitle}
-                                    >
+                                    <span className={styles.fileTypeGroupTitle}>
                                       {group.label}
                                     </span>
                                     {showToggle && (
