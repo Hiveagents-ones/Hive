@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { App as AntdApp } from "antd";
 import {
   FilePreviewDialog,
   InteractiveGridPattern,
@@ -137,9 +138,11 @@ function AppContent() {
 function App() {
   return (
     <BrowserRouter>
-      <AppProvider>
-        <AppContent />
-      </AppProvider>
+      <AntdApp>
+        <AppProvider>
+          <AppContent />
+        </AppProvider>
+      </AntdApp>
     </BrowserRouter>
   );
 }
