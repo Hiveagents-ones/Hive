@@ -578,7 +578,6 @@ export function RequirementsLayout({
                   </span>
                 )}
               </div>
-
               {/* 展开内容：交付标准 + 推断原因 */}
               {expandedRequirements.has(req.id) && (
                 <div className="requirements-layout__req-expand--new-style">

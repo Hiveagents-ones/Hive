@@ -425,7 +425,6 @@
 .tag-date {
   height: 120px;
   width: 400px;
-  /* margin-left: 60px; */
   position: relative;
   display: inline-block;
   background-size: cover;
@@ -453,4 +452,17 @@
   font-size: 8px;
   color: #545555;
   text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
+}
+.bubble-text {
+  position: absolute;
+  right: 28%;  
+  bottom: 44%;
+  font-family: "LCDNova";
+  font-size: 9px;
+  font-weight: bold;
+  color: #8b733c;
+  /* letter-spacing: 6px; */
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+  transform: translate(0, 0);
 }
