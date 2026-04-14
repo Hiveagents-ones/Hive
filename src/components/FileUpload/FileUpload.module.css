@@ -908,6 +908,11 @@
   border-top-right-radius: 14px;
 }
 
+.zipIcon {
+  width: 21px;
+  height: 66px;
+}
+
 .folderImage {
   width: 100%;
   height: 132px;

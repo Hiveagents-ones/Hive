@@ -63,6 +63,7 @@ import uploadIcon from "@/assets/upload_icon.png";
 import fileCheckIcon from "@/assets/file_check_icon.png";
 import folderImg from "@/assets/folder_img.png";
 import fileUploadFilterIcon from "@/assets/file_upload_filter_icon.png";
+// import fileZipIcon from "@/assets/file_zip_icon.png";
 
 const { Dragger } = Upload;
 
@@ -92,13 +93,6 @@ const QUICK_ACCESS_ITEMS: Array<Omit<QuickAccessItemProps, "count">> = [
       },
     ],
   },
-  //   { id: 1, name: "图片", icon: imageIcon, activeIcon: activeImageIcon, fileType: "image" },
-  //   { id: 2, name: "视频", icon: videoIcon, activeIcon: activeVideoIcon, fileType: "video" },
-  //   { id: 3, name: "演示", icon: presentationIcon, activeIcon: activePresentationIcon, fileType: "presentation" },
-  //   { id: 4, name: "表格", icon: spreadsheetIcon, activeIcon: activeSpreadsheetIcon, fileType: "spreadsheet" },
-  //   { id: 5, name: "文档", icon: documentIcon, activeIcon: activeDocumentIcon, fileType: "document" },
-  //   { id: 6, name: "代码", icon: codeIcon, activeIcon: activeCodeIcon, fileType: "code" },
-  //   { id: 7, name: "其他", icon: otherIcon, activeIcon: activeOtherIcon, fileType: "other" },
 ];
 
 const FOLDER_ITEMS: Array<Omit<FolderItemProps, "count">> = [
@@ -158,10 +152,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [sortType, setSortType] = useState<
     "default" | "size" | "type" | "time"
   >("default");
-  //   const [editingFolderName, setEditingFolderName] = useState<string>(""); // 文件夹重命名
-
-  //   const [isShowAddFolder, setIsAddFolder] = useState<boolean>(false); // 显示添加文件夹
-  //   const [newFolderName, setNewFolderName] = useState<string>("");
 
   // 交付文件项目层级浏览
   const [executionProjectId, setExecutionProjectId] = useState<number | null>(
@@ -1248,80 +1238,11 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     }
   };
 
-  // 关闭文件夹菜单
-  //   const handleCloseFolderMenu = () => {
-  //     setShowFolderMenu(false);
-  //   };
-
-  // 打开文件夹删除确认框
-  //   const handleOpenFolderDeleteModal = () => {
-  //     setIsFolderType(true); // 标记是文件夹
-  //     setIsShowDelConfirmModal(true);
-  //     setIsShowMask(true);
-  //   };
-
-  //文件夹重命名
-  //   const handleRenameFolder = (folderId: number, folderName: string) => {
-  //     setEditingFolderName(folderName);
-  //     setFolderList((prev) =>
-  //       prev.map((item) =>
-  //         item.id === folderId ? { ...item, isReName: true } : item,
-  //       ),
-  //     );
-  //   };
-
-  // 完成文件夹重命名
-  //   const handleFinishFolderRename = () => {
-  //     setFolderList((prev) =>
-  //       prev.map((folder) =>
-  //         folder.id === currentFolderId
-  //           ? { ...folder, isReName: false, name: editingFolderName.trim() }
-  //           : folder,
-  //       ),
-  //     );
-  //     messageApi.success("文件夹重命名成功");
-  //   };
-
-  // 键盘回车确认重命名
-  //   const handleFolderRenameKeyDown = (e: React.KeyboardEvent) => {
-  //     if (e.key === "Enter") handleFinishFolderRename();
-  //   };
-
   //关闭文件悬浮菜单
   const onCloseFileMenu = () => {
     // handleCloseFolderMenu();
     setIsShowFileMenu(false);
   };
-
-  //新建文件夹
-  //   const handleNewFolder = () => {
-  //     setIsAddFolder(true);
-  //   };
-
-  //   const onConfirmAddFolder = () => {
-  //     if (!newFolderName.trim()) {
-  //       messageApi.error("请输入文件夹名称");
-  //       return;
-  //     }
-
-  //     const maxId = folderList.reduce((max, item) => Math.max(max, item.id), 5);
-
-  //     // 新增文件夹
-  //     const newFolder = {
-  //       id: maxId + 1,
-  //       name: newFolderName.trim(),
-  //       count: 0,
-  //       icon: fileIcon,
-  //       isReName: false,
-  //     };
-
-  //     setFolderList((prev) => [...prev, newFolder]);
-  //     messageApi.success("新建文件夹成功");
-
-  //     // 关闭输入框
-  //     setIsAddFolder(false);
-  //     setNewFolderName("");
-  //   };
 
   const FileMenu: React.FC<FileMenuProps> = ({
     onPreview,
@@ -1574,64 +1495,6 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                   })}
                 </div>
               </div>
-              {/* <div className={styles.fileItem}>
-                <div className={styles.fileItemTitle}>文件夹</div>
-                <div className={styles.fileItemContent}>
-                  {folderList.map((item, index) => {
-                    return (
-                      <div
-                        className={`${styles.folderItem} ${currentFolderId === item.id ? styles.folderItemActive : ""}`}
-                        key={index}
-                        onClick={() =>
-                          handleFolderClick(item.id, null, item.source)
-                        }
-                      >
-                        <div
-                          className={styles.folderNameBody}
-                          style={{
-                            color:
-                              currentFolderId === item.id
-                                ? "var(--v-file-upload-main-color)"
-                                : "var(--v-file-upload-folder-name-text-color)",
-                          }}
-                        >
-                          <img
-                            src={
-                              currentFolderId === item.id
-                                ? activeFileIcon
-                                : fileIcon
-                            }
-                            alt="file"
-                            className={styles.itemIcon}
-                          />
-                          {item.name}
-                        </div>
-                        <div
-                          className={styles.folderCount}
-                          style={{
-                            color:
-                              currentFolderId === item.id
-                                ? "var(--v-file-upload-main-color)"
-                                : "var(--v-file-upload-folder-count-text-color)",
-                            backgroundColor:
-                              currentFolderId === item.id
-                                ? "var(--v-file-upload-folder-count-active-bg-color)"
-                                : "var(--v-file-upload-folder-count-bg-color)",
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenFolderMenu(item.id, e);
-                          }}
-                        >
-                          <span className={styles.folderCountText}>
-                            {item.count}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div> */}
             </div>
           </div>
           <div className={styles.fileUploadDetailBody}>
@@ -2004,6 +1867,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                   />
                                 ) : (
                                   <div className={styles.fileDetailImageBody}>
+                                    {/* <img
+                                      src={fileZipIcon}
+                                      className={styles.zipIcon}
+                                    /> */}
                                     <img
                                       src={item.imgSrc}
                                       className={styles.fileDetailImage}
@@ -2186,6 +2053,10 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
                                       <div
                                         className={styles.fileLateralImageBody}
                                       >
+                                        {/* <img
+                                      src={fileZipIcon}
+                                      className={styles.zipIcon}
+                                    /> */}
                                         <img
                                           src={item.imgSrc}
                                           className={styles.fileLateralImage}
