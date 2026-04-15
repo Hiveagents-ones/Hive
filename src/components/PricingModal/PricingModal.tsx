@@ -340,17 +340,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     {
       id: "pro",
       title: "Pro",
-      price: "¥29",
+      price: "¥50",
       description: "个人高效开发",
       buttonText: "订阅",
       disabled: false,
       isRecommended: true,
       features: [
-        "每月赠送 50 积分",
+        "每月赠送 500 积分",
         "完整 AI 交付能力",
         "同时执行 3 个任务",
         "20 个项目",
-        "50GB 存储 · 100MB 单文件",
+        "10GB 存储 · 50MB 单文件",
         "全部多模态工具",
         "私人项目 · 导出下载",
         "API 访问",
@@ -361,20 +361,15 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     },
     {
       id: "supporter",
-      title: "支持者",
-      price: "¥59",
-      description: "支持我们，共建未来",
-      buttonText: "订阅",
+      title: "创始支持者",
+      price: "¥168",
+      description: "限量 100 份 · 永久身份 · 售罄绝版",
+      buttonText: "立即购买",
       disabled: false,
       features: [
-        "每月赠送 100 积分",
-        "完整 AI 交付能力",
-        "同时执行 5 个任务",
-        "50 个项目",
-        "100GB 存储 · 200MB 单文件",
-        "全部多模态工具",
-        "私人项目 · 导出下载",
-        "API 访问",
+        "一次性赠送 1,680 积分",
+        "赠送 1 个月 Max 全部功能",
+        "★ 专属编号 #001 ~ #100",
         "★ 支持者专属徽章",
         "★ 新功能抢先体验",
         "★ 开发者直通反馈",
@@ -386,16 +381,16 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     {
       id: "max",
       title: "Max",
-      price: "¥99",
+      price: "¥200",
       description: "团队无限扩展",
       buttonText: "订阅",
       disabled: false,
       features: [
-        "每月赠送 200 积分",
+        "每月赠送 2,000 积分",
         "完整 AI 交付能力",
         "同时执行 10 个任务",
         "无限项目",
-        "500GB 存储 · 500MB 单文件",
+        "50GB 存储 · 200MB 单文件",
         "全部多模态工具",
         "私人项目 · 导出下载",
         "API 访问",
@@ -489,7 +484,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                     <h3 className="plan-title">{plan.title}</h3>
                     <p className="plan-price">
                       {plan.price}
-                      {plan.price && <span>/月</span>}
+                      {plan.price && <span>{plan.id === "supporter" ? " 一次性" : "/月"}</span>}
                     </p>
                     <p className="plan-description">{plan.description}</p>
                     <Button
@@ -553,14 +548,16 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       {isSubscriptionMode ? (
                         <div style={{ textAlign: "center", padding: "20px 0" }}>
                           <p style={{ fontSize: "16px", color: "var(--color-brand-primary-active)", marginBottom: "8px" }}>
-                            订阅 {plans.find(p => p.id === activePlan)?.title}
+                            {activePlan === "supporter" ? "购买" : "订阅"} {plans.find(p => p.id === activePlan)?.title}
                           </p>
                           <p style={{ fontSize: "32px", fontWeight: 700, color: "var(--color-brand-primary-active)", marginBottom: "4px" }}>
                             {plans.find(p => p.id === activePlan)?.price}
-                            <span style={{ fontSize: "14px", fontWeight: 400 }}>/月</span>
+                            {activePlan !== "supporter" && <span style={{ fontSize: "14px", fontWeight: 400 }}>/月</span>}
                           </p>
                           <p style={{ fontSize: "13px", color: "var(--color-brand-primary)", marginBottom: "32px" }}>
-                            订阅后立即生效，有效期 30 天，到期后可手动续费
+                            {activePlan === "supporter"
+                              ? "一次性购买，永久身份权益 + 1 个月 Max 全部功能"
+                              : "订阅后立即生效，有效期 30 天，到期后可手动续费"}
                           </p>
                         </div>
                       ) : (
