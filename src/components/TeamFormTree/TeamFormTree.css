@@ -629,3 +629,18 @@ MitaIcon .left-card {
     transform: translateX(-50%) translateY(0);
   }
 }
+
+.help-button-contianer {
+  position: fixed;
+  top: 71px;
+  right: 74px;
+  width: 59px;
+  height: 57px;
+  z-index: 10002;
+}
+
+.help-btn {
+  font-size: 20px;
+  background: var(--v-instruction-help-btn-bg-color) !important;
+  color: var(--v-instruction-main-color) !important;
+}
