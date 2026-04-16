@@ -964,6 +964,7 @@ export function HomePage({ className }: HomePageProps) {
                 deliveryStandards: data.requirement.deliveryStandards || [],
                 isStreaming: false,
                 isImplicit: data.isImplicit || false,
+                reason: data.requirement.reason || '',
               });
               // 清理对应的流式临时 key
               const streamKey = data.isImplicit
@@ -990,6 +991,7 @@ export function HomePage({ className }: HomePageProps) {
                     existingReq.deliveryStandards,
                   isStreaming: mapKey === currentStreamingIndex,
                   isImplicit: data.isImplicit || false,
+                  reason: data.requirement.reason || '',
                 });
               } else {
                 // 创建新需求
@@ -1000,6 +1002,7 @@ export function HomePage({ className }: HomePageProps) {
                   deliveryStandards: data.requirement.deliveryStandards || [],
                   isStreaming: mapKey === currentStreamingIndex,
                   isImplicit: data.isImplicit || false,
+                  reason: data.requirement.reason || '',
                 });
               }
             }
@@ -1178,6 +1181,7 @@ export function HomePage({ className }: HomePageProps) {
                   : [],
               isStreaming: false,
               isImplicit: req.isImplicit || false,
+              reason: req.reason || '',
             });
 
             if (
