@@ -318,7 +318,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   const plans: Plan[] = [
     {
       id: "free",
-      title: "免费",
+      title: "ЖЕЛЕЗО",
       price: "¥0",
       description: "零门槛，完整交付",
       buttonText: "当前套餐",
@@ -339,7 +339,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     },
     {
       id: "pro",
-      title: "Pro",
+      title: "СТАЛЬ",
       price: "¥50",
       description: "个人高效开发",
       buttonText: "订阅",
@@ -361,7 +361,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     },
     {
       id: "supporter",
-      title: "创始支持者",
+      title: "СОЮЗ",
       price: "¥168",
       description: "限量 100 份 · 永久身份 · 售罄绝版",
       buttonText: "立即购买",
@@ -380,7 +380,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     },
     {
       id: "max",
-      title: "Max",
+      title: "ТИТАН",
       price: "¥200",
       description: "团队无限扩展",
       buttonText: "订阅",

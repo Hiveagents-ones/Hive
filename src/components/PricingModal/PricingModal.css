@@ -195,11 +195,13 @@
 }
 /* 卡片内容 */
 .plan-title {
+  font-family: 'Merriweather', serif;
   font-size: 28px;
-  font-weight: 600;
+  font-weight: 900;
   margin-bottom: 12px;
   color: var(--color-brand-primary-active);
   margin-top: 80px;
+  letter-spacing: 2px;
 }
 .plan-price {
   font-size: 36px;
