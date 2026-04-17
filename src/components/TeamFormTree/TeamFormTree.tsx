@@ -2282,6 +2282,7 @@ export function TeamForm() {
             type="primary"
             shape="circle"
             className="help-btn"
+            size="large"
             icon={<QuestionCircleOutlined />}
             onClick={() => setShowInstruction((prev) => !prev)}
           />

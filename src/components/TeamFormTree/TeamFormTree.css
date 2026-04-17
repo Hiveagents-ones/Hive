@@ -635,12 +635,17 @@ MitaIcon .left-card {
   top: 71px;
   right: 74px;
   width: 59px;
-  height: 57px;
+  height: 59px;
   z-index: 10002;
+
+  /* border-radius: 50%; */
 }
 
 .help-btn {
-  font-size: 20px;
+  font-size: 24px;
   background: var(--v-instruction-help-btn-bg-color) !important;
   color: var(--v-instruction-main-color) !important;
+  box-shadow:
+    0px 8px 10px -6px #0000001a,
+    0px 20px 25px -5px #0000001a;
 }
