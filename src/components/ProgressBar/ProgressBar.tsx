@@ -1,33 +1,21 @@
+import { useNavigate } from "react-router-dom";
+import { useState, useMemo } from "react";
 import lodingIcon from "../../../src/assets/loding-icon.png";
 import "./ProgressBar.css";
-import type {
-  LaunchPhase,
-  LaunchSlotStatus,
-} from "@/hooks/useLaunchSequence";
-
-// 进度组件 Props 类型
+import type { LaunchPhase, LaunchSlotStatus } from "@/hooks/useLaunchSequence";
+import { DoubleRightOutlined, DoubleLeftOutlined } from "@ant-design/icons";
 export interface ProgressBarProps {
-  /** 当前进度百分比（0-100），来自 SSE 实时数据 */
   progress?: number;
-  /** 执行阶段描述 */
   phase?: string;
-  /** 当前正在执行的 Agent 名称 */
   currentAgent?: string;
-  /** 当前任务描述 */
   currentTask?: string;
-  /** 兼容旧接口：初始进度 @deprecated 使用 progress */
   initialProgress?: number;
-  /** 兼容旧接口：完成回调 @deprecated 使用父组件控制 */
   projectDisplay?: () => void;
-  /** Agent 启动状态列表 */
   teamSlots?: LaunchSlotStatus[];
-  /** 启动阶段 */
   launchPhase?: LaunchPhase;
-  /** 启动错误信息 */
   launchError?: string | null;
 }
 
-// 执行阶段名称中文映射
 const phaseDisplayMap: Record<string, string> = {
   initializing: "正在初始化...",
   ecs_starting: "正在启动执行环境...",
@@ -38,14 +26,6 @@ const phaseDisplayMap: Record<string, string> = {
   failed: "执行失败",
 };
 
-// Agent 状态文字映射
-const slotStatusText: Record<LaunchSlotStatus["status"], string> = {
-  pending: "等待",
-  creating: "创建中...",
-  ready: "✓",
-  error: "失败",
-};
-
 export function ProgressBar({
   progress = 0,
   phase,
@@ -53,54 +33,97 @@ export function ProgressBar({
   currentTask,
   initialProgress,
   projectDisplay,
-  teamSlots,
-  // launchPhase is accepted but not directly rendered (used by parent for sequencing)
+  teamSlots = [],
   launchPhase: _lp,
   launchError,
 }: ProgressBarProps) {
-  void _lp;
-  const displayProgress = progress > 0 ? progress : initialProgress ?? 0;
+  const navigate = useNavigate();
+  const displayProgress = progress > 0 ? progress : (initialProgress ?? 0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const totalAgents = teamSlots.length;
 
   if (projectDisplay && displayProgress >= 100) {
     projectDisplay();
   }
 
-  const hasLaunchSlots = teamSlots && teamSlots.length > 0;
+  // 自动适配 1 / 2 / 3+ 个卡片
+  const visibleAgents = useMemo(() => {
+    if (totalAgents === 0) return [];
 
-  // 动态生成进度描述
-  const getProgressMessage = () => {
-    if (phase) {
-      return phaseDisplayMap[phase] ?? phase;
+    // 1个卡片 → 只显示1个
+    if (totalAgents === 1) {
+      return [teamSlots[0]];
     }
-    if (displayProgress < 30) {
-      return "正在为各 Agent 分派第一轮任务......";
+
+    // 2个卡片 → 左右切换显示
+    if (totalAgents === 2) {
+      const first = activeIndex === 0 ? teamSlots[0] : teamSlots[1];
+      const second = activeIndex === 0 ? teamSlots[1] : teamSlots[0];
+      return [first, second];
     }
-    if (displayProgress < 70) {
-      return "正在准备进入协作工作状态......";
+
+    // 3个及以上 → 显示3个，多余隐藏
+    const showItems: LaunchSlotStatus[] = [];
+    for (let i = 0; i < 3; i++) {
+      const idx = activeIndex + i;
+      if (teamSlots[idx]) showItems.push(teamSlots[idx]);
     }
-    return "AI 团队已准备就绪，即将进入工作界面";
+
+    return showItems;
+  }, [activeIndex, teamSlots, totalAgents]);
+
+  const handleNext = () => {
+    if (totalAgents === 2) {
+      setActiveIndex(activeIndex === 0 ? 1 : 0);
+      return;
+    }
+    if (activeIndex + 3 <= totalAgents - 1) {
+      setActiveIndex((prev) => prev + 1);
+    }
   };
 
-  // 获取当前 Agent 显示文本
-  const getAgentMessage = () => {
-    if (currentAgent) {
-      return `当前 Agent: ${currentAgent}`;
+  const handlePrev = () => {
+    if (totalAgents === 2) {
+      setActiveIndex(activeIndex === 0 ? 1 : 0);
+      return;
     }
-    return "";
+    if (activeIndex > 0) {
+      setActiveIndex((prev) => prev - 1);
+    }
   };
 
-  // 获取当前任务显示文本
-  const getTaskMessage = () => {
-    if (currentTask) {
-      return currentTask;
-    }
-    return "";
+  const getBubbleText = (slot: LaunchSlotStatus, pos: number) => {
+    const isActive = pos === 1 || (totalAgents === 2 && pos === 1);
+    return (
+      <>
+        <div className="bubble-subtitle">{slot.status}</div>
+        <div className="bubble-title">
+          {isActive ? (
+            <div style={{ display: "flex", justifyContent: "flex-start" }}>
+              <img
+                src={lodingIcon}
+                alt=""
+                style={{ height: "30px", width: "30px" }}
+              />{" "}
+              {slot.name}{" "}
+              <img
+                src={lodingIcon}
+                alt=""
+                style={{ height: "30px", width: "30px" }}
+              />
+            </div>
+          ) : (
+            slot.name
+          )}
+        </div>
+      </>
+    );
   };
 
   return (
     <div className="progress-container">
       <div className="page-mask"></div>
-      {/* 圆形进度条 */}
+
       <div className="circle-progress">
         <div
           className="circle-progress-fill"
@@ -108,85 +131,87 @@ export function ProgressBar({
             background: `conic-gradient(#fff ${displayProgress}%, rgba(255,255,255,0.2) ${displayProgress}%)`,
           }}
         >
-          <span className="progress-text">
-            {Math.round(displayProgress)}%
-          </span>
+          <span className="progress-text">{Math.round(displayProgress)}%</span>
         </div>
       </div>
 
-      {/* Agent 状态卡片区域 */}
-      {hasLaunchSlots && (
-        <div className="launch-agents-grid">
-          {teamSlots.map((slot) => (
+      <div className="guide-section">
+        <div className="guide-title">
+          您的项目正在被创建，一会儿就好。在此期间，您可前往：
+        </div>
+        <div className="guide-buttons">
+          <button
+            className="guide-btn"
+            onClick={() => navigate("/overviewHistory")}
+          >
+            1. 历史页面
+            <span className="btn-desc">您可在此页面中找到该项目</span>
+          </button>
+          <button className="guide-btn" onClick={() => navigate("/")}>
+            2. 新的项目
+          </button>
+          <button className="guide-btn" onClick={() => navigate("/community")}>
+            3. 社区页面
+          </button>
+        </div>
+      </div>
+      {totalAgents > 0 && (
+        <div className="agent-bubble-section">
+          {/* 只有 >=2 个才显示箭头 */}
+          {totalAgents >= 2 && (
+            <button
+              className="bubble-arrow bubble-arrow--left"
+              onClick={handlePrev}
+            >
+              <DoubleLeftOutlined style={{ fontSize: "45px" }} />
+            </button>
+          )}
+
+          {visibleAgents.map((slot, pos) => (
             <div
               key={slot.cardId}
-              className={`launch-agent-card launch-agent-card--${slot.status}`}
+              className={`agent-bubble-wrapper ${pos === 1 || (totalAgents === 2 && pos === 1) ? "agent-bubble-wrapper--active" : ""}`}
             >
-              <div className="launch-agent-avatar">
-                {slot.avatar ? (
-                  <img src={slot.avatar} alt={slot.name} />
-                ) : (
-                  <span className="launch-agent-avatar-fallback">
-                    {slot.name?.charAt(0) || "A"}
-                  </span>
-                )}
-              </div>
-              <div className="launch-agent-info">
-                <div className="launch-agent-name">{slot.name}</div>
-                <div className="launch-agent-role">{slot.role}</div>
-              </div>
               <div
-                className={`launch-agent-status launch-agent-status--${slot.status}`}
+                className={`agent-bubble ${pos === 1 || (totalAgents === 2 && pos === 1) ? "agent-bubble--active" : ""}`}
               >
-                {slotStatusText[slot.status]}
+                {getBubbleText(slot, pos)}
+              </div>
+              <div className="agent-avatar-wrapper">
+                <div
+                  className={`agent-avatar ${pos === 1 || (totalAgents === 2 && pos === 1) ? "agent-avatar--active" : "agent-avatar--faded"}`}
+                >
+                  {slot.avatar ? (
+                    <img src={slot.avatar} alt={slot.name} />
+                  ) : (
+                    <span>{slot.name?.charAt(0) || "A"}</span>
+                  )}
+                </div>
+                <div
+                  className={`agent-name ${pos === 1 || (totalAgents === 2 && pos === 1) ? "agent-name--active" : ""}`}
+                >
+                  {slot.name}
+                </div>
               </div>
             </div>
           ))}
+
+          {totalAgents >= 2 && (
+            <button
+              className="bubble-arrow bubble-arrow--right"
+              onClick={handleNext}
+            >
+              <DoubleRightOutlined style={{ fontSize: "45px" }} />
+            </button>
+          )}
         </div>
       )}
 
-      {/* 错误提示 */}
       {launchError && (
         <div className="launch-error">
           <span>{launchError}</span>
         </div>
       )}
-
-      <div className="progress-content">
-        {hasLaunchSlots ? (
-          /* 有 launch 数据时，单行描述 */
-          <div style={{ opacity: 0.6 }}>{getProgressMessage()}</div>
-        ) : (
-          /* 无 launch 数据时，保持原有行为 */
-          <>
-            <div className="progress-phase">{getProgressMessage()}</div>
-            {currentAgent && (
-              <div className="progress-agent">{getAgentMessage()}</div>
-            )}
-            {currentTask && (
-              <div className="progress-task">{getTaskMessage()}</div>
-            )}
-            {!phase && !currentAgent && !currentTask && (
-              <>
-                <div>正在为各 Agent 分派第一轮任务......</div>
-                <div>正在准备进入协作工作状态......</div>
-                <div>
-                  <img src={lodingIcon} alt="" />
-                  AI 团队已准备就绪，即将进入工作界面
-                  <img src={lodingIcon} alt="" />
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </div>
-      {/* 线性进度条 */}
-      <div className="linear-progress">
-        <div
-          className="linear-progress-fill"
-          style={{ width: `${displayProgress}%` }}
-        />
-      </div>
     </div>
   );
 }

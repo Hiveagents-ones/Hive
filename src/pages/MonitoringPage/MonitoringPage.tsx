@@ -551,54 +551,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
-      {/* {!isLoading && (
-        <Dock
-          className="app-dock"
-          draggable
-          dragConstraints={mainContentRef}
-          collapsible
-          defaultCollapsed
-          collapsedIcon={<Avatar fallback="M" />}
-          expandIcon={<ChevronRight size={18} />}
-          collapseIcon={<ChevronLeft size={18} />}
-          initialPosition={{ x: 20, y: 20 }}
-          iconSize={40}
-          iconMagnification={52}
-          iconDistance={100}
-        >
-          <DockIcon>
-            <Avatar fallback="M" className="dock-avatar" />
-          </DockIcon>
-          <DockIcon>
-            <DockIconButton aria-label="Settings">
-              <HomeOutlined
-                style={{ color: "#4f4d4d", fontSize: "20px" }}
-                onClick={() => handHome()}
-              />
-            </DockIconButton>
-          </DockIcon>
-
-          <DockIcon>
-            <DockIconButton aria-label="Settings">
-              <SettingOutlined />
-            </DockIconButton>
-          </DockIcon>
-          <DockIcon>
-            <DockIconButton
-              aria-label="History"
-              onClick={() => handleOverview()}
-            >
-              <ClockCircleOutlined />
-            </DockIconButton>
-          </DockIcon>
-          <DockIcon>
-            <AnimatedThemeToggler />
-          </DockIcon>
-        </Dock>
-      )} */}
-
-      {/* Loading Progress Bar Overlay */}
-
+    
       {isLoading && (
         <ProgressBar
           projectDisplay={handleProgressComplete}

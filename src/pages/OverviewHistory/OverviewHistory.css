@@ -466,3 +466,6 @@
   text-shadow: 1px 1px 0 rgba(0,0,0,0.1);
   transform: translate(0, 0);
 }
+:where(.css-dev-only-do-not-override-198drv2).ant-progress .ant-progress-inner{
+  background-color: var(--color-avatar-bg)
+}
