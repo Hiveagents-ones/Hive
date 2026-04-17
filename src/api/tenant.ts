@@ -22,6 +22,7 @@ export interface TierFeatures {
 
 export interface QuotaInfo {
   tier: string;
+  supporterNumber: string | null;
   creditsBalance: number;
   walletBalanceCny: string;
   subscriptionExpiresAt: string | null;
