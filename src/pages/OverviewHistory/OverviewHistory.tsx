@@ -17,12 +17,15 @@ import {
   ThunderboltOutlined,
 } from "@ant-design/icons";
 import { projectApi, taskApi, userApi, tenantApi } from "@/api";
-import type { ProjectListItem, Task, UserProfile } from "@/api";
+import type { ProjectListItem, Task, UserProfile, QuotaInfo } from "@/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
 import moreLeft from "../../assets/more-left.png";
 import moreRight from "../../assets/more-right.png";
-import historyImg3 from "../../assets/history-img3.webp";
+import badgeFree from "../../assets/history-img1.webp";
+import badgePro from "../../assets/history-img2.webp";
+import badgeSupporter from "../../assets/history-img3.webp";
+import badgeMax from "../../assets/history-img.webp";
 import {
   processAvatarImage,
   validateImageFile,
@@ -99,6 +102,8 @@ export function OverviewHistory() {
     creditsUsed: 0,
     creditsRemaining: 0,
   });
+
+  const [quotaInfo, setQuotaInfo] = useState<QuotaInfo | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -192,6 +197,7 @@ export function OverviewHistory() {
         );
         try {
           const quota = await tenantApi.getQuota();
+          setQuotaInfo(quota);
           setUsageQuota({
             runtime: projectDisplays[0]?.runtime || "0h",
             creditsUsed: totalCredits,
@@ -513,12 +519,31 @@ export function OverviewHistory() {
               <div
                 className="tag-date"
                 style={{
-                  backgroundImage: `url(${historyImg3})`,
+                  backgroundImage: `url(${
+                    quotaInfo?.supporterNumber
+                      ? quotaInfo.tier === "free" || quotaInfo.tier === "supporter"
+                        ? badgeSupporter
+                        : quotaInfo.tier === "pro"
+                          ? badgePro
+                          : quotaInfo.tier === "max"
+                            ? badgeMax
+                            : badgeSupporter
+                      : quotaInfo?.tier === "pro"
+                        ? badgePro
+                        : quotaInfo?.tier === "max"
+                          ? badgeMax
+                          : badgeFree
+                  })`,
                 }}
               >
-                {/* <div className="text-img">ТИТАН</div> */}
-                <div className="time-text">有效时间：2026/06/12</div>
-                <div className="bubble-text">NO.004</div>
+                {quotaInfo?.subscriptionExpiresAt && (
+                  <div className="time-text">
+                    有效时间：{new Date(quotaInfo.subscriptionExpiresAt).toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\//g, "/")}
+                  </div>
+                )}
+                {quotaInfo?.supporterNumber && (
+                  <div className="bubble-text">NO.{quotaInfo.supporterNumber}</div>
+                )}
               </div>
             </div>
 
