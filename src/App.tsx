@@ -26,6 +26,7 @@ import "./App.css";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
+import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
 const DEMO_FILE: PreviewFile = {
@@ -98,6 +99,7 @@ function AppContent() {
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
+        <Route path="/admin/rounds/:roundId/metrics" element={<RoundMetrics />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />
         {/* 交付页面 */}
         <Route path="/delivery" element={<Delivery />} />
