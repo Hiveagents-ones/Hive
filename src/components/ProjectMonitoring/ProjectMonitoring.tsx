@@ -145,6 +145,102 @@ function isOverallAcceptanceFormat(
 }
 
 /**
+ * v112: 返回 parent 自身以及所有以 `${parentId}.` 开头的 sub-id key。
+ * Backend 在 v112 中把一个 requirement 拆为 req-X.a / req-X.b / req-X.c 等
+ * sub-id，但 frontend requirements 列表仍使用 parent id（req-X）。
+ * 这个 helper 用于把 sub-id 状态 roll up 到 parent 展示。
+ */
+function collectSubIds(parentId: string, allKeys: string[]): string[] {
+  const prefix = parentId + ".";
+  const subs = allKeys.filter((k) => k.startsWith(prefix));
+  return [parentId, ...subs];
+}
+
+/**
+ * v112: 聚合 sub-id 验收结果到 parent RequirementAcceptanceResult。
+ * 规则：
+ *   - 任一 sub 为 null/undefined → 当作不存在跳过
+ *   - 至少有一个存在的 sub 数据才返回聚合值（否则返回 null 表示无数据）
+ *   - is_passed = 所有存在的 sub 都 passed
+ *   - pass_rate = 平均
+ *   - criteria_results = 所有 sub 的 criteria 合并（保持原顺序）
+ */
+function aggregateAcceptance(
+  parentId: string,
+  acceptanceMap: AcceptanceMap | null,
+): RequirementAcceptanceResult | null {
+  if (!acceptanceMap) return null;
+  const keys = collectSubIds(parentId, Object.keys(acceptanceMap));
+  const results: RequirementAcceptanceResult[] = [];
+  for (const k of keys) {
+    const r = acceptanceMap[k];
+    if (r && typeof r === "object" && "is_passed" in r) {
+      results.push(r);
+    }
+  }
+  if (results.length === 0) return null;
+  const allPassed = results.every((r) => r.is_passed);
+  const avgRate =
+    results.reduce((acc, r) => acc + (r.pass_rate ?? 0), 0) / results.length;
+  const merged: RequirementAcceptanceResult = {
+    is_passed: allPassed,
+    pass_rate: avgRate,
+    criteria_results: results.flatMap((r) => r.criteria_results ?? []),
+  };
+  return merged;
+}
+
+/**
+ * v112: 聚合 sub-id 状态到 parent。
+ * 规则：
+ *   - 无任何 sub 数据 → 'pending'
+ *   - 任一 sub failed → 'failed'
+ *   - 全部 passed/merged → 'passed'
+ *   - 任一 sub running/coding/merging → 对应进行中状态
+ *   - 其他 → 'pending'
+ */
+function aggregateReqStatus(
+  parentId: string,
+  statusMap: Record<string, RequirementStatus>,
+): RequirementStatus | null {
+  const keys = collectSubIds(parentId, Object.keys(statusMap));
+  const statuses: RequirementStatus[] = [];
+  for (const k of keys) {
+    const s = statusMap[k];
+    if (s) statuses.push(s);
+  }
+  if (statuses.length === 0) return null;
+  if (statuses.some((s) => s === "failed")) return "failed";
+  if (statuses.every((s) => s === "passed" || s === "merged")) return "passed";
+  if (statuses.some((s) => s === "coding")) return "coding";
+  if (statuses.some((s) => s === "merging")) return "merging";
+  if (statuses.some((s) => s === "in_progress" || s === "code_complete")) {
+    return "in_progress";
+  }
+  return "pending";
+}
+
+/**
+ * v112: 从 nodeStatuses（SSE 细分节点状态）里聚合 sub-id 到 parent。
+ */
+function aggregateNodeStatus(
+  parentId: string,
+  nodeStatuses: Record<string, string>,
+): string | null {
+  const keys = collectSubIds(parentId, Object.keys(nodeStatuses));
+  const statuses = keys.map((k) => nodeStatuses[k]).filter(Boolean);
+  if (statuses.length === 0) return null;
+  if (statuses.some((s) => s === "failed")) return "failed";
+  if (statuses.every((s) => s === "merged" || s === "code_complete")) {
+    // Prefer strongest terminal state
+    return statuses.includes("merged") ? "merged" : "code_complete";
+  }
+  if (statuses.some((s) => s === "merging")) return "merging";
+  if (statuses.some((s) => s === "coding")) return "coding";
+  return statuses[0];
+}
+
+/**
  * 从 topology 数据中推导每个需求的状态
  * 利用 subtask 节点的 parent_reqs 字段映射到需求 ID，
  * 再根据子节点状态推导父需求状态。
@@ -159,25 +255,34 @@ function deriveReqStatusFromTopology(
   const execStage = topologyData.pipeline.find((s) => s.id === "exec");
   const subtaskNodes: TopologyNode[] = execStage?.nodes ?? [];
 
-  // 构建 reqId → children 映射
+  // v112: parent_reqs 可能是 sub-id (req-57.a) 或 parent id (req-57)。
+  // 这里统一 normalize 到 parent id，让 UI 只看 parent 聚合状态。
+  const normalizeReqId = (rid: string): string => {
+    const dot = rid.indexOf(".");
+    return dot > 0 ? rid.slice(0, dot) : rid;
+  };
+
+  // 构建 reqId → children 映射（使用 parent id 作为 key）
   const reqChildMap: Record<string, TopologyNode[]> = {};
   for (const n of subtaskNodes) {
     for (const rid of n.parent_reqs ?? []) {
-      if (!reqChildMap[rid]) reqChildMap[rid] = [];
-      reqChildMap[rid].push(n);
+      const pid = normalizeReqId(rid);
+      if (!reqChildMap[pid]) reqChildMap[pid] = [];
+      reqChildMap[pid].push(n);
     }
   }
 
   // 同时处理 requirements 顶层节点（如果有的话）
   const reqNodes = topologyData.requirements ?? [];
   const allReqIds = new Set<string>();
-  for (const r of reqNodes) allReqIds.add(r.id);
+  for (const r of reqNodes) allReqIds.add(normalizeReqId(r.id));
   for (const rid of Object.keys(reqChildMap)) allReqIds.add(rid);
 
   for (const rid of allReqIds) {
     const children = reqChildMap[rid] ?? [];
     // 如果有 requirement 顶层节点且有显式状态，也纳入判断
-    const reqNode = reqNodes.find((r) => r.id === rid);
+    // v112: reqNode.id 可能含 sub-id 后缀，比较时也 normalize
+    const reqNode = reqNodes.find((r) => normalizeReqId(r.id) === rid);
 
     if (children.length === 0 && reqNode) {
       // 没有子任务，直接使用 requirement 节点本身状态
@@ -274,24 +379,36 @@ function buildRequirementStatusList(
     let status: RequirementStatus = "pending";
     let acceptance: RequirementAcceptanceResult | null = null;
 
+    // v112: backend 把 requirement 拆为 req-X.a/b/c sub-id 后，
+    // acceptanceMap / nodeStatuses / topoReqStatuses 的 key 可能是 sub-id。
+    // 优先按 parent id 精确命中；不命中时再按 sub-id 聚合。
+    const aggregatedAcceptance = !isOverallFormat
+      ? aggregateAcceptance(reqId, acceptanceMap)
+      : null;
+    const aggregatedNode = nodeStatuses
+      ? aggregateNodeStatus(reqId, nodeStatuses)
+      : null;
+    const aggregatedTopo = aggregateReqStatus(reqId, topoReqStatuses);
+
     if (isCurrentExecuting) {
       status = "in_progress";
     } else if (isOverallFormat && overallResult) {
       // 整体验收格式：所有需求使用相同状态
       status = overallPassed ? "passed" : "failed";
-    } else if (acceptanceMap && reqId in acceptanceMap) {
-      // 按需求分组格式
-      acceptance = acceptanceMap[reqId];
-      status = acceptance?.is_passed ? "passed" : "failed";
-    } else if (nodeStatuses && reqId in nodeStatuses) {
-      // 细分节点状态（来自 SSE progress 事件）
-      const ns = nodeStatuses[reqId];
-      if (["coding", "code_complete", "merging", "merged"].includes(ns)) {
-        status = ns as RequirementStatus;
+    } else if (aggregatedAcceptance) {
+      // 按需求分组格式（含 v112 sub-id 聚合）
+      acceptance = aggregatedAcceptance;
+      status = acceptance.is_passed ? "passed" : "failed";
+    } else if (aggregatedNode) {
+      // 细分节点状态（来自 SSE progress 事件，含 v112 sub-id 聚合）
+      if (
+        ["coding", "code_complete", "merging", "merged"].includes(aggregatedNode)
+      ) {
+        status = aggregatedNode as RequirementStatus;
       }
-    } else if (topoReqStatuses[reqId]) {
-      // 从 topology 数据推导的需求状态（核心修复）
-      status = topoReqStatuses[reqId];
+    } else if (aggregatedTopo) {
+      // 从 topology 数据推导的需求状态（含 v112 sub-id 聚合）
+      status = aggregatedTopo;
     }
 
     // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
