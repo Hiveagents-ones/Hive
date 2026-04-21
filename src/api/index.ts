@@ -238,6 +238,25 @@ export {
 // Utils (for advanced usage)
 export { keysToCamelCase, keysToSnakeCase, buildQueryString } from "./utils";
 
+// Error Handler
+export {
+  handleApiErrorByCode,
+  getErrorDefinition,
+  getAllErrorDefinitions,
+  formatErrorMessage,
+  extractErrorCodeFromAxios,
+  isRetryableError,
+  getRetryDelay,
+  getErrorMessage,
+} from "./errorHandler";
+export type {
+  ErrorCodeDefinition,
+  ErrorHandleResult,
+  ErrorHandlerOptions,
+  ErrorSeverity,
+  ErrorActionType,
+} from "./errorHandler";
+
 // Auth API
 import * as authApi from "./auth";
 export { authApi };
