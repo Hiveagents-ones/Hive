@@ -79,6 +79,23 @@
   color: var(--color-text-secondary);
   background: var(--color-bg-input);
 }
+
+.app-search,
+.app-search.ant-input-affix-wrapper,
+.app-search .ant-input {
+  background-color: var(--color-bg-input) !important;
+  border-color: var(--v-border-color) !important;
+}
+
+.app-search:hover,
+.app-search.ant-input-affix-wrapper:hover,
+.app-search.ant-input-affix-wrapper-focused,
+.app-search:focus-within,
+.app-search .ant-input:hover,
+.app-search .ant-input:focus {
+  background-color: var(--color-bg-input) !important;
+  border-color: var(--v-border-color) !important;
+}
 :root {
   /* 主题色 */
   --v-main-color: #14c9c9;
