@@ -104,8 +104,8 @@ export function ProgressBar({
                 src={lodingIcon}
                 alt=""
                 style={{ height: "30px", width: "30px" }}
-              />{" "}
-              {slot.name}{" "}
+              />
+              {slot.name}
               <img
                 src={lodingIcon}
                 alt=""

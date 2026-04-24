@@ -125,10 +125,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             return;
           }
           // If this round failed/cancelled, check if a newer round exists
-          if (
-            round.status === "failed" ||
-            round.status === "cancelled"
-          ) {
+          if (round.status === "failed" || round.status === "cancelled") {
             if (projectId) {
               const latestRound = await getLatestExecutionRound(projectId);
               if (latestRound && latestRound.id !== stateExecutionRoundId) {
@@ -198,7 +195,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [isWaitingAA, setIsWaitingAA] = useState(false);
   const { setProject } = useAppContext();
-  const [isLoading, setIsLoading] = useState(!!launchData || !!executionRoundId || !!projectId); // 有 launchData、executionRoundId 或 projectId 时默认加载中
+  const [isLoading, setIsLoading] = useState(
+    !!launchData || !!executionRoundId || !!projectId,
+  ); // 有 launchData、executionRoundId 或 projectId 时默认加载中
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
@@ -264,7 +263,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       }, 500);
       return () => clearTimeout(timer);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnected, launchSeq.setReady]);
 
   // 超时兜底：防止任何步骤卡住导致 ProgressBar 永久显示
@@ -506,14 +505,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         handleProgressComplete();
       }
     }
-  }, [executionRoundId, 
-    handleProgressComplete, 
-    projectId, 
-    setProject]);
+  }, [executionRoundId, handleProgressComplete, projectId, setProject]);
 
   useEffect(() => {
     loadProject();
-  }, [projectId, executionRoundId,loadProject]);
+  }, [projectId, executionRoundId, loadProject]);
 
   // 更新精灵球初始位置
   useEffect(() => {
@@ -551,7 +547,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
-    
       {isLoading && (
         <ProgressBar
           projectDisplay={handleProgressComplete}

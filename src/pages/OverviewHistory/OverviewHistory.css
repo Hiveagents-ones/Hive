@@ -193,7 +193,7 @@
   /* height: 42.78vh; */
   border-radius: 8px;
   /* background: var(--color-avatar-bg); */
-   border: 1px solid var(--color-brand-secondary-lightest);
+  border: 1px solid var(--color-brand-secondary-lightest);
   margin: 20px 0;
   box-shadow:
     0 2px 8px 10px rgba(34, 34, 34, 0.1),
@@ -249,7 +249,8 @@
 }
 .overview-project-span {
   display: flex;
-  gap: 10;
+  gap: 10px;
+  color: var(--color-text-heading);
   margin: 8px 0;
 }
 .overview-Usage-Details {
@@ -260,7 +261,7 @@
   justify-content: space-between;
 }
 .verview-project-h4 {
-  margin: 0px 0;
+  margin: 0px;
   font-size: 21px;
   color: #363a3d;
 }
@@ -455,7 +456,7 @@
 }
 .bubble-text {
   position: absolute;
-  right: 28%;  
+  right: 28%;
   bottom: 44%;
   font-family: "LCDNova";
   font-size: 9px;
@@ -463,9 +464,9 @@
   color: #8b733c;
   /* letter-spacing: 6px; */
   text-transform: uppercase;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.1);
   transform: translate(0, 0);
 }
-:where(.css-dev-only-do-not-override-198drv2).ant-progress .ant-progress-inner{
-  background-color: var(--color-avatar-bg)
+:where(.css-dev-only-do-not-override-198drv2).ant-progress .ant-progress-inner {
+  background-color: var(--color-avatar-bg);
 }
