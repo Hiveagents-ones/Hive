@@ -96,3 +96,16 @@ export async function getFileProjectSummary(
   );
   return keysToCamelCase<ProjectSummaryItem[]>(response.data);
 }
+
+export interface SupporterStats {
+  totalLimit: number; // 100
+  currentCount: number; // 已售份数
+  remaining: number; // = total_limit - current_count
+}
+
+export async function getSupporterStats(): Promise<SupporterStats> {
+  const resp = await apiClient.get("/tenant/supporter-stats/", {
+    skipAuth: true,
+  } as any);
+  return keysToCamelCase(resp.data);
+}

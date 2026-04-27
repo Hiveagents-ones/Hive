@@ -479,7 +479,7 @@ export function OverviewHistory() {
     <div className="overview">
       <HeaderSearch />
       {showModal && (
-        <PricingModal handleShowModal={() => setShowModal(false)} />
+        <PricingModal handleShowModal={() => setShowModal(false)} quotaInfo={quotaInfo}  />
       )}
       {/* 数据概览区域 */}
       <div style={{ margin: "0 auto", width: "90%" }}>
