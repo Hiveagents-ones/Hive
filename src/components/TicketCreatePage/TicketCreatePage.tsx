@@ -28,18 +28,42 @@ export const TicketCreatePage: React.FC = () => {
       error: console.error,
     };
 
-    const capture = (level: string, original: (...args: unknown[]) => void) =>
+    const capture =
+      (level: string, original: (...args: unknown[]) => void) =>
       (...args: unknown[]) => {
-        consoleLogs.current.push({
-          level,
-          message: args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" "),
-          timestamp: new Date().toISOString(),
-        });
-        // 只保留最近 200 条
-        if (consoleLogs.current.length > 200) {
-          consoleLogs.current = consoleLogs.current.slice(-200);
-        }
-        original.apply(console, args);
+        try {
+          // 安全转换，遇到循环引用/DOM元素不会崩溃
+          const safeMessage = args
+            .map((a) => {
+              // 过滤 DOM 元素
+              if (a instanceof HTMLElement) {
+                return "[DOM Element]";
+              }
+              try {
+                // 对象安全转 JSON
+                return typeof a === "object" && a !== null
+                  ? JSON.stringify(a)
+                  : String(a);
+              } catch (err) {
+                // 无法序列化 → 返回安全文本
+                return "[Circular Object]";
+              }
+            })
+            .join(" ");
+          consoleLogs.current.push({
+            level,
+            message: safeMessage,
+            timestamp: new Date().toISOString(),
+          });
+
+          // 只保留最近 200 条
+          if (consoleLogs.current.length > 200) {
+            consoleLogs.current = consoleLogs.current.slice(-200);
+          }
+        } catch (err) {}
+        setTimeout(() => {
+          original.apply(console, args);
+        }, 0);
       };
 
     console.log = capture("log", originals.log);
@@ -102,19 +126,35 @@ export const TicketCreatePage: React.FC = () => {
       colorDepth: window.screen.colorDepth,
     },
     performance: {
-      memory: (performance as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory
+      memory: (
+        performance as {
+          memory?: { usedJSHeapSize: number; totalJSHeapSize: number };
+        }
+      ).memory
         ? {
-            usedJSHeapSize: (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize,
-            totalJSHeapSize: (performance as unknown as { memory: { totalJSHeapSize: number } }).memory.totalJSHeapSize,
+            usedJSHeapSize: (
+              performance as unknown as { memory: { usedJSHeapSize: number } }
+            ).memory.usedJSHeapSize,
+            totalJSHeapSize: (
+              performance as unknown as { memory: { totalJSHeapSize: number } }
+            ).memory.totalJSHeapSize,
           }
         : null,
       timing: performance.getEntriesByType("navigation")[0]
         ? {
             domContentLoaded: Math.round(
-              (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).domContentLoadedEventEnd
+              (
+                performance.getEntriesByType(
+                  "navigation",
+                )[0] as PerformanceNavigationTiming
+              ).domContentLoadedEventEnd,
             ),
             loadComplete: Math.round(
-              (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventEnd
+              (
+                performance.getEntriesByType(
+                  "navigation",
+                )[0] as PerformanceNavigationTiming
+              ).loadEventEnd,
             ),
           }
         : null,
@@ -124,7 +164,7 @@ export const TicketCreatePage: React.FC = () => {
   // 打包所有信息为 zip
   const buildReportZip = async (
     description: string,
-    screenshotBlob: Blob | null
+    screenshotBlob: Blob | null,
   ): Promise<Blob> => {
     const zip = new JSZip();
 
@@ -139,13 +179,22 @@ export const TicketCreatePage: React.FC = () => {
 
     // 3. 控制台日志
     const logs = consoleLogs.current.slice();
-    zip.file("console.log", logs.map((e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${e.message}`).join("\n"));
+    zip.file(
+      "console.log",
+      logs
+        .map((e) => `[${e.timestamp}] [${e.level.toUpperCase()}] ${e.message}`)
+        .join("\n"),
+    );
 
     // 4. 页面 DOM 快照（精简版，保留可见文本结构）
     const htmlSnapshot = document.documentElement.outerHTML;
     zip.file("page.html", htmlSnapshot);
 
-    return await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 } });
+    return await zip.generateAsync({
+      type: "blob",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 },
+    });
   };
 
   const handleSubmit = async () => {
@@ -160,7 +209,10 @@ export const TicketCreatePage: React.FC = () => {
           const screenshotBlob = await captureScreenshotBlob();
 
           // 2. 打包为 zip（即使截图失败也继续，打包日志和环境信息）
-          const zipBlob = await buildReportZip(values.description || "", screenshotBlob);
+          const zipBlob = await buildReportZip(
+            values.description || "",
+            screenshotBlob,
+          );
 
           // 3. 创建工单 → 获取 presigned URL
           const { ticketId, uploadUrl } = await createTicket({
@@ -208,9 +260,7 @@ export const TicketCreatePage: React.FC = () => {
     <>
       <Button
         type="text"
-        icon={
-          <QuestionOutlined style={{ fontSize: "40px", color: "red" }} />
-        }
+        icon={<QuestionOutlined style={{ fontSize: "40px", color: "red" }} />}
         onClick={handleOpenModal}
         style={{
           height: "75px",
@@ -277,7 +327,11 @@ export const TicketCreatePage: React.FC = () => {
               fontSize: "20px",
             }}
           >
-            <Input.TextArea placeholder="请输入您遇到的问题..." rows={10} className="ticket-textarea" />
+            <Input.TextArea
+              placeholder="请输入您遇到的问题..."
+              rows={10}
+              className="ticket-textarea"
+            />
           </Form.Item>
         </Form>
       </Modal>

@@ -568,20 +568,29 @@ export function OverviewHistory() {
                       autoFocus
                       style={{
                         border: "none",
-                        borderBottom: "1px solid #6366f1",
+                        borderBottom: "1px solid var(--color-avatar-border)",
                         outline: "none",
                         fontSize: "16px",
+                        color: "var(--color-text-heading)",
                       }}
                     />
                   ) : (
-                    <span style={{ fontSize: "16px", fontWeight: "500" }}>
+                    <span
+                      style={{
+                        fontSize: "16px",
+                        color: "var(--color-text-heading)",
+                      }}
+                    >
                       {userLoading
                         ? "..."
                         : userInfo?.nickname || userInfo?.username || "未设置"}
                     </span>
                   )}
                 </div>
-                <EditOutlined onClick={() => startEditing("nickname")} />
+                <EditOutlined
+                  style={{ color: "var(--color-text-heading)" }}
+                  onClick={() => startEditing("nickname")}
+                />
               </div>
 
               {/* 手机号/邮箱 */}

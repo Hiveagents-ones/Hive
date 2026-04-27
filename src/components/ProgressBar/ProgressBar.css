@@ -12,7 +12,6 @@
     #aad6d0 90%,
     #51ffcb 100%
   );
-  border-radius: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -68,8 +67,7 @@
     135deg,
     #fde2ff 0%,
     #89faee 16%,
-    /* #c9c5ff 30%, */
-    /* #6ee7e7 48%,
+    /* #c9c5ff 30%, */ /* #6ee7e7 48%,
     #c7cde1 64%,
     #81c2fe 80%, */
     #aad6d0 90%,
@@ -276,4 +274,268 @@
   text-align: center;
   font-size: 14px;
   max-width: 500px;
+}
+/* ========================================
+ * 图2新增样式：引导区 + 气泡对话区（完全修正版）
+ * ======================================== */
+
+/* 顶部引导文案区域 */
+.guide-section {
+  text-align: center;
+  margin-bottom: 60px;
+  z-index: 2;
+}
+
+.guide-title {
+  font-size: 18px;
+  color: #156054;
+  margin-bottom: 20px;
+  opacity: 0.8;
+}
+
+.guide-buttons {
+  display: flex;
+  gap: 100px;
+  justify-content: center;
+}
+
+.guide-btn {
+  position: relative;
+  padding: 12px 32px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.1),
+    inset 0 2px 2px rgba(255, 255, 255, 0.5),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.05);
+  color: #156054;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 点击时的按下效果（模拟按压凹陷） */
+.guide-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.03);
+}
+
+/* hover 时稍微变亮，增强立体反馈 */
+.guide-btn:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.15),
+    inset 0 2px 2px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.05);
+}
+
+.guide-btn .btn-desc {
+  position: absolute;
+  bottom: -27px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  /* opacity: 0.7; */
+  margin-top: 15px;
+  color: #4D9D8F;
+  white-space: nowrap;
+}
+
+/* Agent 气泡对话区域 */
+.agent-bubble-section {
+  display: flex;
+  align-items: flex-end;
+  gap: 80px;
+  margin-bottom: 60px;
+  z-index: 2;
+}
+
+/* 左右切换箭头（修正为图2的双箭头样式） */
+.bubble-arrow {
+  background: transparent;
+  border: none;
+  color: rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  padding: 10px;
+  transition: color 0.3s ease;
+  margin-bottom: 170px;
+  margin-left: 100px;
+  margin-right: 100px;
+}
+
+.bubble-arrow--right {
+ color: rgba(0, 0, 0, 0.1);
+}
+
+.bubble-arrow:hover {
+ color: rgba(0, 0, 0, 0.1);
+}
+
+/* 气泡容器 */
+.agent-bubble-wrapper {
+ display: flex;
+  flex-direction: column;
+   /* align-items: center;     */
+   padding-top:50px;
+}
+.agent-bubble-wrapper:nth-child(1) .agent-bubble {
+  background-image: url("../../../src/assets/agent-bubble.png") !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  display: flex;
+  flex-direction: column;
+   align-items: center;    /* 左右居中 */
+   padding-top:50px;
+}
+/* 中间卡片 */
+.agent-bubble-wrapper:nth-child(2) .agent-bubble {
+ background-image: url("../../../src/assets/agent-bubble.png") !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  display: flex;
+  flex-direction: column;
+   align-items: center;    /* 左右居中 */
+   padding-top:50px;
+}
+/* 右卡片 */
+.agent-bubble-wrapper:nth-child(3) .agent-bubble {
+   background-image: url("../../../src/assets/agent-bubble1.png") !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  display: flex;
+  flex-direction: column;
+   align-items: center;    /* 左右居中 */
+   padding-top:50px;
+  /* gap: 50px; */
+}
+/* .agent-bubble-wrapper--active {
+  transform: translateY(-20px);
+} */
+
+.agent-bubble {
+  position: relative;
+  width: 313px;
+  height: 267px;
+  /* max-width: 400px;
+  padding: 20px 15px 28px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.4); */
+  text-align: center;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+/* 气泡小三角 */
+/* .agent-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -14px;
+  left: 40px;
+  width: 0;
+  height: 0;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-top: 20px solid rgba(255, 255, 255, 0.2);
+} */
+
+.agent-bubble--right::after {
+  left: auto;
+  right: 40px;
+}
+
+.agent-bubble--active {
+  /* background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95),
+    rgba(110, 231, 231, 0.9)
+  );
+  border: 3px solid #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15); */
+  color: rgba(0, 0, 0, 0.85);
+  margin: 0 100px;
+  transform: scale(1.3);
+}
+
+/* .agent-bubble--active::after {
+  border-top-color: rgba(110, 231, 231, 0.9);
+} */
+
+.bubble-subtitle {
+  font-size: 16px;
+  opacity: 0.7;
+  margin-bottom: 12px;
+  color: #156660;
+}
+
+.bubble-title {
+  font-size: 18px;
+  /* font-weight: 600; */
+  letter-spacing: 1px;
+  color: #156054;
+}
+
+.agent-avatar-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 25px;
+  margin-top: 30px;
+}
+
+.agent-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 24px;
+  border: 3px solid transparent;
+}
+
+.agent-avatar--faded {
+  opacity: 0.5;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.agent-avatar--active {
+  opacity: 1;
+  transform: scale(1.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  margin-left: 60px;
+}
+
+.agent-name {
+  font-size: 16px;
+  color: rgba(0, 0, 0, 0.6);
+  font-weight: 500;
+}
+
+.agent-name--active {
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.85);
+  font-size: 18px;
 }
