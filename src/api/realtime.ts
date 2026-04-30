@@ -19,6 +19,24 @@ let connectPromise: Promise<void> | null = null;
 let _channelPrefix = "";
 
 /**
+ * Centrifugo namespaces declared in the backend `config.json`.
+ * Subscribing to a namespace not in this set will be rejected by the server
+ * with `code: 102 unknown channel`. Keep this in sync with
+ * `/opt/centrifugo/config.json` `namespaces[].name`.
+ *
+ * The CI script `scripts/check-centrifugo-namespaces.mjs` verifies that
+ * every namespace used in source matches this set.
+ */
+export const KNOWN_NAMESPACES: ReadonlySet<string> = new Set([
+  "execution",
+  "design",
+  "chat",
+  "suggest",
+  "sse",
+  "notification",
+]);
+
+/**
  * Build a Centrifugo channel name with the environment prefix.
  *
  * Mirrors the backend `make_channel()` so that staging and production
@@ -153,6 +171,19 @@ export function subscribeToChannel(
   onMessage: (data: Record<string, unknown>) => void,
   onRecovery?: (recovered: boolean) => void
 ): { cleanup: () => void; ready: Promise<void> } {
+  // Warn early if the namespace is not in KNOWN_NAMESPACES — the backend
+  // will otherwise reject with code 102 and the subscription will silently fail.
+  // Strip optional channel prefix (e.g. "staging.") before extracting the namespace.
+  const rawNamespace = channel.replace(/^[^.]*\./, "").split(":")[0];
+  if (rawNamespace && !KNOWN_NAMESPACES.has(rawNamespace)) {
+    console.warn(
+      `[Centrifugo] Channel '${channel}' uses namespace '${rawNamespace}' ` +
+        `which is not in KNOWN_NAMESPACES. The backend will reject this with ` +
+        `code 102. Add the namespace to both /opt/centrifugo/config.json and ` +
+        `KNOWN_NAMESPACES in src/api/realtime.ts.`
+    );
+  }
+
   const sub = centrifuge.newSubscription(channel, {
     recoverable: true,
   });
@@ -169,10 +200,24 @@ export function subscribeToChannel(
     });
 
     sub.on("error", (ctx) => {
-      console.error(`[Centrifugo] Subscription error on ${channel}:`, ctx);
-      reject(new Error(`Subscription error: ${ctx.error?.message ?? ctx.type}`));
+      const code = ctx.error?.code;
+      const message = ctx.error?.message ?? ctx.type;
+      // code 102 (unknown channel) is a backend-config issue, not a runtime
+      // anomaly — downgrade to warn so it doesn't spam Sentry / red-flag the
+      // browser console for end users.
+      const logFn = code === 102 ? console.warn : console.error;
+      logFn(
+        `[Centrifugo] Subscription error on ${channel} (code=${code}): ${message}`
+      );
+      reject(new Error(`Subscription error: ${message}`));
     });
   });
+
+  // Suppress unhandled-rejection noise for callers that don't await `ready`
+  // (e.g. fire-and-forget subscriptions). Callers that DO await still see
+  // the rejection normally — adding a no-op .catch only marks the rejection
+  // as "handled" for the runtime's unhandled-rejection detector.
+  ready.catch(() => {});
 
   sub.on("publication", (ctx: PublicationContext) => {
     onMessage(ctx.data as Record<string, unknown>);
