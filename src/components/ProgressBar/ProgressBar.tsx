@@ -16,21 +16,12 @@ export interface ProgressBarProps {
   launchError?: string | null;
 }
 
-const phaseDisplayMap: Record<string, string> = {
-  initializing: "正在初始化...",
-  ecs_starting: "正在启动执行环境...",
-  ecs_started: "执行环境已就绪",
-  information_gathering: "📚 正在收集相关信息...",
-  executing: "正在执行任务...",
-  completed: "执行完成",
-  failed: "执行失败",
-};
 
 export function ProgressBar({
   progress = 0,
-  phase,
-  currentAgent,
-  currentTask,
+  phase: _phase,
+  currentAgent: _currentAgent,
+  currentTask: _currentTask,
   initialProgress,
   projectDisplay,
   teamSlots = [],
