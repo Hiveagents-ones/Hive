@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 export function useDeferredVisibility<T extends string>(intentIds: T[]) {
   const intentSet = useMemo(() => new Set(intentIds), [intentIds]);
   const intentSetRef = useRef(intentSet);
+  // eslint-disable-next-line react-hooks/refs
   intentSetRef.current = intentSet;
 
   const [renderSet, setRenderSet] = useState<Set<T>>(() => new Set(intentIds));
