@@ -20,6 +20,7 @@ import {
 import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
 import { TicketCreatePage } from "@/components/TicketCreatePage/TicketCreatePage";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
+import { HomeV2 } from "./pages/HomeV2";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./App.css";
@@ -54,6 +55,7 @@ function AppContent() {
   useEffect(() => {
     const hiddenDock =
       location.pathname === "/" ||
+      location.pathname === "/v2" ||
       location.pathname === "/overviewHistory" ||
       location.pathname === "/teamFormTree" ||
       location.pathname === "/pricing";
@@ -91,6 +93,7 @@ function AppContent() {
       <ErrorBoundary>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/v2" element={<HomeV2 />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/teamFormTree" element={<TeamFormTree />} />{" "}
