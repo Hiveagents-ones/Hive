@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { UploadFile } from 'antd';
 import { INITIAL_STATE } from './chatStreamStore.types';
 import type {
   ChatStreamState, Message, Requirement, FeatureDecisions, Deliverable,
@@ -37,7 +38,7 @@ export interface ChatStreamActions {
 
   appendToken(token: string): void;
   setInputValue(v: string): void;
-  setFileList(files: File[]): void;
+  setFileList(files: UploadFile[]): void;
   setSelectedElements(els: SelectedElement[]): void;
 
   startRequirement(id: string): void;
@@ -122,7 +123,7 @@ const _actions: ChatStreamActions = {
     dialog: { ...s.dialog, inputValue: v },
   })),
 
-  setFileList: (files) => _set((s) => ({
+  setFileList: (files: UploadFile[]) => _set((s) => ({
     dialog: { ...s.dialog, fileList: files },
   })),
 
