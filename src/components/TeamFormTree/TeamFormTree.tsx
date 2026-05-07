@@ -203,7 +203,7 @@ function list_range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
 }
 
-export function TeamForm() {
+export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -2473,25 +2473,29 @@ export function TeamForm() {
           </>
         )}
 
-        {/* 底部固定操作栏 */}
-        <div
-          style={{
-            position: "relative",
-            zIndex: isMaskVisible ? 9997 : 10000,
-          }}
-        >
-          <BottomToolbar
-            ref={bottomToolbarRef}
-            confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
-            sliderValue={zoomPercentage}
-            onToolClick={handleToolClick}
-            onSliderChange={handelToolSlider}
-            onConfirmClick={handleStartProject}
-            onToolModelChange={changeModel}
-            model={isEditMode ? "edit" : "view"}
-            confirmButtonDisabled={loading}
-          />
-        </div>
+        {!hideBottomToolbar && (
+          <>
+            {/* 底部固定操作栏 */}
+            <div
+              style={{
+                position: "relative",
+                zIndex: isMaskVisible ? 9997 : 10000,
+              }}
+            >
+              <BottomToolbar
+                ref={bottomToolbarRef}
+                confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
+                sliderValue={zoomPercentage}
+                onToolClick={handleToolClick}
+                onSliderChange={handelToolSlider}
+                onConfirmClick={handleStartProject}
+                onToolModelChange={changeModel}
+                model={isEditMode ? "edit" : "view"}
+                confirmButtonDisabled={loading}
+              />
+            </div>
+          </>
+        )}
         {/* 帮助走马灯 */}
         <HelpCarousel
           visible={showInstruction}
@@ -2501,10 +2505,10 @@ export function TeamForm() {
     </ReactFlowProvider>
   );
 }
-export const TeamFormTree = () => (
+export const TeamFormTree = ({ hideBottomToolbar = false }: { hideBottomToolbar?: boolean }) => (
   <ReactFlowProvider>
     <div style={{ width: "100vw", height: "100vh" }}>
-      <TeamForm />
+      <TeamForm hideBottomToolbar={hideBottomToolbar} />
     </div>
   </ReactFlowProvider>
 );
