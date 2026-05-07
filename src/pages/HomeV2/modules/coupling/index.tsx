@@ -19,34 +19,54 @@ function CouplingModule() {
               <div className={styles.tableCell}>状态</div>
             </div>
             <div className={styles.tableRow}>
-              <div className={styles.tableCell} style={{ color: "#3cbc80" }}>S</div>
+              <div className={styles.tableCell} style={{ color: "#3cbc80" }}>
+                S
+              </div>
               <div className={styles.tableCell}>~100%</div>
               <div className={styles.tableCell}>
-                <span className={styles.statusDot} style={{ backgroundColor: "#3cbc80" }} />
+                <span
+                  className={styles.statusDot}
+                  style={{ backgroundColor: "#3cbc80" }}
+                />
                 绿灯
               </div>
             </div>
             <div className={styles.tableRow}>
-              <div className={styles.tableCell} style={{ color: "#3bc0bc" }}>A</div>
+              <div className={styles.tableCell} style={{ color: "#3bc0bc" }}>
+                A
+              </div>
               <div className={styles.tableCell}>70%~100%</div>
               <div className={styles.tableCell}>
-                <span className={styles.statusDot} style={{ backgroundColor: "#3bc0bc" }} />
+                <span
+                  className={styles.statusDot}
+                  style={{ backgroundColor: "#3bc0bc" }}
+                />
                 绿灯
               </div>
             </div>
             <div className={styles.tableRow}>
-              <div className={styles.tableCell} style={{ color: "#f4b300" }}>B</div>
+              <div className={styles.tableCell} style={{ color: "#f4b300" }}>
+                B
+              </div>
               <div className={styles.tableCell}>50%~70%</div>
               <div className={styles.tableCell}>
-                <span className={styles.statusDot} style={{ backgroundColor: "#f4b300" }} />
+                <span
+                  className={styles.statusDot}
+                  style={{ backgroundColor: "#f4b300" }}
+                />
                 黄灯
               </div>
             </div>
             <div className={styles.tableRow + " " + styles.tableRowC}>
-              <div className={styles.tableCell} style={{ color: "#eb343b" }}>C</div>
+              <div className={styles.tableCell} style={{ color: "#eb343b" }}>
+                C
+              </div>
               <div className={styles.tableCell}>&lt;50%</div>
               <div className={styles.tableCell}>
-                <span className={styles.statusDot} style={{ backgroundColor: "#eb343b" }} />
+                <span
+                  className={styles.statusDot}
+                  style={{ backgroundColor: "#eb343b" }}
+                />
                 红灯
               </div>
             </div>
@@ -106,7 +126,7 @@ export const couplingDescriptor: ModuleDescriptor = {
   id: "coupling",
   title: "复杂度",
   Component: CouplingModule,
-  visibleWhen: () => true,
+  visibleWhen: (s) => s.coupling.ready,
   defaultColumn: "right",
   defaultOrder: 2,
   defaultHeightWeight: 30,
