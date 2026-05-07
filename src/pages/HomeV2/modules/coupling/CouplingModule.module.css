@@ -189,3 +189,89 @@
   border-radius: 50%;
   margin-right: 6px;
 }
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 10000;
+}
+
+.modal {
+  width: 420px;
+  height: 230px;
+  border-radius: 16px;
+  background-color: #2b3a3a;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.modalIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1px solid #ffe2e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 25px 50px -12px #00000040;
+}
+
+.modalIconImg {
+  width: 20px;
+  height: 20px;
+}
+
+.modalTitle {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.modalBody {
+  width: 298px;
+  height: 68px;
+  background-color: #121e1c;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  color: #99a1af;
+  font-size: 13px;
+  line-height: 1.5;
+  /* text-align: center; */
+  margin: 0 auto;
+}
+
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+}
+
+.modalBtn {
+  width: 113px;
+  height: 43px;
+  border-radius: 14px;
+  background-color: #fb2c36;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
