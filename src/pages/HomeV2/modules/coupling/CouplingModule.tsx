@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "antd";
-import { QuestionCircleOutlined } from "@ant-design/icons";
+import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import styles from "./CouplingModule.module.css";
@@ -76,6 +76,10 @@ export default function CouplingModule() {
       </div>
       <div className={styles.progressBody}>
         <div className={styles.progress}>
+          <div className={styles.bWarning}>
+            <WarningOutlined style={{ fontSize: 14 }} />
+            当前需求耦合度较高，可能无法完全满足预期。
+          </div>
           <div className={styles.progressLabels}>
             <span style={{ color: "#cf4848" }}>C</span>
             <span style={{ color: "#d0de68" }}>B</span>
@@ -104,7 +108,7 @@ export default function CouplingModule() {
             <div className={styles.progressTooltipLine} />
             <div className={styles.progressTooltipBox}>
               <div className={styles.progressTooltipPercent}>65%</div>
-              <div className={styles.progressTooltipGrade}>A</div>
+              {/* <div className={styles.progressTooltipGrade}>A</div> */}
             </div>
           </div>
         </div>

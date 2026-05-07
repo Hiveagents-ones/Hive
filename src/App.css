@@ -425,6 +425,27 @@
   --v-file-upload-check-file-box-bg-color: #f3f4f6;
   /* closeBtn */
   --v-file-upload-close-btn-bg-color: #f9fafb;
+  /* ======================================== 
+ *  coupling页面
+ * ======================================== */
+  --v-coupling-bg-color: #e9f5f1;
+  --v-coupling-border-color: #3ac1b333;
+  --v-coupling-title-color: #62748e;
+  /* modal */
+  --v-coupling-modal-bg-color: #ffffff;
+  --v-coupling-modal-header-color: #414141;
+  /* modalIcon */
+  --v-coupling-modal-icon-bg-color: #fef2f2;
+  --v-coupling-modal-body-bg-color: #fef2f2;
+  --v-coupling-modal-body-text-color: #6a7282;
+  /* ======================================== 
+ * tab/file页面
+ * ======================================== */
+  /* itemWrapper */
+  --v-tab-item-wrapper-bg-color: #b7ecec;
+  --v-tab-item-left-text-color: #525252;
+  /* itemIcon */
+  --v-tab-item-icon-color: #565656;
 }
 
 [data-theme="dark"],
@@ -726,4 +747,24 @@
   /* checkFileBox */
   --v-file-upload-check-file-box-bg-color: #00000080;
   --v-file-upload-close-btn-bg-color: #252c3d;
+  /* ======================================== 
+ *  coupling页面
+ * ======================================== */
+  --v-coupling-bg-color: #152222;
+  --v-coupling-border-color: transparent;
+  --v-coupling-title-color: #ffffff;
+  --v-coupling-modal-bg-color: #2b3a3a;
+  /* modalHeader */
+  --v-coupling-modal-header-color: #ffffff;
+  --v-coupling-modal-icon-bg-color: #ffffff;
+  /* modalBody */
+  --v-coupling-modal-body-bg-color: #121e1c;
+  --v-coupling-modal-body-text-color: #99a1af;
+  /* ======================================== 
+ * tab/file页面
+ * ======================================== */
+  --v-tab-item-wrapper-bg-color: #232933;
+  /* itemLeft */
+  --v-tab-item-left-text-color: #ffffff;
+  --v-tab-item-icon-color: #8b949e;
 }
