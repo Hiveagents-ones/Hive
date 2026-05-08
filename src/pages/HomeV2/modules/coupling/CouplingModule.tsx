@@ -1,12 +1,32 @@
 import { useState } from "react";
 import { Button } from "antd";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
+import { useChatStreamStore } from "../../store/chatStreamStore";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import styles from "./CouplingModule.module.css";
 
+const TIER_COLOR: Record<string, { primary: string; secondary: string }> = {
+  S: { primary: "#3cbc80", secondary: "#008787" },
+  A: { primary: "#3bc0bc", secondary: "#14c9c9" },
+  B: { primary: "#f4b300", secondary: "#d0de68" },
+  C: { primary: "#eb343b", secondary: "#cf4848" },
+};
+
+const TIER_WARNING: Record<string, string> = {
+  B: "当前需求耦合度较高，可能无法完全满足预期。",
+};
+
 export default function CouplingModule() {
   const [showModal, setShowModal] = useState(false);
+  const tier = useChatStreamStore((s) => s.coupling.tier);
+  const score = useChatStreamStore((s) => s.completeness.score);
+
+  const color = tier ? TIER_COLOR[tier] : TIER_COLOR.A;
+  const tooltipLeft =
+    score !== null ? `${Math.max(2, Math.min(98, score))}%` : "50%";
+  const showWarning = tier === "B";
+
   return (
     <div className={styles.tabFooter}>
       <div className={styles.tabFooterHead}>
@@ -76,10 +96,12 @@ export default function CouplingModule() {
       </div>
       <div className={styles.progressBody}>
         <div className={styles.progress}>
-          <div className={styles.bWarning}>
-            <WarningOutlined style={{ fontSize: 14 }} />
-            当前需求耦合度较高，可能无法完全满足预期。
-          </div>
+          {showWarning && (
+            <div className={styles.bWarning}>
+              <WarningOutlined style={{ fontSize: 14 }} />
+              {TIER_WARNING.B}
+            </div>
+          )}
           <div className={styles.progressLabels}>
             <span style={{ color: "#cf4848" }}>C</span>
             <span style={{ color: "#d0de68" }}>B</span>
@@ -104,11 +126,28 @@ export default function CouplingModule() {
               style={{ backgroundColor: "#008787" }}
             />
           </div>
-          <div className={styles.progressTooltip} style={{ left: "65%" }}>
-            <div className={styles.progressTooltipLine} />
-            <div className={styles.progressTooltipBox}>
-              <div className={styles.progressTooltipPercent}>65%</div>
-              {/* <div className={styles.progressTooltipGrade}>A</div> */}
+          <div
+            className={styles.progressTooltip}
+            style={{ left: tooltipLeft }}
+          >
+            <div
+              className={styles.progressTooltipLine}
+              style={{ backgroundColor: color.primary }}
+            />
+            <div
+              className={styles.progressTooltipBox}
+              style={{
+                borderColor: color.primary,
+                color: color.primary,
+                boxShadow: `0px 0px 20px 0px ${color.primary}4d`,
+              }}
+            >
+              <div className={styles.progressTooltipPercent}>
+                {score !== null ? `${score}%` : "-"}
+              </div>
+              {tier && (
+                <div className={styles.progressTooltipGrade}>{tier}</div>
+              )}
             </div>
           </div>
         </div>
@@ -116,7 +155,9 @@ export default function CouplingModule() {
       <div className={styles.confirmButtonWrapper}>
         <Button
           className={styles.confirmButton}
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            if (tier === "C") setShowModal(true);
+          }}
         >
           <img
             src={couplingBtnIcon}
