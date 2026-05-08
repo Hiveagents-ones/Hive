@@ -1,4 +1,5 @@
 // 复用 src/api/conversation.ts 的事件类型，但定义 store 内的"沉淀"形态
+import type { UploadFile } from 'antd';
 
 export type ConversationStatus = 'idle' | 'sending' | 'streaming' | 'done' | 'error';
 export type CouplingTier = 'S' | 'A' | 'B' | 'C';
@@ -59,7 +60,7 @@ export interface ChatStreamState {
     streamingMessageId: string | null;
     streamingContent: string;
     inputValue: string;
-    fileList: File[];
+    fileList: UploadFile[];
     selectedElements: SelectedElement[];
   };
   requirements: {

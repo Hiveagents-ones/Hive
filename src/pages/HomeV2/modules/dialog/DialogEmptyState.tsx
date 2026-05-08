@@ -1,20 +1,28 @@
+import { useUserProfile } from '@/hooks/useUserProfile';
 import { InputBox } from './InputBox';
 
 export function DialogEmptyState() {
+  const userInfo = useUserProfile();
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: '100%',
-      height: '100%',
-      gap: 24,
-      padding: 24,
-    }}>
-      <h1 style={{ fontSize: 32, margin: 0, fontWeight: 300 }}>想做什么？</h1>
-      <p style={{ opacity: 0.6, margin: 0 }}>描述你的产品需求，让 AI 帮你拆解</p>
-      <div style={{ width: '100%', maxWidth: 640 }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        height: '100%',
+        gap: 32,
+        padding: '15vh 24px 24px',
+        boxSizing: 'border-box',
+      }}>
+      <div className="welcome-message" style={{ textAlign: 'center', position: 'static', transform: 'none' }}>
+        <h1 className="welcome-message__greeting">
+          {userInfo?.nickname ? `你好，${userInfo.nickname}` : '你好'}
+        </h1>
+        <p className="welcome-message__subtitle">今天需要我帮你做点什么呢？</p>
+      </div>
+      <div style={{ width: '100%', maxWidth: 720 }}>
         <InputBox />
       </div>
     </div>
