@@ -30,7 +30,6 @@ const PUBLIC_URLS = [
   '/auth/oauth/wechat/',
   '/auth/oauth/qq/',
   '/auth/token/refresh/',
-  "/tenant/supporter-stats/", 
 ];
 
 // Token refresh state
@@ -142,30 +141,8 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Handle other errors - 优先按业务错误码处理
-    const result = handleApiErrorByCode(error);
-    if (!result.handled) {
-      // 未匹配到业务错误码，按 HTTP 状态码兜底处理
-      if (error.response) {
-        switch (error.response.status) {
-          case 403:
-            console.error('Forbidden');
-            break;
-          case 404:
-            console.error('Resource not found');
-            break;
-          case 500:
-            console.error('Server error');
-            break;
-          default:
-            console.error('API error:', error.response.status);
-        }
-      } else if (error.request) {
-        console.error('Network error - no response received');
-      } else {
-        console.error('Request error:', error.message);
-      }
-    }
+    // 错误处理已下沉到调用方（通过 useAppContext().handleApiError），
+    // 拦截器这里不再处理 UI，只把错误继续抛出。
     return Promise.reject(error);
   }
 );

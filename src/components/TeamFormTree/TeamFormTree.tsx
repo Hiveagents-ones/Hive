@@ -208,7 +208,7 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const projectIdFromUrl = searchParams.get("projectId");
-  const { setProjectError } = useAppContext();
+  const { handleApiError } = useAppContext();
   const {
     messages = [],
     requirements: stateRequirements = [],
@@ -680,6 +680,7 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
         setLoading(false);
         return;
       } catch (err: unknown) {
+        handleApiError(err);
         setError((err instanceof Error ? err.message : null) || "加载项目失败");
         setLoading(false);
         return;
@@ -769,16 +770,11 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
 
       abortControllerRef.current = controller;
     } catch (err: unknown) {
+      handleApiError(err);
       console.log("err", err);
-      // if (err instanceof Error) {
-      //   // antMessage.error(err?.message);
-      //   navigate("/", {
-      //     state: { messages, requirements, status: err?.message },
-      //   });
-      // }
       if (err instanceof Error) {
-        // 使用 context 设置错误，而不是通过 navigate 传递
-        setProjectError(err?.message);
+        // 已由 handleApiError 统一处理 UI，不再通过 context 传递
+        // setProjectError(err?.message);
         // navigate("/"); // 不传递 state
       }
       // setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
@@ -2144,6 +2140,7 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
         });
         createChildSlots(response.candidates);
       } catch (error) {
+        handleApiError(error);
         console.error("获取候选 Agent 失败:", error);
         // API 失败使用兜底逻辑
         createChildSlots();

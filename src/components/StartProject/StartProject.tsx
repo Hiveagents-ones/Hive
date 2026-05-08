@@ -21,6 +21,7 @@ import type { TableColumnsType } from "antd";
 import { Avatar } from "../Avatar";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi, agentApi } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion, RankedAgent, MetasoAgentSpec } from "@/api";
 import metasoIcon from "../../assets/metaso-icon.png";
@@ -110,6 +111,7 @@ export function StartProject({
   );
   const navigate = useNavigate();
   const location = useLocation();
+  const { handleApiError } = useAppContext();
 
   // 从 props 获取数据，备用从 location.state 获取
   const { messages: stateMessages = [], requirements: stateRequirements = [] } =
@@ -261,7 +263,7 @@ export function StartProject({
         });
       } catch (err) {
         console.error("Failed to load candidates:", err);
-        message.error("加载候选 Agent 失败");
+        handleApiError(err);
         setCandidatesMap((prev) => ({
           ...prev,
           [key]: {
@@ -339,7 +341,7 @@ export function StartProject({
         message.success(`已创建并选择 Agent: ${newAgent.name}`);
       } catch (err) {
         console.error("Failed to create Metaso agent:", err);
-        message.error("创建秘塔 Agent 失败");
+        handleApiError(err);
       } finally {
         setCreatingMetasoAgent(false);
       }

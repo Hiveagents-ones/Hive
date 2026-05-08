@@ -9,6 +9,7 @@ import {
 } from "antd";
 import { useState, useEffect, useRef } from "react";
 import { userApi } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { Message, Requirement } from "../RequirementsLayout";
@@ -48,6 +49,7 @@ export interface LoginComponentProps {
 export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
   const [form] = Form.useForm();
   const [messageApi] = messageAnt.useMessage();
+  const { handleApiError } = useAppContext();
   const navigate = useNavigate();
   const location = useLocation();
   const [, setIsDark] = useState(false);
@@ -256,8 +258,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
       //   state: { messages, requirements },
       // });
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { error?: string } } };
-      messageApi.error(err.response?.data?.error || "登录失败");
+      handleApiError(error);
     }
     setLoading(false);
   };
@@ -300,8 +301,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
           messageApi.info(response.hint, 5);
         }
       } catch (error: unknown) {
-        const err = error as { response?: { data?: { error?: string } } };
-        messageApi.error(err.response?.data?.error || "发送验证码失败");
+        handleApiError(error);
       }
     } else {
       if (!email) {
@@ -321,8 +321,7 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
           messageApi.info(response.hint, 5);
         }
       } catch (error: unknown) {
-        const err = error as { response?: { data?: { error?: string } } };
-        messageApi.error(err.response?.data?.error || "发送验证码失败");
+        handleApiError(error);
       }
     }
   };

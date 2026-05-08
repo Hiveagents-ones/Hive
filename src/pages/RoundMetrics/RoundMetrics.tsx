@@ -4,6 +4,7 @@ import { Card, Progress, Spin, Statistic, Empty, message } from "antd";
 import * as echarts from "echarts";
 import { getExecutionRound } from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";
+import { useAppContext } from "@/contexts/AppContext";
 import "./RoundMetrics.css";
 
 /**
@@ -18,6 +19,7 @@ import "./RoundMetrics.css";
  */
 export function RoundMetrics() {
   const { roundId } = useParams<{ roundId: string }>();
+  const { handleApiError } = useAppContext();
   const [round, setRound] = useState<ExecutionRound | null>(null);
   const [loading, setLoading] = useState(true);
   const donutRef = useRef<HTMLDivElement>(null);
@@ -31,7 +33,7 @@ export function RoundMetrics() {
         const data = await getExecutionRound(roundId);
         if (alive) setRound(data);
       } catch (err) {
-        message.error(`加载失败: ${(err as Error).message}`);
+        handleApiError(err);
       } finally {
         if (alive) setLoading(false);
       }

@@ -38,6 +38,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { handleApiError } = useAppContext();
   const hasConnectedOnceRef = useRef(false);
   const hasNavigatedRef = useRef(false);
   const { projectId: urlProjectId } = useParams<{ projectId?: string }>();
@@ -434,7 +435,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         await sendExecChat(conversationId, content);
       } catch (err) {
         console.error("Failed to send exec chat:", err);
-        message.error("发送消息失败");
+        handleApiError(err);
         setIsWaitingAA(false);
       }
     },
@@ -456,7 +457,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         message.success("变更已确认");
       } catch (err) {
         console.error("Failed to confirm proposal:", err);
-        message.error("确认变更失败");
+        handleApiError(err);
       }
     },
     [conversationId],
@@ -498,6 +499,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       }
     } catch (error) {
       console.error("获取项目失败:", error);
+      handleApiError(error);
     } finally {
       // 只在没有 executionRoundId 时关闭 loading
       // 有 executionRoundId 时由 SSE 状态控制

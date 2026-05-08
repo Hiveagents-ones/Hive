@@ -11,6 +11,41 @@
 import { message, Modal } from "antd";
 import type { AxiosError } from "axios";
 
+// ============ 支持 AntdApp context 注入（解决全局静态 message 在 <App> 下不显示的问题) ============
+interface MessageLike {
+  error: (content: string) => void;
+  warning: (content: string) => void;
+  info: (content: string) => void;
+  success: (content: string) => void;
+  loading: (content: string) => void;
+}
+
+interface ModalLike {
+  error: (config: { title: string; content: string; okText: string }) => void;
+  warning: (config: { title: string; content: string; okText: string }) => void;
+  info: (config: { title: string; content: string; okText: string }) => void;
+}
+
+let _messageInstance: MessageLike | null = null;
+let _modalInstance: ModalLike | null = null;
+
+export function setMessageInstance(instance: MessageLike) {
+  _messageInstance = instance;
+}
+
+export function setModalInstance(instance: ModalLike) {
+  _modalInstance = instance;
+}
+
+function getMessage(): MessageLike {
+  return _messageInstance || message;
+}
+
+function getModal(): ModalLike {
+  return _modalInstance || Modal;
+}
+// =====================================================================
+
 export type ErrorSeverity = "error" | "warning" | "status";
 export type ErrorActionType = "toast" | "modal" | "redirect" | "retry" | "none";
 
@@ -840,11 +875,8 @@ export function extractErrorCodeFromAxios(error: AxiosError | unknown): {
     return { code: null };
   }
 
-  const code =
-    (data.error_code as string) ||
-    (data.code as string) ||
-    (data.errorCode as string) ||
-    null;
+  const rawCode = data.error_code ?? data.code ?? data.errorCode ?? null;
+  const code = rawCode !== null ? String(rawCode) : null;
 
   const params = data.params as Record<string, string | number> | undefined;
   const rawMessage =
@@ -901,14 +933,17 @@ function executeErrorAction(
     };
   }
 
+  const msg = getMessage();
+  const modal = getModal();
+
   switch (def.action) {
     case "toast": {
       if (def.severity === "warning") {
-        message.warning(messageText);
+        msg.warning(messageText);
       } else if (def.severity === "status") {
-        message.info(messageText);
+        msg.info(messageText);
       } else {
-        message.error(messageText);
+        msg.error(messageText);
       }
       return {
         handled: true,
@@ -925,7 +960,7 @@ function executeErrorAction(
           : def.severity === "status"
             ? "info"
             : "error";
-      Modal[modalType]({
+      modal[modalType]({
         title: "提示",
         content: messageText,
         okText: "知道了",

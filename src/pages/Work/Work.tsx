@@ -423,7 +423,7 @@ const Work: React.FC<WorkProps> = ({
       messageApi.success(`${fileName} 下载成功`);
     } catch (err) {
       console.error("Download failed:", err);
-      messageApi.error("下载失败，请重试");
+      handleApiError(err);
     }
   };
 
