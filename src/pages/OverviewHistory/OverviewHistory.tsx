@@ -436,6 +436,7 @@ export function OverviewHistory() {
     setEditValue(userInfo.nickname || "");
   };
 
+
   // 点击删除时的回调
   const handleDelete = (projectId: string) => {
     setActivePopoverId((prev) => (prev === projectId ? null : projectId));
@@ -474,6 +475,7 @@ export function OverviewHistory() {
       setEditingField(null);
     }
   };
+console.log("quotaInfo",quotaInfo);
 
   return (
     <div className="overview">

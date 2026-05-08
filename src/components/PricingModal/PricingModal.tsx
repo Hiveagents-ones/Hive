@@ -13,7 +13,7 @@ import { Button, Input, Typography, message } from "antd";
 import { useSearchParams } from "react-router-dom";
 import { LoginComponent } from "../LoginComponent";
 import { createPaymentOrder, getPaymentOrderStatus } from "../../api/payment";
-import { getSupporterStats } from "../../api/tenant"; 
+import { getSupporterStats } from "../../api/tenant";
 import type { PaymentOrder } from "../../api/payment";
 import type { QuotaInfo } from "@/api";
 import type { AxiosError } from "axios";
@@ -95,11 +95,14 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Supporter 库存状态
-  const [supporterRemaining, setSupporterRemaining] = useState<number>(100);
-  const [isSupporterSoldOut, setIsSupporterSoldOut] = useState<boolean>(false);
-
+  const [supporterRemaining, setSupporterRemaining] = useState<number | null>(
+    100,
+  );
+  const [isSupporterSoldOut, setIsSupporterSoldOut] = useState<boolean | null>(
+    null,
+  );
   const isSupporterOwned = !!(quotaInfo as any)?.isSupporter;
-  const supporterNumber = (quotaInfo as any)?.supporterNumber ?? "000";
+  const supporterNumber = quotaInfo?.supporterNumber ?? "000";
 
   // 获取 Supporter 库存
   const fetchSupporterStats = useCallback(async () => {
@@ -109,20 +112,15 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       setSupporterRemaining(remaining);
       setIsSupporterSoldOut(remaining <= 0);
     } catch (err) {
-      console.error("获取 Supporter 库存失败", err);
+      setSupporterRemaining(0);
+      setIsSupporterSoldOut(false);
     }
   }, []);
 
-  //组件初始化 & 打开弹窗时刷新库存 
+  //组件初始化 & 打开弹窗时刷新库存
   useEffect(() => {
     fetchSupporterStats();
   }, [fetchSupporterStats]);
-
-  useEffect(() => {
-    if (props.handleShowModal) {
-      fetchSupporterStats();
-    }
-  }, [props.handleShowModal, fetchSupporterStats]);
 
   useEffect(() => {
     if (customAmount) {
@@ -433,11 +431,13 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         : `限量 100 份 · 剩 ${supporterRemaining} / 100 份`,
       buttonText: isSupporterOwned
         ? `已购买 #${supporterNumber}`
-        : isSupporterSoldOut
-          ? "已售罄"
-          : "立即购买",
+        : isSupporterSoldOut === null
+          ? "加载中..."
+          : isSupporterSoldOut
+            ? "已售罄"
+            : "立即购买",
       // 售罄自动禁用按钮
-      disabled: isSupporterOwned || isSupporterSoldOut,
+      disabled: isSupporterSoldOut === null || isSupporterSoldOut,
       features: [
         "一次性赠送 1,680 积分",
         "赠送 1 个月 Max 全部功能",
@@ -546,7 +546,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         plan.id === "supporter" && isSupporterOwned ? 0.8 : 1,
                       cursor:
                         plan.id === "supporter" && isSupporterOwned
-                          ? "default"
+                          ? "not-allowed"
                           : "pointer",
                     }}
                   >
@@ -559,6 +559,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       style={{
                         padding: "24px 24px 16px",
                         flexDirection: "column",
+                        display: "flex",
                       }}
                     >
                       {plan.isRecommended && (
@@ -742,6 +743,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                             <Input
                               className="amount-input"
                               value={customAmount}
+                              placeholder=""
                               style={{
                                 background: "none",
                                 border: "none",
@@ -749,6 +751,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                                 color: "#e0e0e0",
                                 fontSize: "30px",
                                 textAlign: "center",
+                                borderRadius: "0",
                               }}
                               onChange={handleCustomAmountChange}
                             />
@@ -784,7 +787,14 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           disabled={true}
                         >
                           <WechatOutlined style={{ fontSize: "41px" }} />
-                          <span style={{ fontSize: "10px", opacity: 0.7 }}>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              opacity: 0.7,
+                              display: "block",
+                              marginTop: "4px",
+                            }}
+                          >
                             即将上线
                           </span>
                         </Button>
@@ -796,7 +806,11 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       style={{ textAlign: "center", paddingTop: "40px" }}
                     >
                       <CheckCircleFilled
-                        style={{ fontSize: "80px", color: "#52c41a" }}
+                        style={{
+                          fontSize: "80px",
+                          color: "#52c41a",
+                          marginBottom: "24px",
+                        }}
                       />
                       <p style={{ fontSize: "20px", color: "#e0e0e0" }}>
                         {currentOrder?.orderType === "subscription"
@@ -824,7 +838,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         <LeftOutlined
                           style={{ fontSize: "18px", color: "#888" }}
                         />
-                        <span>返回</span>
+                        <span style={{ marginLeft: "8px" }}>返回</span>
                       </div>
                       <div className="pri-code-wrapper">
                         <div
@@ -833,6 +847,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                             flexDirection: "column",
                             alignItems: "center",
                             padding: "40px 0",
+                            justifyContent: "center",
                           }}
                         >
                           {isCreatingOrder ? (
@@ -849,11 +864,28 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                               ? "正在创建订单..."
                               : "已跳转到支付宝收银台"}
                           </p>
+                          {!isCreatingOrder && (
+                            <p
+                              style={{
+                                fontSize: "14px",
+                                color: "#888",
+                                textAlign: "center",
+                              }}
+                            >
+                              请在新打开的页面中完成支付，支付完成后此页面将自动更新
+                            </p>
+                          )}
                         </div>
+                        <p className="qr-desc">
+                          {currentOrder?.orderType === "subscription"
+                            ? `订阅 ${plans.find((p) => p.id === currentOrder?.subscriptionTier)?.title || ""} 支付宝 — ¥${currentOrder.amountCny}`
+                            : `积分充值 支付宝 — ${currentOrder ? `¥${currentOrder.amountCny}` : selectedAmount || `¥${customAmount}`}`}
+                        </p>
                       </div>
                       <div className="qr-actions">
                         <Button
                           className="paid-btn"
+                          disabled={isCreatingOrder}
                           onClick={async () => {
                             if (!currentOrder) return;
                             try {
@@ -864,12 +896,16 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                                 clearAllTimers();
                                 setWaitingForPayment(false);
                                 setPaymentSuccess(true);
-                                message.success("支付成功！");
+                                message.success(
+                                  currentOrder?.orderType === "subscription"
+                                    ? "订阅成功！"
+                                    : "充值成功！",
+                                );
                               } else {
-                                message.info("未检测到支付");
+                                message.info("暂未检测到支付，请稍后再试");
                               }
                             } catch {
-                              message.error("查询失败");
+                              message.error("查询失败，请稍后再试");
                             }
                           }}
                         >
@@ -877,9 +913,11 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         </Button>
                         <Button
                           className="reopen-pay-btn"
+                          disabled={isCreatingOrder}
                           onClick={() => {
-                            if (currentOrder?.qrCodeUrl)
+                            if (currentOrder?.qrCodeUrl) {
                               window.open(currentOrder.qrCodeUrl, "_blank");
+                            }
                           }}
                         >
                           重新打开支付页面

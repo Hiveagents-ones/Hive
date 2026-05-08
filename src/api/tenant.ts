@@ -33,6 +33,7 @@ export interface QuotaInfo {
   features: TierFeatures;
   monthlyCredits: number;
   supportResponseHours: number;
+  
 }
 
 export type FileSource = "user_upload" | "design" | "execution";
@@ -100,12 +101,10 @@ export async function getFileProjectSummary(
 export interface SupporterStats {
   totalLimit: number; // 100
   currentCount: number; // 已售份数
-  remaining: number; // = total_limit - current_count
+  remaining: number; // 剩余可售份数
 }
 
 export async function getSupporterStats(): Promise<SupporterStats> {
-  const resp = await apiClient.get("/tenant/supporter-stats/", {
-    skipAuth: true,
-  } as any);
+  const resp = await apiClient.get("/tenant/supporter-stats/");
   return keysToCamelCase(resp.data);
 }
