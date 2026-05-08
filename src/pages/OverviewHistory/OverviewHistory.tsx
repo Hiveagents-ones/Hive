@@ -17,15 +17,16 @@ import {
   ThunderboltOutlined,
 } from "@ant-design/icons";
 import { projectApi, taskApi, userApi, tenantApi } from "@/api";
-import type { ProjectListItem, Task, UserProfile } from "@/api";
+import type { ProjectListItem, Task, UserProfile, QuotaInfo } from "@/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
+import { useAppContext } from "@/contexts/AppContext";
 import moreLeft from "../../assets/more-left.png";
 import moreRight from "../../assets/more-right.png";
-import historyImg from "../../assets/history-img.webp";
-import historyImg1 from "../../assets/history-img1.webp";
-import historyImg2 from "../../assets/history-img2.webp";
-import historyImg3 from "../../assets/history-img3.webp";
+import badgeFree from "../../assets/history-img1.webp";
+import badgePro from "../../assets/history-img2.webp";
+import badgeSupporter from "../../assets/history-img3.webp";
+import badgeMax from "../../assets/history-img.webp";
 import {
   processAvatarImage,
   validateImageFile,
@@ -75,10 +76,26 @@ export interface OverviewHistoryProps {
   className?: string;
 }
 
+function formatRemaining(iso: string): string {
+  const end = new Date(iso);
+  const now = new Date();
+  if (end.getFullYear() >= 9999) {
+    return "永久有效";
+  }
+  const diffMs = end.getTime() - now.getTime();
+  if (diffMs <= 0) return "已过期";
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const dateStr = end
+    .toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" })
+    .replace(/\//g, "-");
+  return `剩 ${diffDays} 天（到期 ${dateStr}）`;
+}
+
 export function OverviewHistory() {
   const pieChartRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const navigate = useNavigate();
+  const { handleApiError } = useAppContext();
   // 用户信息状态
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   const [userLoading, setUserLoading] = useState(true);
@@ -102,6 +119,8 @@ export function OverviewHistory() {
     creditsUsed: 0,
     creditsRemaining: 0,
   });
+
+  const [quotaInfo, setQuotaInfo] = useState<QuotaInfo | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -195,6 +214,7 @@ export function OverviewHistory() {
         );
         try {
           const quota = await tenantApi.getQuota();
+          setQuotaInfo(quota);
           setUsageQuota({
             runtime: projectDisplays[0]?.runtime || "0h",
             creditsUsed: totalCredits,
@@ -211,7 +231,7 @@ export function OverviewHistory() {
       } catch (err) {
         console.error("Failed to fetch data:", err);
         setFetchError("数据加载失败，请刷新页面重试");
-        message.error("数据加载失败，请刷新页面重试");
+        handleApiError(err);
       } finally {
         setLoading(false);
       }
@@ -419,7 +439,7 @@ export function OverviewHistory() {
         message.success({ content: "头像更新成功", key: "avatar" });
       } catch (err) {
         console.error("Failed to upload avatar:", err);
-        message.error({ content: "头像上传失败，请重试", key: "avatar" });
+        handleApiError(err);
       } finally {
         setAvatarUploading(false);
       }
@@ -466,7 +486,7 @@ export function OverviewHistory() {
       message.success("昵称更新成功");
     } catch (err) {
       console.error("Failed to update profile:", err);
-      message.error("更新失败，请重试");
+      handleApiError(err);
     } finally {
       setEditingField(null);
     }
@@ -516,12 +536,42 @@ export function OverviewHistory() {
               <div
                 className="tag-date"
                 style={{
-                  backgroundImage: `url(${historyImg3})`,
+                  backgroundImage: `url(${
+                    quotaInfo?.supporterNumber
+                      ? quotaInfo.tier === "free" || quotaInfo.tier === "supporter"
+                        ? badgeSupporter
+                        : quotaInfo.tier === "pro"
+                          ? badgePro
+                          : quotaInfo.tier === "max"
+                            ? badgeMax
+                            : badgeSupporter
+                      : quotaInfo?.tier === "pro"
+                        ? badgePro
+                        : quotaInfo?.tier === "max"
+                          ? badgeMax
+                          : badgeFree
+                  })`,
                 }}
               >
-                {/* <div className="text-img">ТИТАН</div> */}
-                <div className="time-text">有效时间：2026/06/12</div>
-                <div className="bubble-text">NO.004</div>
+                {(quotaInfo?.proExpiresAt || quotaInfo?.maxExpiresAt) ? (
+                  <>
+                    {quotaInfo.maxExpiresAt && new Date(quotaInfo.maxExpiresAt) > new Date() && (
+                      <div className="time-text max-bucket">
+                        Max 权益：{formatRemaining(quotaInfo.maxExpiresAt)}
+                      </div>
+                    )}
+                    {quotaInfo.proExpiresAt && new Date(quotaInfo.proExpiresAt) > new Date() && (
+                      <div className="time-text pro-bucket">
+                        Pro 权益：{formatRemaining(quotaInfo.proExpiresAt)}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="time-text free">当前为免费档</div>
+                )}
+                {quotaInfo?.supporterNumber && (
+                  <div className="bubble-text">NO.{quotaInfo.supporterNumber}</div>
+                )}
               </div>
             </div>
 
@@ -546,20 +596,29 @@ export function OverviewHistory() {
                       autoFocus
                       style={{
                         border: "none",
-                        borderBottom: "1px solid #6366f1",
+                        borderBottom: "1px solid var(--color-avatar-border)",
                         outline: "none",
                         fontSize: "16px",
+                        color: "var(--color-text-heading)",
                       }}
                     />
                   ) : (
-                    <span style={{ fontSize: "16px", fontWeight: "500" }}>
+                    <span
+                      style={{
+                        fontSize: "16px",
+                        color: "var(--color-text-heading)",
+                      }}
+                    >
                       {userLoading
                         ? "..."
                         : userInfo?.nickname || userInfo?.username || "未设置"}
                     </span>
                   )}
                 </div>
-                <EditOutlined onClick={() => startEditing("nickname")} />
+                <EditOutlined
+                  style={{ color: "var(--color-text-heading)" }}
+                  onClick={() => startEditing("nickname")}
+                />
               </div>
 
               {/* 手机号/邮箱 */}
