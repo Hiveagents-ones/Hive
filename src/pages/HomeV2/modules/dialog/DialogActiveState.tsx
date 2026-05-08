@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Avatar } from '@/components/Avatar';
 import { useChatStreamStore } from '../../store/chatStreamStore';
-import { InputBox } from './InputBox';
+import InputBox from './InputBox';
 
 export function DialogActiveState() {
   const messages = useChatStreamStore(s => s.dialog.messages);
