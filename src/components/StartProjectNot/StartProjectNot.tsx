@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
-import { Button, message } from "antd";
+import { Button } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi } from "@/api";
 import { useAppContext } from "@/contexts/AppContext";

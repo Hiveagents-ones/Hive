@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Card, Progress, Spin, Statistic, Empty, message } from "antd";
+import { Card, Progress, Spin, Statistic, Empty } from "antd";
 import * as echarts from "echarts";
 import { getExecutionRound } from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";

@@ -1,223 +1,100 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import ReactMarkdown from "react-markdown";
-import { DownCircleOutlined } from "@ant-design/icons";
-import { Avatar } from "@/components/Avatar";
-import InputBox from "./InputBox";
-import type { Message,  } from "../types";
-import type {  AnalysisPhase } from "@/api/conversation";
-import "./dialog.css";
-import {
-  ChevronRight,
-  ChevronDown,
-} from "lucide-react";
-export interface DialogProps {
-  messages: Message[];
-  inputValue?: string;
-  onInputChange?: (value: string) => void;
-  onSendMessage?: () => void;
-  isSending?: boolean;
-  analysisPhase?: AnalysisPhase | null;
-  fileList?: any[];
-  onFileChange?: (info: any) => void;
-  isUploading?: boolean;
-  showBackToBottom?: boolean;
-  onBackToBottom?: () => void;
-  externalMessagesRef?: React.RefObject<HTMLDivElement | null>;
-  isChatContentCollapsed: boolean;
-  onChatCollapseToggle: () => void;
-}
+import { useState, useCallback } from "react";
+import * as conversationApi from "@/api/conversation";
+import type { UploadProps, UploadFile } from "antd";
+import type { UploadChangeParam } from "antd/es/upload";
+import { useChatStreamStore } from "../../store/chatStreamStore";
+import { useChatStream } from "../../hooks/useChatStream";
+import type { ModuleDescriptor, Message } from "../types";
+import { Dialog } from "./Dialog";
 
-export function Dialog({
-  messages,
-  inputValue,
-  onInputChange,
-  onSendMessage,
-  isSending,
-  analysisPhase,
-  fileList,
-  onFileChange,
-  isUploading,
-  showBackToBottom = false,
-  onBackToBottom,
-  externalMessagesRef: propsExternalMessagesRef,  // ✅ 正确：冒号用于重命名
-  isChatContentCollapsed,
-  onChatCollapseToggle,
-}: DialogProps) {
-  const externalMessagesRef = useMemo(
-    () => propsExternalMessagesRef,
-    [propsExternalMessagesRef],
+// re-export Dialog 让既有 import 路径仍可用
+export { Dialog };
+
+function DialogModule() {
+  const storeMessages = useChatStreamStore((s) => s.dialog.messages);
+  const streamingContent = useChatStreamStore((s) => s.dialog.streamingContent);
+  const streamingMessageId = useChatStreamStore(
+    (s) => s.dialog.streamingMessageId,
   );
-  const internalMessagesRef = useRef<HTMLDivElement>(null);
-  const [messagesAtBottom, setMessagesAtBottom] = useState(true);
-  const [messagesAtTop, setMessagesAtTop] = useState(true);
+  const inputValue = useChatStreamStore((s) => s.dialog.inputValue);
+  const setInput = useChatStreamStore((s) => s.setInputValue);
+  const fileList = useChatStreamStore((s) => s.dialog.fileList);
+  const setFileList = useChatStreamStore((s) => s.setFileList);
+  const setConvId = useChatStreamStore((s) => s.setConversationId);
+  const conversationId = useChatStreamStore((s) => s.conversation.id);
+  const { send, isSending } = useChatStream();
 
-  useEffect(() => {
-    if (externalMessagesRef && internalMessagesRef.current) {
-      externalMessagesRef.current = internalMessagesRef.current;
+  const [isChatContentCollapsed, setIsChatContentCollapsed] = useState(false);
+
+  // 把 store Message (role) 转成 Dialog 期望的 Message (type)
+  const messages: Message[] = storeMessages.map((m) => ({
+    id: m.id,
+    type: m.role,
+    content: m.content,
+  }));
+  if (streamingContent) {
+    messages.push({
+      id: streamingMessageId ?? "streaming",
+      type: "assistant",
+      content: streamingContent,
+    });
+  }
+
+  const isUploading = fileList?.some((f) => f.status === "uploading") ?? false;
+
+  const onSendMessage = useCallback(async () => {
+    const content = inputValue?.trim();
+    if (!content) return;
+    let id = conversationId;
+    if (!id) {
+      const conv = await conversationApi.createConversation({
+        title: content.slice(0, 50),
+      });
+      id = conv.id;
+      setConvId(id);
     }
-  }, [externalMessagesRef, internalMessagesRef]);
+    setInput("");
+    await send(content);
+  }, [inputValue, conversationId, send, setConvId, setInput]);
 
-  useEffect(() => {
-    return () => {
-      if (externalMessagesRef) {
-        externalMessagesRef.current = null;
-      }
-    };
-  }, [externalMessagesRef]);
-
-  const checkScrollPosition = useCallback(
-    (
-      element: HTMLElement | null,
-      setAtBottom: (value: boolean) => void,
-      setAtTop: (value: boolean) => void,
-    ) => {
-      if (!element) return;
-      const { scrollTop, scrollHeight, clientHeight } = element;
-      const isAtBottom = scrollHeight - scrollTop - clientHeight < 10;
-      const isAtTop = scrollTop < 10;
-      setAtBottom(isAtBottom);
-      setAtTop(isAtTop);
-    },
+  const onInputChange = useCallback(
+    (v: string) => setInput(v),
+    [setInput],
+  );
+  const onFileChange: UploadProps["onChange"] = useCallback(
+    (info: UploadChangeParam<UploadFile>) => setFileList(info.fileList),
+    [setFileList],
+  );
+  const onChatCollapseToggle = useCallback(
+    () => setIsChatContentCollapsed((c) => !c),
     [],
   );
 
-  useEffect(() => {
-    const messagesEl = internalMessagesRef.current;
-    const handleMessagesScroll = () =>
-      checkScrollPosition(messagesEl, setMessagesAtBottom, setMessagesAtTop);
-
-    handleMessagesScroll();
-    messagesEl?.addEventListener("scroll", handleMessagesScroll);
-
-    return () => {
-      messagesEl?.removeEventListener("scroll", handleMessagesScroll);
-    };
-  }, [checkScrollPosition, messages]);
-
-  const scrollToBottom = () => {
-    if (internalMessagesRef.current) {
-      const container = internalMessagesRef.current;
-      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-    }
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, analysisPhase]);
-
-  const phaseMessages: Record<AnalysisPhase, string> = {
-    preparing: "正在准备上下文...",
-    thinking: "正在分析需求...",
-    streaming: "正在生成回复...",
-    inspecting_design: "正在查看设计概览...",
-    inspecting_page: "正在查看页面元素...",
-    inspecting_element: "正在查看元素详情...",
-    extracting: "正在提取需求列表...",
-    deciding: "正在做功能决策...",
-  };
-
-  const shouldShowTyping = !!analysisPhase && isSending;
-
   return (
-    <div className="dialog-section">
-      <div className="dialog-header">
-        <h2>对话区</h2>
-        <button
-          className="dialog-collapse-btn"
-          onClick={onChatCollapseToggle}
-          title={isChatContentCollapsed ? "展开对话" : "收起对话"}
-        >
-          {isChatContentCollapsed ? (
-              <ChevronRight
-                size={20}
-                style={{ color: "var(--color-text-heading)" }}
-              />
-            ) : (
-              <ChevronDown
-                size={20}
-                style={{ color: "var(--color-text-heading)" }}
-              />
-            )}
-        </button>
-      </div>
-
-      {!isChatContentCollapsed && (
-        <div className="dialog-content">
-          <div
-            ref={internalMessagesRef}
-            className={`dialog-messages ${!messagesAtBottom ? "dialog-messages--has-more-below" : ""} ${!messagesAtTop ? "dialog-messages--has-more-above" : ""}`}
-          >
-            {messages.map((message) => {
-              const isEmptyAssistant =
-                message.type === "assistant" && !message.content;
-              if (isEmptyAssistant && shouldShowTyping) {
-                return (
-                  <div key={message.id} className="dialog-typing-wrapper">
-                    <Avatar fallback="AI" className="dialog-message-avatar" />
-                    <div className="dialog-typing-indicator">
-                      <div className="dialog-typing-dots">
-                        <span className="dialog-typing-dot" />
-                        <span className="dialog-typing-dot" />
-                        <span className="dialog-typing-dot" />
-                      </div>
-                      <span className="dialog-typing-label">
-                        {analysisPhase ? phaseMessages[analysisPhase] : ""}
-                      </span>
-                    </div>
-                  </div>
-                );
-              }
-              if (isEmptyAssistant) return null;
-              return (
-                <div
-                  key={message.id}
-                  className={`dialog-message-wrapper ${
-                    message.type === "user"
-                      ? "dialog-message-wrapper--user"
-                      : "dialog-message-wrapper--assistant"
-                  }`}
-                >
-                  {message.type === "assistant" && (
-                    <Avatar fallback="AI" className="dialog-message-avatar" />
-                  )}
-                  <div
-                    className={`dialog-message ${
-                      message.type === "user"
-                        ? "dialog-message--user"
-                        : "dialog-message--assistant"
-                    }`}
-                  >
-                    <ReactMarkdown>{message.content}</ReactMarkdown>
-                  </div>
-                </div>
-              );
-            })}
-            {showBackToBottom && (
-              <div className="dialog-back-to-bottom">
-                <button
-                  className="dialog-back-to-bottom-btn"
-                  onClick={onBackToBottom}
-                  title="返回底部"
-                >
-                  <DownCircleOutlined />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {onSendMessage && (
-            <InputBox
-              inputValue={inputValue}
-              onInputChange={onInputChange}
-              onSendMessage={onSendMessage}
-              isSending={isSending}
-              isUploading={isUploading}
-              fileList={fileList}
-              onFileChange={onFileChange}
-            />
-          )}
-        </div>
-      )}
-    </div>
+    <Dialog
+      messages={messages}
+      inputValue={inputValue}
+      onInputChange={onInputChange}
+      onSendMessage={onSendMessage}
+      isSending={isSending}
+      analysisPhase={null}
+      fileList={fileList}
+      onFileChange={onFileChange}
+      isUploading={isUploading}
+      showBackToBottom={false}
+      isChatContentCollapsed={isChatContentCollapsed}
+      onChatCollapseToggle={onChatCollapseToggle}
+    />
   );
 }
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const dialogDescriptor: ModuleDescriptor = {
+  id: "dialog",
+  title: "对话",
+  Component: DialogModule,
+  visibleWhen: () => true,
+  defaultColumn: "left",
+  defaultOrder: 1,
+  defaultHeightWeight: 60,
+};

@@ -6,7 +6,6 @@ import axios from 'axios';
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { emitAuthRequired } from '../contexts/AppContext';
 import { clearTokens, getRefreshToken, storeTokens } from './auth';
-import { handleApiErrorByCode } from './errorHandler';
 
 // API base URL - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
