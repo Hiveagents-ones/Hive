@@ -253,6 +253,8 @@ export interface ConversationListItem {
   project: number | null;
   title: string;
   messageCount: number;
+  isPinned: boolean;
+  pinnedAt: string | null;
   createdAt: string;
 }
 
@@ -409,7 +411,7 @@ export interface RequirementItem {
 }
 
 export interface SuggestAgentsRequest {
-  requirements: RequirementItem[];
+  requirements?: RequirementItem[];
 }
 
 export interface AgentSuggestion {

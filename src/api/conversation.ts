@@ -17,7 +17,9 @@ import {
   keysToSnakeCase,
   buildQueryString,
   extractResults,
+  extractPaginated,
 } from "./utils";
+import type { PaginatedResponse } from "./utils";
 
 // ============ Conversation CRUD ============
 
@@ -37,6 +39,20 @@ export async function getConversations(
   const response = await apiClient.get(`/conversations/${queryString}`);
   const results = extractResults<ConversationListItem>(response.data);
   return keysToCamelCase<ConversationListItem[]>(results);
+}
+
+/**
+ * Get conversations with pagination
+ */
+export async function getConversationsPaginated(
+  page = 1
+): Promise<PaginatedResponse<ConversationListItem>> {
+  const response = await apiClient.get(`/conversations/?page=${page}`);
+  const paginated = extractPaginated<ConversationListItem>(response.data);
+  return {
+    ...paginated,
+    results: keysToCamelCase<ConversationListItem[]>(paginated.results),
+  };
 }
 
 /**
@@ -80,6 +96,16 @@ export async function updateConversation(
  */
 export async function deleteConversation(id: number): Promise<void> {
   await apiClient.delete(`/conversations/${id}/`);
+}
+
+/**
+ * Toggle pin status of a conversation
+ */
+export async function togglePin(
+  id: number
+): Promise<ConversationListItem> {
+  const response = await apiClient.post(`/conversations/${id}/toggle-pin/`);
+  return keysToCamelCase<ConversationListItem>(response.data);
 }
 
 // ============ Conversation Messages ============
@@ -363,29 +389,59 @@ export interface ChatStreamStatusEvent {
   message: string;
 }
 
+export interface ChatStreamCouplingEstimateEvent {
+  type: 'coupling_estimate';
+  tier: 'S' | 'A' | 'B' | 'C';
+  project_archetype: string;
+  expected_convergence: string;
+  true_conflict_centrals: string[];
+  reasoning: string;
+  split_recommendations: Array<{
+    target: string;
+    rationale: string;
+    suggested_split: string[];
+  }>;
+}
+
+export interface ChatStreamBlueprintDoneEvent {
+  type: 'blueprint_done';
+  project_name: string;
+  artifact_type: string;
+  deployment_topology: string;
+  deliverables: Array<{ name: string; format: string; description: string }>;
+}
+
+export interface ChatStreamCouplingDoneEvent {
+  type: 'coupling_done';
+  error?: boolean;
+}
+
+export type ChatStreamCallbacks = {
+  onToken?: (token: string) => void;
+  onStatus?: (data: ChatStreamStatusEvent) => void;
+  onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
+  onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
+  onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
+  onRequirement?: (data: ChatStreamRequirementEvent) => void;
+  onRequirements?: (data: ChatStreamRequirementsEvent) => void;
+  onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
+  onDesignSessionReady?: (data: ChatStreamDesignSessionReadyEvent) => void;
+  onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
+  onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
+  onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
+  onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
+  onDesignResuming?: (data: { sessionId: string; action: string }) => void;
+  onCouplingEstimate?: (data: ChatStreamCouplingEstimateEvent) => void;
+  onCouplingDone?: (data: ChatStreamCouplingDoneEvent) => void;
+  onBlueprintDone?: (data: ChatStreamBlueprintDoneEvent) => void;
+  onDone?: (data: ChatStreamDoneEvent) => void;
+  onError?: (error: string) => void;
+};
+
 export async function chatStream(
   conversationId: number,
   content: string,
-  callbacks: {
-    onToken?: (token: string) => void;
-    onStatus?: (data: ChatStreamStatusEvent) => void;
-    onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
-    onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
-    onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
-    onRequirement?: (data: ChatStreamRequirementEvent) => void;
-    onRequirements?: (data: ChatStreamRequirementsEvent) => void;
-    // 新架构：功能决策事件
-    onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
-    // 设计相关事件
-    onDesignSessionReady?: (data: ChatStreamDesignSessionReadyEvent) => void;
-    onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
-    onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
-    onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
-    onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
-    onDesignResuming?: (data: { sessionId: string; action: string }) => void;
-    onDone?: (data: ChatStreamDoneEvent) => void;
-    onError?: (error: string) => void;
-  },
+  callbacks: ChatStreamCallbacks,
   fileIds?: number[],
   selectedElements?: Array<{
     id: string;
@@ -509,26 +565,9 @@ export async function chatStream(
  * Dispatch a Centrifugo message to chat stream callbacks.
  * Centrifugo is the primary channel for receiving all streaming events.
  */
-function _dispatchChatCentrifugoMessage(
+export function _dispatchChatCentrifugoMessage(
   data: Record<string, unknown>,
-  callbacks: {
-    onToken?: (token: string) => void;
-    onStatus?: (data: ChatStreamStatusEvent) => void;
-    onRequirementStart?: (data: ChatStreamRequirementStartEvent) => void;
-    onRequirementToken?: (data: ChatStreamRequirementTokenEvent) => void;
-    onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
-    onRequirement?: (data: ChatStreamRequirementEvent) => void;
-    onRequirements?: (data: ChatStreamRequirementsEvent) => void;
-    onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
-    onDesignSessionReady?: (data: ChatStreamDesignSessionReadyEvent) => void;
-    onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
-    onDesignOperation?: (data: ChatStreamDesignOperationEvent) => void;
-    onDesignDone?: (data: ChatStreamDesignDoneEvent) => void;
-    onDesignError?: (data: ChatStreamDesignErrorEvent) => void;
-    onDesignResuming?: (data: { sessionId: string; action: string }) => void;
-    onDone?: (data: ChatStreamDoneEvent) => void;
-    onError?: (error: string) => void;
-  },
+  callbacks: ChatStreamCallbacks,
 ): void {
   const eventType = data.type as string;
   try {
@@ -568,7 +607,7 @@ function _dispatchChatCentrifugoMessage(
               id: (req.id as number | null | undefined) ?? null,
               content: req.content as string,
               type: req.type as string,
-              deliveryStandards: (req.delivery_standards as string[]) || [],
+              deliveryStandards: Array.isArray(req.delivery_standards) ? req.delivery_standards as string[] : [],
               reason: (req.reason as string) || '',
             },
             index: (data.index as number) || 0,
@@ -578,11 +617,11 @@ function _dispatchChatCentrifugoMessage(
         break;
       case 'requirements':
         callbacks.onRequirements?.({
-          requirements: ((data.requirements as Array<Record<string, unknown>>) || []).map(
+          requirements: (Array.isArray(data.requirements) ? data.requirements as Array<Record<string, unknown>> : []).map(
             (req) => ({
               content: req.content as string,
               type: req.type as string,
-              deliveryStandards: (req.delivery_standards as string[]) || [],
+              deliveryStandards: Array.isArray(req.delivery_standards) ? req.delivery_standards as string[] : [],
             })
           ),
         });
@@ -636,10 +675,19 @@ function _dispatchChatCentrifugoMessage(
           type: 'done',
           userMessage: keysToCamelCase(data.user_message as Record<string, unknown>),
           assistantMessage: keysToCamelCase(data.assistant_message as Record<string, unknown>),
-          requirementsCreated: keysToCamelCase(data.requirements_created as unknown[]),
-          requirementsUpdated: keysToCamelCase(data.requirements_updated as unknown[]) || [],
-          deliverables: keysToCamelCase(data.deliverables as unknown[]),
+          requirementsCreated: keysToCamelCase(Array.isArray(data.requirements_created) ? data.requirements_created : []),
+          requirementsUpdated: keysToCamelCase(Array.isArray(data.requirements_updated) ? data.requirements_updated : []),
+          deliverables: keysToCamelCase(Array.isArray(data.deliverables) ? data.deliverables : []),
         });
+        break;
+      case 'coupling_estimate':
+        callbacks.onCouplingEstimate?.(data as unknown as ChatStreamCouplingEstimateEvent);
+        break;
+      case 'coupling_done':
+        callbacks.onCouplingDone?.(data as unknown as ChatStreamCouplingDoneEvent);
+        break;
+      case 'blueprint_done':
+        callbacks.onBlueprintDone?.(data as unknown as ChatStreamBlueprintDoneEvent);
         break;
       case 'error':
         callbacks.onError?.(data.error as string);

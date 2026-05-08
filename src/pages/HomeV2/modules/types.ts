@@ -1,0 +1,14 @@
+import type { ComponentType } from 'react';
+import type { ChatStreamState } from '../store/chatStreamStore.types';
+
+export type ModuleId = 'dialog' | 'requirements' | 'tabs' | 'coupling';
+
+export interface ModuleDescriptor {
+  id: ModuleId;
+  title: string;
+  Component: ComponentType;
+  visibleWhen: (state: ChatStreamState) => boolean;
+  defaultColumn: 'left' | 'right';
+  defaultOrder: number;
+  defaultHeightWeight: number;
+}

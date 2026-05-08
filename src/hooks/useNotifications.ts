@@ -14,7 +14,7 @@ import {
   deleteNotification as apiDeleteNotification,
   type Notification,
 } from "@/api/notification";
-import { getRealtimeClient, subscribeToChannel } from "@/api/realtime";
+import { getRealtimeClient, makeChannel, subscribeToChannel } from "@/api/realtime";
 import { isAuthenticated } from "@/api/auth";
 
 export function useNotifications() {
@@ -93,7 +93,7 @@ export function useNotifications() {
 
         const { cleanup } = subscribeToChannel(
           client,
-          `notification:${userId}`,
+          makeChannel("notification", String(userId)),
           (data) => {
             if (data.type === "new_notification" && data.notification) {
               const notif = data.notification as Notification;

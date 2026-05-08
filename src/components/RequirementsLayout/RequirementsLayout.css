@@ -586,17 +586,6 @@
   }
 }
 
-.requirements-layout__deliverable-format {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-hover);
-  padding: 2px 8px;
-  border-radius: 4px;
-  width: fit-content;
-}
-
 .requirements-layout__deliverable-desc {
   font-size: 13px;
   color: var(--color-text-secondary);
@@ -706,36 +695,11 @@
   flex-shrink: 0;
 }
 
-.requirements-layout__requirement-icon--implicit {
-  color: var(--color-warning, #faad14);
-}
-
 .requirements-layout__requirement-content {
   flex: 1;
   font-size: 15px;
   line-height: 1.6;
   color: var(--color-text-body);
-}
-
-.requirements-layout__requirement-toggle {
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-}
-
-.requirements-layout__requirement-separator {
-  height: 1px;
-  background: var(--color-border-divider);
-}
-
-/* ========================================
- * Delivery Standards (Expandable)
- * ======================================== */
-.requirements-layout__delivery-standards {
-  padding: 0 0 16px 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  animation: slideDown 0.2s ease;
 }
 
 @keyframes slideDown {
@@ -749,18 +713,10 @@
   }
 }
 
-.requirements-layout__delivery-standard {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
 .requirements-layout__standard-bullet {
   color: var(--color-text-secondary);
   flex-shrink: 0;
+  margin-right: 8px;
 }
 
 /* ========================================
@@ -768,7 +724,6 @@
  * ======================================== */
 .requirements-layout__messages,
 .requirements-layout__requirements {
-  /* Auto-hide scrollbar */
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   transition: scrollbar-color 0.3s ease;
@@ -1046,8 +1001,12 @@
 }
 
 @keyframes badgePop {
-  from { transform: scale(0); }
-  to { transform: scale(1); }
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 /* ========================================
@@ -1063,7 +1022,9 @@
   border-radius: 16px;
   border: 1px solid var(--color-border-divider);
   background: var(--color-bg-container, #fff);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1091,13 +1052,17 @@
 
 .theme-dark .requirements-layout-v2__chat--floating {
   background: var(--color-bg-container, #1f1f1f);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.2);
   border-color: var(--color-border-divider);
 }
 
 /* expanded 暗色：必须在 --floating dark 之后，确保 shadow 覆盖 */
 .theme-dark .requirements-layout-v2__chat--expanded {
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
 /* 无原型预览时对话占满 */
@@ -1782,4 +1747,353 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* ==================需求面板 ================== */
+.panel--new-style,
+.requirements-layout__panel--new-style {
+  border-radius: 12px;
+  overflow: hidden;
+  width: 450px;
+  flex-direction: column;
+  max-height: calc(100vh - 40px);
+}
+
+/* 面板头部 */
+.requirements-layout__panel-header--new-style {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+}
+
+.requirements-layout-v2__panel-action-btn--new-style,
+.requirements-layout__panel-action-btn--new-style {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.requirements-layout-v2__panel-action-btn--new-style:hover,
+.requirements-layout__panel-action-btn--new-style:hover {
+  background: #f3f4f6;
+  color: var(--color-text-heading);
+}
+
+/* 标签栏：明确提及 / 猜您想要 */
+.requirements-layout-v2__tabs-bar--new-style,
+.requirements-layout__tabs-bar--new-style {
+  display: flex;
+  gap: 16px;
+  padding: 12px 20px;
+}
+
+.requirements-layout-v2__tab--new-style,
+.requirements-layout__tab--new-style {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+}
+
+.requirements-layout-v2__tab--explicit,
+.requirements-layout__tab--explicit {
+  background: var(--color-brand-primary-lighter);
+  color: #111827;
+}
+
+.requirements-layout-v2__tab--implicit,
+.requirements-layout__tab--implicit {
+  background: #fde68a;
+  color: #111827;
+}
+
+.requirements-layout-v2__tab-dot--explicit,
+.requirements-layout__tab-dot--explicit {
+  font-size: 12px;
+  color: var(--color-brand-primary-hover);
+}
+
+.requirements-layout-v2__tab-dot--implicit,
+.requirements-layout__tab-dot--implicit {
+  font-size: 12px;
+  color: #d97706;
+}
+
+/* 需求列表容器 */
+.requirements-layout__requirements--new-style {
+  padding: 16px 20px;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: calc(100vh - 700px);
+  min-height: 180px;
+  -ms-overflow-style: none; /* IE 10+ */
+  scrollbar-width: none; /* Firefox */
+}
+
+.requirements-layout__requirements--new-style::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* 需求卡片 */
+.requirements-layout__req-card--new-style {
+  background: var(--color-bg-tag);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+.requirements-layout__req-card--implicit {
+  border: 1px solid #fde68a;
+}
+
+/* 需求头部 */
+.requirements-layout__req-header--new-style {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.requirements-layout__req-icon--new-style {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.requirements-layout__req-icon--explicit {
+  color: var(--color-brand-primary-hover);
+}
+
+.requirements-layout__req-icon--implicit {
+  color: #d97706;
+}
+
+.requirements-layout__req-text--new-style {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+  line-height: 1.5;
+}
+
+.requirements-layout__req-tag--new-style {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.requirements-layout__req-tag--explicit {
+  background: var(--color-brand-primary-lighter);
+  color: #111827;
+}
+
+.requirements-layout__req-tag--implicit {
+  background: #fde68a;
+  color: #111827;
+}
+
+.requirements-layout__req-toggle--new-style {
+  color: var(--color-text-body);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* 展开内容 */
+.requirements-layout__req-expand--new-style {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* 交付标准列表 */
+.requirements-layout__req-standards--new-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.requirements-layout__req-standard-item--new-style {
+  font-size: 13px;
+  color: var(--color-text-body);
+  line-height: 1.5;
+  padding-left: 4px;
+}
+/* 隐式需求原因 */
+.requirements-layout__req-reason--new-style {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(to bottom, #fde68a 60%, #656565 200%);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.requirements-layout__req-reason-icon--new-style {
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.requirements-layout__req-reason-text--new-style {
+  font-size: 13px;
+  color: #111827;
+  line-height: 1.5;
+}
+
+/* 预计交付物区域 */
+.requirements-layout-v2__deliverables-section--new-style,
+.requirements-layout__deliverables-section--new-style {
+  padding: 0 20px 16px;
+  
+}
+.requirements-layout-v2__deliverables-section--new-style::-webkit-scrollbar, 
+.requirements-layout__deliverables-section--new-style::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.requirements-layout-v2__deliverables-title--new-style,
+.requirements-layout__deliverables-title--new-style {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+  margin-bottom: 12px;
+}
+
+.requirements-layout-v2__deliverables-list--new-style,
+.requirements-layout__deliverables-list--new-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 400px;
+  -ms-overflow-style: none; /* IE 10+ */
+  scrollbar-width: none; /* Firefox */
+}
+
+.requirements-layout-v2__deliverable-card--new-style,
+.requirements-layout__deliverable-card--new-style {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-bg-tag);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.requirements-layout-v2__deliverable-icon--new-style,
+.requirements-layout__deliverable-icon--new-style {
+  color: var(--color-text-body);
+  flex-shrink: 0;
+}
+
+.requirements-layout-v2__deliverable-text--new-style,
+.requirements-layout__deliverable-text--new-style {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+}
+
+.requirements-layout-v2__deliverable-toggle--new-style,
+.requirements-layout__deliverable-toggle--new-style {
+  color: var(--color-text-body);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* 滚动条样式 */
+.requirements-layout__requirements--new-style::-webkit-scrollbar {
+  width: 6px;
+}
+
+.requirements-layout-v2__deliverables-list--new-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 交付物卡片*/
+.requirements-layout-v2__deliverable-card--final {
+  background: var(--color-bg-tag);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s;
+}
+
+/* 标题行：图标+文字+箭头 保持一行 */
+.requirements-layout-v2__deliverable-header--final {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.requirements-layout-v2__deliverable-icon--final {
+  color: var(--color-text-body);
+  flex-shrink: 0;
+}
+
+.requirements-layout-v2__deliverable-text--final {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+}
+
+.requirements-layout-v2__deliverable-toggle--final {
+  color: var(--color-text-body);
+  flex-shrink: 0;
+}
+
+/* 展开内容 */
+.requirements-layout-v2__deliverable-expand--final {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.requirements-layout-v2__deliverable-format--final {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-hover);
+  padding: 2px 8px;
+  border-radius: 4px;
+  width: fit-content;
+}
+
+.requirements-layout-v2__deliverable-desc--final {
+  font-size: 13px;
+  color: var(--color-text-body);
+  line-height: 1.5;
 }

@@ -19,6 +19,9 @@ export interface FileItemProps extends File {
   imgSrc?: string;
   isReName?: boolean;
   isFolder?: boolean;
+  projectId?: number | null;
+  projectName?: string | null;
+  fileCount?: number;
 }
 
 export interface QuickAccessItemProps {
@@ -28,6 +31,8 @@ export interface QuickAccessItemProps {
   icon: string;
   activeIcon: string;
   fileType: FileType | "all";
+  isShowMore?: boolean;
+  children?: Array<FolderItemProps>;
 }
 
 export interface FolderItemProps {

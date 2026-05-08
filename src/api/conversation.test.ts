@@ -1,0 +1,41 @@
+import { describe, it, expect, vi } from 'vitest';
+
+describe('chatStream event dispatch', () => {
+  it('routes coupling_estimate event to onCouplingEstimate callback', async () => {
+    const { _dispatchChatCentrifugoMessage } = await import('./conversation');
+    const onCouplingEstimate = vi.fn();
+    const data = {
+      type: 'coupling_estimate',
+      tier: 'B',
+      project_archetype: 'spa_complex',
+      expected_convergence: '70%',
+      true_conflict_centrals: ['payment_flow'],
+      reasoning: 'test',
+      split_recommendations: [],
+    };
+    _dispatchChatCentrifugoMessage(data, { onCouplingEstimate });
+    expect(onCouplingEstimate).toHaveBeenCalledWith(data);
+  });
+
+  it('routes blueprint_done event to onBlueprintDone callback', async () => {
+    const { _dispatchChatCentrifugoMessage } = await import('./conversation');
+    const onBlueprintDone = vi.fn();
+    const data = {
+      type: 'blueprint_done',
+      project_name: 'todo app',
+      artifact_type: 'web',
+      deployment_topology: 'static',
+      deliverables: [{ name: 'index.html', format: 'html', description: '入口' }],
+    };
+    _dispatchChatCentrifugoMessage(data, { onBlueprintDone });
+    expect(onBlueprintDone).toHaveBeenCalledWith(data);
+  });
+
+  it('routes coupling_done event to onCouplingDone callback', async () => {
+    const { _dispatchChatCentrifugoMessage } = await import('./conversation');
+    const onCouplingDone = vi.fn();
+    const data = { type: 'coupling_done' };
+    _dispatchChatCentrifugoMessage(data, { onCouplingDone });
+    expect(onCouplingDone).toHaveBeenCalledWith(data);
+  });
+});

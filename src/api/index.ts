@@ -332,10 +332,10 @@ import * as tenantApi from "./tenant";
 export { tenantApi };
 
 // Tenant types
-export type { QuotaInfo, TierFeatures, FileSource, TenantFile } from "./tenant";
+export type { QuotaInfo, TierFeatures, FileSource, TenantFile, SupporterStats } from "./tenant";
 
 // Tenant functions
-export { getQuota } from "./tenant";
+export { getQuota, getSupporterStats } from "./tenant";
 
 // Notification API
 import * as notificationApi from "./notification";

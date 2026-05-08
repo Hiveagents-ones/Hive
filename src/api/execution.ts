@@ -35,6 +35,8 @@ export interface ExecutionRound {
   passed_requirements: number;
   failed_requirements: number;
   acceptance_report_url: string | null;
+  // Inner round tracking
+  total_inner_rounds: number;
   // Delivery manifest
   delivery_manifest: DeliveryManifest | null;
 }
@@ -203,6 +205,26 @@ export interface ExecutionLog {
   timestamp: string;
 }
 
+export interface PreviewServiceCredential {
+  role?: string;
+  username?: string;
+  password?: string;
+  login_url?: string;
+  note?: string;
+}
+
+export interface PreviewServiceEntry {
+  name: string;
+  type: 'frontend' | 'backend';
+  slug: string;
+  label: string;
+  port: number;
+  is_primary: boolean;
+  url: string;
+  credentials: PreviewServiceCredential[];
+  description: string;
+}
+
 export interface PreviewSession {
   status: 'pending' | 'building' | 'running' | 'stopped' | 'error';
   preview_type: 'static' | 'frontend' | 'backend' | 'fullstack';
@@ -215,6 +237,7 @@ export interface PreviewSession {
   started_at: string | null;
   status_message: string;
   entry_files: string[];
+  services?: PreviewServiceEntry[];
 }
 
 // ============ SSE Event Types ============
@@ -974,11 +997,11 @@ function transformTaskBoardEventData(data: Record<string, unknown>): TaskBoardEv
 function transformRoundCompletedData(data: Record<string, unknown>): RoundCompletedEvent {
   return {
     executionRoundId: String(data.execution_round_id || ''),
-    roundNumber: Number(data.round_number || 0),
+    roundNumber: Number(data.round_number || data.roundNumber || 0),
     status: (data.status as 'completed' | 'failed') || 'completed',
-    totalRequirements: Number(data.total_requirements || 0),
-    passedRequirements: Number(data.passed_requirements || 0),
-    failedRequirements: Number(data.failed_requirements || 0),
+    totalRequirements: Number(data.total_requirements || data.totalRequirements || 0),
+    passedRequirements: Number(data.passed_requirements || data.passedRequirements || 0),
+    failedRequirements: Number(data.failed_requirements || data.failedRequirements || 0),
     summary: String(data.summary || ''),
   };
 }
@@ -1285,6 +1308,40 @@ export function subscribeToExecution(
           nodeStatuses: (roundData as unknown as Record<string, unknown>).node_statuses as Record<string, string> | undefined,
         };
         handlers.onProgress?.(progressData);
+      }
+
+      // Restore inner-round history from REST data so that the
+      // round tabs survive page refresh.  The backend stores
+      // `round_reports` (an array of per-round summaries) inside
+      // the topology data, and `total_inner_rounds` on the round.
+      const innerRounds = Number(roundData.total_inner_rounds || 0);
+      const roundReports: Array<Record<string, unknown>> =
+        (roundData as unknown as Record<string, unknown>).round_reports as Array<Record<string, unknown>> || [];
+      if (innerRounds > 1 || roundReports.length > 0) {
+        // Emit synthetic round_completed events for completed inner rounds
+        for (const rr of roundReports) {
+          handlers.onRoundCompleted?.(transformRoundCompletedData(rr));
+        }
+        // If no explicit reports but we know multiple rounds ran,
+        // emit a minimal event so the tab appears.
+        if (roundReports.length === 0 && innerRounds > 1) {
+          const am = (roundData as unknown as Record<string, unknown>).acceptance_map as Record<string, unknown> | undefined;
+          const perReq = am?.per_requirement as Record<string, Record<string, unknown>> | undefined;
+          const total = perReq ? Object.keys(perReq).length : 0;
+          const passed = perReq
+            ? Object.values(perReq).filter(r => r?.passed).length
+            : 0;
+          // First round failed (that's why there was a retry)
+          handlers.onRoundCompleted?.({
+            executionRoundId: roundId,
+            roundNumber: 1,
+            status: 'failed',
+            totalRequirements: total,
+            passedRequirements: passed,
+            failedRequirements: total - passed,
+            summary: 'Round 1 acceptance failed, retrying',
+          });
+        }
       }
 
       // If already terminal, notify and unsubscribe

@@ -3,10 +3,11 @@ import { Modal, Spin, Empty } from "antd";
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import type { FileItemProps } from "@/type/fileUpload";
-// import { fileApi } from "@/api";
+import type { DesignState } from "@/api/design";
+import DesignStreamViewer from "@/components/DesignStreamViewer/DesignStreamViewer";
 import styles from "./PreviewModal.module.css";
 
-type PreviewType = "image" | "pdf" | "code" | "text" | "markdown" | "none";
+type PreviewType = "image" | "pdf" | "code" | "text" | "markdown" | "design" | "none";
 
 interface PreviewModalProps {
   visible: boolean;
@@ -18,6 +19,8 @@ interface PreviewModalProps {
 const getPreviewType = (fileName: string): PreviewType => {
   const ext = fileName.split(".").pop()?.toLowerCase();
 
+  // 设计原型
+  if (["epgz", "pen"].includes(ext || "")) return "design";
   // 图片
   if (
     ["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico"].includes(
@@ -113,12 +116,14 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
   const [previewType, setPreviewType] = useState<PreviewType>("none");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewContent, setPreviewContent] = useState<string | null>(null);
+  const [designState, setDesignState] = useState<DesignState | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!visible || !file) {
       setPreviewUrl(null);
       setPreviewContent(null);
+      setDesignState(null);
       setPreviewType("none");
       return;
     }
@@ -129,8 +134,22 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
       setPreviewType(type);
 
       try {
+        // 设计原型：通过 session ID 获取设计状态
+        if (type === "design") {
+          try {
+            const { getDesignState } = await import("@/api/design");
+            const sessionId = String(file.id);
+            const result = await getDesignState(sessionId);
+            setDesignState(result.state);
+          } catch (err) {
+            console.error("获取设计状态失败:", err);
+            setDesignState(null);
+          }
+          setPreviewUrl(null);
+          setPreviewContent(null);
+        }
         // 图片和 PDF：直接使用 URL
-        if (type === "image" || type === "pdf") {
+        else if (type === "image" || type === "pdf") {
           setPreviewUrl(file.url || null);
           setPreviewContent(null);
         }
@@ -182,6 +201,19 @@ const PreviewModal: React.FC<PreviewModalProps> = ({
       return (
         <div className={styles.previewEmpty}>
           <Empty description="请选择文件" />
+        </div>
+      );
+    }
+
+    // 设计原型预览
+    if (previewType === "design" && designState) {
+      return (
+        <div style={{ width: "100%", height: "100%" }}>
+          <DesignStreamViewer
+            staticState={designState}
+            showControls
+            showPageNav
+          />
         </div>
       );
     }

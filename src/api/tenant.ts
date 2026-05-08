@@ -22,6 +22,7 @@ export interface TierFeatures {
 
 export interface QuotaInfo {
   tier: string;
+  supporterNumber: string | null;
   creditsBalance: number;
   walletBalanceCny: string;
   subscriptionExpiresAt: string | null;
@@ -32,6 +33,7 @@ export interface QuotaInfo {
   features: TierFeatures;
   monthlyCredits: number;
   supportResponseHours: number;
+  
 }
 
 export type FileSource = "user_upload" | "design" | "execution";
@@ -46,11 +48,14 @@ export interface TenantFile {
   thumbnailUrl: string;
   contentStatus: string;
   path: string;
+  filePath?: string;
   uploadedBy: number;
   uploadedByName: string;
   createdAt: string;
   updatedAt: string;
   fileType: FileType;
+  projectId?: number | null;
+  projectName?: string | null;
 }
 
 export async function getQuota(): Promise<QuotaInfo> {
@@ -60,6 +65,7 @@ export async function getQuota(): Promise<QuotaInfo> {
 
 interface FileFilters {
   source?: FileSource;
+  project?: number;
 }
 
 export async function getQuotaFiles(
@@ -71,4 +77,34 @@ export async function getQuotaFiles(
   const response = await apiClient.get(`/tenant/files/${queryString}`);
   const results = extractResults<TenantFile>(response.data);
   return keysToCamelCase<TenantFile[]>(results);
+}
+
+export interface ProjectSummaryItem {
+  projectId: number;
+  projectName: string;
+  fileCount: number;
+  totalSize: number;
+}
+
+/**
+ * Get file counts grouped by project
+ */
+export async function getFileProjectSummary(
+  source: FileSource,
+): Promise<ProjectSummaryItem[]> {
+  const response = await apiClient.get(
+    `/tenant/files/project-summary/?source=${source}`,
+  );
+  return keysToCamelCase<ProjectSummaryItem[]>(response.data);
+}
+
+export interface SupporterStats {
+  totalLimit: number; // 100
+  currentCount: number; // 已售份数
+  remaining: number; // 剩余可售份数
+}
+
+export async function getSupporterStats(): Promise<SupporterStats> {
+  const resp = await apiClient.get("/tenant/supporter-stats/");
+  return keysToCamelCase(resp.data);
 }
