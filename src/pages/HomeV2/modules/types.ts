@@ -12,3 +12,9 @@ export interface ModuleDescriptor {
   defaultOrder: number;
   defaultHeightWeight: number;
 }
+
+export interface Message {
+  id: string;
+  type: "user" | "assistant";
+  content: string;
+}
