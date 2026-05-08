@@ -20,12 +20,14 @@ import {
 import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
 import { TicketCreatePage } from "@/components/TicketCreatePage/TicketCreatePage";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
+import { HomeV2 } from "./pages/HomeV2";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./App.css";
 import type { Message, Requirement, PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
+import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
 const DEMO_FILE: PreviewFile = {
@@ -53,6 +55,7 @@ function AppContent() {
   useEffect(() => {
     const hiddenDock =
       location.pathname === "/" ||
+      location.pathname === "/v2" ||
       location.pathname === "/overviewHistory" ||
       location.pathname === "/teamFormTree" ||
       location.pathname === "/pricing";
@@ -90,6 +93,7 @@ function AppContent() {
       <ErrorBoundary>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/v2" element={<HomeV2 />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/teamFormTree" element={<TeamFormTree />} />{" "}
@@ -98,6 +102,7 @@ function AppContent() {
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />
         <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
+        <Route path="/admin/rounds/:roundId/metrics" element={<RoundMetrics />} />
         <Route path="/overviewHistory" element={<OverviewHistory />} />
         {/* 交付页面 */}
         <Route path="/delivery" element={<Delivery />} />

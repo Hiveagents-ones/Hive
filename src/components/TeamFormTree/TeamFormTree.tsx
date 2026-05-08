@@ -9,7 +9,7 @@ import {
   Button,
   message as antMessage,
 } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
+import { QuestionCircleOutlined } from "@ant-design/icons";
 import {
   ReactFlow,
   // Controls,
@@ -65,13 +65,14 @@ import type {
   ToolModelType,
   BottomToolbarRef,
 } from "./components/BottomToolbar/BottomToolbar.types";
-import logoImg from "@/assets/logo.svg";
+// import logoImg from "@/assets/logo.svg";
 // 卡槽组件导入
 import { SlotNode } from "./components/SlotNode";
 import { SlotDragProvider } from "./components/SlotDragProvider";
 import { useSlotCardSwap } from "./hooks/useSlotCardSwap";
 import type { SlotNodeData, SlotCardData } from "./types";
 import { useAppContext } from "@/contexts/AppContext";
+import HelpCarousel from "./components/HelpCarousel/HelpCarousel";
 
 const { Title, Text } = Typography;
 const CDN_BASE =
@@ -2151,15 +2152,6 @@ export function TeamForm() {
     [nodes, setNodeList, setEdges, projectId],
   );
 
-  //使用说明关闭
-  const handleCloseInstruction = () => {
-    if (!isEditMode) {
-      handleBrowseModeClick();
-      return;
-    }
-    setShowInstruction(false);
-  };
-
   //了解更多
   const handelKnowMore = () => {
     if (!isEditMode) {
@@ -2284,6 +2276,17 @@ export function TeamForm() {
           backgroundColor: "#c9cfdeff",
         }}
       >
+        {/* 问号按钮 */}
+        <div className="help-button-contianer">
+          <Button
+            type="primary"
+            shape="circle"
+            className="help-btn"
+            size="large"
+            icon={<QuestionCircleOutlined />}
+            onClick={() => setShowInstruction((prev) => !prev)}
+          />
+        </div>
         {/* 流式加载进度条（节点已显示但仍在加载） */}
         {loading && nodes.length > 0 && (
           <div
@@ -2411,26 +2414,6 @@ export function TeamForm() {
             </ReactFlow>
           </SlotDragProvider>
         </div>
-        {showInstruction && (
-          <div className="instruction">
-            <div className="instruction-close">
-              <div className="close-icon" onClick={handleCloseInstruction}>
-                <CloseOutlined />
-              </div>
-            </div>
-            <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
-              使用说明：
-            </div>
-            <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
-            <div>2. 子节点拖拽到父节点位置可交换</div>
-            <div>3. 拖拽空白区域移动画布</div>
-            <div>4. 使用滚轮缩放</div>
-            <div className="instruction-footer">
-              <img src={logoImg} className="logo-img" />
-              <div className="footer-text">Ones 团队</div>
-            </div>
-          </div>
-        )}
         {/* 浏览模式下的遮罩层 */}
         {isMaskVisible && (
           <>
@@ -2509,6 +2492,11 @@ export function TeamForm() {
             confirmButtonDisabled={loading}
           />
         </div>
+        {/* 帮助走马灯 */}
+        <HelpCarousel
+          visible={showInstruction}
+          onClose={() => setShowInstruction(false)}
+        />
       </Layout>
     </ReactFlowProvider>
   );

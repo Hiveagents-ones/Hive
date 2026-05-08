@@ -6,6 +6,7 @@ import axios from 'axios';
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { emitAuthRequired } from '../contexts/AppContext';
 import { clearTokens, getRefreshToken, storeTokens } from './auth';
+import { handleApiErrorByCode } from './errorHandler';
 
 // API base URL - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
@@ -29,6 +30,7 @@ const PUBLIC_URLS = [
   '/auth/oauth/wechat/',
   '/auth/oauth/qq/',
   '/auth/token/refresh/',
+  "/tenant/supporter-stats/", 
 ];
 
 // Token refresh state
@@ -140,25 +142,29 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Handle other errors
-    if (error.response) {
-      switch (error.response.status) {
-        case 403:
-          console.error('Forbidden');
-          break;
-        case 404:
-          console.error('Resource not found');
-          break;
-        case 500:
-          console.error('Server error');
-          break;
-        default:
-          console.error('API error:', error.response.status);
+    // Handle other errors - 优先按业务错误码处理
+    const result = handleApiErrorByCode(error);
+    if (!result.handled) {
+      // 未匹配到业务错误码，按 HTTP 状态码兜底处理
+      if (error.response) {
+        switch (error.response.status) {
+          case 403:
+            console.error('Forbidden');
+            break;
+          case 404:
+            console.error('Resource not found');
+            break;
+          case 500:
+            console.error('Server error');
+            break;
+          default:
+            console.error('API error:', error.response.status);
+        }
+      } else if (error.request) {
+        console.error('Network error - no response received');
+      } else {
+        console.error('Request error:', error.message);
       }
-    } else if (error.request) {
-      console.error('Network error - no response received');
-    } else {
-      console.error('Request error:', error.message);
     }
     return Promise.reject(error);
   }

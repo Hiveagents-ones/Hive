@@ -9,6 +9,7 @@ import {
 import { App as AntdApp } from "antd";
 import type { ProjectListItem } from "@/api";
 import type { ApiError } from "@/api/types";
+import { handleApiErrorByCode } from "@/api/errorHandler";
 
 // 全局事件：触发登录弹窗
 export const AUTH_REQUIRED_EVENT = "auth:required";
@@ -83,13 +84,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     message.success(msg);
   }, [message]);
 
-  // 统一处理API错误
+  // 统一处理API错误（优先按业务错误码处理）
   const handleApiError = useCallback((error: unknown, customMessage?: string) => {
     if (!error || typeof error !== "object") {
       showError(customMessage || "请求失败，请重试");
       return;
     }
 
+    // 1. 先尝试按业务错误码处理
+    const codeResult = handleApiErrorByCode(error);
+    if (codeResult.handled) {
+      return;
+    }
+
+    // 2. 未匹配到业务错误码，按 HTTP 状态码兜底处理
     const axiosError = error as {
       response?: {
         status: number;
