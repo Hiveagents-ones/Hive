@@ -1,6 +1,5 @@
 import { useUserProfile } from '@/hooks/useUserProfile';
-import { InputBox } from './InputBox';
-
+import InputBox from "./InputBox"
 export function DialogEmptyState() {
   const userInfo = useUserProfile();
   return (
