@@ -38,6 +38,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { handleApiError } = useAppContext();
   const hasConnectedOnceRef = useRef(false);
   const hasNavigatedRef = useRef(false);
   const { projectId: urlProjectId } = useParams<{ projectId?: string }>();
@@ -125,10 +126,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
             return;
           }
           // If this round failed/cancelled, check if a newer round exists
-          if (
-            round.status === "failed" ||
-            round.status === "cancelled"
-          ) {
+          if (round.status === "failed" || round.status === "cancelled") {
             if (projectId) {
               const latestRound = await getLatestExecutionRound(projectId);
               if (latestRound && latestRound.id !== stateExecutionRoundId) {
@@ -198,7 +196,9 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [isWaitingAA, setIsWaitingAA] = useState(false);
   const { setProject } = useAppContext();
-  const [isLoading, setIsLoading] = useState(!!launchData || !!executionRoundId || !!projectId); // 有 launchData、executionRoundId 或 projectId 时默认加载中
+  const [isLoading, setIsLoading] = useState(
+    !!launchData || !!executionRoundId || !!projectId,
+  ); // 有 launchData、executionRoundId 或 projectId 时默认加载中
   const [pokeChatVisible, setPokeChatVisible] = useState(false);
   const [pokeChatKey, setPokeChatKey] = useState(0);
 
@@ -264,7 +264,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       }, 500);
       return () => clearTimeout(timer);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnected, launchSeq.setReady]);
 
   // 超时兜底：防止任何步骤卡住导致 ProgressBar 永久显示
@@ -435,7 +435,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         await sendExecChat(conversationId, content);
       } catch (err) {
         console.error("Failed to send exec chat:", err);
-        message.error("发送消息失败");
+        handleApiError(err);
         setIsWaitingAA(false);
       }
     },
@@ -457,7 +457,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         message.success("变更已确认");
       } catch (err) {
         console.error("Failed to confirm proposal:", err);
-        message.error("确认变更失败");
+        handleApiError(err);
       }
     },
     [conversationId],
@@ -499,6 +499,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
       }
     } catch (error) {
       console.error("获取项目失败:", error);
+      handleApiError(error);
     } finally {
       // 只在没有 executionRoundId 时关闭 loading
       // 有 executionRoundId 时由 SSE 状态控制
@@ -506,14 +507,11 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
         handleProgressComplete();
       }
     }
-  }, [executionRoundId, 
-    handleProgressComplete, 
-    projectId, 
-    setProject]);
+  }, [executionRoundId, handleProgressComplete, projectId, setProject]);
 
   useEffect(() => {
     loadProject();
-  }, [projectId, executionRoundId,loadProject]);
+  }, [projectId, executionRoundId, loadProject]);
 
   // 更新精灵球初始位置
   useEffect(() => {
@@ -551,54 +549,6 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
 
   return (
     <main ref={mainContentRef} className={`monitoring-page ${className || ""}`}>
-      {/* {!isLoading && (
-        <Dock
-          className="app-dock"
-          draggable
-          dragConstraints={mainContentRef}
-          collapsible
-          defaultCollapsed
-          collapsedIcon={<Avatar fallback="M" />}
-          expandIcon={<ChevronRight size={18} />}
-          collapseIcon={<ChevronLeft size={18} />}
-          initialPosition={{ x: 20, y: 20 }}
-          iconSize={40}
-          iconMagnification={52}
-          iconDistance={100}
-        >
-          <DockIcon>
-            <Avatar fallback="M" className="dock-avatar" />
-          </DockIcon>
-          <DockIcon>
-            <DockIconButton aria-label="Settings">
-              <HomeOutlined
-                style={{ color: "#4f4d4d", fontSize: "20px" }}
-                onClick={() => handHome()}
-              />
-            </DockIconButton>
-          </DockIcon>
-
-          <DockIcon>
-            <DockIconButton aria-label="Settings">
-              <SettingOutlined />
-            </DockIconButton>
-          </DockIcon>
-          <DockIcon>
-            <DockIconButton
-              aria-label="History"
-              onClick={() => handleOverview()}
-            >
-              <ClockCircleOutlined />
-            </DockIconButton>
-          </DockIcon>
-          <DockIcon>
-            <AnimatedThemeToggler />
-          </DockIcon>
-        </Dock>
-      )} */}
-
-      {/* Loading Progress Bar Overlay */}
-
       {isLoading && (
         <ProgressBar
           projectDisplay={handleProgressComplete}

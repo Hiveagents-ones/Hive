@@ -11,6 +11,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Input, Typography, message } from "antd";
 import { useSearchParams } from "react-router-dom";
+import { useAppContext } from "@/contexts/AppContext";
 import { LoginComponent } from "../LoginComponent";
 import { createPaymentOrder, getPaymentOrderStatus } from "../../api/payment";
 import type { PaymentOrder } from "../../api/payment";
@@ -28,11 +29,12 @@ type PlanType = "free" | "pro" | "supporter" | "max" | "prepaid";
 type RightPanelType = "login" | "payment";
 
 // 固定初始卡片顺序（3 层级卡 + 支持者独立一栏，积分充值在底部）
-const INITIAL_PLAN_ORDER: PlanType[] = ["free", "pro", "max", "supporter"];
+const INITIAL_PLAN_ORDER: PlanType[] = ["free", "pro", "max", "supporter", "prepaid"];
 
 interface Plan {
   id: PlanType;
   title: string;
+  subtitle: string;
   price: string;
   description: string;
   buttonText: string;
@@ -53,6 +55,7 @@ const AMOUNT_OPTIONS = [
 
 export const PricingModal: React.FC<PlanCardProps> = (props) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { handleApiError } = useAppContext();
   const [activePlan, setActivePlan] = useState<PlanType>("free");
   const [rightPanelType, setRightPanelType] = useState<RightPanelType>("payment");
   const [pendingPayMethod, setPendingPayMethod] = useState<"alipay" | "wechat" | null>(null);
@@ -131,8 +134,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
             setWaitingForPayment(false);
             setSelectedPayMethod(null);
           }
-        } catch {
-          message.error("查询订单状态失败");
+        } catch (err) {
+          handleApiError(err);
           setWaitingForPayment(false);
           setSelectedPayMethod(null);
         }
@@ -247,9 +250,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         setPendingPayMethod(method);
         setRightPanelType("login");
       } else {
-        const errorMsg =
-          err instanceof Error ? err.message : "创建订单失败，请重试";
-        message.error(errorMsg);
+        handleApiError(err);
       }
     } finally {
       setIsCreatingOrder(false);
@@ -318,7 +319,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   const plans: Plan[] = [
     {
       id: "free",
-      title: "免费",
+      title: "ЖЕЛЕЗО",
+      subtitle: "铁",
       price: "¥0",
       description: "零门槛，完整交付",
       buttonText: "当前套餐",
@@ -335,67 +337,65 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         "!API 访问",
       ],
       gradient:
-        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20E4FE 20%, var(--color-avatar-bg) 80%)",
+        "linear-gradient(160deg, #2a2a2a 0%, #3a3a3a 40%, #4a4a4a 100%)",
     },
     {
       id: "pro",
-      title: "Pro",
-      price: "¥29",
+      title: "СТАЛЬ",
+      subtitle: "钢",
+      price: "¥50",
       description: "个人高效开发",
       buttonText: "订阅",
       disabled: false,
       isRecommended: true,
       features: [
-        "每月赠送 50 积分",
+        "每月赠送 500 积分",
         "完整 AI 交付能力",
         "同时执行 3 个任务",
         "20 个项目",
-        "50GB 存储 · 100MB 单文件",
+        "10GB 存储 · 50MB 单文件",
         "全部多模态工具",
         "私人项目 · 导出下载",
         "API 访问",
         "工单支持 48h",
       ],
       gradient:
-        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20E4FE 20%, var(--color-avatar-bg) 80%)",
+        "linear-gradient(160deg, #2d3748 0%, #3d4f63 40%, #4a5d73 100%)",
     },
     {
       id: "supporter",
-      title: "支持者",
-      price: "¥59",
-      description: "支持我们，共建未来",
-      buttonText: "订阅",
+      title: "СОЮЗ",
+      subtitle: "支持者",
+      price: "¥168",
+      description: "限量 100 份 · 永久身份 · 售罄绝版",
+      buttonText: "立即购买",
       disabled: false,
       features: [
-        "每月赠送 100 积分",
-        "完整 AI 交付能力",
-        "同时执行 5 个任务",
-        "50 个项目",
-        "100GB 存储 · 200MB 单文件",
-        "全部多模态工具",
-        "私人项目 · 导出下载",
-        "API 访问",
+        "一次性赠送 1,680 积分",
+        "赠送 1 个月 Max 全部功能",
+        "★ 专属编号 #001 ~ #100",
         "★ 支持者专属徽章",
         "★ 新功能抢先体验",
         "★ 开发者直通反馈",
         "★ 支持者墙致谢",
       ],
       gradient:
-        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20BBFE 20%, var(--color-avatar-bg) 80%)",
+        "linear-gradient(160deg, #3d2e14 0%, #5c4522 40%, #7a5c2e 100%)",
     },
     {
       id: "max",
-      title: "Max",
-      price: "¥99",
+      title: "ТИТАН",
+      subtitle: "钛",
+      price: "¥200",
       description: "团队无限扩展",
       buttonText: "订阅",
       disabled: false,
       features: [
-        "每月赠送 200 积分",
+        "每月赠送 2,000 积分",
         "完整 AI 交付能力",
         "同时执行 10 个任务",
         "无限项目",
-        "500GB 存储 · 500MB 单文件",
+        "50GB 存储 · 200MB 单文件",
         "全部多模态工具",
         "私人项目 · 导出下载",
         "API 访问",
@@ -404,11 +404,12 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         "优先支持 24h",
       ],
       gradient:
-        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20E4FE 20%, var(--color-avatar-bg) 80%)",
+        "linear-gradient(160deg, #0d1117 0%, #1a2332 40%, #243447 100%)",
     },
     {
       id: "prepaid",
       title: "积分充值",
+      subtitle: "",
       price: "",
       description: "按量购买，即充即用",
       buttonText: "充值积分",
@@ -420,11 +421,11 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         "大额充值赠送最高 30%",
       ],
       gradient:
-        "linear-gradient(160deg, var(--color-brand-primary-lighter) 0%, #20A8FF 20%, var(--color-avatar-bg) 80%)",
+        "linear-gradient(160deg, #1a1a2e 0%, #2a2a3e 40%, #3a3a4e 100%)",
     },
   ];
-  // 过滤显示的卡片
-  const displayPlans = layoutMode === "multiCard" ? orderedPlans : [activePlan];
+  // 始终渲染所有卡片，通过 CSS class 控制动画
+  const displayPlans = orderedPlans;
 
   const handleCustomAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, "");
@@ -459,25 +460,37 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         </div>
 
         <div className={`modal-body ${layoutMode}`}>
-          {/* 左侧卡片区域 */}
-          <div className="card-container">
+          {/* 左侧：返回按钮 + 卡片 */}
+          <div className="card-wrapper">
+            {/* 返回按钮 — 仅在单卡模式下显示 */}
+            {layoutMode === "singleCardWithPanel" && (
+              <div className="back-to-plans" onClick={resetToMultiCard}>
+                <LeftOutlined />
+                <span>返回选择</span>
+              </div>
+            )}
+            <div className="card-container">
             {displayPlans.map((planId) => {
               const plan = plans.find((p) => p.id === planId);
               if (!plan) return null;
               return (
                 <div
                   key={plan.id}
-                  className={`plan-card ${activePlan === plan.id ? "active" : ""} ${plan.id === "supporter" && layoutMode !== "singleCardWithPanel" ? "supporter-card" : ""}`}
+                  className={`plan-card plan-card--${plan.id} ${activePlan === plan.id ? "active" : ""} ${plan.id === "supporter" && layoutMode !== "singleCardWithPanel" ? "supporter-card" : ""} ${(layoutMode === "singleCardWithPanel" && activePlan !== plan.id) || (layoutMode === "multiCard" && plan.id === "prepaid") ? "plan-card--collapsed" : ""}`}
+                  style={{ background: plan.gradient }}
                 >
+                  {/* 拉丝纹理 */}
+                  <div className="plan-card__brushed" />
+                  {/* 切角装饰 */}
+                  <div className="plan-card__corner plan-card__corner--tl" />
+                  <div className="plan-card__corner plan-card__corner--br" />
+
                   <div
                     className="recommended-card-content"
                     style={{
-                      padding: "32px 24px 24px",
-                      flex: 1,
+                      padding: "24px 24px 16px",
                       display: "flex",
                       flexDirection: "column",
-                      background: plan.gradient,
-                      minHeight: "380px",
                     }}
                   >
                     {plan.isRecommended && (
@@ -486,20 +499,29 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         <span>推荐</span>
                       </div>
                     )}
+                    {plan.subtitle && <span className="plan-subtitle">{plan.subtitle}</span>}
                     <h3 className="plan-title">{plan.title}</h3>
                     <p className="plan-price">
                       {plan.price}
-                      {plan.price && <span>/月</span>}
+                      {plan.price && <span>{plan.id === "supporter" ? " 一次性" : "/月"}</span>}
                     </p>
                     <p className="plan-description">{plan.description}</p>
                     <Button
-                      className="plan-button"
+                      className={`plan-button plan-button--${plan.id}`}
                       onClick={() => handleCardButtonClick(plan.id)}
                       disabled={plan.disabled}
                     >
                       {plan.buttonText}
                     </Button>
                   </div>
+
+                  {/* 铆钉分隔线 */}
+                  <div className="plan-card__divider">
+                    <span className="plan-card__rivet" />
+                    <span className="plan-card__line" />
+                    <span className="plan-card__rivet" />
+                  </div>
+
                   <ul className="plan-features">
                     {plan.features.map((feat, idx) => {
                       const isUnavailable = feat.startsWith("!");
@@ -519,9 +541,15 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       );
                     })}
                   </ul>
+
+                  {/* 底部斜线装饰 */}
+                  <div className="plan-card__stripes">
+                    <span /><span /><span />
+                  </div>
                 </div>
               );
             })}
+            </div>
           </div>
 
           {/* 右侧面板区域 */}
@@ -552,15 +580,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       {/* 订阅模式：直接显示支付按钮 */}
                       {isSubscriptionMode ? (
                         <div style={{ textAlign: "center", padding: "20px 0" }}>
-                          <p style={{ fontSize: "16px", color: "var(--color-brand-primary-active)", marginBottom: "8px" }}>
-                            订阅 {plans.find(p => p.id === activePlan)?.title}
+                          <p style={{ fontSize: "16px", color: "#e0e0e0", marginBottom: "8px" }}>
+                            {activePlan === "supporter" ? "购买" : "订阅"} {plans.find(p => p.id === activePlan)?.title}
                           </p>
-                          <p style={{ fontSize: "32px", fontWeight: 700, color: "var(--color-brand-primary-active)", marginBottom: "4px" }}>
+                          <p style={{ fontSize: "32px", fontWeight: 700, color: "#e0e0e0", marginBottom: "4px" }}>
                             {plans.find(p => p.id === activePlan)?.price}
-                            <span style={{ fontSize: "14px", fontWeight: 400 }}>/月</span>
+                            {activePlan !== "supporter" && <span style={{ fontSize: "14px", fontWeight: 400 }}>/月</span>}
                           </p>
-                          <p style={{ fontSize: "13px", color: "var(--color-brand-primary)", marginBottom: "32px" }}>
-                            订阅后立即生效，有效期 30 天，到期后可手动续费
+                          <p style={{ fontSize: "13px", color: "#888", marginBottom: "32px" }}>
+                            {activePlan === "supporter"
+                              ? "一次性购买，永久身份权益 + 1 个月 Max 全部功能"
+                              : "订阅后立即生效，有效期 30 天，到期后可手动续费"}
                           </p>
                         </div>
                       ) : (
@@ -595,9 +625,9 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                             style={{
                               background: "none",
                               border: "none",
-                              borderBottom: "1px solid var(--color-brand-primary)",
+                              borderBottom: "1px solid rgba(255,255,255,0.2)",
                               borderRadius: "0",
-                              color: "var(--color-brand-primary-active)",
+                              color: "#e0e0e0",
                               fontSize: "30px",
                               textAlign: "center",
                             }}
@@ -655,10 +685,10 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           marginBottom: "24px",
                         }}
                       />
-                      <p style={{ fontSize: "20px", color: "var(--color-brand-primary-active)" }}>
+                      <p style={{ fontSize: "20px", color: "#e0e0e0" }}>
                         {currentOrder?.orderType === "subscription" ? "订阅成功" : "充值成功"}
                       </p>
-                      <p style={{ fontSize: "14px", color: "var(--color-brand-primary)" }}>
+                      <p style={{ fontSize: "14px", color: "#888" }}>
                         {currentOrder?.orderType === "subscription"
                           ? `已开通 ${plans.find(p => p.id === currentOrder?.subscriptionTier)?.title || currentOrder?.subscriptionTier} 套餐`
                           : `已充值 ¥${currentOrder?.amountCny} 元`}
@@ -681,7 +711,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         <LeftOutlined
                           style={{
                             fontSize: "18px",
-                            color: "var(--color-brand-primary)",
+                            color: "#888",
                           }}
                         />
                         <span style={{ marginLeft: "8px" }}>返回</span>
@@ -705,11 +735,11 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                               style={{ fontSize: "64px", color: "#1677ff", marginBottom: "24px" }}
                             />
                           )}
-                          <p style={{ fontSize: "18px", color: "var(--color-brand-primary-active)", marginBottom: "8px" }}>
+                          <p style={{ fontSize: "18px", color: "#e0e0e0", marginBottom: "8px" }}>
                             {isCreatingOrder ? "正在创建订单..." : "已跳转到支付宝收银台"}
                           </p>
                           {!isCreatingOrder && (
-                            <p style={{ fontSize: "14px", color: "var(--color-brand-primary)", textAlign: "center" }}>
+                            <p style={{ fontSize: "14px", color: "#888", textAlign: "center" }}>
                               请在新打开的页面中完成支付，支付完成后此页面将自动更新
                             </p>
                           )}
@@ -738,8 +768,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                               } else {
                                 message.info("暂未检测到支付，请稍后再试");
                               }
-                            } catch {
-                              message.error("查询失败，请稍后再试");
+                            } catch (err) {
+                              handleApiError(err);
                             }
                           }}
                         >

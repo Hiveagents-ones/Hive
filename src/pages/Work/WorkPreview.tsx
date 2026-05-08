@@ -9,6 +9,7 @@ import type {
 import styles from "./Work.module.css";
 import { projectApi, observabilityApi } from "@/api";
 import { normalizeAvatarUrl } from "@/lib/utils";
+import { useAppContext } from "@/contexts/AppContext";
 import type { TeamMember, AgentEvent } from "@/api";
 import type { ToolEvent } from "@/api/execution";
 import Loading from "@/components/Loading/Loading";
@@ -108,6 +109,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
   sseCollaborationEvents = [],
 }) => {
   const appRef = useRef<HTMLDivElement>(null);
+  const { handleApiError } = useAppContext();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeKey, setActiveKey] = useState<string>("");
@@ -243,7 +245,7 @@ const WorkPreview: React.FC<WorkPreviewProps> = ({
         const teamMembers = await projectApi.getProjectTeam(projectId);
         setMembers(teamMembers);
       } catch (err) {
-        console.error("Failed to fetch team members:", err);
+        handleApiError(err, "获取团队成员失败");
       } finally {
         setLoading(false);
       }

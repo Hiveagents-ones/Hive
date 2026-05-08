@@ -15,6 +15,7 @@ import type {
 import styles from "./Work.module.css";
 import { projectApi, observabilityApi } from "@/api";
 import { normalizeAvatarUrl } from "@/lib/utils";
+import { useAppContext } from "@/contexts/AppContext";
 import type { TeamMember } from "@/api";
 import Loading from "@/components/Loading/Loading";
 import { useProjectObservability } from "@/hooks/useProjectObservability";
@@ -398,6 +399,7 @@ const WorkDetail: React.FC<WorkDetailProps> = ({
   executionRoundId: _executionRoundId,
 }) => {
   const appRef = useRef<HTMLDivElement>(null);
+  const { handleApiError } = useAppContext();
   const [activeKey, setActiveKey] = useState("1");
   // 添加悬停状态
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
@@ -533,7 +535,7 @@ const WorkDetail: React.FC<WorkDetailProps> = ({
         //   setActiveKey(convertedData[0].id.toString());
         // }
       } catch (err) {
-        console.error("Failed to fetch team members:", err);
+        handleApiError(err, "获取团队成员失败");
       } finally {
         setLoading(false);
       }

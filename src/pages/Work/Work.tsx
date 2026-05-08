@@ -32,6 +32,7 @@ import {
   getArtifactThumbnail,
   getSseArtifactThumbnail,
 } from "@/utils/fileTreeUtils";
+import { useAppContext } from "@/contexts/AppContext";
 
 type DirectoryTreeProps = GetProps<typeof Tree.DirectoryTree>;
 
@@ -159,6 +160,7 @@ const Work: React.FC<WorkProps> = ({
     { name: string; path: string; agentName: string }[]
   >([]);
   const [messageApi, contextHolder] = message.useMessage();
+  const { handleApiError } = useAppContext();
   const [searchLoading, setSearchLoading] = useState(false);
   // 监听 SSE artifacts 更新，实时追加到文件列表
   useEffect(() => {
@@ -267,7 +269,7 @@ const Work: React.FC<WorkProps> = ({
           setDocItems(convertToDocItems(filesData));
         }
       } catch (err) {
-        console.error("Failed to fetch file data:", err);
+        handleApiError(err, "获取文件数据失败");
       } finally {
         setLoading(false);
       }
@@ -283,14 +285,18 @@ const Work: React.FC<WorkProps> = ({
     if (!projectId) return;
     try {
       if (executionRoundId) {
-        const artifacts = await executionApi.getExecutionArtifacts(executionRoundId);
+        const artifacts =
+          await executionApi.getExecutionArtifacts(executionRoundId);
         setDocItems(convertArtifactsToDocItems(artifacts));
       } else {
-        const filesData = await fileApi.getPreviewFiles({ project: projectId, page: 1 });
+        const filesData = await fileApi.getPreviewFiles({
+          project: projectId,
+          page: 1,
+        });
         setDocItems(convertToDocItems(filesData));
       }
     } catch (err) {
-      console.error("Failed to restore file list:", err);
+      handleApiError(err, "恢复文件列表失败");
     }
   };
 
@@ -312,8 +318,7 @@ const Work: React.FC<WorkProps> = ({
         messageApi.warning("未找到该文件");
       }
     } catch (err) {
-      console.error("Failed to fetch file data:", err);
-      messageApi.error("搜索失败，请重试");
+      handleApiError(err, "搜索失败，请重试");
     } finally {
       setSearchLoading(false);
     }
@@ -418,7 +423,7 @@ const Work: React.FC<WorkProps> = ({
       messageApi.success(`${fileName} 下载成功`);
     } catch (err) {
       console.error("Download failed:", err);
-      messageApi.error("下载失败，请重试");
+      handleApiError(err);
     }
   };
 

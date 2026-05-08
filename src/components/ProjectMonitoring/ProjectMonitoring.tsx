@@ -56,7 +56,11 @@ import type {
   AcceptanceMap,
   RequirementAcceptanceResult,
 } from "@/type/projectMonitoring";
-import { getExecutionRound, getExecutionTopology, listExecutionRounds } from "@/api/execution";
+import {
+  getExecutionRound,
+  getExecutionTopology,
+  listExecutionRounds,
+} from "@/api/execution";
 import type { ExecutionRound } from "@/api/execution";
 import { getRequirements } from "@/api/requirement";
 import type { Requirement as ApiRequirement } from "@/api/types";
@@ -141,6 +145,102 @@ function isOverallAcceptanceFormat(
 }
 
 /**
+ * v112: 返回 parent 自身以及所有以 `${parentId}.` 开头的 sub-id key。
+ * Backend 在 v112 中把一个 requirement 拆为 req-X.a / req-X.b / req-X.c 等
+ * sub-id，但 frontend requirements 列表仍使用 parent id（req-X）。
+ * 这个 helper 用于把 sub-id 状态 roll up 到 parent 展示。
+ */
+function collectSubIds(parentId: string, allKeys: string[]): string[] {
+  const prefix = parentId + ".";
+  const subs = allKeys.filter((k) => k.startsWith(prefix));
+  return [parentId, ...subs];
+}
+
+/**
+ * v112: 聚合 sub-id 验收结果到 parent RequirementAcceptanceResult。
+ * 规则：
+ *   - 任一 sub 为 null/undefined → 当作不存在跳过
+ *   - 至少有一个存在的 sub 数据才返回聚合值（否则返回 null 表示无数据）
+ *   - is_passed = 所有存在的 sub 都 passed
+ *   - pass_rate = 平均
+ *   - criteria_results = 所有 sub 的 criteria 合并（保持原顺序）
+ */
+function aggregateAcceptance(
+  parentId: string,
+  acceptanceMap: AcceptanceMap | null,
+): RequirementAcceptanceResult | null {
+  if (!acceptanceMap) return null;
+  const keys = collectSubIds(parentId, Object.keys(acceptanceMap));
+  const results: RequirementAcceptanceResult[] = [];
+  for (const k of keys) {
+    const r = acceptanceMap[k];
+    if (r && typeof r === "object" && "is_passed" in r) {
+      results.push(r);
+    }
+  }
+  if (results.length === 0) return null;
+  const allPassed = results.every((r) => r.is_passed);
+  const avgRate =
+    results.reduce((acc, r) => acc + (r.pass_rate ?? 0), 0) / results.length;
+  const merged: RequirementAcceptanceResult = {
+    is_passed: allPassed,
+    pass_rate: avgRate,
+    criteria_results: results.flatMap((r) => r.criteria_results ?? []),
+  };
+  return merged;
+}
+
+/**
+ * v112: 聚合 sub-id 状态到 parent。
+ * 规则：
+ *   - 无任何 sub 数据 → 'pending'
+ *   - 任一 sub failed → 'failed'
+ *   - 全部 passed/merged → 'passed'
+ *   - 任一 sub running/coding/merging → 对应进行中状态
+ *   - 其他 → 'pending'
+ */
+function aggregateReqStatus(
+  parentId: string,
+  statusMap: Record<string, RequirementStatus>,
+): RequirementStatus | null {
+  const keys = collectSubIds(parentId, Object.keys(statusMap));
+  const statuses: RequirementStatus[] = [];
+  for (const k of keys) {
+    const s = statusMap[k];
+    if (s) statuses.push(s);
+  }
+  if (statuses.length === 0) return null;
+  if (statuses.some((s) => s === "failed")) return "failed";
+  if (statuses.every((s) => s === "passed" || s === "merged")) return "passed";
+  if (statuses.some((s) => s === "coding")) return "coding";
+  if (statuses.some((s) => s === "merging")) return "merging";
+  if (statuses.some((s) => s === "in_progress" || s === "code_complete")) {
+    return "in_progress";
+  }
+  return "pending";
+}
+
+/**
+ * v112: 从 nodeStatuses（SSE 细分节点状态）里聚合 sub-id 到 parent。
+ */
+function aggregateNodeStatus(
+  parentId: string,
+  nodeStatuses: Record<string, string>,
+): string | null {
+  const keys = collectSubIds(parentId, Object.keys(nodeStatuses));
+  const statuses = keys.map((k) => nodeStatuses[k]).filter(Boolean);
+  if (statuses.length === 0) return null;
+  if (statuses.some((s) => s === "failed")) return "failed";
+  if (statuses.every((s) => s === "merged" || s === "code_complete")) {
+    // Prefer strongest terminal state
+    return statuses.includes("merged") ? "merged" : "code_complete";
+  }
+  if (statuses.some((s) => s === "merging")) return "merging";
+  if (statuses.some((s) => s === "coding")) return "coding";
+  return statuses[0];
+}
+
+/**
  * 从 topology 数据中推导每个需求的状态
  * 利用 subtask 节点的 parent_reqs 字段映射到需求 ID，
  * 再根据子节点状态推导父需求状态。
@@ -155,25 +255,34 @@ function deriveReqStatusFromTopology(
   const execStage = topologyData.pipeline.find((s) => s.id === "exec");
   const subtaskNodes: TopologyNode[] = execStage?.nodes ?? [];
 
-  // 构建 reqId → children 映射
+  // v112: parent_reqs 可能是 sub-id (req-57.a) 或 parent id (req-57)。
+  // 这里统一 normalize 到 parent id，让 UI 只看 parent 聚合状态。
+  const normalizeReqId = (rid: string): string => {
+    const dot = rid.indexOf(".");
+    return dot > 0 ? rid.slice(0, dot) : rid;
+  };
+
+  // 构建 reqId → children 映射（使用 parent id 作为 key）
   const reqChildMap: Record<string, TopologyNode[]> = {};
   for (const n of subtaskNodes) {
     for (const rid of n.parent_reqs ?? []) {
-      if (!reqChildMap[rid]) reqChildMap[rid] = [];
-      reqChildMap[rid].push(n);
+      const pid = normalizeReqId(rid);
+      if (!reqChildMap[pid]) reqChildMap[pid] = [];
+      reqChildMap[pid].push(n);
     }
   }
 
   // 同时处理 requirements 顶层节点（如果有的话）
   const reqNodes = topologyData.requirements ?? [];
   const allReqIds = new Set<string>();
-  for (const r of reqNodes) allReqIds.add(r.id);
+  for (const r of reqNodes) allReqIds.add(normalizeReqId(r.id));
   for (const rid of Object.keys(reqChildMap)) allReqIds.add(rid);
 
   for (const rid of allReqIds) {
     const children = reqChildMap[rid] ?? [];
     // 如果有 requirement 顶层节点且有显式状态，也纳入判断
-    const reqNode = reqNodes.find((r) => r.id === rid);
+    // v112: reqNode.id 可能含 sub-id 后缀，比较时也 normalize
+    const reqNode = reqNodes.find((r) => normalizeReqId(r.id) === rid);
 
     if (children.length === 0 && reqNode) {
       // 没有子任务，直接使用 requirement 节点本身状态
@@ -270,24 +379,36 @@ function buildRequirementStatusList(
     let status: RequirementStatus = "pending";
     let acceptance: RequirementAcceptanceResult | null = null;
 
+    // v112: backend 把 requirement 拆为 req-X.a/b/c sub-id 后，
+    // acceptanceMap / nodeStatuses / topoReqStatuses 的 key 可能是 sub-id。
+    // 优先按 parent id 精确命中；不命中时再按 sub-id 聚合。
+    const aggregatedAcceptance = !isOverallFormat
+      ? aggregateAcceptance(reqId, acceptanceMap)
+      : null;
+    const aggregatedNode = nodeStatuses
+      ? aggregateNodeStatus(reqId, nodeStatuses)
+      : null;
+    const aggregatedTopo = aggregateReqStatus(reqId, topoReqStatuses);
+
     if (isCurrentExecuting) {
       status = "in_progress";
     } else if (isOverallFormat && overallResult) {
       // 整体验收格式：所有需求使用相同状态
       status = overallPassed ? "passed" : "failed";
-    } else if (acceptanceMap && reqId in acceptanceMap) {
-      // 按需求分组格式
-      acceptance = acceptanceMap[reqId];
-      status = acceptance?.is_passed ? "passed" : "failed";
-    } else if (nodeStatuses && reqId in nodeStatuses) {
-      // 细分节点状态（来自 SSE progress 事件）
-      const ns = nodeStatuses[reqId];
-      if (["coding", "code_complete", "merging", "merged"].includes(ns)) {
-        status = ns as RequirementStatus;
+    } else if (aggregatedAcceptance) {
+      // 按需求分组格式（含 v112 sub-id 聚合）
+      acceptance = aggregatedAcceptance;
+      status = acceptance.is_passed ? "passed" : "failed";
+    } else if (aggregatedNode) {
+      // 细分节点状态（来自 SSE progress 事件，含 v112 sub-id 聚合）
+      if (
+        ["coding", "code_complete", "merging", "merged"].includes(aggregatedNode)
+      ) {
+        status = aggregatedNode as RequirementStatus;
       }
-    } else if (topoReqStatuses[reqId]) {
-      // 从 topology 数据推导的需求状态（核心修复）
-      status = topoReqStatuses[reqId];
+    } else if (aggregatedTopo) {
+      // 从 topology 数据推导的需求状态（含 v112 sub-id 聚合）
+      status = aggregatedTopo;
     }
 
     // 将 deliveryStandards 转换为 DeliveryStandardStatusItem
@@ -478,7 +599,7 @@ export function ProjectMonitoring({
     markAllAsRead: notifMarkAllAsRead,
     deleteNotification: notifDelete,
   } = useNotifications();
-  const { project } = useAppContext();
+  const { project, handleApiError } = useAppContext();
   const [isFolderHovered, setIsFolderHovered] = useState<boolean>(false);
   const [isFolderClicked, setIsFolderClicked] = useState<boolean>(false);
   const [isRightHovered, setIsRightHovered] = useState<boolean>(false);
@@ -510,7 +631,8 @@ export function ProjectMonitoring({
   >([]);
   const [roundId, setRoundId] = useState<string | undefined>(undefined);
   // REST fallback topology: 当 SSE topology 为空时从 API 恢复
-  const [restTopologyData, setRestTopologyData] = useState<TopologyResponse | null>(null);
+  const [restTopologyData, setRestTopologyData] =
+    useState<TopologyResponse | null>(null);
   // 合并后的 topology：优先用 SSE 实时数据，fallback 到 REST
   const effectiveTopologyData = topologyData || restTopologyData;
 
@@ -521,7 +643,9 @@ export function ProjectMonitoring({
   const [reportLoading, setReportLoading] = useState(false);
 
   // 内部轮次选中 tab（null = 当前最新轮次）
-  const [selectedInternalRound, setSelectedInternalRound] = useState<number | null>(null);
+  const [selectedInternalRound, setSelectedInternalRound] = useState<
+    number | null
+  >(null);
 
   // 实时运行时间状态
   const [elapsedTime, setElapsedTime] = useState<{
@@ -588,13 +712,13 @@ export function ProjectMonitoring({
         const promises: Promise<unknown>[] = [];
         promises.push(
           projectApi.getProjectTeam(currentProjectId).catch((err) => {
-            console.warn("获取团队成员失败:", err);
+            handleApiError(err, "获取团队成员失败");
             return []; // 返回空数组作为fallback
           }),
         );
         promises.push(
           projectApi.getProjectStats(currentProjectId).catch((err) => {
-            console.warn("获取项目统计失败:", err);
+            handleApiError(err, "获取项目统计失败");
             return null; // 返回null作为fallback
           }),
         );
@@ -603,7 +727,7 @@ export function ProjectMonitoring({
           promises.push(
             getRequirements({ conversation: project.mainConversation }).catch(
               (err) => {
-                console.warn("获取需求列表失败:", err);
+                handleApiError(err, "获取需求列表失败");
                 return [];
               },
             ),
@@ -628,7 +752,7 @@ export function ProjectMonitoring({
           setRequirementStatusList(statusList);
         }
       } catch (err) {
-        console.error("Failed to fetch project data:", err);
+        handleApiError(err, "加载数据失败");
         setError("加载数据失败");
       } finally {
         setLoading(false);
@@ -669,16 +793,19 @@ export function ProjectMonitoring({
         // 仅在无 prop 传入时从列表设置 roundId
         if (!executionRoundId && data.length > 0) {
           // 如果当前 roundId 不在列表中（新轮次已创建），切到最新轮次
-          const currentInList = roundId && data.some((r: { id: string }) => r.id === roundId);
+          const currentInList =
+            roundId && data.some((r: { id: string }) => r.id === roundId);
           if (!roundId || !currentInList) {
             setRoundId(data[0].id);
           }
         }
       } catch (err) {
-        console.error("Failed to fetch execution rounds:", err);
+        handleApiError(err, "获取执行轮次列表失败");
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId, executionRoundId, isExecutionDone]);
 
@@ -698,7 +825,8 @@ export function ProjectMonitoring({
         // 如果有项目需求数据，结合 acceptance_map 更新状态
         if (projectRequirements.length > 0) {
           // 已完成/失败的轮次不使用 SSE 实时数据（SSE 属于当前运行中的轮次）
-          const isTerminal = roundData.status === "completed" || roundData.status === "failed";
+          const isTerminal =
+            roundData.status === "completed" || roundData.status === "failed";
           const statusList = buildRequirementStatusList(
             projectRequirements,
             roundData.acceptance_map,
@@ -722,7 +850,7 @@ export function ProjectMonitoring({
               setAcceptanceReportContent(mdText);
             }
           } catch (err) {
-            console.warn("[ProjectMonitoring] 获取验收报告失败:", err);
+            handleApiError(err, "获取验收报告失败");
           } finally {
             setReportLoading(false);
           }
@@ -730,14 +858,15 @@ export function ProjectMonitoring({
           setAcceptanceReportContent(null);
         }
       } catch (err) {
-        console.warn("[ProjectMonitoring] 获取执行轮次失败:", err);
+        handleApiError(err, "获取执行轮次失败");
       }
     }
     fetchExecutionRound();
-    // Only re-fetch when roundId changes, requirements load, or execution reaches terminal state.
-    // Using isExecutionDone (derived from sseStatus) avoids refetching on every progress update.
+    // Re-fetch when roundId changes, requirements load, execution reaches
+    // terminal state, OR when SSE status transitions to "running" (so that
+    // started_at is picked up for the real-time timer).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundId, projectRequirements, isExecutionDone]);
+  }, [roundId, projectRequirements, isExecutionDone, sseStatus === "running"]);
 
   // REST fallback: 页面刷新后 SSE topology 为空，从 API 恢复
   useEffect(() => {
@@ -750,16 +879,20 @@ export function ProjectMonitoring({
         }
       })
       .catch((err) => {
-        console.warn("[ProjectMonitoring] REST topology fallback failed:", err);
+        handleApiError(err, "获取拓扑图数据失败");
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [roundId, topologyData]);
 
   // 当 SSE 进度更新或 topology 变化时，更新需求状态
   // 仅对运行中的轮次使用 SSE 实时数据；已完成/失败轮次只用 acceptance_map
   useEffect(() => {
     if (projectRequirements.length === 0) return;
-    const isTerminal = executionRoundData?.status === "completed" || executionRoundData?.status === "failed";
+    const isTerminal =
+      executionRoundData?.status === "completed" ||
+      executionRoundData?.status === "failed";
     const statusList = buildRequirementStatusList(
       projectRequirements,
       executionRoundData?.acceptance_map || null,
@@ -783,7 +916,9 @@ export function ProjectMonitoring({
     getRequirements({ conversation: project.mainConversation })
       .then((reqs) => {
         setProjectRequirements(reqs);
-        const isTerminal = executionRoundData?.status === "completed" || executionRoundData?.status === "failed";
+        const isTerminal =
+          executionRoundData?.status === "completed" ||
+          executionRoundData?.status === "failed";
         const statusList = buildRequirementStatusList(
           reqs,
           executionRoundData?.acceptance_map || null,
@@ -794,7 +929,7 @@ export function ProjectMonitoring({
         setRequirementStatusList(statusList);
       })
       .catch((err) => {
-        console.warn("需求变更后刷新需求列表失败:", err);
+        handleApiError(err, "需求变更后刷新需求列表失败");
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requirementChanges.length]);
@@ -1043,27 +1178,58 @@ export function ProjectMonitoring({
 
           {/* 轮次验收历史 — 实时展示容器内部每轮的验收结果 */}
           {roundResults.length > 0 && (
-            <div style={{ padding: "8px 12px", marginBottom: 8, background: "var(--color-bg-container)", borderRadius: 8 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, color: "var(--color-text-heading)" }}>
-                验收轮次 ({roundResults.length}/{roundResults[roundResults.length - 1]?.maxRounds || 3})
+            <div
+              style={{
+                padding: "8px 12px",
+                marginBottom: 8,
+                background: "var(--color-bg-container)",
+                borderRadius: 8,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  marginBottom: 6,
+                  color: "var(--color-text-heading)",
+                }}
+              >
+                验收轮次 ({roundResults.length}/
+                {roundResults[roundResults.length - 1]?.maxRounds || 3})
               </div>
               {roundResults.map((r, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", fontSize: 12 }}>
-                  <span style={{
-                    display: "inline-block", width: 8, height: 8, borderRadius: "50%",
-                    background: r.status === "completed" ? "#52c41a" : "#ff4d4f",
-                  }} />
+                <div
+                  key={i}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "3px 0",
+                    fontSize: 12,
+                  }}
+                >
+                  <span
+                    style={{
+                      display: "inline-block",
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      background:
+                        r.status === "completed" ? "#52c41a" : "#ff4d4f",
+                    }}
+                  />
                   <span style={{ color: "var(--color-text-secondary)" }}>
                     Round {r.roundNumber}: {Math.round((r.score || 0) * 100)}%
                   </span>
                   <span style={{ color: "var(--color-text-tertiary)" }}>
                     {r.passedRequirements || 0}/{r.totalRequirements || 0} 通过
                   </span>
-                  {r.status !== "completed" && r.acceptance?.recommendations?.[0] && (
-                    <span style={{ color: "#ff4d4f", fontSize: 11 }}>
-                      {String(r.acceptance.recommendations[0]).slice(0, 40)}
-                    </span>
-                  )}
+                  {r.status !== "completed" &&
+                    r.acceptance?.recommendations?.[0] && (
+                      <span style={{ color: "#ff4d4f", fontSize: 11 }}>
+                        {String(r.acceptance.recommendations[0]).slice(0, 40)}
+                      </span>
+                    )}
                 </div>
               ))}
             </div>
@@ -1426,10 +1592,15 @@ export function ProjectMonitoring({
                   {(() => {
                     const topoRound = effectiveTopologyData?.round_number || 0;
                     const sseRounds = roundResults.length;
-                    const currentRound = Math.max(sseRounds + (isExecutionDone ? 0 : 1), topoRound, 1);
+                    const currentRound = Math.max(
+                      sseRounds + (isExecutionDone ? 0 : 1),
+                      topoRound,
+                      1,
+                    );
 
                     if (currentRound > 1 || sseRounds > 0) {
-                      const activeIdx = selectedInternalRound ?? currentRound - 1;
+                      const activeIdx =
+                        selectedInternalRound ?? currentRound - 1;
                       return Array.from({ length: currentRound }, (_, i) => {
                         const isActive = i === activeIdx;
                         return (
@@ -1443,9 +1614,18 @@ export function ProjectMonitoring({
                             onClick={() => {
                               setSelectedInternalRound(i);
                               // Find report URL from SSE roundResults or REST topology
-                              const sseKey = roundResults[i]?.acceptance?.report_s3_key;
-                              const topoReports = ((effectiveTopologyData as any))?.round_reports as Array<{roundNumber: number; report_s3_key: string}> | undefined;
-                              const topoKey = topoReports?.find(r => r.roundNumber === i + 1)?.report_s3_key;
+                              const sseKey =
+                                roundResults[i]?.acceptance?.report_s3_key;
+                              const topoReports = (effectiveTopologyData as any)
+                                ?.round_reports as
+                                | Array<{
+                                    roundNumber: number;
+                                    report_s3_key: string;
+                                  }>
+                                | undefined;
+                              const topoKey = topoReports?.find(
+                                (r) => r.roundNumber === i + 1,
+                              )?.report_s3_key;
                               const reportKey = sseKey || topoKey;
 
                               const loadReport = (key: string) => {
@@ -1454,7 +1634,7 @@ export function ProjectMonitoring({
                                   : `${import.meta.env.VITE_CDN_BASE_URL || ""}/${key}`;
                                 setReportLoading(true);
                                 fetch(fullUrl)
-                                  .then((r) => r.ok ? r.text() : null)
+                                  .then((r) => (r.ok ? r.text() : null))
                                   .then((md) => setAcceptanceReportContent(md))
                                   .catch(() => setAcceptanceReportContent(null))
                                   .finally(() => setReportLoading(false));
@@ -1462,17 +1642,34 @@ export function ProjectMonitoring({
 
                               if (reportKey) {
                                 loadReport(reportKey);
-                              } else if (roundId && i < (currentRound ?? 1) - 1) {
+                              } else if (
+                                roundId &&
+                                i < (currentRound ?? 1) - 1
+                              ) {
                                 // Past round but no key in SSE/topo — fetch from REST API
                                 setReportLoading(true);
                                 getExecutionTopology(roundId)
                                   .then((topo) => {
-                                    const rr = (topo as any)?.round_reports as Array<{roundNumber: number; report_s3_key: string}> | undefined;
-                                    const k = rr?.find(r => r.roundNumber === i + 1)?.report_s3_key;
-                                    if (k) { loadReport(k); }
-                                    else { setAcceptanceReportContent(null); setReportLoading(false); }
+                                    const rr = (topo as any)?.round_reports as
+                                      | Array<{
+                                          roundNumber: number;
+                                          report_s3_key: string;
+                                        }>
+                                      | undefined;
+                                    const k = rr?.find(
+                                      (r) => r.roundNumber === i + 1,
+                                    )?.report_s3_key;
+                                    if (k) {
+                                      loadReport(k);
+                                    } else {
+                                      setAcceptanceReportContent(null);
+                                      setReportLoading(false);
+                                    }
                                   })
-                                  .catch(() => { setAcceptanceReportContent(null); setReportLoading(false); });
+                                  .catch(() => {
+                                    setAcceptanceReportContent(null);
+                                    setReportLoading(false);
+                                  });
                               } else {
                                 // Current round — clear report, show live progress
                                 setAcceptanceReportContent(null);
@@ -1482,11 +1679,22 @@ export function ProjectMonitoring({
                             {`第${i + 1}轮`}
                             {(() => {
                               const sseScore = roundResults[i]?.score;
-                              const topoReports = ((effectiveTopologyData as any))?.round_reports as Array<{roundNumber: number; score: number}> | undefined;
-                              const topoScore = topoReports?.find(r => r.roundNumber === i + 1)?.score;
+                              const topoReports = (effectiveTopologyData as any)
+                                ?.round_reports as
+                                | Array<{ roundNumber: number; score: number }>
+                                | undefined;
+                              const topoScore = topoReports?.find(
+                                (r) => r.roundNumber === i + 1,
+                              )?.score;
                               const score = sseScore ?? topoScore;
                               return score != null ? (
-                                <span style={{ marginLeft: 4, fontSize: '0.8em', opacity: 0.7 }}>
+                                <span
+                                  style={{
+                                    marginLeft: 4,
+                                    fontSize: "0.8em",
+                                    opacity: 0.7,
+                                  }}
+                                >
                                   {Math.round(score * 100)}%
                                 </span>
                               ) : null;

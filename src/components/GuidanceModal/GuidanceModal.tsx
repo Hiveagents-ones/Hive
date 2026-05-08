@@ -5,6 +5,7 @@ import CountUp from "react-countup";
 import type { StatisticProps } from "antd";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import { userApi } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 import type { UserProfile } from "@/api";
 import type { InputRef } from "antd";
 import { processAvatarImage, validateImageFile } from "@/utils/imageProcessor";
@@ -128,6 +129,7 @@ const formatter: StatisticProps["formatter"] = (value) => (
 
 const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
   const isDarkMode = useDarkModeValue();
+  const { handleApiError } = useAppContext();
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);
   const [currentDetailIndex, setCurrentDetailIndex] = useState(0);
   const isLastDetail = currentDetailIndex === detailData.length - 1;
@@ -144,6 +146,7 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
         setNicknameValue(profile.nickname || "");
       } catch (err) {
         console.error("Failed to fetch user profile:", err);
+        handleApiError(err);
       }
     }
     fetchUserProfile();
@@ -208,6 +211,7 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
         setUserInfo(updatedProfile);
       } catch (err) {
         console.error("Failed to upload avatar:", err);
+        handleApiError(err);
       }
     };
     input.click();
@@ -225,6 +229,7 @@ const GuidanceModal = ({ onClose, onStart }: GuidanceModalProps) => {
       nicknameInputRef.current?.blur();
     } catch (err) {
       console.error("Failed to update nickname:", err);
+      handleApiError(err);
     }
   };
 

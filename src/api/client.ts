@@ -6,6 +6,7 @@ import axios from 'axios';
 import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { emitAuthRequired } from '../contexts/AppContext';
 import { clearTokens, getRefreshToken, storeTokens } from './auth';
+import { handleApiErrorByCode } from './errorHandler';
 
 // API base URL - can be configured via environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
@@ -140,26 +141,8 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Handle other errors
-    if (error.response) {
-      switch (error.response.status) {
-        case 403:
-          console.error('Forbidden');
-          break;
-        case 404:
-          console.error('Resource not found');
-          break;
-        case 500:
-          console.error('Server error');
-          break;
-        default:
-          console.error('API error:', error.response.status);
-      }
-    } else if (error.request) {
-      console.error('Network error - no response received');
-    } else {
-      console.error('Request error:', error.message);
-    }
+    // 错误处理已下沉到调用方（通过 useAppContext().handleApiError），
+    // 拦截器这里不再处理 UI，只把错误继续抛出。
     return Promise.reject(error);
   }
 );

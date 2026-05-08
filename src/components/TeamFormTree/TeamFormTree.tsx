@@ -9,7 +9,7 @@ import {
   Button,
   message as antMessage,
 } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
+import { QuestionCircleOutlined } from "@ant-design/icons";
 import {
   ReactFlow,
   // Controls,
@@ -65,23 +65,42 @@ import type {
   ToolModelType,
   BottomToolbarRef,
 } from "./components/BottomToolbar/BottomToolbar.types";
-import logoImg from "@/assets/logo.svg";
+// import logoImg from "@/assets/logo.svg";
 // 卡槽组件导入
 import { SlotNode } from "./components/SlotNode";
 import { SlotDragProvider } from "./components/SlotDragProvider";
 import { useSlotCardSwap } from "./hooks/useSlotCardSwap";
 import type { SlotNodeData, SlotCardData } from "./types";
+import { useAppContext } from "@/contexts/AppContext";
+import HelpCarousel from "./components/HelpCarousel/HelpCarousel";
 
 const { Title, Text } = Typography;
-const CDN_BASE = import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
+const CDN_BASE =
+  import.meta.env.VITE_CDN_BASE_URL || "https://d26rgfbarpilag.cloudfront.net";
 
 const _DEFAULT_AVATARS = [
-  "Avatar-14.png", "Avatar-23.png", "Avatar-30.png", "Avatar-8.png",
-  "Avatar-9.png", "Frame_1.png", "Frame_11.png", "Frame_12.png",
-  "Frame_15.png", "Frame_16.png", "Frame_17.png", "Frame_18.png",
-  "Frame_19.png", "Frame_2.png", "Frame_21.png", "Frame_24.png",
-  "Frame_26.png", "Frame_3.png", "Frame_4.png", "Frame_5.png",
-  "Frame_7.png", "Group_9.png",
+  "Avatar-14.png",
+  "Avatar-23.png",
+  "Avatar-30.png",
+  "Avatar-8.png",
+  "Avatar-9.png",
+  "Frame_1.png",
+  "Frame_11.png",
+  "Frame_12.png",
+  "Frame_15.png",
+  "Frame_16.png",
+  "Frame_17.png",
+  "Frame_18.png",
+  "Frame_19.png",
+  "Frame_2.png",
+  "Frame_21.png",
+  "Frame_24.png",
+  "Frame_26.png",
+  "Frame_3.png",
+  "Frame_4.png",
+  "Frame_5.png",
+  "Frame_7.png",
+  "Group_9.png",
 ];
 
 /** Pick a random default avatar URL. */
@@ -184,11 +203,12 @@ function list_range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
 }
 
-export function TeamForm() {
+export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const projectIdFromUrl = searchParams.get("projectId");
+  const { handleApiError } = useAppContext();
   const {
     messages = [],
     requirements: stateRequirements = [],
@@ -643,17 +663,9 @@ export function TeamForm() {
 
           // 无 team_plan，走 SSE
           setLoadingPhase("正在连接 AI 服务...");
-          const reqItems = convReqs.filter(
-            (r) => (!r.type || r.type === "需求") && r.content,
-          );
           const controller = projectApi.suggestAgentsStream(
             proj.id,
-            {
-              requirements: reqItems.map((req) => ({
-                id: String(req.id),
-                content: req.content,
-              })),
-            },
+            {},
             handleSSEEvent,
             (error) => {
               setError(error.message || "流式加载失败，请重试");
@@ -668,6 +680,7 @@ export function TeamForm() {
         setLoading(false);
         return;
       } catch (err: unknown) {
+        handleApiError(err);
         setError((err instanceof Error ? err.message : null) || "加载项目失败");
         setLoading(false);
         return;
@@ -744,18 +757,10 @@ export function TeamForm() {
 
       setLoadingPhase("正在连接 AI 服务...");
 
-      // 4. 启动 SSE 流式加载
-      const reqItems = requirements.filter(
-        (r) => (!r.type || r.type === "需求") && r.content,
-      );
+      // 4. 启动 SSE 流式加载（后端从数据库读取 requirements）
       const controller = projectApi.suggestAgentsStream(
         currentProjectId!,
-        {
-          requirements: reqItems.map((req) => ({
-            id: String(req.id),
-            content: req.content,
-          })),
-        },
+        {},
         handleSSEEvent,
         (error) => {
           setError(error.message || "流式加载失败，请重试");
@@ -765,12 +770,12 @@ export function TeamForm() {
 
       abortControllerRef.current = controller;
     } catch (err: unknown) {
+      handleApiError(err);
       console.log("err", err);
       if (err instanceof Error) {
-        // antMessage.error(err?.message);
-        navigate("/", {
-          state: { messages, requirements, status: err?.message },
-        });
+        // 已由 handleApiError 统一处理 UI，不再通过 context 传递
+        // setProjectError(err?.message);
+        // navigate("/"); // 不传递 state
       }
       // setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
       // setLoading(false);
@@ -1036,9 +1041,7 @@ export function TeamForm() {
           id: `${id}-child-${i}`,
           type: "card",
           data: {
-            avatar:
-              candidate.avatar ||
-              randomAvatar(),
+            avatar: candidate.avatar || randomAvatar(),
             title: candidate.name,
             price: candidate.costPerMin
               ? `¥${candidate.costPerMin}/分钟`
@@ -2031,9 +2034,7 @@ export function TeamForm() {
           const childCard: SlotCardData | null = candidate
             ? {
                 cardId: `${childSlotId}-card`,
-                avatar:
-                  candidate.avatar ||
-                  randomAvatar(),
+                avatar: candidate.avatar || randomAvatar(),
                 title: candidate.name,
                 price: candidate.costPerMin
                   ? `¥${candidate.costPerMin}/分钟`
@@ -2139,6 +2140,7 @@ export function TeamForm() {
         });
         createChildSlots(response.candidates);
       } catch (error) {
+        handleApiError(error);
         console.error("获取候选 Agent 失败:", error);
         // API 失败使用兜底逻辑
         createChildSlots();
@@ -2146,15 +2148,6 @@ export function TeamForm() {
     },
     [nodes, setNodeList, setEdges, projectId],
   );
-
-  //使用说明关闭
-  const handleCloseInstruction = () => {
-    if (!isEditMode) {
-      handleBrowseModeClick();
-      return;
-    }
-    setShowInstruction(false);
-  };
 
   //了解更多
   const handelKnowMore = () => {
@@ -2280,6 +2273,17 @@ export function TeamForm() {
           backgroundColor: "#c9cfdeff",
         }}
       >
+        {/* 问号按钮 */}
+        <div className="help-button-contianer">
+          <Button
+            type="primary"
+            shape="circle"
+            className="help-btn"
+            size="large"
+            icon={<QuestionCircleOutlined />}
+            onClick={() => setShowInstruction((prev) => !prev)}
+          />
+        </div>
         {/* 流式加载进度条（节点已显示但仍在加载） */}
         {loading && nodes.length > 0 && (
           <div
@@ -2407,26 +2411,6 @@ export function TeamForm() {
             </ReactFlow>
           </SlotDragProvider>
         </div>
-        {showInstruction && (
-          <div className="instruction">
-            <div className="instruction-close">
-              <div className="close-icon" onClick={handleCloseInstruction}>
-                <CloseOutlined />
-              </div>
-            </div>
-            <div style={{ fontWeight: "bold", marginBottom: "8px" }}>
-              使用说明：
-            </div>
-            <div>1. 点击"想换一个Agent？点这里 "展开子节点</div>
-            <div>2. 子节点拖拽到父节点位置可交换</div>
-            <div>3. 拖拽空白区域移动画布</div>
-            <div>4. 使用滚轮缩放</div>
-            <div className="instruction-footer">
-              <img src={logoImg} className="logo-img" />
-              <div className="footer-text">Ones 团队</div>
-            </div>
-          </div>
-        )}
         {/* 浏览模式下的遮罩层 */}
         {isMaskVisible && (
           <>
@@ -2486,33 +2470,42 @@ export function TeamForm() {
           </>
         )}
 
-        {/* 底部固定操作栏 */}
-        <div
-          style={{
-            position: "relative",
-            zIndex: isMaskVisible ? 9997 : 10000,
-          }}
-        >
-          <BottomToolbar
-            ref={bottomToolbarRef}
-            confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
-            sliderValue={zoomPercentage}
-            onToolClick={handleToolClick}
-            onSliderChange={handelToolSlider}
-            onConfirmClick={handleStartProject}
-            onToolModelChange={changeModel}
-            model={isEditMode ? "edit" : "view"}
-            confirmButtonDisabled={loading}
-          />
-        </div>
+        {!hideBottomToolbar && (
+          <>
+            {/* 底部固定操作栏 */}
+            <div
+              style={{
+                position: "relative",
+                zIndex: isMaskVisible ? 9997 : 10000,
+              }}
+            >
+              <BottomToolbar
+                ref={bottomToolbarRef}
+                confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
+                sliderValue={zoomPercentage}
+                onToolClick={handleToolClick}
+                onSliderChange={handelToolSlider}
+                onConfirmClick={handleStartProject}
+                onToolModelChange={changeModel}
+                model={isEditMode ? "edit" : "view"}
+                confirmButtonDisabled={loading}
+              />
+            </div>
+          </>
+        )}
+        {/* 帮助走马灯 */}
+        <HelpCarousel
+          visible={showInstruction}
+          onClose={() => setShowInstruction(false)}
+        />
       </Layout>
     </ReactFlowProvider>
   );
 }
-export const TeamFormTree = () => (
+export const TeamFormTree = ({ hideBottomToolbar = false }: { hideBottomToolbar?: boolean }) => (
   <ReactFlowProvider>
     <div style={{ width: "100vw", height: "100vh" }}>
-      <TeamForm />
+      <TeamForm hideBottomToolbar={hideBottomToolbar} />
     </div>
   </ReactFlowProvider>
 );

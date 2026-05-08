@@ -9,12 +9,11 @@ import {
   HeaderSearch,
   PricingModal,
   HeaderDock,
-  TwoLevelSidebar
+  TwoLevelSidebar,
 } from "../../components";
 import { BorderBeam } from "@/components/ui/border-beam";
 import {
   Button,
-  Upload,
   Image,
   Card,
   Typography,
@@ -23,14 +22,13 @@ import {
   notification,
   Badge,
 } from "antd";
-import type { GetProp, UploadFile, UploadProps } from "antd";
+import type { UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
 import { conversationApi, projectApi } from "@/api";
-import { uploadFile, MAX_FILE_SIZE } from "@/api/file";
 import {
   FilePdfOutlined,
   FileTextOutlined,
@@ -40,14 +38,6 @@ import fiveIcon from "../../assets/five-icon.png";
 import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import FileUpload from "@/components/FileUpload/FileUpload";
-type FileType = Parameters<GetProp<UploadProps, "beforeUpload">>[0];
-const getBase64 = (file: FileType): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = (error) => reject(error);
-  });
 
 import "./HomePage.css";
 const { Text, Link } = Typography;
@@ -163,10 +153,12 @@ export function HomePage({ className }: HomePageProps) {
   const is_new_user = location.state?.is_new_user || false;
   const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
+  const { handleApiError } = useAppContext();
+  const [_messageApi, contextHolderMessage] = antMessage.useMessage();
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const [api, contextHolder] = notification.useNotification();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -492,6 +484,7 @@ export function HomePage({ className }: HomePageProps) {
         }
       } catch (err) {
         console.error("Failed to load project conversation:", err);
+        handleApiError(err);
       }
     })();
     return () => {
@@ -515,6 +508,10 @@ export function HomePage({ className }: HomePageProps) {
   }, [showRequirements, setHeaderHidden]);
 
   const openNotification = () => {
+    // messageApi.warning(
+    //   "项目数到达上限，请管理项目。为避免影响您的正常使用，建议您及时充值或升级套餐",
+    // );
+    // return;
     api.open({
       message: (
         <div style={{ color: "var( --color-text-heading)" }}>
@@ -552,59 +549,8 @@ export function HomePage({ className }: HomePageProps) {
       },
     });
   };
-  const handlePreview = async (file: UploadFile) => {
-    if (!file.url && !file.preview) {
-      file.preview = await getBase64(file.originFileObj as FileType);
-    }
-
-    setPreviewImage(file.url || (file.preview as string));
-    setPreviewOpen(true);
-  };
-
   const handleChange: UploadProps["onChange"] = ({ fileList: newFileList }) =>
     setFileList(newFileList);
-
-  // Custom upload request to S3
-  const customUploadRequest: UploadProps["customRequest"] = async (options) => {
-    const { file, onProgress, onSuccess, onError } = options;
-    const uploadFileObj = file as globalThis.File;
-
-    if (uploadFileObj.size > MAX_FILE_SIZE) {
-      const sizeMB = (uploadFileObj.size / 1024 / 1024).toFixed(0);
-      antMessage.error(`文件过大（${sizeMB}MB），最大支持 2GB`);
-      onError?.(new Error("File too large"));
-      return;
-    }
-
-    try {
-      // Need a conversation ID to upload files
-      let targetConversationId = conversationId;
-      if (!targetConversationId) {
-        // Create a conversation first if needed
-        const newConversation = await conversationApi.createConversation({
-          title: "新对话",
-        });
-        targetConversationId = newConversation.id;
-        setConversationId(targetConversationId);
-      }
-
-      // Upload file to S3
-      const uploadedFile = await uploadFile(
-        uploadFileObj,
-        targetConversationId,
-        (percent) => {
-          onProgress?.({ percent });
-        },
-      );
-
-      // Store the backend file ID in the response for later use
-      onSuccess?.({ fileId: uploadedFile.id }, new XMLHttpRequest());
-    } catch (error) {
-      console.error("File upload failed:", error);
-      onError?.(error as Error);
-      antMessage.error("文件上传失败，请重试");
-    }
-  };
 
   // 组件卸载时恢复header
   useEffect(() => {
@@ -872,15 +818,17 @@ export function HomePage({ className }: HomePageProps) {
         const implicitReqs: Requirement[] = [];
 
         // DB ID keys (纯数字字符串，如 "1489") - 已有需求，保持原有顺序
-        const dbIdKeys = Array.from(requirementMap.keys())
-          .filter((k): k is string => typeof k === 'string' && /^\d+$/.test(k));
+        const dbIdKeys = Array.from(requirementMap.keys()).filter(
+          (k): k is string => typeof k === "string" && /^\d+$/.test(k),
+        );
         // 数字 key (流式新增的临时 key)
         const numericKeys = Array.from(requirementMap.keys())
-          .filter((k): k is number => typeof k === 'number')
+          .filter((k): k is number => typeof k === "number")
           .sort((a, b) => a - b);
         // 其他字符串 key (implicit- 或 new- 前缀)
-        const otherStringKeys = Array.from(requirementMap.keys())
-          .filter((k): k is string => typeof k === 'string' && !/^\d+$/.test(k));
+        const otherStringKeys = Array.from(requirementMap.keys()).filter(
+          (k): k is string => typeof k === "string" && !/^\d+$/.test(k),
+        );
 
         // 先放已有需求（保持原始顺序）
         for (const k of dbIdKeys) {
@@ -926,14 +874,18 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementStart: (data) => {
-            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            const mapKey = data.isImplicit
+              ? `implicit-${data.index}`
+              : data.index;
             currentStreamingIndex = mapKey;
-            setStreamingRequirementIndex(typeof mapKey === 'number' ? mapKey : data.index);
+            setStreamingRequirementIndex(
+              typeof mapKey === "number" ? mapKey : data.index,
+            );
 
             // 只创建一次需求对象
             if (!requirementMap.has(mapKey)) {
               const newRequirement: Requirement = {
-                id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
+                id: `req-${Date.now()}-${data.index}${data.isImplicit ? "-implicit" : ""}`,
                 content: "",
                 type: "需求",
                 deliveryStandards: [],
@@ -977,7 +929,9 @@ export function HomePage({ className }: HomePageProps) {
           },
 
           onRequirementEnd: (data) => {
-            const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+            const mapKey = data.isImplicit
+              ? `implicit-${data.index}`
+              : data.index;
             const existingReq = requirementMap.get(mapKey);
             if (existingReq) {
               // 只更新状态，不创建新对象
@@ -1006,20 +960,25 @@ export function HomePage({ className }: HomePageProps) {
               requirementMap.set(existingKey, {
                 ...(existingReq || {}),
                 id: existingKey,
-                content: data.requirement.content || '',
+                content: data.requirement.content || "",
                 type: mapReqType(data.requirement.type),
                 deliveryStandards: data.requirement.deliveryStandards || [],
                 isStreaming: false,
                 isImplicit: data.isImplicit || false,
+                reason: data.requirement.reason || "",
               });
               // 清理对应的流式临时 key
-              const streamKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+              const streamKey = data.isImplicit
+                ? `implicit-${data.index}`
+                : data.index;
               if (requirementMap.has(streamKey)) {
                 requirementMap.delete(streamKey);
               }
             } else {
               // 新增需求（无 DB ID）
-              const mapKey = data.isImplicit ? `implicit-${data.index}` : data.index;
+              const mapKey = data.isImplicit
+                ? `implicit-${data.index}`
+                : data.index;
               const existingReq = requirementMap.get(mapKey);
 
               if (existingReq) {
@@ -1033,16 +992,18 @@ export function HomePage({ className }: HomePageProps) {
                     existingReq.deliveryStandards,
                   isStreaming: mapKey === currentStreamingIndex,
                   isImplicit: data.isImplicit || false,
+                  reason: data.requirement.reason || "",
                 });
               } else {
                 // 创建新需求
                 requirementMap.set(mapKey, {
-                  id: `req-${Date.now()}-${data.index}${data.isImplicit ? '-implicit' : ''}`,
+                  id: `req-${Date.now()}-${data.index}${data.isImplicit ? "-implicit" : ""}`,
                   content: data.requirement.content || "",
                   type: mapReqType(data.requirement.type),
                   deliveryStandards: data.requirement.deliveryStandards || [],
                   isStreaming: mapKey === currentStreamingIndex,
                   isImplicit: data.isImplicit || false,
+                  reason: data.requirement.reason || "",
                 });
               }
             }
@@ -1213,12 +1174,14 @@ export function HomePage({ className }: HomePageProps) {
               id: req.id.toString(),
               content: req.content,
               type: mapReqType(req.type),
-              deliveryStandards:
-                req.deliveryStandards?.map((ds) =>
-                  typeof ds === "string" ? ds : ds.content,
-                ) || [],
+              deliveryStandards: Array.isArray(req.deliveryStandards)
+                ? req.deliveryStandards.map((ds) =>
+                    typeof ds === "string" ? ds : ds.content,
+                  )
+                : [],
               isStreaming: false,
               isImplicit: req.isImplicit || false,
+              reason: req.reason || "",
             });
 
             if (
@@ -1306,7 +1269,7 @@ export function HomePage({ className }: HomePageProps) {
       // If the done event was already received, the core chat data is intact.
       // Don't overwrite the successfully received messages.
       if (!chatDoneReceived) {
-        antMessage.error("发送消息失败，请稍后重试");
+        handleApiError(err);
 
         setMessages((prev) => {
           return prev.map((msg) =>
@@ -1340,15 +1303,26 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    const status = location.state?.status || [];
-    if (status === "Request failed with status code 403") {
-      openNotification();
-      return;
-    } else {
-      navigate("/teamFormTree", {
-        state: { messages, requirements, conversationId },
-      });
-    }
+    navigate("/teamFormTree", {
+      state: { messages, requirements, conversationId },
+    });
+    // 旧的错误检查逻辑已注释（由 handleApiError 统一处理）
+    // const error = projectError;
+    // if (error) {
+    //   if (error.includes("403")) {
+    //     openNotification();
+    //     window.dispatchEvent(new CustomEvent("openSidebarDrawer"));
+    //   } else if (error.includes("400")) {
+    //     messageApi.error(
+    //       "请求错误，请检查输入内容或稍后重试。如问题持续，请联系技术支持。",
+    //     );
+    //   }
+    //   setProjectError(null);
+    //   return;
+    // }
+    // navigate("/teamFormTree", {
+    //   state: { messages, requirements, conversationId },
+    // });
   }, [navigate, messages, requirements, conversationId]);
 
   // 新建对话
@@ -1416,7 +1390,7 @@ export function HomePage({ className }: HomePageProps) {
       } ${className || ""}`}
     >
       {isShowFileUpload && <FileUpload onClose={handleCloseFileManager} />}
-
+      {contextHolderMessage}
       {contextHolder}
       {showModal && (
         <PricingModal handleShowModal={() => setShowModal(false)} />
@@ -1446,15 +1420,15 @@ export function HomePage({ className }: HomePageProps) {
           </div>
         </>
       )}
-      
-        <TwoLevelSidebar
-          // onCreateNewConversation={handleCreateNew}
-          // onSearch={handleSearch}
-          // onJumpToHistory={handleJumpToHistory}
-          // onRenameConversation={handleRename}
-          // onDeleteConversation={handleDelete}
-          // onPinConversation={handlePin}
-        />
+
+      <TwoLevelSidebar
+      // onCreateNewConversation={handleCreateNew}
+      // onSearch={handleSearch}
+      // onJumpToHistory={handleJumpToHistory}
+      // onRenameConversation={handleRename}
+      // onDeleteConversation={handleDelete}
+      // onPinConversation={handlePin}
+      />
       {/* Requirements Layout - 等header渐隐后再渐现 */}
       {showRequirements && (
         <>
