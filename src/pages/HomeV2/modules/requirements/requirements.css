@@ -1,0 +1,355 @@
+.panel--new-style,
+.requirements-layout__panel--new-style {
+  overflow: hidden;
+  flex-direction: column;
+  height: auto; /* 由JS控制高度 */
+  min-height: 300px; /* 最小高度 */
+  /* border: 2px solid var(--color-bg-tag); */
+  position: relative;
+}
+.requirements-layout__top-drag-handle {
+  cursor: ns-resize;
+  transition: all 0.2s ease;
+  z-index: 1000;
+}
+
+.requirements-layout__top-drag-handle:hover {
+  opacity: 0.5 !important;
+  background-color: var(--color-brand-primary, #37d4cf) !important;
+}
+
+.requirements-layout__top-drag-handle:active {
+  opacity: 0.8 !important;
+  cursor: grabbing;
+}
+/* 面板头部 */
+.requirements-layout__panel-header--new-style {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+}
+.requirements-layout__toggle-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.requirements-layout__toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.requirements-layout__toggle-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-heading);
+}
+
+.requirements-layout__toggle-btn:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.theme-dark .requirements-layout__toggle-btn:hover:not(:disabled) {
+  background: var(--color-bg-card-hover);
+}
+/* 标签栏：明确提及 / 猜您想要 */
+.requirements-layout-v2__tabs-bar--new-style,
+.requirements-layout__tabs-bar--new-style {
+  display: flex;
+  gap: 16px;
+  padding: 12px 20px;
+}
+
+.requirements-layout__tab--explicit {
+  background: var(--color-brand-primary-lighter);
+  color: #111827;
+}
+.requirements-layout__tab-dot--explicit {
+  font-size: 12px;
+  color: var(--color-brand-primary-hover);
+}
+.requirements-layout__tab--new-style {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+}
+.requirements-layout__tab--implicit {
+  background: #fde68a;
+  color: #111827;
+}
+.requirements-layout__tab-dot--implicit {
+  font-size: 12px;
+  color: #d97706;
+}
+/* 需求列表容器 */
+.requirements-layout__requirements--new-style {
+  padding: 16px 20px;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* max-height: calc(100vh - 700px); */
+  min-height: 350px;
+  -ms-overflow-style: none; /* IE 10+ */
+  scrollbar-width: none; /* Firefox */
+}
+
+.requirements-layout__requirements--new-style::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.requirements-layout__panel:has(
+    .requirements-layout__requirements--has-more-below
+  )::after {
+  opacity: 1;
+}
+.requirements-layout__panel:has(
+    .requirements-layout__requirements--has-more-above
+  )::before {
+  opacity: 1;
+}
+
+.theme-dark .requirements-layout__panel::before {
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 26, 28, 0.95) 0%,
+    transparent 100%
+  );
+}
+/* 需求卡片 */
+.requirements-layout__req-card--new-style {
+  background: var(--color-bg-tag);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+.requirements-layout__req-card--implicit {
+  border: 1px solid #fde68a;
+}
+/* 需求头部 */
+.requirements-layout__req-header--new-style {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.requirements-layout__req-icon--new-style {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.requirements-layout__req-icon--implicit {
+  color: #d97706;
+}
+.requirements-layout__req-icon--explicit {
+  color: var(--color-brand-primary-hover);
+}
+.requirements-layout__req-text--new-style {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+  line-height: 1.5;
+}
+.requirements-layout__req-tag--new-style {
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.requirements-layout__req-tag--implicit {
+  background: #fde68a;
+  color: #111827;
+}
+.requirements-layout__req-tag--explicit {
+  background: var(--color-brand-primary-lighter);
+  color: #111827;
+}
+.requirements-layout__req-toggle--new-style {
+  color: var(--color-text-body);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+/* 展开内容 */
+.requirements-layout__req-expand--new-style {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+/* 交付标准列表 */
+.requirements-layout__req-standards--new-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.requirements-layout__req-standard-item--new-style {
+  font-size: 13px;
+  color: var(--color-text-body);
+  line-height: 1.5;
+  padding-left: 4px;
+}
+.requirements-layout__standard-bullet {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+/* 隐式需求原因 */
+.requirements-layout__req-reason--new-style {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(to bottom, #fde68a 60%, #656565 200%);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.requirements-layout__req-reason-icon--new-style {
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.requirements-layout__req-reason-text--new-style {
+  font-size: 13px;
+  color: #111827;
+  line-height: 1.5;
+}
+/* 预计交付物区域 */
+.requirements-layout-v2__deliverables-section--new-style,
+.requirements-layout__deliverables-section--new-style {
+  padding: 0 20px 16px;
+}
+.requirements-layout-v2__deliverables-section--new-style::-webkit-scrollbar,
+.requirements-layout__deliverables-section--new-style::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.requirements-layout-v2__deliverables-title--new-style {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+  margin-bottom: 12px;
+}
+.requirements-layout-v2__deliverables-list--new-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.requirements-layout-v2__deliverables-list--new-style,
+.requirements-layout__deliverables-list--new-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 400px;
+  -ms-overflow-style: none; /* IE 10+ */
+  scrollbar-width: none; /* Firefox */
+}
+/* 交付物卡片*/
+.requirements-layout-v2__deliverable-card--final {
+  background: var(--color-bg-tag);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s;
+}
+/* 滚动条样式 */
+.requirements-layout__requirements--new-style::-webkit-scrollbar {
+  width: 6px;
+}
+/* 标题行：图标+文字+箭头 保持一行 */
+.requirements-layout-v2__deliverable-header--final {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.requirements-layout-v2__deliverable-icon--final {
+  color: var(--color-text-body);
+  flex-shrink: 0;
+}
+.requirements-layout-v2__deliverable-text--final {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-heading);
+}
+.requirements-layout-v2__deliverable-toggle--final {
+  color: var(--color-text-body);
+  flex-shrink: 0;
+}
+/* 展开内容 */
+.requirements-layout-v2__deliverable-expand--final {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.requirements-layout-v2__deliverable-format--final {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-hover);
+  padding: 2px 8px;
+  border-radius: 4px;
+  width: fit-content;
+}
+.requirements-layout-v2__deliverable-desc--final {
+  font-size: 13px;
+  color: var(--color-text-body);
+  line-height: 1.5;
+}
+
+/* 整体布局 */
+.requirements-layout--collapsible-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* background-color: var(--color-bg-card); */
+  padding: 4px;
+  border: 2px solid var(--color-bg-tag);
+  overflow: hidden;
+  width: 700px;
+}
+
+/* 对话区 */
+.requirements-layout__chat-section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: 16px;
+}
+
+/* 需求面板自动占满剩余高度 + 可拖动全屏 */
+.panel--new-style {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  resize: vertical;
+  min-height: 200px;
+  max-height: 100vh;
+  transition: none;
+}
