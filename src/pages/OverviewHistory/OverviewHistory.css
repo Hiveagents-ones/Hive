@@ -454,6 +454,18 @@
   color: #545555;
   text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
 }
+.time-text.max-bucket {
+  bottom: 48%;
+  color: #8b6914;
+  font-weight: 600;
+}
+.time-text.pro-bucket {
+  bottom: 38%;
+}
+.time-text.free {
+  bottom: 42%;
+  color: #888;
+}
 .bubble-text {
   position: absolute;
   right: 28%;

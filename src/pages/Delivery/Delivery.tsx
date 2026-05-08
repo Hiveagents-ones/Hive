@@ -248,7 +248,7 @@ const Delivery = () => {
   const appRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { project } = useAppContext();
+  const { project, handleApiError } = useAppContext();
 
   // 从路由 state 或 URL 参数获取 executionRoundId 和 projectId
   const stateData = (location.state || {}) as {
@@ -714,6 +714,7 @@ const Delivery = () => {
         setFileItems(groupedFiles);
       } catch (err) {
         console.error("获取数据失败:", err);
+        handleApiError(err);
       } finally {
         setLoading(false);
       }

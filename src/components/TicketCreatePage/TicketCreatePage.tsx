@@ -3,6 +3,7 @@ import { Button, Modal, Form, Input, message } from "antd";
 import { QuestionOutlined } from "@ant-design/icons";
 import { toBlob } from "html-to-image";
 import JSZip from "jszip";
+import { useAppContext } from "@/contexts/AppContext";
 import { createTicket, confirmTicketUpload } from "../../api/ticket";
 import { uploadToS3 } from "../../api/file";
 import "./TicketCreatePage.css";
@@ -17,6 +18,7 @@ export const TicketCreatePage: React.FC = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
+  const { handleApiError } = useAppContext();
   const pageEnterTime = useState<number>(Date.now())[0];
   const consoleLogs = useRef<ConsoleEntry[]>([]);
 
@@ -232,7 +234,7 @@ export const TicketCreatePage: React.FC = () => {
           handleCloseModal();
         } catch (error) {
           console.error("提交工单失败：", error);
-          message.error("工单提交失败，请稍后重试");
+          handleApiError(error);
         } finally {
           setSubmitting(false);
         }

@@ -3,6 +3,7 @@ import { ArrowLeftOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { Button, message } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import { projectApi } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 import type { Message, Requirement } from "../RequirementsLayout";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import type { RoleSuggestion } from "@/api";
@@ -53,6 +54,7 @@ export function StartProjectNot({
 }: StartProjectNotProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { handleApiError } = useAppContext();
 
   const { messages = [] } = (location.state || {}) as {
     messages?: Message[];
@@ -120,7 +122,7 @@ export function StartProjectNot({
       } catch (err) {
         console.error("Failed to fetch agent suggestions:", err);
         setError("获取 Agent 建议失败，请重试");
-        message.error("获取 Agent 建议失败");
+        handleApiError(err);
         setLoading(false);
       }
     }

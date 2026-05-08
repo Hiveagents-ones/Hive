@@ -203,12 +203,12 @@ function list_range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
 }
 
-export function TeamForm() {
+export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const projectIdFromUrl = searchParams.get("projectId");
-  const { setProjectError } = useAppContext();
+  const { handleApiError } = useAppContext();
   const {
     messages = [],
     requirements: stateRequirements = [],
@@ -680,6 +680,7 @@ export function TeamForm() {
         setLoading(false);
         return;
       } catch (err: unknown) {
+        handleApiError(err);
         setError((err instanceof Error ? err.message : null) || "加载项目失败");
         setLoading(false);
         return;
@@ -769,16 +770,11 @@ export function TeamForm() {
 
       abortControllerRef.current = controller;
     } catch (err: unknown) {
+      handleApiError(err);
       console.log("err", err);
-      // if (err instanceof Error) {
-      //   // antMessage.error(err?.message);
-      //   navigate("/", {
-      //     state: { messages, requirements, status: err?.message },
-      //   });
-      // }
       if (err instanceof Error) {
-        // 使用 context 设置错误，而不是通过 navigate 传递
-        setProjectError(err?.message);
+        // 已由 handleApiError 统一处理 UI，不再通过 context 传递
+        // setProjectError(err?.message);
         // navigate("/"); // 不传递 state
       }
       // setError((err instanceof Error ? err.message : null) || "加载失败，请重试");
@@ -2144,6 +2140,7 @@ export function TeamForm() {
         });
         createChildSlots(response.candidates);
       } catch (error) {
+        handleApiError(error);
         console.error("获取候选 Agent 失败:", error);
         // API 失败使用兜底逻辑
         createChildSlots();
@@ -2473,25 +2470,29 @@ export function TeamForm() {
           </>
         )}
 
-        {/* 底部固定操作栏 */}
-        <div
-          style={{
-            position: "relative",
-            zIndex: isMaskVisible ? 9997 : 10000,
-          }}
-        >
-          <BottomToolbar
-            ref={bottomToolbarRef}
-            confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
-            sliderValue={zoomPercentage}
-            onToolClick={handleToolClick}
-            onSliderChange={handelToolSlider}
-            onConfirmClick={handleStartProject}
-            onToolModelChange={changeModel}
-            model={isEditMode ? "edit" : "view"}
-            confirmButtonDisabled={loading}
-          />
-        </div>
+        {!hideBottomToolbar && (
+          <>
+            {/* 底部固定操作栏 */}
+            <div
+              style={{
+                position: "relative",
+                zIndex: isMaskVisible ? 9997 : 10000,
+              }}
+            >
+              <BottomToolbar
+                ref={bottomToolbarRef}
+                confirmButtonText={isStarting ? "启动中..." : "确认团队，开始执行"}
+                sliderValue={zoomPercentage}
+                onToolClick={handleToolClick}
+                onSliderChange={handelToolSlider}
+                onConfirmClick={handleStartProject}
+                onToolModelChange={changeModel}
+                model={isEditMode ? "edit" : "view"}
+                confirmButtonDisabled={loading}
+              />
+            </div>
+          </>
+        )}
         {/* 帮助走马灯 */}
         <HelpCarousel
           visible={showInstruction}
@@ -2501,10 +2502,10 @@ export function TeamForm() {
     </ReactFlowProvider>
   );
 }
-export const TeamFormTree = () => (
+export const TeamFormTree = ({ hideBottomToolbar = false }: { hideBottomToolbar?: boolean }) => (
   <ReactFlowProvider>
     <div style={{ width: "100vw", height: "100vh" }}>
-      <TeamForm />
+      <TeamForm hideBottomToolbar={hideBottomToolbar} />
     </div>
   </ReactFlowProvider>
 );

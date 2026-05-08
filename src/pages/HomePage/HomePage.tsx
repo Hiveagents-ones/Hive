@@ -153,8 +153,8 @@ export function HomePage({ className }: HomePageProps) {
   const is_new_user = location.state?.is_new_user || false;
   const userInfoParmas = useUserProfile();
   const { setHeaderHidden } = useAppContext();
-  const { projectError, setProjectError } = useAppContext();
-  const [messageApi, contextHolderMessage] = antMessage.useMessage();
+  const { handleApiError } = useAppContext();
+  const [_messageApi, contextHolderMessage] = antMessage.useMessage();
   const [showRequirements, setShowRequirements] = useState(false);
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [isWelcomeFading, setIsWelcomeFading] = useState(false);
@@ -484,6 +484,7 @@ export function HomePage({ className }: HomePageProps) {
         }
       } catch (err) {
         console.error("Failed to load project conversation:", err);
+        handleApiError(err);
       }
     })();
     return () => {
@@ -964,7 +965,7 @@ export function HomePage({ className }: HomePageProps) {
                 deliveryStandards: data.requirement.deliveryStandards || [],
                 isStreaming: false,
                 isImplicit: data.isImplicit || false,
-                reason: data.requirement.reason || '',
+                reason: data.requirement.reason || "",
               });
               // 清理对应的流式临时 key
               const streamKey = data.isImplicit
@@ -991,7 +992,7 @@ export function HomePage({ className }: HomePageProps) {
                     existingReq.deliveryStandards,
                   isStreaming: mapKey === currentStreamingIndex,
                   isImplicit: data.isImplicit || false,
-                  reason: data.requirement.reason || '',
+                  reason: data.requirement.reason || "",
                 });
               } else {
                 // 创建新需求
@@ -1002,7 +1003,7 @@ export function HomePage({ className }: HomePageProps) {
                   deliveryStandards: data.requirement.deliveryStandards || [],
                   isStreaming: mapKey === currentStreamingIndex,
                   isImplicit: data.isImplicit || false,
-                  reason: data.requirement.reason || '',
+                  reason: data.requirement.reason || "",
                 });
               }
             }
@@ -1173,15 +1174,14 @@ export function HomePage({ className }: HomePageProps) {
               id: req.id.toString(),
               content: req.content,
               type: mapReqType(req.type),
-              deliveryStandards:
-                Array.isArray(req.deliveryStandards)
-                  ? req.deliveryStandards.map((ds) =>
-                      typeof ds === "string" ? ds : ds.content,
-                    )
-                  : [],
+              deliveryStandards: Array.isArray(req.deliveryStandards)
+                ? req.deliveryStandards.map((ds) =>
+                    typeof ds === "string" ? ds : ds.content,
+                  )
+                : [],
               isStreaming: false,
               isImplicit: req.isImplicit || false,
-              reason: req.reason || '',
+              reason: req.reason || "",
             });
 
             if (
@@ -1269,7 +1269,7 @@ export function HomePage({ className }: HomePageProps) {
       // If the done event was already received, the core chat data is intact.
       // Don't overwrite the successfully received messages.
       if (!chatDoneReceived) {
-        antMessage.error("发送消息失败，请稍后重试");
+        handleApiError(err);
 
         setMessages((prev) => {
           return prev.map((msg) =>
@@ -1303,36 +1303,27 @@ export function HomePage({ className }: HomePageProps) {
   );
 
   const handleConfirmRequirements = useCallback(() => {
-    // 从 context 获取当前错误
-    const error = projectError;
-
-    if (error) {
-      if (error.includes("403")) {
-        openNotification();
-        window.dispatchEvent(new CustomEvent("openSidebarDrawer"));
-      } else if (error.includes("400")) {
-        messageApi.error(
-          "请求错误，请检查输入内容或稍后重试。如问题持续，请联系技术支持。",
-        );
-      }
-      // 清除错误，避免下次重复
-      setProjectError(null);
-      return;
-    }
-
-    // 没有错误，正常跳转
     navigate("/teamFormTree", {
       state: { messages, requirements, conversationId },
     });
-  }, [
-    projectError,
-    setProjectError,
-    navigate,
-    messages,
-    requirements,
-    conversationId,
-    messageApi,
-  ]);
+    // 旧的错误检查逻辑已注释（由 handleApiError 统一处理）
+    // const error = projectError;
+    // if (error) {
+    //   if (error.includes("403")) {
+    //     openNotification();
+    //     window.dispatchEvent(new CustomEvent("openSidebarDrawer"));
+    //   } else if (error.includes("400")) {
+    //     messageApi.error(
+    //       "请求错误，请检查输入内容或稍后重试。如问题持续，请联系技术支持。",
+    //     );
+    //   }
+    //   setProjectError(null);
+    //   return;
+    // }
+    // navigate("/teamFormTree", {
+    //   state: { messages, requirements, conversationId },
+    // });
+  }, [navigate, messages, requirements, conversationId]);
 
   // 新建对话
   const handleNewConversation = useCallback(() => {

@@ -42,6 +42,7 @@ import DelConfirmModal from "./components/DelConfirmModal/DelConfirmModal";
 import FileMoveModal from "./components/FileMoveModal/FileMoveModal";
 import PreviewModal from "./components/PreviewModal/PreviewModal";
 import { fileApi, tenantApi } from "@/api";
+import { useAppContext } from "@/contexts/AppContext";
 import styles from "./FileUpload.module.css";
 import fileIcon from "@/assets/file_icon.png";
 import activeFileIcon from "@/assets/active_file_icon.png";
@@ -64,6 +65,19 @@ import fileCheckIcon from "@/assets/file_check_icon.png";
 import folderImg from "@/assets/folder_img.png";
 import fileUploadFilterIcon from "@/assets/file_upload_filter_icon.png";
 // import fileZipIcon from "@/assets/file_zip_icon.png";
+
+function formatDateTime(isoString: string): string {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (isNaN(date.getTime())) return isoString;
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  const h = String(date.getHours()).padStart(2, "0");
+  const min = String(date.getMinutes()).padStart(2, "0");
+  const s = String(date.getSeconds()).padStart(2, "0");
+  return `${y}-${m}-${d} ${h}:${min}:${s}`;
+}
 
 const { Dragger } = Upload;
 
@@ -116,6 +130,7 @@ interface UploadFileItem {
 
 const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
   const [messageApi, contextHolder] = message.useMessage();
+  const { handleApiError } = useAppContext();
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   // 存储用户配额信息
   const [userQuota, setUserQuota] = useState<UserQuotaInfo | null>(null);
@@ -364,7 +379,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       setIsUploadVisible(false);
     } catch (error) {
       console.log("获取文件列表失败", error);
-      messageApi.error("获取文件列表失败");
+      handleApiError(error);
     }
   };
 
@@ -523,7 +538,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       setIsUploadVisible(false);
     } catch (error) {
       console.log("获取文件列表失败", error);
-      messageApi.error("获取文件列表失败");
+      handleApiError(error);
     }
   };
 
@@ -724,7 +739,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         const errorMessage =
           error instanceof Error ? error.message : "上传失败";
         updateFileStatus(fileItemId, "error", 0, undefined, errorMessage);
-        messageApi.error(`${file.name} 上传失败: ${errorMessage}`);
+        handleApiError(error);
       } finally {
         // 无论成功还是失败，都从集合中移除
         uploadingFileNamesRef.current.delete(file.name);
@@ -928,7 +943,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       await refreshCurrentFileList();
     } catch (error) {
       console.error("创建文件夹失败:", error);
-      messageApi.error("创建文件夹失败");
+      handleApiError(error);
       // 移除临时文件夹
       setFileList((prev) => prev.filter((item) => item.id !== itemId));
       setNewFolderId(null);
@@ -1005,8 +1020,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
         }
         setEditingName("");
         setSelectedItemId(null);
-      } catch {
-        messageApi.error("重命名失败");
+      } catch (error) {
+        handleApiError(error);
       }
     }
   };
@@ -1146,8 +1161,8 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
     try {
       const res = await fileApi.getFolders();
       setMoveFolders(res.map((f) => ({ id: f.id, name: f.name })));
-    } catch {
-      messageApi.error("获取文件夹列表失败");
+    } catch (error) {
+      handleApiError(error);
       return;
     }
     setIsShowFileMenu(false);
@@ -1236,7 +1251,7 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
       messageApi.success(`找到 ${list.length} 个结果`);
     } catch (error) {
       console.error("搜索失败", error);
-      messageApi.error("搜索失败");
+      handleApiError(error);
     }
   };
 
@@ -1511,7 +1526,9 @@ const FileUpload: React.FC<FileUpLoadProps> = ({ onClose }) => {
             ) : (
               <div className={styles.fileLateralFileName}>{item.name}</div>
             )}
-            <div className={styles.fileLateralFileTime}>{item.updatedAt}</div>
+            <div className={styles.fileLateralFileTime}>
+              {formatDateTime(item.createdAt || item.updatedAt)}
+            </div>
           </div>
         </div>
         <div className={styles.fileLateralItemAction}>

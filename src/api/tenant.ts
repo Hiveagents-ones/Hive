@@ -23,14 +23,19 @@ export interface TierFeatures {
 export interface QuotaInfo {
   tier: string;
   supporterNumber: string | null;
+  isSupporter: boolean;
   creditsBalance: number;
   walletBalanceCny: string;
   subscriptionExpiresAt: string | null;
+  proExpiresAt: string | null;
+  maxExpiresAt: string | null;
   concurrentTasks: { running: number; limit: number };
   projects: { used: number; limit: number };
   storage: { usedBytes: number; limitBytes: number; fileCount: number };
   fileSizeLimitBytes: number;
   features: TierFeatures;
+  creditsPerMonth: number;
+  /** @deprecated 后端将在前端迁移完成后移除，使用 creditsPerMonth */
   monthlyCredits: number;
   supportResponseHours: number;
   
