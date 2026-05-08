@@ -20,6 +20,7 @@ import { projectApi, taskApi, userApi, tenantApi } from "@/api";
 import type { ProjectListItem, Task, UserProfile, QuotaInfo } from "@/api";
 import { message } from "antd";
 import { useNavigate } from "react-router-dom";
+import { useAppContext } from "@/contexts/AppContext";
 import moreLeft from "../../assets/more-left.png";
 import moreRight from "../../assets/more-right.png";
 import badgeFree from "../../assets/history-img1.webp";
@@ -75,10 +76,26 @@ export interface OverviewHistoryProps {
   className?: string;
 }
 
+function formatRemaining(iso: string): string {
+  const end = new Date(iso);
+  const now = new Date();
+  if (end.getFullYear() >= 9999) {
+    return "永久有效";
+  }
+  const diffMs = end.getTime() - now.getTime();
+  if (diffMs <= 0) return "已过期";
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const dateStr = end
+    .toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" })
+    .replace(/\//g, "-");
+  return `剩 ${diffDays} 天（到期 ${dateStr}）`;
+}
+
 export function OverviewHistory() {
   const pieChartRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const navigate = useNavigate();
+  const { handleApiError } = useAppContext();
   // 用户信息状态
   const [userInfo, setUserInfo] = useState<UserProfile | null>(null);
   const [userLoading, setUserLoading] = useState(true);
@@ -214,7 +231,7 @@ export function OverviewHistory() {
       } catch (err) {
         console.error("Failed to fetch data:", err);
         setFetchError("数据加载失败，请刷新页面重试");
-        message.error("数据加载失败，请刷新页面重试");
+        handleApiError(err);
       } finally {
         setLoading(false);
       }
@@ -422,7 +439,7 @@ export function OverviewHistory() {
         message.success({ content: "头像更新成功", key: "avatar" });
       } catch (err) {
         console.error("Failed to upload avatar:", err);
-        message.error({ content: "头像上传失败，请重试", key: "avatar" });
+        handleApiError(err);
       } finally {
         setAvatarUploading(false);
       }
@@ -435,7 +452,6 @@ export function OverviewHistory() {
     setEditingField(field);
     setEditValue(userInfo.nickname || "");
   };
-
 
   // 点击删除时的回调
   const handleDelete = (projectId: string) => {
@@ -470,18 +486,17 @@ export function OverviewHistory() {
       message.success("昵称更新成功");
     } catch (err) {
       console.error("Failed to update profile:", err);
-      message.error("更新失败，请重试");
+      handleApiError(err);
     } finally {
       setEditingField(null);
     }
   };
-console.log("quotaInfo",quotaInfo);
 
   return (
     <div className="overview">
       <HeaderSearch />
       {showModal && (
-        <PricingModal handleShowModal={() => setShowModal(false)} quotaInfo={quotaInfo}  />
+        <PricingModal handleShowModal={() => setShowModal(false)} />
       )}
       {/* 数据概览区域 */}
       <div style={{ margin: "0 auto", width: "90%" }}>
@@ -538,10 +553,21 @@ console.log("quotaInfo",quotaInfo);
                   })`,
                 }}
               >
-                {quotaInfo?.subscriptionExpiresAt && (
-                  <div className="time-text">
-                    有效时间：{new Date(quotaInfo.subscriptionExpiresAt).toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).replace(/\//g, "/")}
-                  </div>
+                {(quotaInfo?.proExpiresAt || quotaInfo?.maxExpiresAt) ? (
+                  <>
+                    {quotaInfo.maxExpiresAt && new Date(quotaInfo.maxExpiresAt) > new Date() && (
+                      <div className="time-text max-bucket">
+                        Max 权益：{formatRemaining(quotaInfo.maxExpiresAt)}
+                      </div>
+                    )}
+                    {quotaInfo.proExpiresAt && new Date(quotaInfo.proExpiresAt) > new Date() && (
+                      <div className="time-text pro-bucket">
+                        Pro 权益：{formatRemaining(quotaInfo.proExpiresAt)}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="time-text free">当前为免费档</div>
                 )}
                 {quotaInfo?.supporterNumber && (
                   <div className="bubble-text">NO.{quotaInfo.supporterNumber}</div>
