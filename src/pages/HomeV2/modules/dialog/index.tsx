@@ -6,6 +6,7 @@ import { useChatStreamStore } from "../../store/chatStreamStore";
 import { useChatStream } from "../../hooks/useChatStream";
 import type { ModuleDescriptor, Message } from "../types";
 import { Dialog } from "./Dialog";
+import { DialogEmptyState } from "./DialogEmptyState";
 
 // re-export Dialog 让既有 import 路径仍可用
 export { Dialog };
@@ -69,6 +70,24 @@ function DialogModule() {
     () => setIsChatContentCollapsed((c) => !c),
     [],
   );
+
+  // 空状态：未启动会话且无消息 → 显示居中欢迎页 + 输入框
+  const isEmpty =
+    !conversationId && storeMessages.length === 0 && !streamingContent;
+
+  if (isEmpty) {
+    return (
+      <DialogEmptyState
+        inputValue={inputValue}
+        onInputChange={onInputChange}
+        onSendMessage={onSendMessage}
+        isSending={isSending}
+        isUploading={isUploading}
+        fileList={fileList}
+        onFileChange={onFileChange}
+      />
+    );
+  }
 
   return (
     <Dialog
