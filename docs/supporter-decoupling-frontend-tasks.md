@@ -108,7 +108,7 @@ GET /api/v1/tenant/supporter-stats/    (注意是 tenant 单数,不是 tenants)
 export interface SupporterStats {
   totalLimit: number;       // 100
   currentCount: number;     // 已售份数
-  remaining: number;        // = total_limit - current_count
+  remaining: number;        // 剩余可售份数
 }
 
 export async function getSupporterStats(): Promise<SupporterStats> {

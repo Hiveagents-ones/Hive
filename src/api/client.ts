@@ -30,6 +30,7 @@ const PUBLIC_URLS = [
   '/auth/oauth/wechat/',
   '/auth/oauth/qq/',
   '/auth/token/refresh/',
+  "/tenant/supporter-stats/", 
 ];
 
 // Token refresh state

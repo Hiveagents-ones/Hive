@@ -13,7 +13,9 @@ import { Button, Input, Typography, message } from "antd";
 import { useSearchParams } from "react-router-dom";
 import { LoginComponent } from "../LoginComponent";
 import { createPaymentOrder, getPaymentOrderStatus } from "../../api/payment";
+import { getSupporterStats } from "../../api/tenant";
 import type { PaymentOrder } from "../../api/payment";
+import type { QuotaInfo } from "@/api";
 import type { AxiosError } from "axios";
 import SVG from "../../../src/assets/SVG.png";
 import tagOne from "../../../src/assets/tag-01.png";
@@ -22,13 +24,21 @@ import "./PricingModal.css";
 const { Text } = Typography;
 export interface PlanCardProps extends React.HTMLAttributes<HTMLDivElement> {
   handleShowModal?: () => void;
+  quotaInfo?: QuotaInfo | null;
 }
+
 // --- 类型定义 ---
 type PlanType = "free" | "pro" | "supporter" | "max" | "prepaid";
 type RightPanelType = "login" | "payment";
 
-// 固定初始卡片顺序（3 层级卡 + 支持者独立一栏，积分充值在底部）
-const INITIAL_PLAN_ORDER: PlanType[] = ["free", "pro", "max", "supporter", "prepaid"];
+// 固定初始卡片顺序
+const INITIAL_PLAN_ORDER: PlanType[] = [
+  "free",
+  "pro",
+  "max",
+  "supporter",
+  "prepaid",
+];
 
 interface Plan {
   id: PlanType;
@@ -53,16 +63,19 @@ const AMOUNT_OPTIONS = [
 ];
 
 export const PricingModal: React.FC<PlanCardProps> = (props) => {
+  const { quotaInfo } = props;
   const [searchParams, setSearchParams] = useSearchParams();
   const [activePlan, setActivePlan] = useState<PlanType>("free");
-  const [rightPanelType, setRightPanelType] = useState<RightPanelType>("payment");
-  const [pendingPayMethod, setPendingPayMethod] = useState<"alipay" | "wechat" | null>(null);
-  const [customAmount, setCustomAmount] = useState<string>(""); // 自定义输入金额
+  const [rightPanelType, setRightPanelType] =
+    useState<RightPanelType>("payment");
+  const [pendingPayMethod, setPendingPayMethod] = useState<
+    "alipay" | "wechat" | null
+  >(null);
+  const [customAmount, setCustomAmount] = useState<string>("");
   const [layoutMode, setLayoutMode] = useState<
     "multiCard" | "singleCardWithPanel"
   >("multiCard");
   const [panelVisible, setPanelVisible] = useState(false);
-  // 卡片排序：初始用固定数组，避免位置变化
   const [orderedPlans, setOrderedPlans] =
     useState<PlanType[]>(INITIAL_PLAN_ORDER);
 
@@ -81,9 +94,37 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   // 定时器引用
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Supporter 库存状态
+  const [supporterRemaining, setSupporterRemaining] = useState<number | null>(
+    100,
+  );
+  const [isSupporterSoldOut, setIsSupporterSoldOut] = useState<boolean | null>(
+    null,
+  );
+  const isSupporterOwned = !!(quotaInfo as any)?.isSupporter;
+  const supporterNumber = quotaInfo?.supporterNumber ?? "000";
+
+  // 获取 Supporter 库存
+  const fetchSupporterStats = useCallback(async () => {
+    try {
+      const res = await getSupporterStats();
+      const remaining = res.remaining ?? 0;
+      setSupporterRemaining(remaining);
+      setIsSupporterSoldOut(remaining <= 0);
+    } catch (err) {
+      setSupporterRemaining(0);
+      setIsSupporterSoldOut(false);
+    }
+  }, []);
+
+  //组件初始化 & 打开弹窗时刷新库存
+  useEffect(() => {
+    fetchSupporterStats();
+  }, [fetchSupporterStats]);
+
   useEffect(() => {
     if (customAmount) {
-      setSelectedAmount(""); // 清空预设金额选中
+      setSelectedAmount("");
     }
   }, [customAmount]);
 
@@ -96,14 +137,14 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     }
   }, [layoutMode]);
 
-  // 清理定时器（组件卸载时）
+  // 清理定时器
   useEffect(() => {
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
   }, []);
 
-  // 从 return_url 回来时自动查询订单状态
+  // 支付回调自动查询
   useEffect(() => {
     const orderNo = searchParams.get("order_no");
     if (orderNo) {
@@ -120,7 +161,11 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
           const status = await getPaymentOrderStatus(orderNo);
           if (status.status === "paid") {
             setPaymentSuccess(true);
-            message.success(currentOrder?.orderType === "subscription" ? "订阅成功！" : "充值成功！");
+            message.success(
+              currentOrder?.orderType === "subscription"
+                ? "订阅成功！"
+                : "充值成功！",
+            );
             setTimeout(() => {
               if (props.handleShowModal) props.handleShowModal();
               resetFullState();
@@ -141,7 +186,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 清除轮询定时器
+  // 清除轮询
   const clearAllTimers = useCallback(() => {
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
@@ -149,59 +194,68 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     }
   }, []);
 
-  // 获取实际金额（数字，单位: 元）
+  // 获取金额
   const getAmountCny = (): number => {
     if (customAmount) {
       return parseInt(customAmount, 10) || 0;
     }
-    // 从预设金额解析，如 "¥5" -> 5
     return parseInt(selectedAmount.replace("¥", ""), 10) || 0;
   };
 
-  // 开始轮询订单状态
+  // 轮询订单
   const startPolling = useCallback(
     (orderNo: string) => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
-
       pollTimerRef.current = setInterval(async () => {
         try {
           const status = await getPaymentOrderStatus(orderNo);
-
           if (status.status === "paid") {
             clearAllTimers();
             setWaitingForPayment(false);
             setPaymentSuccess(true);
-            message.success(currentOrder?.orderType === "subscription" ? "订阅成功！" : "充值成功！");
-
+            message.success(
+              currentOrder?.orderType === "subscription"
+                ? "订阅成功！"
+                : "充值成功！",
+            );
             setTimeout(() => {
-              if (props.handleShowModal) {
-                props.handleShowModal();
-              }
+              if (props.handleShowModal) props.handleShowModal();
               resetFullState();
             }, 3000);
-          } else if (status.status === "expired" || status.status === "failed") {
+          } else if (
+            status.status === "expired" ||
+            status.status === "failed"
+          ) {
             clearAllTimers();
             setWaitingForPayment(false);
-            message.info("支付已过期或失败，请重新发起");
+            message.info("支付已过期或失败");
             setSelectedPayMethod(null);
             setCurrentOrder(null);
           }
-        } catch {
-          // Polling error, silently continue
-        }
+        } catch {}
       }, 3000);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [clearAllTimers, props],
   );
 
-  // 判断当前是否为订阅模式
   const isSubscriptionMode = activePlan !== "prepaid" && activePlan !== "free";
 
-  // 创建支付订单
+  // 创建订单
   const handleCreateOrder = async (method: "alipay" | "wechat") => {
+    //  已购买则禁止下单
+    if (activePlan === "supporter" && isSupporterOwned) {
+      message.info("已购买 Supporter 套餐，无需重复购买");
+      return;
+    }
+
+    // ====== 新增：售罄禁止购买 ======
+    if (activePlan === "supporter" && isSupporterSoldOut) {
+      message.info("Supporter 已售罄，无法购买");
+      return;
+    }
+
     if (method === "wechat") {
-      message.info("微信支付即将上线，敬请期待");
+      message.info("微信支付即将上线");
       return;
     }
 
@@ -233,16 +287,10 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       setPaymentSuccess(false);
       setWaitingForPayment(true);
 
-      // 在新窗口打开支付宝收银台
-      if (order.qrCodeUrl) {
-        window.open(order.qrCodeUrl, "_blank");
-      }
-
-      // 开始轮询支付状态
+      if (order.qrCodeUrl) window.open(order.qrCodeUrl, "_blank");
       startPolling(order.orderNo);
     } catch (err: unknown) {
       setSelectedPayMethod(null);
-      // 401 → 未登录，切到右侧登录面板
       const axiosErr = err as AxiosError;
       if (axiosErr?.response?.status === 401) {
         setPendingPayMethod(method);
@@ -257,18 +305,19 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     }
   };
 
-  // 登录成功后回到支付面板，自动重试下单
-  const handleLoginSuccess = useCallback((_isNewUser?: boolean) => {
-    setRightPanelType("payment");
-    if (pendingPayMethod) {
-      setPendingPayMethod(null);
-      // 延迟一帧让状态更新后再发起请求
-      setTimeout(() => handleCreateOrder(pendingPayMethod), 0);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingPayMethod]);
+  // 登录成功
+  const handleLoginSuccess = useCallback(
+    (_isNewUser?: boolean) => {
+      setRightPanelType("payment");
+      if (pendingPayMethod) {
+        setPendingPayMethod(null);
+        setTimeout(() => handleCreateOrder(pendingPayMethod), 0);
+      }
+    },
+    [pendingPayMethod],
+  );
 
-  // 完全重置状态
+  // 重置状态
   const resetFullState = () => {
     clearAllTimers();
     setLayoutMode("multiCard");
@@ -285,14 +334,24 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
   };
 
   const handleClickClose = () => {
-    if (props.handleShowModal) {
-      props.handleShowModal();
-    }
+    if (props.handleShowModal) props.handleShowModal();
     resetFullState();
   };
 
-  // 点击卡片按钮
+  // 点击卡片
   const handleCardButtonClick = (planId: PlanType) => {
+    // ✅已购买 Supporter 禁止点击
+    if (planId === "supporter" && isSupporterOwned) {
+      message.info("已激活 Supporter 权益");
+      return;
+    }
+
+    // 售罄禁止点击
+    if (planId === "supporter" && isSupporterSoldOut) {
+      message.info("Supporter 已售罄");
+      return;
+    }
+
     setActivePlan(planId);
     setLayoutMode("singleCardWithPanel");
     setSelectedAmount("");
@@ -304,7 +363,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setWaitingForPayment(false);
   };
 
-  // 回到初始 4 卡片状态
   const resetToMultiCard = () => {
     clearAllTimers();
     setLayoutMode("multiCard");
@@ -315,7 +373,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
     setWaitingForPayment(false);
   };
 
-  // --- 套餐数据 ---
+  // 套餐数据：动态控制按钮状态
   const plans: Plan[] = [
     {
       id: "free",
@@ -367,9 +425,19 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       title: "СОЮЗ",
       subtitle: "支持者",
       price: "¥168",
-      description: "限量 100 份 · 永久身份 · 售罄绝版",
-      buttonText: "立即购买",
-      disabled: false,
+      // 剩余份数 / 已售罄
+      description: isSupporterSoldOut
+        ? "限量 100 份 · 已售罄"
+        : `限量 100 份 · 剩 ${supporterRemaining} / 100 份`,
+      buttonText: isSupporterOwned
+        ? `已购买 #${supporterNumber}`
+        : isSupporterSoldOut === null
+          ? "加载中..."
+          : isSupporterSoldOut
+            ? "已售罄"
+            : "立即购买",
+      // 售罄自动禁用按钮
+      disabled: isSupporterSoldOut === null || isSupporterSoldOut,
       features: [
         "一次性赠送 1,680 积分",
         "赠送 1 个月 Max 全部功能",
@@ -424,17 +492,14 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         "linear-gradient(160deg, #1a1a2e 0%, #2a2a3e 40%, #3a3a4e 100%)",
     },
   ];
-  // 始终渲染所有卡片，通过 CSS class 控制动画
+
   const displayPlans = orderedPlans;
 
   const handleCustomAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, "");
     setCustomAmount(value);
-    if (value) {
-      setSelectedAmount(`¥${value}`);
-    } else {
-      setSelectedAmount("¥100");
-    }
+    if (value) setSelectedAmount(`¥${value}`);
+    else setSelectedAmount("¥100");
   };
 
   return (
@@ -442,16 +507,16 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
       <div className="pricing-modal">
         <CloseOutlined className="modal-close" onClick={handleClickClose} />
 
-        {/* 顶部标题 */}
         <div className="modal-header">
           <span className="pricing-tag">
-            {" "}
             <img src={tagOne} />
             <span>Pricing</span>
           </span>
           <h2>
             {paymentSuccess
-              ? (currentOrder?.orderType === "subscription" ? "订阅成功" : "充值成功")
+              ? currentOrder?.orderType === "subscription"
+                ? "订阅成功"
+                : "充值成功"
               : waitingForPayment
                 ? "等待支付完成"
                 : "找到适合你的套餐"}
@@ -460,9 +525,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         </div>
 
         <div className={`modal-body ${layoutMode}`}>
-          {/* 左侧：返回按钮 + 卡片 */}
           <div className="card-wrapper">
-            {/* 返回按钮 — 仅在单卡模式下显示 */}
             {layoutMode === "singleCardWithPanel" && (
               <div className="back-to-plans" onClick={resetToMultiCard}>
                 <LeftOutlined />
@@ -470,183 +533,249 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
               </div>
             )}
             <div className="card-container">
-            {displayPlans.map((planId) => {
-              const plan = plans.find((p) => p.id === planId);
-              if (!plan) return null;
-              return (
-                <div
-                  key={plan.id}
-                  className={`plan-card plan-card--${plan.id} ${activePlan === plan.id ? "active" : ""} ${plan.id === "supporter" && layoutMode !== "singleCardWithPanel" ? "supporter-card" : ""} ${(layoutMode === "singleCardWithPanel" && activePlan !== plan.id) || (layoutMode === "multiCard" && plan.id === "prepaid") ? "plan-card--collapsed" : ""}`}
-                  style={{ background: plan.gradient }}
-                >
-                  {/* 拉丝纹理 */}
-                  <div className="plan-card__brushed" />
-                  {/* 切角装饰 */}
-                  <div className="plan-card__corner plan-card__corner--tl" />
-                  <div className="plan-card__corner plan-card__corner--br" />
-
+              {displayPlans.map((planId) => {
+                const plan = plans.find((p) => p.id === planId);
+                if (!plan) return null;
+                return (
                   <div
-                    className="recommended-card-content"
+                    key={plan.id}
+                    className={`plan-card plan-card--${plan.id} ${activePlan === plan.id ? "active" : ""} ${plan.id === "supporter" && layoutMode !== "singleCardWithPanel" ? "supporter-card" : ""} ${(layoutMode === "singleCardWithPanel" && activePlan !== plan.id) || (layoutMode === "multiCard" && plan.id === "prepaid") ? "plan-card--collapsed" : ""}`}
                     style={{
-                      padding: "24px 24px 16px",
-                      display: "flex",
-                      flexDirection: "column",
+                      background: plan.gradient,
+                      opacity:
+                        plan.id === "supporter" && isSupporterOwned ? 0.8 : 1,
+                      cursor:
+                        plan.id === "supporter" && isSupporterOwned
+                          ? "not-allowed"
+                          : "pointer",
                     }}
                   >
-                    {plan.isRecommended && (
-                      <div className="recommend-tag">
-                        <img src={SVG} />
-                        <span>推荐</span>
-                      </div>
-                    )}
-                    {plan.subtitle && <span className="plan-subtitle">{plan.subtitle}</span>}
-                    <h3 className="plan-title">{plan.title}</h3>
-                    <p className="plan-price">
-                      {plan.price}
-                      {plan.price && <span>{plan.id === "supporter" ? " 一次性" : "/月"}</span>}
-                    </p>
-                    <p className="plan-description">{plan.description}</p>
-                    <Button
-                      className={`plan-button plan-button--${plan.id}`}
-                      onClick={() => handleCardButtonClick(plan.id)}
-                      disabled={plan.disabled}
+                    <div className="plan-card__brushed" />
+                    <div className="plan-card__corner plan-card__corner--tl" />
+                    <div className="plan-card__corner plan-card__corner--br" />
+
+                    <div
+                      className="recommended-card-content"
+                      style={{
+                        padding: "24px 24px 16px",
+                        flexDirection: "column",
+                        display: "flex",
+                      }}
                     >
-                      {plan.buttonText}
-                    </Button>
-                  </div>
+                      {plan.isRecommended && (
+                        <div className="recommend-tag">
+                          <img src={SVG} />
+                          <span>推荐</span>
+                        </div>
+                      )}
 
-                  {/* 铆钉分隔线 */}
-                  <div className="plan-card__divider">
-                    <span className="plan-card__rivet" />
-                    <span className="plan-card__line" />
-                    <span className="plan-card__rivet" />
-                  </div>
+                      {/*  已购买徽章 */}
+                      {plan.id === "supporter" && isSupporterOwned && (
+                        <div
+                          style={{
+                            background: "#f5d393",
+                            color: "#7a4b00",
+                            padding: "4px 10px",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            marginBottom: "8px",
+                            fontWeight: "bold",
+                            width: "fit-content",
+                          }}
+                        >
+                          已激活 · 专属编号 #{supporterNumber}
+                        </div>
+                      )}
 
-                  <ul className="plan-features">
-                    {plan.features.map((feat, idx) => {
-                      const isUnavailable = feat.startsWith("!");
-                      const isExclusive = feat.startsWith("★");
-                      const text = isUnavailable ? feat.slice(1) : isExclusive ? feat.slice(2) : feat;
-                      return (
-                        <li key={idx} className={isUnavailable ? "feat-unavailable" : isExclusive ? "feat-exclusive" : ""}>
-                          {isUnavailable ? (
-                            <CloseOutlined className="feat-icon" />
-                          ) : text.includes("存储") ? (
-                            <CloudOutlined className="feat-icon" />
-                          ) : (
-                            <CheckOutlined className="feat-icon" />
-                          )}
-                          {text}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                      {plan.subtitle && (
+                        <span className="plan-subtitle">{plan.subtitle}</span>
+                      )}
+                      <h3 className="plan-title">{plan.title}</h3>
+                      <p className="plan-price">
+                        {plan.price}
+                        {plan.price && (
+                          <span>
+                            {plan.id === "supporter" ? " 一次性" : "/月"}
+                          </span>
+                        )}
+                      </p>
+                      <p className="plan-description">{plan.description}</p>
+                      <Button
+                        className={`plan-button plan-button--${plan.id}`}
+                        onClick={() => handleCardButtonClick(plan.id)}
+                        disabled={plan.disabled}
+                      >
+                        {plan.buttonText}
+                      </Button>
+                    </div>
 
-                  {/* 底部斜线装饰 */}
-                  <div className="plan-card__stripes">
-                    <span /><span /><span />
+                    <div className="plan-card__divider">
+                      <span className="plan-card__rivet" />
+                      <span className="plan-card__line" />
+                      <span className="plan-card__rivet" />
+                    </div>
+
+                    <ul className="plan-features">
+                      {plan.features.map((feat, idx) => {
+                        const isUnavailable = feat.startsWith("!");
+                        const isExclusive = feat.startsWith("★");
+                        const text = isUnavailable
+                          ? feat.slice(1)
+                          : isExclusive
+                            ? feat.slice(2)
+                            : feat;
+                        return (
+                          <li
+                            key={idx}
+                            className={
+                              isUnavailable
+                                ? "feat-unavailable"
+                                : isExclusive
+                                  ? "feat-exclusive"
+                                  : ""
+                            }
+                          >
+                            {isUnavailable ? (
+                              <CloseOutlined className="feat-icon" />
+                            ) : text.includes("存储") ? (
+                              <CloudOutlined className="feat-icon" />
+                            ) : (
+                              <CheckOutlined className="feat-icon" />
+                            )}
+                            {text}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <div className="plan-card__stripes">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </div>
 
-          {/* 右侧面板区域 */}
           {layoutMode === "singleCardWithPanel" && (
             <div className={`right-panel ${panelVisible ? "fade-in" : ""}`}>
-              {/* 登录面板 — 由 create-order 401 触发 */}
               {rightPanelType === "login" && (
                 <div className="login-panel">
                   <LoginComponent onLoginSuccess={handleLoginSuccess} />
                   <Text className="agreement-text">
                     通过注册表明您同意
-                    <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+                    <span
+                      style={{ textDecoration: "underline", cursor: "pointer" }}
+                    >
                       用户协议
                     </span>
                     和
-                    <span style={{ textDecoration: "underline", cursor: "pointer" }}>
+                    <span
+                      style={{ textDecoration: "underline", cursor: "pointer" }}
+                    >
                       隐私政策
                     </span>
                   </Text>
                 </div>
               )}
 
-              {/* 支付面板 */}
               {rightPanelType === "payment" && (
                 <div className="payment-panel">
                   {!selectedPayMethod ? (
                     <div>
-                      {/* 订阅模式：直接显示支付按钮 */}
                       {isSubscriptionMode ? (
                         <div style={{ textAlign: "center", padding: "20px 0" }}>
-                          <p style={{ fontSize: "16px", color: "#e0e0e0", marginBottom: "8px" }}>
-                            {activePlan === "supporter" ? "购买" : "订阅"} {plans.find(p => p.id === activePlan)?.title}
+                          <p style={{ fontSize: "16px", color: "#e0e0e0" }}>
+                            {activePlan === "supporter" ? "购买" : "订阅"}{" "}
+                            {plans.find((p) => p.id === activePlan)?.title}
                           </p>
-                          <p style={{ fontSize: "32px", fontWeight: 700, color: "#e0e0e0", marginBottom: "4px" }}>
-                            {plans.find(p => p.id === activePlan)?.price}
-                            {activePlan !== "supporter" && <span style={{ fontSize: "14px", fontWeight: 400 }}>/月</span>}
+                          <p
+                            style={{
+                              fontSize: "32px",
+                              fontWeight: 700,
+                              color: "#e0e0e0",
+                            }}
+                          >
+                            {plans.find((p) => p.id === activePlan)?.price}
+                            {activePlan !== "supporter" && (
+                              <span style={{ fontSize: "14px" }}>/月</span>
+                            )}
                           </p>
-                          <p style={{ fontSize: "13px", color: "#888", marginBottom: "32px" }}>
+                          <p style={{ fontSize: "13px", color: "#888" }}>
                             {activePlan === "supporter"
-                              ? "一次性购买，永久身份权益 + 1 个月 Max 全部功能"
-                              : "订阅后立即生效，有效期 30 天，到期后可手动续费"}
+                              ? "一次性购买，永久身份权益"
+                              : "订阅后立即生效，30天有效期"}
                           </p>
                         </div>
                       ) : (
-                      <div className="amount-selector">
-                        {AMOUNT_OPTIONS.map((opt) => (
-                          <Button
-                            key={opt.amount}
-                            className={`amount-btn ${selectedAmount === opt.amount ? "selected" : ""}`}
-                            onClick={() => {
-                              setSelectedAmount(opt.amount);
-                              setCustomAmount("");
-                            }}
-                          >
-                            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1.3 }}>
-                              <span>{opt.amount}</span>
-                              <span className="amount-credit">
-                                {opt.credits}
-                                {opt.bonus && <span className="amount-bonus">{opt.bonus}</span>}
+                        <div className="amount-selector">
+                          {AMOUNT_OPTIONS.map((opt) => (
+                            <Button
+                              key={opt.amount}
+                              className={`amount-btn ${selectedAmount === opt.amount ? "selected" : ""}`}
+                              onClick={() => {
+                                setSelectedAmount(opt.amount);
+                                setCustomAmount("");
+                              }}
+                            >
+                              <span
+                                style={{
+                                  flexDirection: "column",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span>{opt.amount}</span>
+                                <span className="amount-credit">
+                                  {opt.credits}
+                                  {opt.bonus && (
+                                    <span className="amount-bonus">
+                                      {opt.bonus}
+                                    </span>
+                                  )}
+                                </span>
                               </span>
-                            </span>
-                          </Button>
-                        ))}
-                        <div
-                          className={`amount-btn ${
-                            customAmount ? "selected" : ""
-                          }`}
-                        >
-                          <Input
-                            placeholder=""
-                            className="amount-input"
-                            value={customAmount}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              borderBottom: "1px solid rgba(255,255,255,0.2)",
-                              borderRadius: "0",
-                              color: "#e0e0e0",
-                              fontSize: "30px",
-                              textAlign: "center",
-                            }}
-                            onChange={handleCustomAmountChange}
-                          />
-                          <span>元</span>
+                            </Button>
+                          ))}
+                          <div
+                            className={`amount-btn ${customAmount ? "selected" : ""}`}
+                          >
+                            <Input
+                              className="amount-input"
+                              value={customAmount}
+                              placeholder=""
+                              style={{
+                                background: "none",
+                                border: "none",
+                                borderBottom: "1px solid rgba(255,255,255,0.2)",
+                                color: "#e0e0e0",
+                                fontSize: "30px",
+                                textAlign: "center",
+                                borderRadius: "0",
+                              }}
+                              onChange={handleCustomAmountChange}
+                            />
+                            <span>元</span>
+                          </div>
                         </div>
-                      </div>
                       )}
                       <div
                         className="linear-gradient"
-                        style={{ margin: isSubscriptionMode ? "24px auto" : "80px auto" }}
+                        style={{
+                          margin: isSubscriptionMode
+                            ? "24px auto"
+                            : "80px auto",
+                        }}
                       ></div>
                       <div className="payment-methods">
                         <Button
                           className="pay-btn alipay"
                           onClick={() => handleCreateOrder("alipay")}
                           disabled={
-                            (!isSubscriptionMode && !selectedAmount && !customAmount) || isCreatingOrder
+                            (!isSubscriptionMode &&
+                              !selectedAmount &&
+                              !customAmount) ||
+                            isCreatingOrder
                           }
                           loading={isCreatingOrder}
                         >
@@ -656,7 +785,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           className="pay-btn wechat"
                           onClick={() => handleCreateOrder("wechat")}
                           disabled={true}
-                          title="微信支付即将上线"
                         >
                           <WechatOutlined style={{ fontSize: "41px" }} />
                           <span
@@ -673,7 +801,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                       </div>
                     </div>
                   ) : paymentSuccess ? (
-                    // 支付成功面板
                     <div
                       className="qr-pay-panel"
                       style={{ textAlign: "center", paddingTop: "40px" }}
@@ -686,16 +813,17 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                         }}
                       />
                       <p style={{ fontSize: "20px", color: "#e0e0e0" }}>
-                        {currentOrder?.orderType === "subscription" ? "订阅成功" : "充值成功"}
+                        {currentOrder?.orderType === "subscription"
+                          ? "订阅成功"
+                          : "充值成功"}
                       </p>
                       <p style={{ fontSize: "14px", color: "#888" }}>
                         {currentOrder?.orderType === "subscription"
-                          ? `已开通 ${plans.find(p => p.id === currentOrder?.subscriptionTier)?.title || currentOrder?.subscriptionTier} 套餐`
+                          ? `已开通 ${plans.find((p) => p.id === currentOrder?.subscriptionTier)?.title || currentOrder?.subscriptionTier} 套餐`
                           : `已充值 ¥${currentOrder?.amountCny} 元`}
                       </p>
                     </div>
                   ) : (
-                    // 等待支付面板
                     <div className="qr-pay-panel">
                       <div
                         className="sub-title"
@@ -707,12 +835,8 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                           setWaitingForPayment(false);
                         }}
                       >
-                        {" "}
                         <LeftOutlined
-                          style={{
-                            fontSize: "18px",
-                            color: "#888",
-                          }}
+                          style={{ fontSize: "18px", color: "#888" }}
                         />
                         <span style={{ marginLeft: "8px" }}>返回</span>
                       </div>
@@ -722,32 +846,40 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                             display: "flex",
                             flexDirection: "column",
                             alignItems: "center",
-                            justifyContent: "center",
                             padding: "40px 0",
+                            justifyContent: "center",
                           }}
                         >
                           {isCreatingOrder ? (
                             <LoadingOutlined
-                              style={{ fontSize: "48px", color: "#1890ff", marginBottom: "24px" }}
+                              style={{ fontSize: "48px", color: "#1890ff" }}
                             />
                           ) : (
                             <AlipayOutlined
-                              style={{ fontSize: "64px", color: "#1677ff", marginBottom: "24px" }}
+                              style={{ fontSize: "64px", color: "#1677ff" }}
                             />
                           )}
-                          <p style={{ fontSize: "18px", color: "#e0e0e0", marginBottom: "8px" }}>
-                            {isCreatingOrder ? "正在创建订单..." : "已跳转到支付宝收银台"}
+                          <p style={{ fontSize: "18px", color: "#e0e0e0" }}>
+                            {isCreatingOrder
+                              ? "正在创建订单..."
+                              : "已跳转到支付宝收银台"}
                           </p>
                           {!isCreatingOrder && (
-                            <p style={{ fontSize: "14px", color: "#888", textAlign: "center" }}>
+                            <p
+                              style={{
+                                fontSize: "14px",
+                                color: "#888",
+                                textAlign: "center",
+                              }}
+                            >
                               请在新打开的页面中完成支付，支付完成后此页面将自动更新
                             </p>
                           )}
                         </div>
                         <p className="qr-desc">
                           {currentOrder?.orderType === "subscription"
-                            ? `订阅 ${plans.find(p => p.id === currentOrder?.subscriptionTier)?.title || ""} 支付宝 — ¥${currentOrder.amountCny}`
-                            : `积分充值 支付宝 — ${currentOrder ? `¥${currentOrder.amountCny}` : (selectedAmount || `¥${customAmount}`)}`}
+                            ? `订阅 ${plans.find((p) => p.id === currentOrder?.subscriptionTier)?.title || ""} 支付宝 — ¥${currentOrder.amountCny}`
+                            : `积分充值 支付宝 — ${currentOrder ? `¥${currentOrder.amountCny}` : selectedAmount || `¥${customAmount}`}`}
                         </p>
                       </div>
                       <div className="qr-actions">
@@ -764,7 +896,11 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
                                 clearAllTimers();
                                 setWaitingForPayment(false);
                                 setPaymentSuccess(true);
-                                message.success(currentOrder?.orderType === "subscription" ? "订阅成功！" : "充值成功！");
+                                message.success(
+                                  currentOrder?.orderType === "subscription"
+                                    ? "订阅成功！"
+                                    : "充值成功！",
+                                );
                               } else {
                                 message.info("暂未检测到支付，请稍后再试");
                               }
@@ -801,7 +937,6 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
           )}
         </div>
 
-        {/* 积分充值区（仅在多卡片模式下显示） */}
         {layoutMode === "multiCard" && (
           <div className="credits-section">
             <div className="credits-section-inner">
