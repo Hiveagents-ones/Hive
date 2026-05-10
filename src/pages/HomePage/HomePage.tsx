@@ -25,10 +25,12 @@ import {
 import type { UploadFile, UploadProps } from "antd";
 import { useAppContext } from "../../contexts/AppContext";
 import type { Message, Requirement } from "../../components";
+import type { EstimatedRole } from "@/components/RequirementsLayout/RequirementsLayout";
 import type { Requirement as ApiRequirement } from "@/api/types";
 import type { Deliverable, AnalysisPhase } from "@/api/conversation";
 import type { UserProfile } from "@/api";
 import { conversationApi, projectApi } from "@/api";
+import useLaunchSequence from "@/hooks/useLaunchSequence";
 import {
   FilePdfOutlined,
   FileTextOutlined,
@@ -164,6 +166,14 @@ export function HomePage({ className }: HomePageProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
+  // P-E: in-stream team estimator state
+  const [estimatedRoles, setEstimatedRoles] = useState<EstimatedRole[]>([]);
+  const [isTeamEstimating, setIsTeamEstimating] = useState(false);
+  const [teamEstimateError, setTeamEstimateError] = useState<string>("");
+  // Project ID resolved from URL or after createConversation (for launch sequence)
+  const [projectId, setProjectId] = useState<number | null>(
+    projectIdFromUrl ? Number(projectIdFromUrl) : null,
+  );
   const [showModal, setShowModal] = useState(false);
   const [_loading, setLoading] = useState(false);
   // 当前对话 ID（实时对话模式）
@@ -234,6 +244,9 @@ export function HomePage({ className }: HomePageProps) {
   );
   const [showGuidance, setShowGuidance] = useState(is_new_user);
   const [isShowFileUpload, setIsShowFileUpload] = useState<boolean>(false);
+
+  // P-E: launch sequence hook (signature finalized in Task 11)
+  const launchSequence = useLaunchSequence({ navigate });
 
   // 设计生成控制回调
   const handleDesignBackground = useCallback(async () => {
@@ -449,6 +462,7 @@ export function HomePage({ className }: HomePageProps) {
       try {
         const proj = await projectApi.getProject(Number(projectIdFromUrl));
         if (cancelled || !proj.mainConversation) return;
+        setProjectId(proj.id);
         const conv = await conversationApi.getConversation(
           proj.mainConversation,
         );
@@ -753,6 +767,10 @@ export function HomePage({ className }: HomePageProps) {
         });
         currentConversationId = newConversation.id;
         setConversationId(currentConversationId);
+        // Backend auto-creates a Project for the new conversation
+        if (newConversation.project != null) {
+          setProjectId(newConversation.project);
+        }
       }
 
       // 使用Map来管理需求，预填充已有需求以支持增量更新
@@ -1141,6 +1159,28 @@ export function HomePage({ className }: HomePageProps) {
             });
           },
 
+          // P-E: in-stream team estimator
+          onTeamEstimateStart: () => {
+            setIsTeamEstimating(true);
+            setEstimatedRoles([]);
+            setTeamEstimateError("");
+          },
+          onRoleEstimate: (data) => {
+            const r = data.role || { name: "", brief: "", assignedRequirementIds: [] };
+            setEstimatedRoles((prev) => [
+              ...prev,
+              {
+                name: r.name ?? "",
+                brief: r.brief ?? "",
+                assignedRequirementIds: r.assignedRequirementIds ?? [],
+              },
+            ]);
+          },
+          onTeamEstimateEnd: (data) => {
+            setIsTeamEstimating(false);
+            if (data.error) setTeamEstimateError(String(data.error));
+          },
+
           onDone: (data) => {
             chatDoneReceived = true;
             // 转换消息格式
@@ -1302,28 +1342,20 @@ export function HomePage({ className }: HomePageProps) {
     [handleSendMessage],
   );
 
-  const handleConfirmRequirements = useCallback(() => {
-    navigate("/teamFormTree", {
-      state: { messages, requirements, conversationId },
+  const handleConfirmRequirements = useCallback(async () => {
+    if (!conversationId || !projectId) {
+      antMessage.error("conversation 或 project 缺失,无法启动");
+      return;
+    }
+    // launchSequence runs confirmTeam + startExecution, then navigation
+    // happens inside the sequence (see useLaunchSequence Phase D).
+    await launchSequence.run({
+      projectId,
+      conversationId,
+      requirementText: messages.map((m) => m.content).join("\n"),
+      slotCards: [], // no longer used; kept for shape compat with old hook
     });
-    // 旧的错误检查逻辑已注释（由 handleApiError 统一处理）
-    // const error = projectError;
-    // if (error) {
-    //   if (error.includes("403")) {
-    //     openNotification();
-    //     window.dispatchEvent(new CustomEvent("openSidebarDrawer"));
-    //   } else if (error.includes("400")) {
-    //     messageApi.error(
-    //       "请求错误，请检查输入内容或稍后重试。如问题持续，请联系技术支持。",
-    //     );
-    //   }
-    //   setProjectError(null);
-    //   return;
-    // }
-    // navigate("/teamFormTree", {
-    //   state: { messages, requirements, conversationId },
-    // });
-  }, [navigate, messages, requirements, conversationId]);
+  }, [conversationId, projectId, messages, launchSequence]);
 
   // 新建对话
   const handleNewConversation = useCallback(() => {
@@ -1445,7 +1477,15 @@ export function HomePage({ className }: HomePageProps) {
               streamingRequirementIndex={streamingRequirementIndex}
               externalMessagesRef={messagesContainerRef}
               // V2 Props - 原型预览和内嵌输入框
-              showPrototypePreview={showDesignPreview || isDesignGenerating}
+              showPrototypePreview={
+                showDesignPreview ||
+                isDesignGenerating ||
+                estimatedRoles.length > 0 ||
+                isTeamEstimating
+              }
+              estimatedRoles={estimatedRoles}
+              isTeamEstimating={isTeamEstimating}
+              teamEstimateError={teamEstimateError}
               designSessionId={designSessionId}
               isDesignGenerating={isDesignGenerating}
               designPhase={designPhase}

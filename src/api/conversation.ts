@@ -416,6 +416,26 @@ export interface ChatStreamCouplingDoneEvent {
   error?: boolean;
 }
 
+// P-E: in-stream team estimator events
+export interface ChatStreamTeamEstimateStartEvent {
+  message: string;
+}
+
+export interface ChatStreamRoleEstimateEvent {
+  role: {
+    name: string;
+    brief: string;
+    assignedRequirementIds: string[];
+  };
+  index: number;
+  total: number;
+}
+
+export interface ChatStreamTeamEstimateEndEvent {
+  roleCount: number;
+  error: string;
+}
+
 export type ChatStreamCallbacks = {
   onToken?: (token: string) => void;
   onStatus?: (data: ChatStreamStatusEvent) => void;
@@ -434,6 +454,9 @@ export type ChatStreamCallbacks = {
   onCouplingEstimate?: (data: ChatStreamCouplingEstimateEvent) => void;
   onCouplingDone?: (data: ChatStreamCouplingDoneEvent) => void;
   onBlueprintDone?: (data: ChatStreamBlueprintDoneEvent) => void;
+  onTeamEstimateStart?: (data: ChatStreamTeamEstimateStartEvent) => void;
+  onRoleEstimate?: (data: ChatStreamRoleEstimateEvent) => void;
+  onTeamEstimateEnd?: (data: ChatStreamTeamEstimateEndEvent) => void;
   onDone?: (data: ChatStreamDoneEvent) => void;
   onError?: (error: string) => void;
 };
@@ -668,6 +691,32 @@ export function _dispatchChatCentrifugoMessage(
         callbacks.onDesignResuming?.({
           sessionId: data.session_id as string,
           action: data.action as string,
+        });
+        break;
+      case 'team_estimate_start':
+        callbacks.onTeamEstimateStart?.({
+          message: (data.message as string) || '',
+        });
+        break;
+      case 'role_estimate': {
+        const roleRaw = (data.role as Record<string, unknown>) || {};
+        callbacks.onRoleEstimate?.({
+          role: {
+            name: (roleRaw.name as string) ?? '',
+            brief: (roleRaw.brief as string) ?? '',
+            assignedRequirementIds: Array.isArray(roleRaw.assigned_requirement_ids)
+              ? (roleRaw.assigned_requirement_ids as unknown[]).map(String)
+              : [],
+          },
+          index: (data.index as number) ?? 0,
+          total: (data.total as number) ?? 0,
+        });
+        break;
+      }
+      case 'team_estimate_end':
+        callbacks.onTeamEstimateEnd?.({
+          roleCount: (data.role_count as number) ?? 0,
+          error: (data.error as string) || '',
         });
         break;
       case 'done':
