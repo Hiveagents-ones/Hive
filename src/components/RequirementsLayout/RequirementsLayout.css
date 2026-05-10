@@ -2097,3 +2097,88 @@
   color: var(--color-text-body);
   line-height: 1.5;
 }
+
+/* P-E: Team tab content (role cards + states) */
+.requirements-layout__tab--active {
+  background: var(--color-brand-primary-lighter);
+  font-weight: 600;
+}
+.requirements-layout__tab--team:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.requirements-layout__tab-dot--team {
+  margin-right: 6px;
+  color: var(--color-brand-primary);
+}
+.requirements-layout__team-list {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.requirements-layout__role-card {
+  border: 1px solid var(--color-border-secondary);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--color-bg-elevated);
+}
+.requirements-layout__role-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.requirements-layout__role-icon {
+  color: var(--color-brand-primary);
+}
+.requirements-layout__role-name {
+  font-weight: 600;
+}
+.requirements-layout__role-brief {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.requirements-layout__role-reqs {
+  border-top: 1px dashed var(--color-border-tertiary);
+  padding-top: 8px;
+}
+.requirements-layout__role-reqs-label {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  margin-bottom: 4px;
+}
+.requirements-layout__role-reqs ul {
+  margin: 0;
+  padding-left: 4px;
+  list-style: none;
+}
+.requirements-layout__role-reqs li {
+  font-size: 13px;
+  padding: 2px 0;
+}
+.requirements-layout__req-id-chip {
+  display: inline-block;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-right: 6px;
+  font-size: 11px;
+}
+.requirements-layout__team-empty,
+.requirements-layout__team-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.requirements-layout__team-error {
+  color: var(--color-error);
+}

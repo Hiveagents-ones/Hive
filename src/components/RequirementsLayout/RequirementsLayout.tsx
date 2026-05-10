@@ -475,6 +475,93 @@ export function RequirementsLayout({
   const shouldShowTyping = !!analysisPhase && isSending;
 
   // ================== 需求面板 ==================
+  const renderReqCard = (req: Requirement) => (
+    <div
+      key={req.id}
+      className={cn(
+        "requirements-layout__req-card--new-style",
+        req.isImplicit ? "requirements-layout__req-card--implicit" : "",
+      )}
+    >
+      {/* 需求头部 */}
+      <div
+        className="requirements-layout__req-header--new-style"
+        onClick={() =>
+          req.deliveryStandards && toggleRequirement(req.id)
+        }
+      >
+        <span
+          className={cn(
+            "requirements-layout__req-icon--new-style",
+            req.isImplicit
+              ? "requirements-layout__req-icon--implicit"
+              : "requirements-layout__req-icon--explicit",
+          )}
+        >
+          {req.isImplicit ? "▲" : "●"}
+        </span>
+        <span className="requirements-layout__req-text--new-style">
+          {req.content || "处理中..."}
+        </span>
+        <span
+          className={cn(
+            "requirements-layout__req-tag--new-style",
+            req.isImplicit
+              ? "requirements-layout__req-tag--implicit"
+              : "requirements-layout__req-tag--explicit",
+          )}
+        >
+          {req.isImplicit ? "推测" : "明确"}
+        </span>
+        {req.deliveryStandards && req.deliveryStandards.length > 0 && (
+          <span className="requirements-layout__req-toggle--new-style">
+            {expandedRequirements.has(req.id) ? (
+              <ChevronDown size={16} />
+            ) : (
+              <ChevronRight size={16} />
+            )}
+          </span>
+        )}
+      </div>
+      {/* 展开内容：交付标准 + 推断原因 */}
+      {expandedRequirements.has(req.id) && (
+        <div className="requirements-layout__req-expand--new-style">
+          {/* 交付标准列表 */}
+          {req.deliveryStandards &&
+            req.deliveryStandards.length > 0 && (
+              <div className="requirements-layout__req-standards--new-style">
+                {req.deliveryStandards.map((standard, idx) => (
+                  <div
+                    key={idx}
+                    className="requirements-layout__req-standard-item--new-style"
+                  >
+                    <span className="requirements-layout__standard-bullet">
+                      •
+                    </span>
+                    {standard}
+                  </div>
+                ))}
+              </div>
+            )}
+
+          {/* 隐式需求的推断原因 */}
+
+          {req.isImplicit && req.reason && (
+            <div className="requirements-layout__req-reason--new-style">
+              <Lightbulb
+                size={16}
+                className="requirements-layout__req-reason-icon--new-style"
+              />
+              <span className="requirements-layout__req-reason-text--new-style">
+                想要原因：{req.reason}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   const renderRequirementsPanel = () => {
     return (
       <div className="panel--new-style requirements-layout__panel--new-style">
@@ -538,7 +625,9 @@ export function RequirementsLayout({
           <button
             type="button"
             onClick={() => setActiveTab("team")}
-            disabled={!estimatedRoles?.length && !isTeamEstimating}
+            disabled={
+              !estimatedRoles?.length && !isTeamEstimating && !teamEstimateError
+            }
             className={cn(
               "requirements-layout-v2__tab--new-style requirements-layout__tab--new-style",
               "requirements-layout__tab--team",
@@ -576,92 +665,18 @@ export function RequirementsLayout({
               "requirements-layout__requirements--has-more-above",
           )}
         >
-          {requirements.map((req) => (
-            <div
-              key={req.id}
-              className={cn(
-                "requirements-layout__req-card--new-style",
-                req.isImplicit ? "requirements-layout__req-card--implicit" : "",
-              )}
-            >
-              {/* 需求头部 */}
-              <div
-                className="requirements-layout__req-header--new-style"
-                onClick={() =>
-                  req.deliveryStandards && toggleRequirement(req.id)
-                }
-              >
-                <span
-                  className={cn(
-                    "requirements-layout__req-icon--new-style",
-                    req.isImplicit
-                      ? "requirements-layout__req-icon--implicit"
-                      : "requirements-layout__req-icon--explicit",
-                  )}
-                >
-                  {req.isImplicit ? "▲" : "●"}
-                </span>
-                <span className="requirements-layout__req-text--new-style">
-                  {req.content || "处理中..."}
-                </span>
-                <span
-                  className={cn(
-                    "requirements-layout__req-tag--new-style",
-                    req.isImplicit
-                      ? "requirements-layout__req-tag--implicit"
-                      : "requirements-layout__req-tag--explicit",
-                  )}
-                >
-                  {req.isImplicit ? "推测" : "明确"}
-                </span>
-                {req.deliveryStandards && req.deliveryStandards.length > 0 && (
-                  <span className="requirements-layout__req-toggle--new-style">
-                    {expandedRequirements.has(req.id) ? (
-                      <ChevronDown size={16} />
-                    ) : (
-                      <ChevronRight size={16} />
-                    )}
-                  </span>
-                )}
-              </div>
-              {/* 展开内容：交付标准 + 推断原因 */}
-              {expandedRequirements.has(req.id) && (
-                <div className="requirements-layout__req-expand--new-style">
-                  {/* 交付标准列表 */}
-                  {req.deliveryStandards &&
-                    req.deliveryStandards.length > 0 && (
-                      <div className="requirements-layout__req-standards--new-style">
-                        {req.deliveryStandards.map((standard, idx) => (
-                          <div
-                            key={idx}
-                            className="requirements-layout__req-standard-item--new-style"
-                          >
-                            <span className="requirements-layout__standard-bullet">
-                              •
-                            </span>
-                            {standard}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                  {/* 隐式需求的推断原因 */}
-                  
-                  {req.isImplicit && req.reason && (
-                    <div className="requirements-layout__req-reason--new-style">
-                      <Lightbulb
-                        size={16}
-                        className="requirements-layout__req-reason-icon--new-style"
-                      />
-                      <span className="requirements-layout__req-reason-text--new-style">
-                        想要原因：{req.reason}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+          {activeTab === "explicit" &&
+            requirements.filter((r) => !r.isImplicit).map(renderReqCard)}
+          {activeTab === "implicit" &&
+            requirements.filter((r) => r.isImplicit).map(renderReqCard)}
+          {activeTab === "team" && (
+            <TeamTabContent
+              roles={estimatedRoles ?? []}
+              requirements={requirements}
+              isLoading={isTeamEstimating ?? false}
+              error={teamEstimateError ?? ""}
+            />
+          )}
         </div>
 
         {/* 预计交付物 */}
@@ -1137,6 +1152,79 @@ export function RequirementsLayout({
 
       {/* Divider */}
       {hasRequirements && <div className="requirements-layout__divider" />}
+    </div>
+  );
+}
+
+interface TeamTabContentProps {
+  roles: EstimatedRole[];
+  requirements: Requirement[];
+  isLoading: boolean;
+  error: string;
+}
+
+function TeamTabContent({
+  roles,
+  requirements,
+  isLoading,
+  error,
+}: TeamTabContentProps) {
+  const reqMap = new Map(requirements.map((r) => [r.id, r.content]));
+
+  if (isLoading && roles.length === 0) {
+    return (
+      <div className="requirements-layout__team-empty">
+        <Loader2 size={20} className="animate-spin" />
+        <span>正在估算团队角色...</span>
+      </div>
+    );
+  }
+  if (error && roles.length === 0) {
+    return (
+      <div className="requirements-layout__team-error">
+        <span>团队估算失败：{error}</span>
+        <small>执行将使用通用工程师角色。</small>
+      </div>
+    );
+  }
+  if (roles.length === 0) {
+    return (
+      <div className="requirements-layout__team-empty">
+        <span>暂无团队估算结果。</span>
+      </div>
+    );
+  }
+  return (
+    <div className="requirements-layout__team-list">
+      {roles.map((role, idx) => (
+        <div
+          key={`${role.name}-${idx}`}
+          className="requirements-layout__role-card"
+        >
+          <div className="requirements-layout__role-header">
+            <span className="requirements-layout__role-icon">◆</span>
+            <span className="requirements-layout__role-name">{role.name}</span>
+          </div>
+          <div className="requirements-layout__role-brief">{role.brief}</div>
+          {role.assignedRequirementIds.length > 0 && (
+            <div className="requirements-layout__role-reqs">
+              <div className="requirements-layout__role-reqs-label">
+                负责需求:
+              </div>
+              <ul>
+                {role.assignedRequirementIds.map((rid) => (
+                  <li key={rid}>
+                    <span className="requirements-layout__req-id-chip">
+                      {rid}
+                    </span>
+                    {reqMap.get(rid) ?? "(未知需求)"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
