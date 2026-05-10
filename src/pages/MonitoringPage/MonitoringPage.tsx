@@ -16,7 +16,6 @@ import {
 } from "@/api/execution";
 import { useExecutionStream } from "@/hooks/useExecutionStream";
 import { useLaunchSequence } from "@/hooks/useLaunchSequence";
-import type { SlotCardData } from "@/components/TeamFormTree/types";
 
 export interface MonitoringPageProps {
   className?: string;
@@ -52,7 +51,7 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     executionRoundId?: string;
     projectId?: number;
     launchData?: {
-      slotCards: SlotCardData[];
+      slotCards: unknown[];
       conversationId: number | null;
       requirementText: string;
     };

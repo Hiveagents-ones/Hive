@@ -241,10 +241,12 @@ export const TwoLevelSidebar: React.FC = () => {
           }
           break;
         case "组建中":
-          // 跳转到团队组建页
-          navigate("/teamFormTree", {
-            state: { conversationId: convId },
-          });
+          // 团队组建已并入需求页 in-stream 团队 tab，回到首页继续
+          if (item.projectId) {
+            navigate(`/?projectId=${item.projectId}`);
+          } else {
+            navigate("/", { state: { conversationId: convId } });
+          }
           break;
         case "工作中":
         case "已完成":

@@ -14,7 +14,6 @@ import {
   StartUsingPage,
   CommunityPage,
   LoginPage,
-  TeamFormTree,
   PricingPage,
 } from "./pages";
 import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
@@ -57,7 +56,6 @@ function AppContent() {
       location.pathname === "/" ||
       location.pathname === "/v2" ||
       location.pathname === "/overviewHistory" ||
-      location.pathname === "/teamFormTree" ||
       location.pathname === "/pricing";
       // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
@@ -96,8 +94,6 @@ function AppContent() {
         <Route path="/v2" element={<HomeV2 />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
-        <Route path="/teamFormTree" element={<TeamFormTree />} />{" "}
-        {/* 重构的团队组建页 */}
         {/* <Route path="/login1" element={<LoginPage />} /> */}
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />

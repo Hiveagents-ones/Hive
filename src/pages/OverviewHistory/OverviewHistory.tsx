@@ -393,7 +393,8 @@ export function OverviewHistory() {
         navigate(`/delivery?projectId=${projectId}`);
         break;
       case "team_building":
-        navigate(`/teamFormTree?projectId=${projectId}`);
+        // 团队组建已并入需求页 in-stream 团队 tab
+        navigate(`/?projectId=${projectId}`);
         break;
       case "conversation":
         navigate(`/?projectId=${projectId}`);
