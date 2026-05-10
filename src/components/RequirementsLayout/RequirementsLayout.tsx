@@ -42,6 +42,12 @@ export interface Requirement {
   reason?: string; // 隐式需求的推断原因
 }
 
+export interface EstimatedRole {
+  name: string;
+  brief: string;
+  assignedRequirementIds: string[];
+}
+
 export interface RequirementsLayoutProps {
   messages: Message[];
   requirements: Requirement[];
@@ -73,6 +79,11 @@ export interface RequirementsLayoutProps {
   designPhase?: import("@/api/design").DesignPhase; // 设计生成阶段
   onDesignBackground?: () => void; // 后台生成回调
   onDesignStop?: () => void; // 停止生成回调
+
+  // P-E: in-stream team estimator
+  estimatedRoles?: EstimatedRole[];
+  isTeamEstimating?: boolean;
+  teamEstimateError?: string;
 }
 
 /**
@@ -113,10 +124,19 @@ export function RequirementsLayout({
   designPhase,
   onDesignBackground,
   onDesignStop,
+  // P-E: in-stream team estimator
+  estimatedRoles = [],
+  isTeamEstimating = false,
+  teamEstimateError = "",
 }: RequirementsLayoutProps) {
   const externalMessagesRef = useMemo(
     () => propsExternalMessagesRef,
     [propsExternalMessagesRef],
+  );
+
+  // P-E: 标签栏当前激活页（明确提及 / 猜您想要 / 团队）
+  const [activeTab, setActiveTab] = useState<"explicit" | "implicit" | "team">(
+    "explicit",
   );
 
   // V2: 对话面板收起状态
@@ -485,30 +505,56 @@ export function RequirementsLayout({
           )}
         </div>
 
-        {/* 标签栏：明确提及 / 猜您想要 */}
+        {/* 标签栏：明确提及 / 猜您想要 / 团队 */}
         <div className="requirements-layout-v2__tabs-bar--new-style requirements-layout__tabs-bar--new-style">
-          <div
+          <button
+            type="button"
+            onClick={() => setActiveTab("explicit")}
             className={cn(
               "requirements-layout-v2__tab--new-style requirements-layout__tab--new-style",
               "requirements-layout-v2__tab--explicit requirements-layout__tab--explicit",
+              activeTab === "explicit" && "requirements-layout__tab--active",
             )}
           >
             <span className="requirements-layout-v2__tab-dot--explicit requirements-layout__tab-dot--explicit">
               ●
             </span>
             明确提及 {explicitCount}
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("implicit")}
             className={cn(
               "requirements-layout-v2__tab--new-style requirements-layout__tab--new-style",
               "requirements-layout-v2__tab--implicit requirements-layout__tab--implicit",
+              activeTab === "implicit" && "requirements-layout__tab--active",
             )}
           >
             <span className="requirements-layout-v2__tab-dot--implicit requirements-layout__tab-dot--implicit">
               ▲
             </span>
             猜您想要 {implicitCount}
-          </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("team")}
+            disabled={!estimatedRoles?.length && !isTeamEstimating}
+            className={cn(
+              "requirements-layout-v2__tab--new-style requirements-layout__tab--new-style",
+              "requirements-layout__tab--team",
+              activeTab === "team" && "requirements-layout__tab--active",
+            )}
+          >
+            <span className="requirements-layout__tab-dot--team">◆</span>
+            团队 {estimatedRoles?.length ?? 0}
+            {isTeamEstimating && (
+              <Loader2
+                size={12}
+                className="animate-spin"
+                style={{ marginLeft: 6 }}
+              />
+            )}
+          </button>
         </div>
         <div
           style={{
