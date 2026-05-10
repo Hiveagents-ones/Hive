@@ -1180,6 +1180,12 @@ export function HomePage({ className }: HomePageProps) {
             setIsTeamEstimating(false);
             if (data.error) setTeamEstimateError(String(data.error));
           },
+          onProjectAttached: ({ projectId: newId }) => {
+            // chat_stream_task lazily created a Project after LLM signaled
+            // design intent — sync the id to local state so
+            // handleConfirmRequirements can launch.
+            setProjectId(newId);
+          },
 
           onDone: (data) => {
             chatDoneReceived = true;

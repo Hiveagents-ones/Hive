@@ -436,6 +436,13 @@ export interface ChatStreamTeamEstimateEndEvent {
   error: string;
 }
 
+// Backend chat_stream_task lazily creates a Project when LLM signals
+// design intent — pubs this event so HomePage can sync projectId state.
+export interface ProjectAttachedEvent {
+  projectId: number;
+  name: string;
+}
+
 export type ChatStreamCallbacks = {
   onToken?: (token: string) => void;
   onStatus?: (data: ChatStreamStatusEvent) => void;
@@ -457,6 +464,7 @@ export type ChatStreamCallbacks = {
   onTeamEstimateStart?: (data: ChatStreamTeamEstimateStartEvent) => void;
   onRoleEstimate?: (data: ChatStreamRoleEstimateEvent) => void;
   onTeamEstimateEnd?: (data: ChatStreamTeamEstimateEndEvent) => void;
+  onProjectAttached?: (event: ProjectAttachedEvent) => void;
   onDone?: (data: ChatStreamDoneEvent) => void;
   onError?: (error: string) => void;
 };
@@ -717,6 +725,12 @@ export function _dispatchChatCentrifugoMessage(
         callbacks.onTeamEstimateEnd?.({
           roleCount: (data.role_count as number) ?? 0,
           error: (data.error as string) || '',
+        });
+        break;
+      case 'project_attached':
+        callbacks.onProjectAttached?.({
+          projectId: (data.project_id as number),
+          name: (data.name as string) ?? '',
         });
         break;
       case 'done':
