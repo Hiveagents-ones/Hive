@@ -11,9 +11,6 @@ import type {
   TeamMemberCreate,
   Task,
   FileTree,
-  SuggestAgentsRequest,
-  SuggestAgentsResponse,
-  SuggestAgentsResponseEnhanced,
   RankAgentsRequest,
   RankAgentsResponse,
 } from "./types";
@@ -172,40 +169,6 @@ export async function getProjectFileTree(projectId: number): Promise<FileTree> {
   return keysToCamelCase<FileTree>(response.data);
 }
 
-// ============ Suggest Agents ============
-
-/**
- * Get agent suggestions for project requirements using LLM
- * Note: This API may take longer due to LLM processing, so we use a longer timeout
- */
-export async function suggestAgents(
-  projectId: number,
-  data: SuggestAgentsRequest
-): Promise<SuggestAgentsResponse> {
-  const response = await apiClient.post(
-    `/projects/${projectId}/suggest-agents/`,
-    keysToSnakeCase(data),
-    { timeout: 120000 } // 2 minutes timeout for LLM processing
-  );
-  return keysToCamelCase<SuggestAgentsResponse>(response.data);
-}
-
-/**
- * Get enhanced agent suggestions with Metaso and library agents comparison
- * Returns both Metaso-generated agent specs and best matching library agents for each role
- */
-export async function suggestAgentsEnhanced(
-  projectId: number,
-  data: SuggestAgentsRequest
-): Promise<SuggestAgentsResponseEnhanced> {
-  const response = await apiClient.post(
-    `/projects/${projectId}/suggest-agents/`,
-    keysToSnakeCase(data),
-    { timeout: 120000 } // 2 minutes timeout for LLM processing
-  );
-  return keysToCamelCase<SuggestAgentsResponseEnhanced>(response.data);
-}
-
 // ============ Rank Agents ============
 
 /**
@@ -227,312 +190,39 @@ export async function rankAgents(
   return keysToCamelCase<RankAgentsResponse>(response.data);
 }
 
-// ============ Streaming Agent Suggestions (SSE) ============
-
-/**
- * SSE Event types for streaming agent suggestions
- *
- * New events (Tool Use based):
- * - planning_progress: Incremental progress during tool_use streaming
- * - role_parsed: A role has been parsed from tool_use input
- *
- * Legacy events (still supported for compatibility):
- * - role_start, role_token, role_end: Character-level JSON streaming (deprecated)
- */
-export type SSEEventType =
-  | "planning_start"
-  | "planning_progress"  // New: progress during Tool Use streaming
-  | "role_start"         // Legacy: kept for compatibility
-  | "role_token"         // Legacy: kept for compatibility
-  | "role_end"           // Legacy: kept for compatibility
-  | "role_parsed"        // New: role parsed from tool_use
-  | "matching_start"
-  | "agent_matched"
-  | "done"
-  | "error";
-
-export interface SSEPlanningStartEvent {
-  type: "planning_start";
-  data: {
-    totalRequirements: number;
-    message: string;
-  };
-}
-
-// New: Progress event during Tool Use streaming
-export interface SSEPlanningProgressEvent {
-  type: "planning_progress";
-  data: {
-    message?: string;
-    bytesReceived?: number;
-  };
-}
-
-// Legacy: kept for compatibility
-export interface SSERoleStartEvent {
-  type: "role_start";
-  data: {
-    index: number;
-  };
-}
-
-// Legacy: kept for compatibility
-export interface SSERoleTokenEvent {
-  type: "role_token";
-  data: {
-    index: number;
-    content: string;
-  };
-}
-
-// Legacy: kept for compatibility
-export interface SSERoleEndEvent {
-  type: "role_end";
-  data: {
-    index: number;
-    role: {
-      role: string;
-      name: string;
-      description: string;
-      tags: string[];
-      domains: string[];
-      assigned_requirements?: string[];
-      priority?: string;
-      search_query?: string;
-    } | null;
-  };
-}
-
-// New: Role parsed from tool_use
-export interface SSERoleParsedEvent {
-  type: "role_parsed";
-  data: {
-    index: number;
-    role: {
-      role: string;
-      name: string;
-      description: string;
-      tags: string[];
-      domains?: string[];
-      assigned_requirements: number[];  // 1-based indices
-      priority: string;
-      search_query?: string;
-    };
-  };
-}
-
-export interface SSEMatchingStartEvent {
-  type: "matching_start";
-  data: {
-    totalRoles: number;
-    message: string;
-  };
-}
-
-export interface SSEAgentMatchedEvent {
-  type: "agent_matched";
-  data: {
-    index: number;
-    role: string;
-    metasoAgent: {
-      agent_id: string;
-      name: string;
-      description: string;
-      domains: string[];
-      tags: string[];
-      parent_domain: string | null;
-      system_prompt: string | null;
-      estimated_score: number;
-      assigned_requirements: string[];
-      priority: string;
-      search_query: string;
-      mcp_search_queries?: string[];
-      mcp_configs?: Record<string, unknown>[];
-    };
-    libraryAgent: {
-      agent_id: number;
-      name: string;
-      avatar: string;
-      duty?: string;
-      detail?: string;
-      cost_per_min?: number;
-      score: number;
-    } | null;
-    defaultIsMetaso: boolean;
-    defaultAgentId: string | number;
-    parentRequirementIndices: number[];
-  };
-}
-
-export interface SSEDoneEvent {
-  type: "done";
-  data: {
-    suggestions: Array<{
-      role: string;
-      metaso_agent: SSEAgentMatchedEvent["data"]["metasoAgent"];
-      library_agent: SSEAgentMatchedEvent["data"]["libraryAgent"];
-      default_is_metaso: boolean;
-      default_agent_id: string | number;
-    }>;
-    reasoning: string;
-    complexity: string;
-    projectAnalysis?: string;  // New: project analysis from Tool Use
-  };
-}
-
-export interface SSEErrorEvent {
-  type: "error";
-  data: {
-    error: string;
-    phase?: string;
-  };
-}
-
-export type SSEEvent =
-  | SSEPlanningStartEvent
-  | SSEPlanningProgressEvent  // New
-  | SSERoleStartEvent         // Legacy
-  | SSERoleTokenEvent         // Legacy
-  | SSERoleEndEvent           // Legacy
-  | SSERoleParsedEvent        // New
-  | SSEMatchingStartEvent
-  | SSEAgentMatchedEvent
-  | SSEDoneEvent
-  | SSEErrorEvent;
-
-/**
- * Trigger async agent suggestion and subscribe to Centrifugo for progress.
- *
- * The backend dispatches a Celery task and returns a 202 with the Centrifugo
- * channel name.  This function subscribes to that channel and routes incoming
- * messages through the same ``onEvent`` callback interface used previously.
- *
- * @param projectId - The project ID
- * @param data - Requirements data
- * @param onEvent - Callback for each progress/result event
- * @param onError - Callback for errors
- * @returns AbortController to cancel the subscription
- */
-export function suggestAgentsStream(
-  projectId: number,
-  data: SuggestAgentsRequest,
-  onEvent: (event: SSEEvent) => void,
-  onError?: (error: Error) => void,
-): AbortController {
-  const controller = new AbortController();
-  const streamId = crypto.randomUUID();
-
-  let centrifugoCleanup: (() => void) | null = null;
-
-  // Cleanup helper — safe to call multiple times
-  const cleanup = () => {
-    centrifugoCleanup?.();
-    centrifugoCleanup = null;
-  };
-
-  controller.signal.addEventListener('abort', cleanup);
-
-  // Step 1: Subscribe to Centrifugo channel *before* triggering the task
-  //         so we never miss the first event.
-  import('../api/realtime')
-    .then(async ({ getRealtimeClient, subscribeToChannel }) => {
-      if (controller.signal.aborted) return;
-
-      const client = await getRealtimeClient();
-
-      const { makeChannel } = await import('./realtime');
-      const suggestSub = subscribeToChannel(
-        client,
-        makeChannel("suggest", String(projectId), streamId),
-        (msg: Record<string, unknown>) => {
-          const eventType = msg.type as SSEEventType;
-          // Strip the 'type' key from the payload — it's already in eventType
-          const { type: _, ...eventData } = msg;
-          onEvent({ type: eventType, data: eventData } as SSEEvent);
-
-          // Auto-cleanup on terminal events
-          if (eventType === 'done' || eventType === 'error') {
-            cleanup();
-          }
-        },
-      );
-      centrifugoCleanup = suggestSub.cleanup;
-
-      // Wait for subscription to be confirmed before triggering the task
-      await Promise.race([
-        suggestSub.ready.catch(() => {}),
-        new Promise((r) => setTimeout(r, 2000)),
-      ]);
-
-      // Step 2: Trigger the backend Celery task
-      const body = {
-        ...(keysToSnakeCase<Record<string, unknown>>(data)),
-        stream_id: streamId,
-      };
-
-      const response = await apiClient.post(
-        `/projects/${projectId}/suggest-agents-stream/`,
-        body,
-      );
-
-      // The backend returns 202 — if it doesn't, treat as error
-      if (response.status !== 202) {
-        throw new Error(`Unexpected status: ${response.status}`);
-      }
-    })
-    .catch((error) => {
-      if (controller.signal.aborted) return;
-      console.error('[suggestAgentsStream] Error:', error);
-      onError?.(error instanceof Error ? error : new Error(String(error)));
-      cleanup();
-    });
-
-  return controller;
-}
-
 // ============ Confirm Team ============
 
-export interface ConfirmTeamSelection {
-  selected_type: "metaso" | "library";
-  metaso_agent?: Record<string, unknown>;
-  library_agent_id?: number;
-  role: string;
-}
-
-export interface ConfirmTeamRequest {
-  selections: ConfirmTeamSelection[];
-  conversation_id?: number;
-}
-
-export interface ConfirmTeamResponse {
-  message: string;
-  teamMembers: TeamMember[];
-  createdAgentIds: number[];
-}
-
 /**
- * Confirm team in a single atomic request.
+ * Confirm team and start project execution.
  *
- * Creates Metaso agents, TeamMember associations, sets phase=working,
- * and optionally sets main_conversation.
+ * Reads the persisted ``team_plan`` from the project metadata (set by the
+ * in-stream ``team_estimator``), creates the corresponding ``TeamMember``
+ * rows, and optionally links a conversation as ``main_conversation``.
+ *
+ * The backend now returns a bare ``[TeamMemberSerializer.data]`` array; this
+ * client wraps it into ``{ createdAgentIds, teamMembers }`` so existing
+ * callers keep working.
  *
  * Args:
  *     projectId (`number`):
- *         The project ID
- *     data (`ConfirmTeamRequest`):
- *         Selections and optional conversation_id
+ *         The project ID.
+ *     payload (`{ conversation_id?: number }`):
+ *         Optional conversation id to attach as ``main_conversation``.
  *
  * Returns:
- *     `ConfirmTeamResponse`:
- *         Created team members and agent IDs
+ *     `{ createdAgentIds: number[]; teamMembers: TeamMember[] }`:
+ *         The created team members. ``createdAgentIds`` is preserved as an
+ *         empty array for backward compatibility — the in-stream estimator
+ *         no longer creates Agent rows on confirm.
  */
 export async function confirmTeam(
   projectId: number,
-  data: ConfirmTeamRequest,
-): Promise<ConfirmTeamResponse> {
+  payload: { conversation_id?: number },
+): Promise<{ createdAgentIds: number[]; teamMembers: TeamMember[] }> {
   const response = await apiClient.post(
     `/projects/${projectId}/confirm-team/`,
-    data,
+    keysToSnakeCase(payload),
   );
-  return keysToCamelCase<ConfirmTeamResponse>(response.data);
+  const teamMembers = keysToCamelCase<TeamMember[]>(response.data);
+  return { createdAgentIds: [], teamMembers };
 }
