@@ -1,6 +1,4 @@
 import './HomeV2.css';
-import '@/pages/HomePage/HomePage.css';
-import '@/components/RequirementsLayout/RequirementsLayout.css';
 import { HeaderSearch, HeaderDock, TwoLevelSidebar } from '@/components';
 import { DashboardGrid } from './DashboardGrid';
 import { useChatStreamStore } from './store/chatStreamStore';

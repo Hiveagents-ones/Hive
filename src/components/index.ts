@@ -20,7 +20,6 @@ export { InteractiveHoverButton } from "./InteractiveHoverButton";
 export { TwoLevelSidebar } from "./TwoLevelSidebar";
 export { RainbowButton } from "./RainbowButton";
 export { StartProject } from "./StartProject";
-export { StartProjectNot } from "./StartProjectNot";
 export { ProjectMonitoring } from "./ProjectMonitoring";
 export { WordRotate } from "./WordRotate";
 export { SparklesText } from "./SparklesText";
@@ -28,12 +27,6 @@ export { PDFViewer } from "./PDFViewer";
 export { ProgressBar } from "./ProgressBar";
 export { LightRays } from "./LightRays";
 
-export {
-  RequirementsLayout,
-  type RequirementsLayoutProps,
-  type Message,
-  type Requirement,
-} from "./RequirementsLayout";
 export {
   FilePreviewDialog,
   type FilePreviewDialogProps,

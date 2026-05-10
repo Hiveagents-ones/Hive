@@ -10,8 +10,11 @@ import { AnimatedThemeToggler } from "../AnimatedThemeToggler";
 import { Avatar } from "../Avatar";
 import { DockIconButton } from "../DockIconButton";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../RequirementsLayout";
 import { userApi } from "@/api";
+
+// Lightweight local types — V1 RequirementsLayout module has been removed.
+type Message = { id: string; role: string; content: string; createdAt: number };
+type Requirement = { id: string; content: string; type: string; isImplicit: boolean };
 import "./HeaderDock.css"; // 自定义样式文件
 
 export interface HeaderDockProps {

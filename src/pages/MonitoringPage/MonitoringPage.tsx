@@ -5,8 +5,11 @@ import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import "./MonitoringPage.css";
 import { useLocation, useParams, useNavigate } from "react-router-dom";
-import type { Message, Requirement } from "../../components";
 import { useAppContext } from "../../contexts/AppContext";
+
+// Lightweight local types — V1 RequirementsLayout module has been removed.
+type Message = { id: string; role: string; content: string; createdAt: number };
+type Requirement = { id: string; content: string; type: string; isImplicit: boolean };
 import { projectApi } from "@/api";
 import {
   getLatestExecutionRound,

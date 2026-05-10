@@ -86,6 +86,23 @@ export function buildEventRouter(): ChatStreamCallbacks {
     // ChatStreamDesignErrorEvent: { error: string }
     onDesignError: (data) => s().setDesignPhase('error', data.error ?? 'design failed'),
 
+    // P-F: in-stream team estimator events
+    // ChatStreamTeamEstimateStartEvent: { message }
+    onTeamEstimateStart: () => s().setTeamEstimating(),
+
+    // ChatStreamRoleEstimateEvent: { role: { name, brief, assignedRequirementIds }, index, total }
+    onRoleEstimate: (data) => s().appendRole({
+      name: data.role.name,
+      brief: data.role.brief,
+      assignedRequirementIds: data.role.assignedRequirementIds,
+    }),
+
+    // ChatStreamTeamEstimateEndEvent: { roleCount, error }
+    onTeamEstimateEnd: (data) => s().finishTeamEstimate(data.error ?? ''),
+
+    // ProjectAttachedEvent: { projectId, name }
+    onProjectAttached: (data) => s().setProjectId(data.projectId),
+
     // ChatStreamDoneEvent: { type, userMessage, assistantMessage, requirementsCreated, ... }
     // 无 completeness 字段；传空 payload 让 markDone 用 store 默认值
     onDone: () => {

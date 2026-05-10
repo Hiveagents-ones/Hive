@@ -4,6 +4,7 @@ import { INITIAL_STATE } from './chatStreamStore.types';
 import type {
   ChatStreamState, Message, Requirement, FeatureDecisions, Deliverable,
   SplitRecommendation, CouplingTier, DesignPhase, SelectedElement,
+  EstimatedRole,
 } from './chatStreamStore.types';
 
 interface BlueprintInput {
@@ -54,6 +55,11 @@ export interface ChatStreamActions {
   setDesignPhase(phase: DesignPhase, error?: string): void;
 
   setCompleteness(score: number, suggestions: string[]): void;
+
+  setTeamEstimating(): void;
+  appendRole(role: EstimatedRole): void;
+  finishTeamEstimate(error: string): void;
+  setProjectId(id: number): void;
 }
 
 // The inner store only holds state; actions live outside so they survive
@@ -186,6 +192,20 @@ const _actions: ChatStreamActions = {
   setCompleteness: (score, suggestions) => _setFull(() => ({
     completeness: { score, suggestions },
   })),
+
+  setTeamEstimating: () => _set(() => ({
+    teamEstimate: { isEstimating: true, roles: [], error: '' },
+  })),
+
+  appendRole: (role) => _set((s) => ({
+    teamEstimate: { ...s.teamEstimate, roles: [...s.teamEstimate.roles, role] },
+  })),
+
+  finishTeamEstimate: (error) => _set((s) => ({
+    teamEstimate: { ...s.teamEstimate, isEstimating: false, error },
+  })),
+
+  setProjectId: (id) => _set(() => ({ projectId: id })),
 };
 
 // ---------- public store ----------

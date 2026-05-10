@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { App as AntdApp } from "antd";
 import {
   FilePreviewDialog,
@@ -7,8 +7,6 @@ import {
   HeaderDock,
 } from "./components";
 import {
-  HomePage,
-  TeamBuildingPage,
   MonitoringPage,
   OverviewHistory,
   StartUsingPage,
@@ -23,7 +21,7 @@ import { HomeV2 } from "./pages/HomeV2";
 import { AppProvider, useAppContext } from "./contexts/AppContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./App.css";
-import type { Message, Requirement, PreviewFile } from "./components";
+import type { PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
 import { RoundMetrics } from "./pages/RoundMetrics";
@@ -46,10 +44,7 @@ function AppContent() {
   const appRef = useRef<HTMLDivElement>(null);
   const { showLoginModal, setShowLoginModal } = useAppContext();
   // location.state used by child routes via useLocation()
-  void (location.state as {
-    messages?: Message[];
-    requirements?: Requirement[];
-  } | null);
+  void location.state;
 
   useEffect(() => {
     const hiddenDock =
@@ -90,10 +85,9 @@ function AppContent() {
       {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
       <ErrorBoundary>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<Navigate to="/v2" replace />} />
         <Route path="/v2" element={<HomeV2 />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
-        <Route path="/team" element={<TeamBuildingPage />} />
         {/* <Route path="/login1" element={<LoginPage />} /> */}
         {/* 登录页 */}
         <Route path="/monitoring" element={<MonitoringPage />} />

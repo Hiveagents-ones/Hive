@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Button } from "antd";
+import { Button, message } from "antd";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import { useChatStreamStore } from "../../store/chatStreamStore";
+import useLaunchSequence from "@/hooks/useLaunchSequence";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import styles from "./CouplingModule.module.css";
@@ -21,11 +23,34 @@ export default function CouplingModule() {
   const [showModal, setShowModal] = useState(false);
   const tier = useChatStreamStore((s) => s.coupling.tier);
   const score = useChatStreamStore((s) => s.completeness.score);
+  const projectId = useChatStreamStore((s) => s.projectId);
+  const conversationId = useChatStreamStore((s) => s.conversation.id);
+  const messages = useChatStreamStore((s) => s.dialog.messages);
+
+  const navigate = useNavigate();
+  const launch = useLaunchSequence({ navigate });
 
   const color = tier ? TIER_COLOR[tier] : TIER_COLOR.A;
   const tooltipLeft =
     score !== null ? `${Math.max(2, Math.min(98, score))}%` : "50%";
   const showWarning = tier === "B";
+
+  const handleConfirm = async () => {
+    if (tier === "C") {
+      setShowModal(true);
+      return;
+    }
+    if (!projectId || !conversationId) {
+      message.error("项目尚未就绪,请稍候再试");
+      return;
+    }
+    await launch.run({
+      projectId,
+      conversationId,
+      requirementText: messages.map((m) => m.content).join("\n"),
+      slotCards: [],
+    });
+  };
 
   return (
     <div className={styles.tabFooter}>
@@ -155,9 +180,7 @@ export default function CouplingModule() {
       <div className={styles.confirmButtonWrapper}>
         <Button
           className={styles.confirmButton}
-          onClick={() => {
-            if (tier === "C") setShowModal(true);
-          }}
+          onClick={handleConfirm}
         >
           <img
             src={couplingBtnIcon}

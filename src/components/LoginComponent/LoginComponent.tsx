@@ -12,8 +12,11 @@ import { userApi } from "@/api";
 import { useAppContext } from "@/contexts/AppContext";
 import loginIcon1 from "../../assets/login-icon1.png";
 import { useNavigate, useLocation } from "react-router-dom";
-import type { Message, Requirement } from "../RequirementsLayout";
 import type { CheckboxProps } from "antd";
+
+// Lightweight local types — V1 RequirementsLayout module has been removed.
+type Message = { id: string; role: string; content: string; createdAt: number };
+type Requirement = { id: string; content: string; type: string; isImplicit: boolean };
 import loginModalIcon from "../../../src/assets/loginModal-icon.png";
 import {
   UserOutlined,

@@ -49,6 +49,19 @@ export interface SelectedElement {
   fill: string;
 }
 
+// P-F: in-stream team estimator output (carried by SSE role_estimate events)
+export interface EstimatedRole {
+  name: string;
+  brief: string;
+  assignedRequirementIds: string[];
+}
+
+export interface TeamEstimateSlice {
+  isEstimating: boolean;
+  roles: EstimatedRole[];
+  error: string;
+}
+
 export interface ChatStreamState {
   conversation: {
     id: number | null;
@@ -93,6 +106,8 @@ export interface ChatStreamState {
     score: number | null;
     suggestions: string[];
   };
+  teamEstimate: TeamEstimateSlice;
+  projectId: number | null;
 }
 
 export const INITIAL_STATE: ChatStreamState = {
@@ -113,4 +128,6 @@ export const INITIAL_STATE: ChatStreamState = {
   },
   design: { sessionId: null, phase: 'idle', error: null },
   completeness: { score: null, suggestions: [] },
+  teamEstimate: { isEstimating: false, roles: [], error: '' },
+  projectId: null,
 };
