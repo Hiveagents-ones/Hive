@@ -78,14 +78,29 @@ export function MonitoringPage({ className }: MonitoringPageProps) {
     string | undefined
   >(stateExecutionRoundId);
 
-  // Launch sequence hook (only active when launchData is present)
-  const launchSeq = useLaunchSequence({
-    projectId: projectId!,
-    conversationId: launchData?.conversationId ?? null,
-    slotCards: launchData?.slotCards ?? [],
-    requirementText: launchData?.requirementText ?? "",
-    enabled: !!launchData && !stateExecutionRoundId,
-  });
+  // Launch sequence hook — exposes run() method, triggered below
+  const launchSeq = useLaunchSequence({ navigate });
+
+  // Trigger launch when launchData arrives and we don't have an executionRoundId yet
+  const launchTriggeredRef = useRef(false);
+  useEffect(() => {
+    if (
+      !launchData ||
+      !projectId ||
+      stateExecutionRoundId ||
+      launchTriggeredRef.current
+    ) {
+      return;
+    }
+    launchTriggeredRef.current = true;
+    void launchSeq.run({
+      projectId,
+      conversationId: launchData.conversationId ?? null,
+      requirementText: launchData.requirementText ?? "",
+      slotCards: launchData.slotCards,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launchData, projectId, stateExecutionRoundId]);
 
   // Sync executionRoundId from launch sequence
   useEffect(() => {
