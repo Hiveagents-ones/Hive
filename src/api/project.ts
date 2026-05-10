@@ -211,9 +211,11 @@ export async function rankAgents(
  *
  * Returns:
  *     `{ createdAgentIds: number[]; teamMembers: TeamMember[] }`:
- *         The created team members. ``createdAgentIds`` is preserved as an
- *         empty array for backward compatibility — the in-stream estimator
- *         no longer creates Agent rows on confirm.
+ *         The created team members. ``createdAgentIds`` is no longer returned
+ *         by the backend (the response is now a bare ``TeamMember`` array).
+ *         It is kept here as an empty array placeholder for shape
+ *         compatibility with the old hook callers; the actually-created
+ *         Agent IDs can be read via ``teamMembers[i].agent``.
  */
 export async function confirmTeam(
   projectId: number,
