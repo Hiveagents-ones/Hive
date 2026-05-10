@@ -10,24 +10,29 @@ import { buildEventRouter } from '../store/eventRouter';
  * useChatStreamStore.getState().setConversationId(id) 设置。
  */
 export function useChatStream() {
-  const conversationId = useChatStreamStore(s => s.conversation.id);
-  const status         = useChatStreamStore(s => s.conversation.status);
+  const status = useChatStreamStore(s => s.conversation.status);
 
+  // Read conversation.id via getState() at call time (not via React state),
+  // so a fresh setConversationId() done immediately before send() inside the
+  // same tick is picked up. Otherwise the closure captures the stale id from
+  // the previous render and the first send after createConversation always
+  // markError's out before reaching chatStream.
   const send = useCallback(async (content: string) => {
     const store = useChatStreamStore.getState();
     store.startSend(content);
 
-    if (!conversationId) {
-      store.markError('请先在 store 设置 conversation.id（create conversation 之后）');
+    const cid = store.conversation.id;
+    if (!cid) {
+      store.markError('请先 create conversation 再调 send');
       return;
     }
 
     try {
-      await chatStream(conversationId, content, buildEventRouter());
+      await chatStream(cid, content, buildEventRouter());
     } catch (err) {
       store.markError(err instanceof Error ? err.message : String(err));
     }
-  }, [conversationId]);
+  }, []);
 
   return {
     send,
