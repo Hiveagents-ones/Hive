@@ -45,6 +45,21 @@ export function buildEventRouter(): ChatStreamCallbacks {
       });
     },
 
+    // Bulk save event (qwen feature_decisions path emits no per-token
+    // requirement_* stream, only this one). Replace store items wholesale
+    // with DB-backed list so TeamTab's explicitReqs filter has data.
+    onRequirementsSaved: (data) => {
+      s().replaceRequirements(
+        data.requirements.map((r) => ({
+          id: r.id,
+          content: r.content,
+          type: r.type,
+          isImplicit: r.isImplicit,
+          deliveryStandards: r.deliveryStandards,
+        })),
+      );
+    },
+
     // ChatStreamFeatureDecisionsEvent: { decisions: { generatePrototype: boolean; ... } }
     // store.FeatureDecisions 用 generate_prototype（snake_case），需映射
     onFeatureDecisions: (data) => s().setDecisions({

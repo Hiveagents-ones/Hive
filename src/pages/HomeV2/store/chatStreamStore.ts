@@ -45,6 +45,7 @@ export interface ChatStreamActions {
   startRequirement(id: string): void;
   appendRequirementToken(id: string, token: string): void;
   endRequirement(id: string, finalContent: Requirement): void;
+  replaceRequirements(items: Requirement[]): void;
   setDecisions(d: FeatureDecisions): void;
 
   setBlueprint(b: BlueprintInput): void;
@@ -167,6 +168,10 @@ const _actions: ChatStreamActions = {
       streamingId: s.requirements.streamingId === id ? null : s.requirements.streamingId,
       items: s.requirements.items.map(r => r.id === id ? finalContent : r),
     },
+  })),
+
+  replaceRequirements: (items) => _set((s) => ({
+    requirements: { ...s.requirements, items, streamingId: null },
   })),
 
   setDecisions: (d) => _set((s) => ({

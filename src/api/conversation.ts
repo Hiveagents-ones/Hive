@@ -451,6 +451,16 @@ export type ChatStreamCallbacks = {
   onRequirementEnd?: (data: ChatStreamRequirementEndEvent) => void;
   onRequirement?: (data: ChatStreamRequirementEvent) => void;
   onRequirements?: (data: ChatStreamRequirementsEvent) => void;
+  onRequirementsSaved?: (data: {
+    requirements: Array<{
+      id: string;
+      content: string;
+      type: string;
+      isImplicit: boolean;
+      deliveryStandards: string[];
+      reason: string;
+    }>;
+  }) => void;
   onFeatureDecisions?: (data: ChatStreamFeatureDecisionsEvent) => void;
   onDesignSessionReady?: (data: ChatStreamDesignSessionReadyEvent) => void;
   onDesignStart?: (data: ChatStreamDesignStartEvent) => void;
@@ -657,6 +667,27 @@ export function _dispatchChatCentrifugoMessage(
           ),
         });
         break;
+      case 'requirements_saved': {
+        // Bulk requirement save event (created + updated, with DB IDs).
+        // V2 store consumes this directly because qwen feature_decisions
+        // path produces no per-token requirement_start/end stream events.
+        const created = Array.isArray(data.requirements_created) ? data.requirements_created : [];
+        const updated = Array.isArray(data.requirements_updated) ? data.requirements_updated : [];
+        const all = [...created, ...updated] as Array<Record<string, unknown>>;
+        callbacks.onRequirementsSaved?.({
+          requirements: all.map((req) => ({
+            id: String(req.id ?? ''),
+            content: (req.content as string) ?? '',
+            type: (req.type as string) ?? 'requirement',
+            isImplicit: (req.is_implicit as boolean) ?? false,
+            deliveryStandards: Array.isArray(req.delivery_standards)
+              ? (req.delivery_standards as string[])
+              : [],
+            reason: (req.reason as string) ?? '',
+          })),
+        });
+        break;
+      }
       case 'feature_decisions':
         if (data.decisions) {
           const d = data.decisions as Record<string, unknown>;
