@@ -438,6 +438,12 @@
   --v-coupling-modal-icon-bg-color: #fef2f2;
   --v-coupling-modal-body-bg-color: #fef2f2;
   --v-coupling-modal-body-text-color: #6a7282;
+  /* qualityTable */
+  --v-coupling-quality-table-bg-color: #ffffff;
+  --v-coupling-quality-table-border-color: #3ac1b3;
+  /* tableCell */
+  --v-coupling-quality-table-cell-text-color: #62748e;
+  --v-table-header-bg-color: #e8efef;
   /* ======================================== 
  * tab/file页面
  * ======================================== */
@@ -446,6 +452,16 @@
   --v-tab-item-left-text-color: #525252;
   /* itemIcon */
   --v-tab-item-icon-color: #565656;
+  /* ======================================== 
+ *  homeV2 页面
+ * ======================================== */
+  /* tabBar */
+  --v-home-v2-tab-bar-border-color: #e2e8f0;
+  /* tabItem */
+  --v-tab-item-text-color: #62748e;
+  /* tabItemActive */
+  --v-tab-item-active-border-color: #e2e8f0;
+  --v-tab-item-active-bg-color: #f4f7f6;
 }
 
 [data-theme="dark"],
@@ -754,12 +770,16 @@
   --v-coupling-border-color: transparent;
   --v-coupling-title-color: #ffffff;
   --v-coupling-modal-bg-color: #2b3a3a;
+  --v-coupling-quality-table-bg-color: #152222;
+  /* tableCell */
+  --v-coupling-quality-table-cell-text-color: #ffffff;
   /* modalHeader */
   --v-coupling-modal-header-color: #ffffff;
   --v-coupling-modal-icon-bg-color: #ffffff;
   /* modalBody */
   --v-coupling-modal-body-bg-color: #121e1c;
   --v-coupling-modal-body-text-color: #99a1af;
+  --v-coupling-quality-table-border-color: #1b6661;
   /* ======================================== 
  * tab/file页面
  * ======================================== */
@@ -767,4 +787,15 @@
   /* itemLeft */
   --v-tab-item-left-text-color: #ffffff;
   --v-tab-item-icon-color: #8b949e;
+  /* ======================================== 
+ *  homeV2 页面
+ * ======================================== */
+  /* tabBar */
+  --v-home-v2-tab-bar-border-color: #3ac1b333;
+  --v-tab-item-text-color: #6a7282;
+  /* tabItemActive */
+  --v-tab-item-active-border-color: #3ac1b34d;
+  --v-tab-item-active-bg-color: rgba(255, 255, 255, 0.04);
+  /* tableHeader */
+  --v-table-header-bg-color: #243535;
 }

@@ -205,10 +205,7 @@ export default function CouplingModule() {
               style={{ backgroundColor: "#008787" }}
             />
           </div>
-          <div
-            className={styles.progressTooltip}
-            style={{ left: tooltipLeft }}
-          >
+          <div className={styles.progressTooltip} style={{ left: tooltipLeft }}>
             <div
               className={styles.progressTooltipLine}
               style={{ backgroundColor: color.primary }}
@@ -224,9 +221,9 @@ export default function CouplingModule() {
               <div className={styles.progressTooltipPercent}>
                 {scoreLabel ?? "-"}
               </div>
-              {tier && (
+              {/* {tier && (
                 <div className={styles.progressTooltipGrade}>{tier}</div>
-              )}
+              )} */}
             </div>
           </div>
         </div>
