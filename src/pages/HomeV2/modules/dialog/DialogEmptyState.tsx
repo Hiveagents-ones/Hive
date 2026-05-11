@@ -1,6 +1,6 @@
 import type { UploadFile, UploadProps } from "antd";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import InputBox from "./InputBox";
+import EmptyInputBox from "./EmptyInputBox";
 
 interface DialogEmptyStateProps {
   inputValue?: string;
@@ -35,7 +35,7 @@ export function DialogEmptyState(props: DialogEmptyStateProps) {
       </div>
       <div className="input-container">
         <div className="input-flex-container">
-          <InputBox {...props} />
+          <EmptyInputBox {...props} />
         </div>
       </div>
     </div>
