@@ -1,16 +1,22 @@
-.requirements-layout__input {
-  /* border-top: 1px solid var(--color-border-divider); */
-  flex-shrink: 0;
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-}
-.requirements-layout__input-textarea {
+/* MagicCard with input-card class — overrides default min-height
+   to allow the card to grow with the textarea. */
+.input-card {
   width: 100%;
-  min-height: 36px;
-  max-height: 100px;
+}
+
+.input-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--color-bg-card);
+  border-radius: inherit;
+}
+
+.input-card__input {
+  width: 100%;
+  min-height: 80px;
+  max-height: 200px;
   border: none;
   outline: none;
   background: transparent;
@@ -24,27 +30,67 @@
   line-height: 1.5;
 }
 
-.requirements-layout__input-textarea::placeholder {
+.input-card__input::placeholder {
   color: var(--color-text-body);
   opacity: 0.4;
 }
 
-.requirements-layout__submit-btn {
-  margin-left: auto;
+.input-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
 }
 
-.requirements-layout__submit-btn .animate-spin {
+.input-card__add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-default);
+  background: rgba(253, 253, 253, 0.9);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.input-card__add-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+}
+
+.input-card__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.input-card__dots .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  opacity: 0.45;
+}
+
+.input-card__submit-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  min-width: 88px;
+  border-radius: 24px;
+}
+
+.input-card__submit-btn .animate-spin {
   animation: spin 1s linear infinite;
 }
 
-/* 整体布局 */
-.requirements-layout--collapsible-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: var(--color-bg-card);
-  padding: 4px;
-  border: 2px solid var(--color-bg-tag);
-  overflow: hidden;
-  width: 700px;
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
