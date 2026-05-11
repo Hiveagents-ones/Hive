@@ -70,11 +70,14 @@ export function buildEventRouter(): ChatStreamCallbacks {
     }),
 
     // ChatStreamBlueprintDoneEvent: { type, project_name, artifact_type, deployment_topology, deliverables }
+    // Defensive: any field may be missing if backend mixes the 'blueprint'
+    // and 'blueprint_done' events; fall back so .length / .map don't blow up
+    // downstream visibleWhen filters (filesTab reads deliverables.length).
     onBlueprintDone: (data) => s().setBlueprint({
-      project_name: data.project_name,
-      artifact_type: data.artifact_type,
-      deployment_topology: data.deployment_topology,
-      deliverables: data.deliverables,
+      project_name: data.project_name ?? '',
+      artifact_type: data.artifact_type ?? '',
+      deployment_topology: data.deployment_topology ?? '',
+      deliverables: Array.isArray(data.deliverables) ? data.deliverables : [],
     }),
 
     // ChatStreamCouplingEstimateEvent: { type, tier, project_archetype, expected_convergence, ... }

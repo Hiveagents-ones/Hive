@@ -780,8 +780,15 @@ export function _dispatchChatCentrifugoMessage(
       case 'coupling_done':
         callbacks.onCouplingDone?.(data as unknown as ChatStreamCouplingDoneEvent);
         break;
-      case 'blueprint_done':
+      case 'blueprint':
+        // Backend pubs 2 events: 'blueprint' (with full payload) + 'blueprint_done'
+        // (empty done signal). Route the data-carrying 'blueprint' here so
+        // onBlueprintDone gets fields (project_name / deliverables / ...).
         callbacks.onBlueprintDone?.(data as unknown as ChatStreamBlueprintDoneEvent);
+        break;
+      case 'blueprint_done':
+        // Empty completion signal — do NOT call onBlueprintDone again (it
+        // would clobber state set by the 'blueprint' event with undefineds).
         break;
       case 'error':
         callbacks.onError?.(data.error as string);
