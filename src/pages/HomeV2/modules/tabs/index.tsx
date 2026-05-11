@@ -41,14 +41,15 @@ function TabsModule() {
     <div className="tabs-module" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div className={styles.tabBar}>
         {visibleTabs.map((t) => (
-          <div
+          <button
             className={`${styles.tabItem} ${activeId === t.id ? styles.tabItemActive : ""}`}
+            type="button"
             key={t.id}
             onClick={() => setActiveId(t.id)}
           >
             {TAB_ICONS[t.id]}
             <span>{t.title}</span>
-          </div>
+          </button>
         ))}
       </div>
       <div className="tab-content" style={{ flex: 1, overflow: 'hidden' }}>
