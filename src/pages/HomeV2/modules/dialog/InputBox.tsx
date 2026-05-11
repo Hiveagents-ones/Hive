@@ -93,7 +93,7 @@ export default function InputBox({
           gap: "6px",
           padding: "12px ",
           borderRadius: "12px",
-          background: "rgba(255, 255, 255, 0.05)",
+          background: "var(--color-bg-card)",
           border: "1px solid var(--color-border-default)",
           width: "100%",
         }}
