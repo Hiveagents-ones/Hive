@@ -1,0 +1,713 @@
+.home-page {
+  position: relative;
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: 24px;
+  padding-top: 93px; /* 68px header + 1px divider + 24px padding */
+  padding-bottom: var(--input-container-height, 245px); /* 动态避让输入框 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  overflow: hidden;
+  /* transition: padding-top 3s ease;  */
+  animation: fadeIn 1.2s ease-in-out forwards;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.home-page--full-height {
+  padding-top: 24px; /* header 隐藏后恢复正常 padding */
+}
+
+.home-page:has(.requirements-container) {
+  justify-content: flex-start;
+  height: 100vh;
+  overflow-y: hidden;
+}
+
+.home-page__grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  mask-image: radial-gradient(600px circle at center, white, transparent);
+  -webkit-mask-image: radial-gradient(
+    600px circle at center,
+    white,
+    transparent
+  );
+  opacity: 0.6;
+}
+
+/* Welcome Message */
+.welcome-message {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  margin-bottom: auto;
+  margin-top: 15vh;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  pointer-events: none;
+}
+
+.welcome-message--fading {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+.welcome-message__greeting {
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--color-text-heading);
+  margin: 0 0 8px 0;
+}
+
+.welcome-message__subtitle {
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--color-text-heading);
+  margin: 0;
+}
+.HomePage-button {
+  margin: 10px;
+  padding: 4px 10px;
+  width: 98px;
+  height: 32px;
+  font-size: 15px;
+  border: 1px solid #a7a7a7;
+  color: var(--color-text-button);
+  background-color: transparent;
+  border-radius: 7px;
+}
+
+/* Requirements Container */
+.requirements-container {
+  position: relative;
+  z-index: 10;
+  width: min(1358px, calc(100% - 48px));
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  top: 30px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  pointer-events: none;
+}
+
+.requirements-container > * {
+  pointer-events: auto;
+}
+
+.requirements-container--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Confirm Button - 固定在需求面板底部 */
+.confirm-button-container {
+  position: fixed;
+  z-index: 20;
+  bottom: 24px;
+  /* 定位到右侧需求面板下方 */
+  right: 0;
+  /* 宽度匹配需求面板 (V1: ~33%, V2: min 300px max 450px) */
+  width: min(410px, max(300px, calc(33.33vw - 32px)));
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  pointer-events: none;
+}
+
+.confirm-button-container > * {
+  pointer-events: auto;
+}
+
+.confirm-button-container--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Input Container */
+.input-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: min(1358px, calc(100% - 48px));
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.input-container > * {
+  pointer-events: auto;
+}
+
+/* Flex 容器：包裹输入框和 Agent Group */
+.input-flex-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 25px;
+}
+
+.input-card {
+  border-radius: 37px;
+  background: transparent;
+  flex: 1;
+  min-width: 0; /* 允许 flex 收缩 */
+  max-width: 857px; /* 有 Agent Group 时的最大宽度 */
+  height: 197px;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 1px 4px rgba(0, 0, 0, 0.04);
+  transition:
+    max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 当 group 不显示时，输入框宽度扩展 */
+.input-card--expanded {
+  max-width: 100%;
+}
+
+/* 当有文件上传时，卡片高度增加 */
+.input-card--has-files {
+  height: 290px;
+}
+
+.theme-dark .input-card {
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.3),
+    0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.input-card__content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 15px 37px;
+  background: transparent;
+  border-radius: 37px;
+  overflow: hidden;
+}
+
+.input-card__input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: "Inter", "Noto Sans SC", "Noto Sans JP", sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--color-text-heading);
+  caret-color: var(--color-brand-primary);
+  resize: none;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  line-height: 1.5;
+}
+
+.input-card__input::placeholder {
+  color: var(--color-text-body);
+  opacity: 0.4;
+}
+
+.input-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  margin-top: auto;
+}
+
+.input-card__add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(253, 253, 253, 0.9);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.theme-dark .input-card__add-btn {
+  background: rgba(60, 60, 60, 0.9);
+}
+
+.input-card__add-btn:hover {
+  background: var(--color-brand-primary);
+  color: white;
+}
+
+.input-card__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-card__dots .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  opacity: 0.4;
+}
+
+.input-card__submit-btn {
+  margin-left: auto;
+}
+.custom-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.upload-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 600px;
+  padding: 10px;
+  border: 1px solid #1890ff;
+  border-radius: 4px;
+}
+
+.file-list-container {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-height: 70px;
+  white-space: nowrap;
+  overflow-y: hidden;
+  overflow-x: auto;
+  flex-shrink: 0;
+  /* flex-wrap: wrap; */
+}
+
+.file-list-container:empty {
+  display: none;
+}
+
+/* 文件列表和输入框之间的分割线 */
+.transverse-line {
+  width: 100%;
+  height: 1px;
+  background-color: var(--color-border, #e5e5e5);
+  margin: 12px 0;
+  flex-shrink: 0;
+}
+
+.file-card {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid #d9d9d9;
+  border-radius: 13px;
+  background: #fff;
+  height: 56px;
+  font-size: 10px;
+  /* width: 163px; */
+}
+
+.error-card {
+  border-color: #ff4d4f;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.file-icon {
+  font-size: 20px;
+}
+
+.file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-name {
+  font-size: 14px;
+  width: 153px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(0, 0, 0, 0.88);
+}
+
+.file-size {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.file-status {
+  font-size: 11px;
+  /* margin-left: 8px; */
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.error-text {
+  color: #ff4d4f;
+  font-size: 14px;
+}
+
+.file-close {
+  margin-left: 8px;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.file-close:hover {
+  color: #ff4d4f;
+}
+
+.upload-btn {
+  align-self: flex-start;
+}
+.agent-group-card {
+  padding: 10px 20px;
+  width: 458px;
+  height: 187px;
+  border: none;
+  border-radius: 37px;
+  background: transparent;
+  .icon-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    .agent-icon {
+      width: 60%;
+      display: flex;
+      align-items: left;
+      margin-top: -10px;
+      margin-left: -190px;
+      justify-content: left;
+      font-size: 16px;
+      .icon-inner {
+        transform: scale(0.8);
+        color: #9c88ff;
+      }
+    }
+  }
+
+  .group-name {
+    font-size: 26px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 12px;
+    margin-top: -40px;
+    color: var(--color-brand-secondary);
+    margin-left: 15px;
+  }
+
+  .learn-more {
+    color: var(--color-brand-secondary-light);
+    font-size: 16px;
+    text-decoration: underline;
+    margin-left: 15px;
+    &:hover {
+      color: #1890ff;
+    }
+  }
+}
+.agent-input-card {
+  border-radius: 37px;
+  background: transparent;
+  width: 458px;
+  flex-shrink: 0;
+  height: 197px;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 1px 4px rgba(0, 0, 0, 0.04);
+  /* 动画：淡入 */
+  opacity: 0;
+  transform: translateX(20px) scale(0.95);
+  animation: groupFadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation-delay: 0.35s; /* 等待输入框宽度变化后再淡入 */
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
+}
+
+/* Agent Group 淡出状态 */
+.agent-input-card--fading {
+  animation: none;
+  opacity: 0 !important;
+  transform: translateX(10px) scale(0.98) !important;
+}
+
+/* Agent Group 淡入动画 */
+@keyframes groupFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* 输入框内容淡入淡出 */
+.input-card__content {
+  transition: opacity 0.2s ease-out;
+}
+
+.input-card__content--fading {
+  opacity: 0;
+}
+
+/* Agent Group 内容淡入淡出 */
+.agent-group-card {
+  transition: opacity 0.2s ease-out;
+}
+
+.agent-group-card--fading {
+  opacity: 0;
+}
+.title-home {
+  font-size: 16x;
+  color: var(--color-brand-primary-dark);
+  margin-left: 20px;
+  margin-right: 20px;
+}
+.home-review {
+  text-decoration: underline solid 1px var(--color-brand-primary-dark);
+  font-size: 18px;
+  color: var(--color-brand-primary-dark);
+  margin-left: 20px;
+}
+
+/* Memory Card Styles */
+.memory-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: linear-gradient(
+    135deg,
+    rgba(20, 201, 201, 0.08) 0%,
+    rgba(156, 64, 255, 0.08) 100%
+  );
+  height: 56px;
+  overflow: hidden;
+}
+
+.theme-dark .memory-card {
+  background: linear-gradient(
+    135deg,
+    rgba(20, 201, 201, 0.15) 0%,
+    rgba(156, 64, 255, 0.15) 100%
+  );
+}
+
+.memory-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+  width: 100%;
+}
+
+.memory-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #14c9c9;
+  flex-shrink: 0;
+}
+
+.memory-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.memory-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-heading);
+  background: linear-gradient(90deg, #14c9c9 0%, #9c40ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.memory-date {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  opacity: 0.8;
+}
+
+.Image-review {
+  color: var(--color-text-body);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.Image-review:hover {
+  color: var(--color-brand-primary);
+}
+
+.agent-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  justify-content: center;
+}
+
+.agent-content-one {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-brand-primary-dark);
+  text-decoration: underline;
+  margin-left: 20px;
+  .agent-content {
+    display: flex;
+    justify-content: center;
+  }
+
+  .transverse-line {
+    width: 780px;
+    height: 1px;
+    margin-top: -30px;
+    background: var(--color-brand-secondary-lighter);
+  }
+}
+
+/* 返回底部按钮容器 */
+.back-to-bottom-container {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+  animation: fadeInDown 0.3s ease;
+}
+
+/* 返回底部按钮 */
+.back-to-bottom-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(20, 201, 201, 0.3);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.back-to-bottom-button:hover {
+  background: var(--color-brand-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(20, 201, 201, 0.4);
+}
+
+.back-to-bottom-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(20, 201, 201, 0.3);
+}
+
+/* 按钮动画 */
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 按钮呼吸效果 */
+.back-to-bottom-button::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--color-brand-primary-light);
+  opacity: 0;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+}
+.notification-button {
+  margin-left: 28%;
+  border-radius: 16px;
+  margin-top: 10px;
+  padding: 2px 30px;
+  font-size: 12px;
+}
+/* ========================================
+ * V2 布局模式下的样式调整
+ * 当设计预览启用时，输入框内嵌到对话面板
+ * ======================================== */
+
+/* V2 布局下确认按钮样式调整（如有需要） */
+.home-page:has(.requirements-layout-v2) .confirm-button-container--visible {
+  transform: translateY(0);
+}
+
+/* V2 布局下需求容器需要占满高度 */
+.home-page:has(.requirements-layout-v2) .requirements-container {
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 80px);
+}
