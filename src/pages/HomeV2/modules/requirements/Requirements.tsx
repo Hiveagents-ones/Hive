@@ -216,7 +216,7 @@ export function RequirementsModule({
       ref={requirementsRef}
       className="panel--new-style requirements-layout__panel--new-style"
       style={{
-        height: isChatContentCollapsed ? "calc(100% - 60px)" : "35%",
+        height: "100%",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
@@ -263,10 +263,33 @@ export function RequirementsModule({
         />
       )}
 
-      <div className="requirements-layout__panel-header--new-style">
-        <h2 style={{ fontSize: "18px", fontWeight: "bold" }}>你的需求</h2>
+      <div
+        className="requirements-layout__tabs-bar--new-style"
+        style={{ alignItems: "center" }}
+      >
+        <div
+          className={cn(
+            "requirements-layout__tab--new-style",
+            "requirements-layout__tab--explicit",
+          )}
+        >
+          <span className="requirements-layout__tab-dot--explicit">●</span>
+          明确提及 {explicitCount}
+        </div>
+        <div
+          className={cn(
+            "requirements-layout__tab--new-style",
+            "requirements-layout__tab--implicit",
+          )}
+        >
+          <span className="requirements-layout__tab-dot--implicit">▲</span>
+          猜您想要 {implicitCount}
+        </div>
         {expandableIds.length > 0 && (
-          <div className="requirements-layout__toggle-buttons">
+          <div
+            className="requirements-layout__toggle-buttons"
+            style={{ marginLeft: "auto", display: "flex", gap: 4 }}
+          >
             <button
               className="requirements-layout__toggle-btn"
               onClick={() =>
@@ -289,27 +312,6 @@ export function RequirementsModule({
         )}
       </div>
 
-      <div className="requirements-layout__tabs-bar--new-style">
-        <div
-          className={cn(
-            "requirements-layout__tab--new-style",
-            "requirements-layout__tab--explicit",
-          )}
-        >
-          <span className="requirements-layout__tab-dot--explicit">●</span>
-          明确提及 {explicitCount}
-        </div>
-        <div
-          className={cn(
-            "requirements-layout__tab--new-style",
-            "requirements-layout__tab--implicit",
-          )}
-        >
-          <span className="requirements-layout__tab-dot--implicit">▲</span>
-          猜您想要 {implicitCount}
-        </div>
-      </div>
-
       <div
         className={cn(
           "requirements-layout__requirements--new-style",
@@ -330,7 +332,12 @@ export function RequirementsModule({
           >
             <div
               className="requirements-layout__req-header--new-style"
-              onClick={() => req.deliveryStandards && toggleRequirement(req.id)}
+              onClick={() => {
+                const expandable =
+                  (req.deliveryStandards && req.deliveryStandards.length > 0) ||
+                  !!req.reason;
+                if (expandable) toggleRequirement(req.id);
+              }}
             >
               <span
                 className={cn(
@@ -355,7 +362,8 @@ export function RequirementsModule({
               >
                 {req.isImplicit ? "推测" : "明确"}
               </span>
-              {req.deliveryStandards && req.deliveryStandards.length > 0 && (
+              {((req.deliveryStandards && req.deliveryStandards.length > 0) ||
+                req.reason) && (
                 <span className="requirements-layout__req-toggle--new-style">
                   {expandedRequirements.has(req.id) ? (
                     <ChevronDown size={16} />
@@ -382,7 +390,7 @@ export function RequirementsModule({
                     ))}
                   </div>
                 )}
-                {req.isImplicit && req.reason && (
+                {req.reason && (
                   <div className="requirements-layout__req-reason--new-style">
                     <Lightbulb
                       size={16}

@@ -27,6 +27,7 @@ function RequirementsModuleContainer() {
         type: REQ_TYPE_MAP[r.type] ?? "需求",
         deliveryStandards: r.deliveryStandards,
         isImplicit: r.isImplicit,
+        reason: r.reason,
         isStreaming: r.id === streamingId,
       })),
     [storeReqs, streamingId],

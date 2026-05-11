@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, message } from "antd";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,36 @@ import useLaunchSequence from "@/hooks/useLaunchSequence";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import styles from "./CouplingModule.module.css";
+
+// 后端 coupling_estimate.expected_convergence 是字符串区间 (如 "96-100%" / "85-95%")。
+// score 用于进度条滑块位置 (区间中位数,避免简单项目永远 100%);
+// label 用于 tooltip 文字 (直接展示区间字符串,信息更完整)。
+const TIER_FALLBACK_SCORE: Record<string, number> = {
+  S: 95, A: 80, B: 60, C: 30,
+};
+function parseConvergence(
+  expected: string | null,
+  tier: string | null,
+): { score: number; label: string } | null {
+  if (expected) {
+    const matches = expected.match(/(\d+)/g);
+    if (matches && matches.length > 0) {
+      const nums = matches.map(Number);
+      const score =
+        nums.length >= 2
+          ? Math.round((nums[0] + nums[nums.length - 1]) / 2) // 区间取中位
+          : nums[0];
+      // 标准化 label 为带 % 的区间字符串
+      const label = expected.includes("%") ? expected : `${expected}%`;
+      return { score, label };
+    }
+  }
+  if (tier && TIER_FALLBACK_SCORE[tier] != null) {
+    const s = TIER_FALLBACK_SCORE[tier];
+    return { score: s, label: `${s}%` };
+  }
+  return null;
+}
 
 const TIER_COLOR: Record<string, { primary: string; secondary: string }> = {
   S: { primary: "#3cbc80", secondary: "#008787" },
@@ -20,21 +50,33 @@ const TIER_WARNING: Record<string, string> = {
 };
 
 export default function CouplingModule() {
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const tier = useChatStreamStore((s) => s.coupling.tier);
-  const score = useChatStreamStore((s) => s.completeness.score);
   const projectId = useChatStreamStore((s) => s.projectId);
   const conversationId = useChatStreamStore((s) => s.conversation.id);
-  const messages = useChatStreamStore((s) => s.dialog.messages);
-
-  const navigate = useNavigate();
+  const storeMessages = useChatStreamStore((s) => s.dialog.messages);
+  const expectedConvergence = useChatStreamStore(
+    (s) => s.coupling.expected_convergence,
+  );
+  const parsed = useMemo(
+    () => parseConvergence(expectedConvergence, tier),
+    [expectedConvergence, tier],
+  );
+  const score = parsed?.score ?? null;
+  const scoreLabel = parsed?.label ?? null;
   const launch = useLaunchSequence({ navigate });
 
   const color = tier ? TIER_COLOR[tier] : TIER_COLOR.A;
+
+  // tooltip box 60px,translate -50% 让中心对齐百分比位置;
+  // 留 ~5% 边距防止两端贴边或被 card 切掉
   const tooltipLeft =
-    score !== null ? `${Math.max(2, Math.min(98, score))}%` : "50%";
+    score !== null ? `${Math.max(5, Math.min(95, score))}%` : "50%";
   const showWarning = tier === "B";
 
+  // P-E: 确认开始 → useLaunchSequence (replaces V1 navigate('/teamFormTree')).
+  // /teamFormTree 路由已在 P-F 删除,改走 launch.run + navigate('/monitoring').
   const handleConfirm = async () => {
     if (tier === "C") {
       setShowModal(true);
@@ -47,7 +89,7 @@ export default function CouplingModule() {
     await launch.run({
       projectId,
       conversationId,
-      requirementText: messages.map((m) => m.content).join("\n"),
+      requirementText: storeMessages.map((m) => m.content).join("\n"),
       slotCards: [],
     });
   };
@@ -168,7 +210,7 @@ export default function CouplingModule() {
               }}
             >
               <div className={styles.progressTooltipPercent}>
-                {score !== null ? `${score}%` : "-"}
+                {scoreLabel ?? "-"}
               </div>
               {tier && (
                 <div className={styles.progressTooltipGrade}>{tier}</div>
@@ -181,6 +223,7 @@ export default function CouplingModule() {
         <Button
           className={styles.confirmButton}
           onClick={handleConfirm}
+          disabled={!conversationId}
         >
           <img
             src={couplingBtnIcon}

@@ -5,9 +5,8 @@
   width: 100%;
   border: 1px solid rgba(156, 163, 175, 0.3);
   border-radius: inherit;
-  /* Hover 追踪通过 document 全局 mousemove 监听器实现（见 .tsx
-     handleMouseMove），不需要 SVG 元素自己接收 pointer。设 none
-     让点击事件透传给下方真正的内容（V2 dashboard 等）。 */
+  /* hover 检测依赖 document mousemove + JS 算位置（见 InteractiveGridPattern.tsx）,
+     SVG 自身不需要响应指针事件,否则会拦截下方 button/link 的点击 */
   pointer-events: none;
 }
 

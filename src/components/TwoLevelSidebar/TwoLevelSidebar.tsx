@@ -22,7 +22,7 @@ import {
   CloseOutlined,
   EnterOutlined,
 } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { conversationApi, projectApi } from "../../api";
@@ -80,6 +80,9 @@ const STATUS_COLOR_MAP: Record<DisplayStatus, string> = {
 
 export const TwoLevelSidebar: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  // 当前在 V2 主页时,所有 "对话中" 跳转保持在 V2(/v2);否则跳 V1(/)
+  const homePath = location.pathname.startsWith("/v2") ? "/v2" : "/";
 
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -233,11 +236,11 @@ export const TwoLevelSidebar: React.FC = () => {
       const convId = Number(item.id);
       switch (item.status) {
         case "对话中":
-          // 回到首页继续对话，通过 projectId query 参数加载
+          // 回到首页继续对话,跟随当前 V1/V2 入口
           if (item.projectId) {
-            navigate(`/?projectId=${item.projectId}`);
+            navigate(`${homePath}?projectId=${item.projectId}`);
           } else {
-            navigate("/", { state: { conversationId: convId } });
+            navigate(homePath, { state: { conversationId: convId } });
           }
           break;
         case "组建中":
@@ -258,7 +261,7 @@ export const TwoLevelSidebar: React.FC = () => {
           break;
       }
     },
-    [navigate],
+    [navigate, homePath],
   );
 
   // 打开抽屉
@@ -494,10 +497,19 @@ export const TwoLevelSidebar: React.FC = () => {
   const renderListItem = (item: ConversationItem) => {
     const isEditing = editingId === item.id;
 
+    const handleListItemClick = () => {
+      if (isEditing) return;
+      setSelectedId(item.id);
+      setDrawerVisible(false);
+      navigateToItem(item);
+    };
+
     return (
       <div
         key={item.id}
         className="render-list"
+        style={{ cursor: isEditing ? "default" : "pointer" }}
+        onClick={handleListItemClick}
         onMouseEnter={(e) => {
           const el = e.currentTarget;
           el.classList.add("hovered");

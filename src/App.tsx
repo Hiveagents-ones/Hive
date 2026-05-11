@@ -87,6 +87,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<HomeV2 />} />
         <Route path="/v2" element={<HomeV2 />} /> {/* alias for legacy links */}
+        {/* /legacy → HomePage (V1) intentionally omitted; V1 was deleted in P-F */}
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         {/* <Route path="/login1" element={<LoginPage />} /> */}
         {/* 登录页 */}

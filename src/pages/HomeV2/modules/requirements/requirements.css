@@ -6,6 +6,14 @@
   min-height: 300px; /* 最小高度 */
   /* border: 2px solid var(--color-bg-tag); */
   position: relative;
+  /* 覆盖 RequirementsLayout.css 中 width:450px / max-height:calc(100vh - 40px) 的 V1 残留 */
+  width: 100%;
+  max-height: none;
+}
+
+/* V2 内嵌时 requirements 列表不需要最小高度 */
+.requirements-layout__requirements--new-style {
+  min-height: 0 !important;
 }
 .requirements-layout__top-drag-handle {
   cursor: ns-resize;
@@ -22,12 +30,12 @@
   opacity: 0.8 !important;
   cursor: grabbing;
 }
-/* 面板头部 */
+/* 面板头部 — V2 紧凑模式 */
 .requirements-layout__panel-header--new-style {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 20px;
+  padding: 6px 12px;
 }
 .requirements-layout__toggle-buttons {
   display: flex;
@@ -66,8 +74,8 @@
 .requirements-layout-v2__tabs-bar--new-style,
 .requirements-layout__tabs-bar--new-style {
   display: flex;
-  gap: 16px;
-  padding: 12px 20px;
+  gap: 8px;
+  padding: 4px 12px 8px;
 }
 
 .requirements-layout__tab--explicit {
@@ -81,10 +89,10 @@
 .requirements-layout__tab--new-style {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 14px;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--color-text-heading);
 }
@@ -96,14 +104,12 @@
   font-size: 12px;
   color: #d97706;
 }
-/* 需求列表容器 */
+/* 需求列表容器 — V2 紧凑模式 */
 .requirements-layout__requirements--new-style {
-  padding: 16px 20px;
+  padding: 4px 12px 8px;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  /* max-height: calc(100vh - 700px); */
-  min-height: 350px;
   -ms-overflow-style: none; /* IE 10+ */
   scrollbar-width: none; /* Firefox */
 }
@@ -131,12 +137,12 @@
     transparent 100%
   );
 }
-/* 需求卡片 */
+/* 需求卡片 — V2 紧凑模式 */
 .requirements-layout__req-card--new-style {
   background: var(--color-bg-tag);
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
   transition: all 0.2s;
   border: 1px solid transparent;
 }
@@ -147,7 +153,7 @@
 .requirements-layout__req-header--new-style {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   cursor: pointer;
 }
 .requirements-layout__req-icon--new-style {
@@ -162,15 +168,15 @@
 }
 .requirements-layout__req-text--new-style {
   flex: 1;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--color-text-heading);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .requirements-layout__req-tag--new-style {
-  padding: 4px 12px;
-  border-radius: 6px;
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
   font-weight: 500;
   flex-shrink: 0;
 }

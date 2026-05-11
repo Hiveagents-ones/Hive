@@ -23,7 +23,7 @@ export function useChatStream() {
 
     const cid = store.conversation.id;
     if (!cid) {
-      store.markError('请先 create conversation 再调 send');
+      store.markError('请先在 store 设置 conversation.id（create conversation 之后）');
       return;
     }
 
