@@ -209,9 +209,6 @@ export default function CouplingModule() {
               <div className={styles.progressTooltipPercent}>
                 {scoreLabel ?? "-"}
               </div>
-              {/* {tier && (
-                <div className={styles.progressTooltipGrade}>{tier}</div>
-              )} */}
             </div>
           </div>
         </div>
