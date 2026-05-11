@@ -114,38 +114,3 @@
   color: var(--color-text-accent, #e32019);
 }
 
-/* ---------- dark theme overrides ---------- */
-/* Project root carries either `.theme-dark` class or `[data-theme="dark"]` */
-:global(.theme-dark) .reqNode,
-:global([data-theme="dark"]) .reqNode {
-  background: #2a2a36;
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #e8e8ec;
-}
-
-:global(.theme-dark) .reqIdChip,
-:global([data-theme="dark"]) .reqIdChip {
-  color: #8a8a96;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-:global(.theme-dark) .reqContent,
-:global([data-theme="dark"]) .reqContent {
-  color: #b8b8c2;
-}
-
-:global(.theme-dark) .roleNode,
-:global([data-theme="dark"]) .roleNode {
-  background: #2a2a36;
-  color: #e8e8ec;
-}
-
-:global(.theme-dark) .roleBrief,
-:global([data-theme="dark"]) .roleBrief {
-  color: #b8b8c2;
-}
-
-:global(.theme-dark) .empty,
-:global([data-theme="dark"]) .empty {
-  color: #b8b8c2;
-}
