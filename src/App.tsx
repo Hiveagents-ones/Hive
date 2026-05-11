@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { App as AntdApp } from "antd";
 import {
   FilePreviewDialog,
@@ -85,8 +85,8 @@ function AppContent() {
       {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
       <ErrorBoundary>
       <Routes>
-        <Route path="/" element={<Navigate to="/v2" replace />} />
-        <Route path="/v2" element={<HomeV2 />} />
+        <Route path="/" element={<HomeV2 />} />
+        <Route path="/v2" element={<HomeV2 />} /> {/* alias for legacy links */}
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         {/* <Route path="/login1" element={<LoginPage />} /> */}
         {/* 登录页 */}
