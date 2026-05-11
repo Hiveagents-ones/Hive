@@ -17,28 +17,26 @@ export function DialogEmptyState(props: DialogEmptyStateProps) {
   return (
     <div
       style={{
+        height: "100%",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "center",
-        width: "100%",
-        height: "100%",
-        gap: 32,
-        padding: "15vh 24px 24px",
-        boxSizing: "border-box",
+        paddingTop: "15vh",
       }}
     >
       <div
         className="welcome-message"
-        style={{ textAlign: "center", position: "static", transform: "none" }}
+        style={{ position: "static", marginTop: 0, transform: "none" }}
       >
         <h1 className="welcome-message__greeting">
           {userInfo?.nickname ? `你好，${userInfo.nickname}` : "你好"}
         </h1>
-        <p className="welcome-message__subtitle">今天需要我帮你做点什么呢？</p>
+        <p className="welcome-message__subtitle">今天需要我帮你做点什么吗？</p>
       </div>
-      <div style={{ width: "100%", maxWidth: 720 }}>
-        <InputBox {...props} />
+      <div className="input-container">
+        <div className="input-flex-container">
+          <InputBox {...props} />
+        </div>
       </div>
     </div>
   );
