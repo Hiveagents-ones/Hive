@@ -17,11 +17,11 @@ describe('chatStream event dispatch', () => {
     expect(onCouplingEstimate).toHaveBeenCalledWith(data);
   });
 
-  it('routes blueprint_done event to onBlueprintDone callback', async () => {
+  it('routes blueprint event (with payload) to onBlueprintDone callback', async () => {
     const { _dispatchChatCentrifugoMessage } = await import('./conversation');
     const onBlueprintDone = vi.fn();
     const data = {
-      type: 'blueprint_done',
+      type: 'blueprint',
       project_name: 'todo app',
       artifact_type: 'web',
       deployment_topology: 'static',
@@ -29,6 +29,13 @@ describe('chatStream event dispatch', () => {
     };
     _dispatchChatCentrifugoMessage(data, { onBlueprintDone });
     expect(onBlueprintDone).toHaveBeenCalledWith(data);
+  });
+
+  it('blueprint_done event is a no-op (empty completion signal)', async () => {
+    const { _dispatchChatCentrifugoMessage } = await import('./conversation');
+    const onBlueprintDone = vi.fn();
+    _dispatchChatCentrifugoMessage({ type: 'blueprint_done' }, { onBlueprintDone });
+    expect(onBlueprintDone).not.toHaveBeenCalled();
   });
 
   it('routes coupling_done event to onCouplingDone callback', async () => {
