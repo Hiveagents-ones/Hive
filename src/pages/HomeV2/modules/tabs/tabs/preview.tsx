@@ -20,6 +20,52 @@ function mapToViewerPhase(
 function PreviewTab() {
   const sid = useChatStreamStore((s) => s.design.sessionId);
   const phase = useChatStreamStore((s) => s.design.phase);
+  const error = useChatStreamStore((s) => s.design.error);
+
+  // Show a friendly placeholder while design session is not yet ready,
+  // so the tab feels responsive when user clicks but design hasn't begun.
+  if (!sid) {
+    if (error) {
+      return (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: 300,
+            padding: "40px 20px",
+            color: "var(--color-text-accent, #e32019)",
+            fontSize: 13,
+            gap: 6,
+          }}
+        >
+          <div>设计生成失败:{error}</div>
+        </div>
+      );
+    }
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: 300,
+          padding: "40px 20px",
+          color: "var(--color-text-body, #474c6b)",
+          fontSize: 13,
+          gap: 6,
+        }}
+      >
+        <div>设计预览生成中…</div>
+        <small style={{ color: "var(--color-text-secondary, #676d8d)" }}>
+          请稍候,等待 AI 完成需求分析后会自动开始绘制
+        </small>
+      </div>
+    );
+  }
+
   return (
     <DesignStreamViewer
       sessionId={sid}
@@ -34,6 +80,9 @@ export const previewTab: TabDescriptor = {
   id: "preview",
   title: "预览",
   Component: PreviewTab,
-  visibleWhen: (s) => !!s.design.sessionId,
+  // Visible once user has interacted (any requirement extracted) so the tab
+  // is reachable while design is being prepared — even before sessionId
+  // arrives. PreviewTab itself renders a placeholder for the empty case.
+  visibleWhen: (s) => !!s.design.sessionId || s.requirements.items.length > 0,
   order: 1,
 };

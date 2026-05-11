@@ -25,21 +25,32 @@ function TabsModule() {
   return (
     <div className="tabs-module">
       <div className="tab-bar" style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-        {visibleTabs.map(t => (
-          <button
-            key={t.id}
-            onClick={() => setActiveId(t.id)}
-            style={{
-              padding: '4px 12px',
-              background: t.id === activeId ? 'rgba(91,141,239,0.2)' : 'transparent',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 6,
-              color: 'inherit',
-              cursor: 'pointer',
-            }}>
-            {t.title}
-          </button>
-        ))}
+        {visibleTabs.map(t => {
+          const active = t.id === activeId;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setActiveId(t.id)}
+              style={{
+                padding: '6px 14px',
+                background: active
+                  ? 'var(--color-brand-primary, #14c9c9)'
+                  : 'var(--color-bg-card, transparent)',
+                border: '1px solid ' + (active
+                  ? 'var(--color-brand-primary, #14c9c9)'
+                  : 'var(--color-border-default, rgba(0,0,0,0.12))'),
+                borderRadius: 6,
+                color: active
+                  ? 'var(--color-text-inverse, #ffffff)'
+                  : 'var(--color-text-body, inherit)',
+                fontWeight: active ? 600 : 400,
+                cursor: 'pointer',
+                transition: 'all .15s ease',
+              }}>
+              {t.title}
+            </button>
+          );
+        })}
       </div>
       <div className="tab-content">
         {ActiveContent && <ActiveContent />}

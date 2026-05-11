@@ -11,33 +11,34 @@
   position: relative;
 }
 
+/* ---------- light theme (default) ---------- */
 .rootNode {
-  background: var(--color-brand-primary, #5b8def);
-  color: white;
+  background: var(--color-brand-primary, #14c9c9);
+  color: var(--color-text-inverse, #ffffff);
   padding: 10px 20px;
   border-radius: 8px;
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(91, 141, 239, 0.3);
+  box-shadow: 0 2px 8px rgba(20, 201, 201, 0.3);
 }
 
 .reqNode {
-  background: var(--color-bg-elevated, #2a2a36);
-  border: 1px solid var(--color-border-secondary, rgba(255, 255, 255, 0.12));
+  background: var(--color-bg-card, #ffffff);
+  border: 1px solid var(--color-border-default, #d8dae3);
   border-radius: 8px;
   padding: 8px 12px;
   width: 180px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: var(--color-text-primary, #e8e8ec);
+  color: var(--color-text-heading, #121520);
 }
 
 .reqIdChip {
   font-size: 10px;
-  color: var(--color-text-tertiary, #8a8a96);
-  background: var(--color-bg-secondary, rgba(255, 255, 255, 0.06));
+  color: var(--color-text-secondary, #676d8d);
+  background: var(--color-bg-tag-secondary, #f0f0f4);
   padding: 1px 6px;
   border-radius: 4px;
   width: fit-content;
@@ -46,7 +47,7 @@
 .reqContent {
   font-size: 12px;
   line-height: 1.4;
-  color: var(--color-text-secondary, #b8b8c2);
+  color: var(--color-text-body, #474c6b);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -54,8 +55,8 @@
 }
 
 .roleNode {
-  background: var(--color-bg-elevated, #2a2a36);
-  border: 1px solid var(--color-brand-primary, #5b8def);
+  background: var(--color-bg-card, #ffffff);
+  border: 1px solid var(--color-brand-primary, #14c9c9);
   border-radius: 10px;
   padding: 12px;
   width: 200px;
@@ -63,20 +64,20 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: var(--color-text-primary, #e8e8ec);
-  box-shadow: 0 2px 12px rgba(91, 141, 239, 0.2);
+  color: var(--color-text-heading, #121520);
+  box-shadow: 0 2px 12px rgba(20, 201, 201, 0.2);
 }
 
 .roleAvatar {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--color-brand-primary, #5b8def);
+  background: var(--color-brand-primary, #14c9c9);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 22px;
-  color: white;
+  color: var(--color-text-inverse, #ffffff);
 }
 
 .roleName {
@@ -86,7 +87,7 @@
 
 .roleBrief {
   font-size: 11px;
-  color: var(--color-text-secondary, #b8b8c2);
+  color: var(--color-text-body, #474c6b);
   text-align: center;
   line-height: 1.4;
   display: -webkit-box;
@@ -104,11 +105,47 @@
   height: 100%;
   min-height: 300px;
   gap: 8px;
-  color: var(--color-text-secondary, #b8b8c2);
+  color: var(--color-text-body, #474c6b);
   font-size: 13px;
   padding: 40px 20px;
 }
 
 .error {
-  color: var(--color-error, #ef5b5b);
+  color: var(--color-text-accent, #e32019);
+}
+
+/* ---------- dark theme overrides ---------- */
+/* Project root carries either `.theme-dark` class or `[data-theme="dark"]` */
+:global(.theme-dark) .reqNode,
+:global([data-theme="dark"]) .reqNode {
+  background: #2a2a36;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e8e8ec;
+}
+
+:global(.theme-dark) .reqIdChip,
+:global([data-theme="dark"]) .reqIdChip {
+  color: #8a8a96;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:global(.theme-dark) .reqContent,
+:global([data-theme="dark"]) .reqContent {
+  color: #b8b8c2;
+}
+
+:global(.theme-dark) .roleNode,
+:global([data-theme="dark"]) .roleNode {
+  background: #2a2a36;
+  color: #e8e8ec;
+}
+
+:global(.theme-dark) .roleBrief,
+:global([data-theme="dark"]) .roleBrief {
+  color: #b8b8c2;
+}
+
+:global(.theme-dark) .empty,
+:global([data-theme="dark"]) .empty {
+  color: #b8b8c2;
 }
