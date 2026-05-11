@@ -1,14 +1,100 @@
+import { useEffect, useRef } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import './HomeV2.css';
 import '@/pages/HomePage/HomePage.css';
 import '@/components/RequirementsLayout/RequirementsLayout.css';
 import { HeaderSearch, HeaderDock, TwoLevelSidebar } from '@/components';
 import { DashboardGrid } from './DashboardGrid';
 import { useChatStreamStore } from './store/chatStreamStore';
+import * as conversationApi from '@/api/conversation';
+import { projectApi } from '@/api';
+import { listDesignSessions } from '@/api/design';
 
 export default function HomeV2() {
-  const conversationId = useChatStreamStore(s => s.conversation.id);
-  const messageCount = useChatStreamStore(s => s.dialog.messages.length);
+  const conversationId = useChatStreamStore((s) => s.conversation.id);
+  const messageCount = useChatStreamStore((s) => s.dialog.messages.length);
   const hasConversation = !!conversationId || messageCount > 0;
+
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const stateConvId =
+    (location.state as { conversationId?: number } | null)?.conversationId ?? null;
+  const projectIdFromUrl = searchParams.get('projectId');
+
+  // 从 location.state.conversationId 或 URL ?projectId=... 还原历史对话。
+  // 用 ref 防止 React StrictMode 双调用 + 切换对话重复加载。
+  const hydratedKey = useRef<string | null>(null);
+  useEffect(() => {
+    const key = stateConvId
+      ? `c:${stateConvId}`
+      : projectIdFromUrl
+        ? `p:${projectIdFromUrl}`
+        : null;
+    if (!key || hydratedKey.current === key) return;
+    hydratedKey.current = key;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        let conv;
+        let projectId: number | null = null;
+        if (stateConvId) {
+          conv = await conversationApi.getConversation(stateConvId);
+          projectId = conv.project ?? null;
+        } else if (projectIdFromUrl) {
+          const proj = await projectApi.getProject(Number(projectIdFromUrl));
+          if (!proj.mainConversation) return;
+          conv = await conversationApi.getConversation(proj.mainConversation);
+          projectId = proj.id;
+        } else {
+          return;
+        }
+        if (cancelled) return;
+        // 1. 还原 messages + requirements + blueprint(来自 conv.completenessAssessment)
+        useChatStreamStore.getState().hydrateFromConversation(conv);
+
+        // 2. 还原 design session — 后端 filter 不可靠,client 端按 conversation id 过滤,
+        //    取 updated_at 最新一条 session 写入 store(viewer 自动 GET state)
+        if (projectId) {
+          try {
+            const raw = (await listDesignSessions(projectId)) as
+              | unknown[]
+              | { results?: unknown[] };
+            const sessions = (Array.isArray(raw) ? raw : (raw?.results ?? [])) as Array<{
+              id: string;
+              conversation?: number;
+              status?: string;
+              isStreaming?: boolean;
+              updatedAt?: string;
+            }>;
+            if (cancelled) return;
+            const matched = sessions
+              .filter((s) => s.conversation === conv.id)
+              .sort((a, b) =>
+                String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')),
+              );
+            if (matched.length > 0) {
+              const latest = matched[0];
+              const store = useChatStreamStore.getState();
+              store.setDesignSession(latest.id);
+              if (latest.status === 'completed') {
+                store.setDesignPhase('done');
+              } else if (latest.status === 'active' || latest.isStreaming) {
+                store.setDesignPhase('streaming');
+              }
+            }
+          } catch (e) {
+            console.warn('[HomeV2] hydrate design session failed:', e);
+          }
+        }
+      } catch (e) {
+        console.warn('[HomeV2] hydrate from conversation failed:', e);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [stateConvId, projectIdFromUrl]);
 
   return (
     <>

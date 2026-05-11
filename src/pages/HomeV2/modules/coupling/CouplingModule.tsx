@@ -1,10 +1,41 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "antd";
+import { useNavigate } from "react-router-dom";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
 import { useChatStreamStore } from "../../store/chatStreamStore";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import styles from "./CouplingModule.module.css";
+
+// 后端 coupling_estimate.expected_convergence 是字符串区间 (如 "96-100%" / "85-95%")。
+// score 用于进度条滑块位置 (区间中位数,避免简单项目永远 100%);
+// label 用于 tooltip 文字 (直接展示区间字符串,信息更完整)。
+const TIER_FALLBACK_SCORE: Record<string, number> = {
+  S: 95, A: 80, B: 60, C: 30,
+};
+function parseConvergence(
+  expected: string | null,
+  tier: string | null,
+): { score: number; label: string } | null {
+  if (expected) {
+    const matches = expected.match(/(\d+)/g);
+    if (matches && matches.length > 0) {
+      const nums = matches.map(Number);
+      const score =
+        nums.length >= 2
+          ? Math.round((nums[0] + nums[nums.length - 1]) / 2) // 区间取中位
+          : nums[0];
+      // 标准化 label 为带 % 的区间字符串
+      const label = expected.includes("%") ? expected : `${expected}%`;
+      return { score, label };
+    }
+  }
+  if (tier && TIER_FALLBACK_SCORE[tier] != null) {
+    const s = TIER_FALLBACK_SCORE[tier];
+    return { score: s, label: `${s}%` };
+  }
+  return null;
+}
 
 const TIER_COLOR: Record<string, { primary: string; secondary: string }> = {
   S: { primary: "#3cbc80", secondary: "#008787" },
@@ -18,13 +49,61 @@ const TIER_WARNING: Record<string, string> = {
 };
 
 export default function CouplingModule() {
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const tier = useChatStreamStore((s) => s.coupling.tier);
-  const score = useChatStreamStore((s) => s.completeness.score);
+  const conversationId = useChatStreamStore((s) => s.conversation.id);
+  const storeMessages = useChatStreamStore((s) => s.dialog.messages);
+  const storeRequirements = useChatStreamStore((s) => s.requirements.items);
+  const expectedConvergence = useChatStreamStore(
+    (s) => s.coupling.expected_convergence,
+  );
+  const parsed = useMemo(
+    () => parseConvergence(expectedConvergence, tier),
+    [expectedConvergence, tier],
+  );
+  const score = parsed?.score ?? null;
+  const scoreLabel = parsed?.label ?? null;
 
   const color = tier ? TIER_COLOR[tier] : TIER_COLOR.A;
+
+  const handleConfirmStart = () => {
+    // C 级:复杂度过高,弹 modal 警告
+    if (tier === "C") {
+      setShowModal(true);
+      return;
+    }
+    // S/A/B 级:跳到团队组建页
+    // 把 V2 store 里的 messages/requirements 转成 TeamFormTree 期望的格式
+    const messages = storeMessages.map((m) => ({
+      id: m.id,
+      type: m.role,
+      content: m.content,
+      createdAt: m.createdAt,
+    }));
+    const REQ_TYPE_MAP: Record<string, string> = {
+      requirement: "需求",
+      constraint: "约束",
+      goal: "需求",
+      preference: "偏好",
+      delivery: "交付标准",
+    };
+    const requirements = storeRequirements.map((r) => ({
+      id: r.id,
+      content: r.content,
+      type: REQ_TYPE_MAP[r.type] ?? "需求",
+      deliveryStandards: r.deliveryStandards,
+      isImplicit: r.isImplicit,
+      reason: r.reason,
+    }));
+    navigate("/teamFormTree", {
+      state: { messages, requirements, conversationId },
+    });
+  };
+  // tooltip box 60px,translate -50% 让中心对齐百分比位置;
+  // 留 ~5% 边距防止两端贴边或被 card 切掉
   const tooltipLeft =
-    score !== null ? `${Math.max(2, Math.min(98, score))}%` : "50%";
+    score !== null ? `${Math.max(5, Math.min(95, score))}%` : "50%";
   const showWarning = tier === "B";
 
   return (
@@ -143,7 +222,7 @@ export default function CouplingModule() {
               }}
             >
               <div className={styles.progressTooltipPercent}>
-                {score !== null ? `${score}%` : "-"}
+                {scoreLabel ?? "-"}
               </div>
               {tier && (
                 <div className={styles.progressTooltipGrade}>{tier}</div>
@@ -155,9 +234,8 @@ export default function CouplingModule() {
       <div className={styles.confirmButtonWrapper}>
         <Button
           className={styles.confirmButton}
-          onClick={() => {
-            if (tier === "C") setShowModal(true);
-          }}
+          onClick={handleConfirmStart}
+          disabled={!conversationId}
         >
           <img
             src={couplingBtnIcon}

@@ -23,25 +23,48 @@ function TabsModule() {
   const ActiveContent = visibleTabs.find(t => t.id === activeId)?.Component;
 
   return (
-    <div className="tabs-module">
-      <div className="tab-bar" style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-        {visibleTabs.map(t => (
-          <button
-            key={t.id}
-            onClick={() => setActiveId(t.id)}
-            style={{
-              padding: '4px 12px',
-              background: t.id === activeId ? 'rgba(91,141,239,0.2)' : 'transparent',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 6,
-              color: 'inherit',
-              cursor: 'pointer',
-            }}>
-            {t.title}
-          </button>
-        ))}
+    <div
+      className="tabs-module"
+      style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+    >
+      <div
+        className="tab-bar"
+        style={{
+          display: 'flex',
+          gap: 4,
+          marginBottom: 12,
+          borderBottom: '1px solid var(--color-border-divider)',
+          flexShrink: 0,
+        }}
+      >
+        {visibleTabs.map((t) => {
+          const active = t.id === activeId;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setActiveId(t.id)}
+              style={{
+                padding: '8px 16px',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: active
+                  ? '2px solid var(--color-brand-primary)'
+                  : '2px solid transparent',
+                marginBottom: '-1px',
+                color: active
+                  ? 'var(--color-brand-primary)'
+                  : 'var(--color-text-secondary)',
+                fontWeight: active ? 600 : 400,
+                cursor: 'pointer',
+                transition: 'color 120ms ease, border-color 120ms ease',
+              }}
+            >
+              {t.title}
+            </button>
+          );
+        })}
       </div>
-      <div className="tab-content">
+      <div className="tab-content" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
         {ActiveContent && <ActiveContent />}
       </div>
     </div>

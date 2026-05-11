@@ -13,6 +13,40 @@ interface BlueprintInput {
   deliverables: Deliverable[];
 }
 
+interface HydrateConversationInput {
+  id: number;
+  messages?: Array<{
+    id: number | string;
+    type: string;
+    content: string;
+    createdAt?: string;
+  }>;
+  requirements?: Array<{
+    id: number | string;
+    content: string;
+    type?: string;
+    isImplicit?: boolean;
+    deliveryStandards?: Array<string | { content?: string }>;
+    reason?: string;
+  }>;
+  // 后端 conversation API 把 blueprint 字段塞进 completeness_assessment
+  completenessAssessment?: {
+    projectName?: string | null;
+    artifactType?: string | null;
+    deploymentTopology?: string | null;
+    deliverables?: Deliverable[];
+  };
+  // coupling_estimator 双写到 conversation.coupling_assessment(2026-05-09 加)
+  couplingAssessment?: {
+    tier?: CouplingTier | null;
+    archetype?: string | null;
+    expectedConvergence?: string | null;
+    trueConflictCentrals?: string[];
+    reasoning?: string | null;
+    splitRecommendations?: SplitRecommendation[];
+  };
+}
+
 interface CouplingInput {
   tier: CouplingTier;
   archetype: string;
@@ -47,6 +81,9 @@ export interface ChatStreamActions {
   setDecisions(d: FeatureDecisions): void;
 
   setBlueprint(b: BlueprintInput): void;
+  setRequirements(items: Requirement[]): void;
+  setDeliverables(deliverables: Deliverable[]): void;
+  hydrateFromConversation(conv: HydrateConversationInput): void;
 
   setCouplingEstimate(c: CouplingInput): void;
 
@@ -168,7 +205,27 @@ const _actions: ChatStreamActions = {
   })),
 
   setBlueprint: (b) => _setFull(() => ({
-    blueprint: { ...b, ready: true },
+    blueprint: {
+      ...b,
+      deliverables: Array.isArray(b.deliverables) ? b.deliverables : [],
+      ready: true,
+    },
+  })),
+
+  setRequirements: (items: Requirement[]) => _set((s) => ({
+    requirements: {
+      ...s.requirements,
+      streamingId: null,
+      items,
+    },
+  })),
+
+  setDeliverables: (deliverables: Deliverable[]) => _set((s) => ({
+    blueprint: {
+      ...s.blueprint,
+      deliverables,
+      ready: deliverables.length > 0 ? true : s.blueprint.ready,
+    },
   })),
 
   setCouplingEstimate: (c) => _setFull(() => ({
@@ -186,6 +243,66 @@ const _actions: ChatStreamActions = {
   setCompleteness: (score, suggestions) => _setFull(() => ({
     completeness: { score, suggestions },
   })),
+
+  // 从 V1 Conversation 对象填充整个 store(用于历史对话恢复)。
+  // V1 Message.type → V2 Message.role; V1 Requirement.deliveryStandards 是 {id,content,order}[],V2 用 string[]。
+  hydrateFromConversation: (conv) => _setFull(() => {
+    const messages: Message[] = (conv.messages ?? []).map((m) => ({
+      id: String(m.id),
+      role: (m.type === 'user' || m.type === 'assistant')
+        ? (m.type as 'user' | 'assistant')
+        : 'assistant',
+      content: m.content ?? '',
+      createdAt: m.createdAt ? Date.parse(m.createdAt) || Date.now() : Date.now(),
+    }));
+    const requirements: Requirement[] = (conv.requirements ?? []).map((r) => ({
+      id: String(r.id),
+      content: r.content ?? '',
+      type: (r.type as string) ?? 'requirement',
+      isImplicit: r.isImplicit ?? false,
+      deliveryStandards: Array.isArray(r.deliveryStandards)
+        ? r.deliveryStandards.map((d) =>
+            typeof d === 'string' ? d : (d?.content ?? ''),
+          ).filter(Boolean)
+        : [],
+      reason: r.reason ?? '',
+    }));
+    const ca = conv.completenessAssessment;
+    const hasBlueprint = !!(
+      ca && (ca.projectName || ca.artifactType || ca.deploymentTopology || (ca.deliverables && ca.deliverables.length > 0))
+    );
+    const blueprint = hasBlueprint
+      ? {
+          project_name: ca!.projectName ?? null,
+          artifact_type: ca!.artifactType ?? null,
+          deployment_topology: ca!.deploymentTopology ?? null,
+          deliverables: ca!.deliverables ?? [],
+          ready: true,
+        }
+      : INITIAL_STATE.blueprint;
+    const cp = conv.couplingAssessment;
+    const coupling = cp && cp.tier
+      ? {
+          tier: cp.tier,
+          archetype: cp.archetype ?? null,
+          expected_convergence: cp.expectedConvergence ?? null,
+          true_conflict_centrals: cp.trueConflictCentrals ?? [],
+          reasoning: cp.reasoning ?? null,
+          split_recommendations: cp.splitRecommendations ?? [],
+          ready: true,
+        }
+      : INITIAL_STATE.coupling;
+    return {
+      conversation: { id: conv.id, status: 'idle', error: null },
+      dialog: {
+        ...INITIAL_STATE.dialog,
+        messages,
+      },
+      requirements: { items: requirements, streamingId: null, decisions: null },
+      blueprint,
+      coupling,
+    };
+  }),
 };
 
 // ---------- public store ----------

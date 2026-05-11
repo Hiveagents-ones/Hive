@@ -75,7 +75,11 @@ export const useLayoutStore = create<LayoutSnapshot & LayoutActions>()(
         heights: s.heights,
       }),
       merge: (persisted, current) => {
-        // schema 校验 — 损坏则用 DEFAULT_LAYOUT
+        // 首次访问没有 localStorage,这是正常的,不需要 warn
+        if (persisted === undefined || persisted === null) {
+          return current;
+        }
+        // schema 校验 — 损坏才 warn 并 fallback
         const parsed = LayoutSchema.safeParse(persisted);
         if (!parsed.success) {
           console.warn('[layoutStore] persisted layout invalid, falling back to default', parsed.error);

@@ -214,6 +214,23 @@ export function useDesignStream(
       error: null,
     }));
 
+    // 兜底：已完成的 session 不会再推 design_connected,主动 GET 一次当前 state。
+    // SSE onConnected 会在之后到达时覆盖这里设置的状态。
+    let cancelledFetch = false;
+    getDesignState(sessionId)
+      .then((result) => {
+        if (cancelledFetch) return;
+        setState((prev) => ({
+          ...prev,
+          state: result.state ?? prev.state,
+          version: result.version ?? prev.version,
+          isConnected: true,
+        }));
+      })
+      .catch(() => {
+        // 静默忽略 — SSE onConnected 会接管
+      });
+
     // Subscribe to SSE
     const cleanup = subscribeToDesignSession(sessionId, {
       onConnected: (data) => {
@@ -340,7 +357,10 @@ export function useDesignStream(
       },
     });
 
-    return cleanup;
+    return () => {
+      cancelledFetch = true;
+      cleanup();
+    };
   }, [sessionId]);
 
   return state;

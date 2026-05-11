@@ -10,24 +10,24 @@ import { buildEventRouter } from '../store/eventRouter';
  * useChatStreamStore.getState().setConversationId(id) 设置。
  */
 export function useChatStream() {
-  const conversationId = useChatStreamStore(s => s.conversation.id);
-  const status         = useChatStreamStore(s => s.conversation.status);
+  const status = useChatStreamStore(s => s.conversation.status);
 
   const send = useCallback(async (content: string) => {
     const store = useChatStreamStore.getState();
     store.startSend(content);
 
-    if (!conversationId) {
+    const cid = store.conversation.id;
+    if (!cid) {
       store.markError('请先在 store 设置 conversation.id（create conversation 之后）');
       return;
     }
 
     try {
-      await chatStream(conversationId, content, buildEventRouter());
+      await chatStream(cid, content, buildEventRouter());
     } catch (err) {
       store.markError(err instanceof Error ? err.message : String(err));
     }
-  }, [conversationId]);
+  }, []);
 
   return {
     send,

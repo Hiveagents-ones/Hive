@@ -5,6 +5,9 @@
   width: 100%;
   border: 1px solid rgba(156, 163, 175, 0.3);
   border-radius: inherit;
+  /* hover 检测依赖 document mousemove + JS 算位置（见 InteractiveGridPattern.tsx）,
+     SVG 自身不需要响应指针事件,否则会拦截下方 button/link 的点击 */
+  pointer-events: none;
 }
 
 .interactive-grid-square {
@@ -12,7 +15,7 @@
   fill: transparent;
   /* 默认过渡时间 1000ms（鼠标离开后的慢速褪色） */
   transition: all 1000ms ease-in-out;
-  pointer-events: all;
+  pointer-events: none;
 }
 
 /* Hover 效果 - 快速变色 100ms，使用品牌色 */

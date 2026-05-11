@@ -18,6 +18,7 @@ export interface Requirement {
   type: 'requirement' | 'constraint' | 'goal' | string;
   isImplicit: boolean;
   deliveryStandards: string[];
+  reason?: string;
 }
 
 export interface Deliverable {

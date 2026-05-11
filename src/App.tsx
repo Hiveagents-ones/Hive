@@ -92,8 +92,9 @@ function AppContent() {
       {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
       <ErrorBoundary>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomeV2 />} />
         <Route path="/v2" element={<HomeV2 />} />
+        <Route path="/legacy" element={<HomePage />} />
         <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
         <Route path="/team" element={<TeamBuildingPage />} />
         <Route path="/teamFormTree" element={<TeamFormTree />} />{" "}
