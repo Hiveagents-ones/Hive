@@ -26,6 +26,9 @@ export interface QuotaInfo {
   isSupporter: boolean;
   creditsBalance: number;
   walletBalanceCny: string;
+  hasBalance: boolean;
+  overdraftLimit: string;
+  availableBalanceCny: string;
   subscriptionExpiresAt: string | null;
   proExpiresAt: string | null;
   maxExpiresAt: string | null;
