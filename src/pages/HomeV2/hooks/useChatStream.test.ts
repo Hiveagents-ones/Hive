@@ -29,7 +29,17 @@ describe('useChatStream', () => {
     });
     const { result } = renderHook(() => useChatStream());
     await act(async () => { await result.current.send('hello'); });
-    expect(chatStreamMock).toHaveBeenCalledWith(1, 'hello', expect.any(Object));
+    expect(chatStreamMock).toHaveBeenCalledWith(
+      1,
+      'hello',
+      expect.any(Object),
+      undefined,
+      undefined,
+      expect.objectContaining({
+        currentProjectId: null,
+        onInsufficientBalance: expect.any(Function),
+      }),
+    );
     expect(useChatStreamStore.getState().conversation.status).toBe('done');
   });
 
