@@ -1262,6 +1262,12 @@ export function HomePage({ className }: HomePageProps) {
         currentSelectedElements.length > 0
           ? currentSelectedElements
           : undefined,
+        {
+          // 若 URL 携带 projectId,说明会话已绑项目,无需余额预检;
+          // 否则视为首次会话(后端会创建项目并扣费),需要走守卫。
+          currentProjectId: projectIdFromUrl ? Number(projectIdFromUrl) : null,
+          onInsufficientBalance: () => setShowModal(true),
+        },
       );
     } catch (err) {
       console.error("Failed to send message:", err);
@@ -1290,6 +1296,7 @@ export function HomePage({ className }: HomePageProps) {
     conversationId,
     fileList,
     selectedElements,
+    projectIdFromUrl,
   ]);
 
   const handleKeyDown = useCallback(

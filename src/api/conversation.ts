@@ -438,6 +438,21 @@ export type ChatStreamCallbacks = {
   onError?: (error: string) => void;
 };
 
+export type ChatStreamPrecheck = {
+  /**
+   * The project ID of the conversation, or null if the conversation
+   * is not yet bound to a project. When null, chatStream will trigger
+   * project creation server-side, which is the credit-spending action
+   * — so we run a balance check before sending the request.
+   */
+  currentProjectId: number | null;
+  /**
+   * Invoked when the precheck determines the user has insufficient
+   * balance. Typically wired to open a pricing/billing modal.
+   */
+  onInsufficientBalance: (quota: import("./tenant").QuotaInfo) => void;
+};
+
 export async function chatStream(
   conversationId: number,
   content: string,
@@ -453,8 +468,31 @@ export async function chatStream(
     w: number;
     h: number;
     fill: string;
-  }>
+  }>,
+  precheck?: ChatStreamPrecheck,
 ): Promise<void> {
+  // Balance precheck: only when conversation is not yet bound to a project.
+  // The downstream chat_stream_task will create a Project, which is the
+  // credit-spending action. Bound conversations skip the gate (existing
+  // project chat doesn't bill). When the precheck fails, we return early
+  // BEFORE any Centrifugo subscription work so no resources leak.
+  if (precheck && precheck.currentProjectId === null) {
+    const { getQuota } = await import("./tenant");
+    try {
+      const quota = await getQuota();
+      if (!quota.hasBalance) {
+        precheck.onInsufficientBalance(quota);
+        return;
+      }
+    } catch (err) {
+      // Quota fetch failed; fall through and let the backend guard handle it.
+      console.warn(
+        "[chatStream] precheck quota fetch failed; deferring to server guard",
+        err,
+      );
+    }
+  }
+
   const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
   const token = localStorage.getItem("auth_token");
