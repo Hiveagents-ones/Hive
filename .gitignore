@@ -38,3 +38,4 @@ ossutil_output/
 # Claude Code
 .claude/
 .env
+test-results/
