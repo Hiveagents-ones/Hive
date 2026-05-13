@@ -1,9 +1,9 @@
-import { useEffect, useRef,useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import './HomeV2.css';
 import '@/pages/HomePage/HomePage.css';
 import '@/components/RequirementsLayout/RequirementsLayout.css';
-import { HeaderSearch, HeaderDock, TwoLevelSidebar,CapabilityPurchaseModal } from '@/components';
+import { HeaderSearch, HeaderDock, TwoLevelSidebar } from '@/components';
 import { DashboardGrid } from './DashboardGrid';
 import { useChatStreamStore } from './store/chatStreamStore';
 import * as conversationApi from '@/api/conversation';
@@ -14,7 +14,7 @@ export default function HomeV2() {
   const conversationId = useChatStreamStore((s) => s.conversation.id);
   const messageCount = useChatStreamStore((s) => s.dialog.messages.length);
   const hasConversation = !!conversationId || messageCount > 0;
-const [visible, setVisible] = useState(false);
+
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const stateConvId =
@@ -99,14 +99,6 @@ const [visible, setVisible] = useState(false);
   return (
     <>
       {!hasConversation && <HeaderSearch />}
-    <CapabilityPurchaseModal
-        visible={true}
-        onClose={() => setVisible(false)}
-        onConfirm={() => {
-          console.log('执行采购任务');
-          setVisible(false);
-        }}
-      />
       {hasConversation && <HeaderDock />}
       <TwoLevelSidebar />
       <div className="homev2-root">
