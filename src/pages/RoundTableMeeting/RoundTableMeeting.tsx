@@ -9,6 +9,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { NotificationPanel } from "@/components/NotificationPanel";
+import { CapabilityPurchaseModal } from "@/components/CapabilityPurchaseModal";
 import { useNotifications } from "@/hooks/useNotifications";
 import logoNight from "@/assets/logo-night.png";
 import logoDay from "@/assets/logo-day.png";
@@ -90,7 +91,9 @@ const speechTimingList = [
 ];
 
 const RoundTableMeeting = () => {
-  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState<boolean>(false);
+  const [purchaseModalVisible, setPurchaseModalVisible] =
+    useState<boolean>(false);
   const isDarkMode = useDarkModeValue();
   const {
     notifications,
@@ -296,7 +299,10 @@ const RoundTableMeeting = () => {
               </div>
             </div>
             <div className={styles.sidebarDivider}></div>
-            <Button className={styles.endMeetingButton}>
+            <Button
+              className={styles.endMeetingButton}
+              onClick={() => setPurchaseModalVisible(true)}
+            >
               散会并整理采购清单
               {/* <FileTextOutlined /> */}
               <img
@@ -331,6 +337,11 @@ const RoundTableMeeting = () => {
           </div>
         </div>
       </div>
+      <CapabilityPurchaseModal
+        visible={purchaseModalVisible}
+        onClose={() => setPurchaseModalVisible(false)}
+        onConfirm={() => setPurchaseModalVisible(false)}
+      />
     </div>
   );
 };
