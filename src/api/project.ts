@@ -2,6 +2,8 @@
  * Project API Service
  */
 
+import { AxiosError } from "axios";
+
 import apiClient from "./client";
 import type {
   Project,
@@ -60,13 +62,31 @@ export interface ProjectCreateData {
 }
 
 /**
- * Create a new project
+ * Create a new project.
+ *
+ * If the target `mainConversation` is already bound to a project the
+ * backend now returns 409 Conflict with the existing project body in
+ * `error.response.data.project`. We treat that as success and return
+ * the existing project — the caller can then navigate to it without
+ * a second round-trip. (Server-side rule added 2026-05-14.)
  */
 export async function createProject(
   data: ProjectCreateData
 ): Promise<Project> {
-  const response = await apiClient.post("/projects/", keysToSnakeCase(data));
-  return keysToCamelCase<Project>(response.data);
+  try {
+    const response = await apiClient.post("/projects/", keysToSnakeCase(data));
+    return keysToCamelCase<Project>(response.data);
+  } catch (err) {
+    if (err instanceof AxiosError && err.response?.status === 409) {
+      const body = err.response.data as
+        | { project?: unknown; existing_project_id?: number }
+        | undefined;
+      if (body?.project) {
+        return keysToCamelCase<Project>(body.project);
+      }
+    }
+    throw err;
+  }
 }
 
 /**

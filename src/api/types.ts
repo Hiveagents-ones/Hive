@@ -241,6 +241,14 @@ export interface TaskCreate {
 export interface Conversation {
   id: number;
   project: number | null;
+  /**
+   * The project this conversation is bound to, either via the project
+   * ForeignKey or via Project.main_conversation (the chat-stream auto-create
+   * path leaves the FK null and uses the OneToOne only). Always prefer this
+   * over `project` when deciding whether to POST a new project for this
+   * conversation. Added with the 409-fallback work on 2026-05-14.
+   */
+  linkedProjectId: number | null;
   title: string;
   messages: Message[];
   requirements: Requirement[];
@@ -251,6 +259,7 @@ export interface Conversation {
 export interface ConversationListItem {
   id: number;
   project: number | null;
+  linkedProjectId: number | null;
   title: string;
   messageCount: number;
   isPinned: boolean;
