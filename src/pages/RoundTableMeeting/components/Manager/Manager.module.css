@@ -1,0 +1,285 @@
+.container {
+  width: 100%;
+  height: 264px;
+  background: var(--v-manager-bg-color);
+  border-radius: 14px;
+  border: 1px solid var(--v-manager-border-color);
+  box-shadow: var(--v-manager-box-shadow-color);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  height: 73px;
+  border-bottom: 1px solid var(--v-round-table-meeting-border-color);
+  gap: 8px;
+}
+
+.avatar {
+  position: relative;
+}
+
+.onlineDot {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #3ac1b3;
+  border: 2px solid var(--v-manager-online-dot-border-color);
+}
+
+.title {
+  display: flex;
+  align-items: first baseline;
+  gap: 8px;
+}
+
+.name {
+  font-size: 15px;
+  color: var(--v-manager-name-text-color);
+  font-weight: 500;
+}
+
+.tag {
+  padding: 2px 4px;
+  background: var(--v-manager-tag-bg-color);
+  border: 1px solid #3ac1b34d;
+  font-size: 10px;
+  color: #3ac1b3;
+  border-radius: 4px;
+}
+
+.description {
+  font-size: 12px;
+  color: var(--v-manager-tag-text-color);
+  margin-top: 4px;
+}
+
+.main {
+  display: flex;
+  height: calc(100% - 73px);
+}
+
+.mainItem {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mainItem:not(:last-child) {
+  border-right: 1px solid var(--v-round-table-meeting-border-color);
+}
+
+.mainItemTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.decisionList {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.decisionItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.decisionItemContent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.decisionDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #3ac1b3;
+  flex-shrink: 0;
+}
+
+.decisionTitle {
+  font-size: 13px;
+  color: var(--v-manager-decision-title-text-color);
+  line-height: 1.4;
+}
+
+.decisionDes {
+  font-size: 11px;
+  color: var(--v-manager-decision-des-text-color);
+  padding-left: 12px;
+}
+
+.decision {
+  color: #3ac1b3;
+}
+
+.conflict {
+  color: #e8b07a;
+}
+
+.toDo {
+  color: #a7d9b8;
+}
+
+.todoIcon {
+  width: 12px;
+  height: 12px;
+}
+
+.conflictList {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.conflictItemVoting {
+  background: #e8b07a0d;
+  border: 1px solid #e8b07a40;
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conflictVotingTitle {
+  font-size: 13px;
+  color: var(--v-manager-conflict-voting-title-text-color);
+  line-height: 1.4;
+}
+
+.conflictVotingFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.conflictTagList {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.conflictTag {
+  padding: 1px 4px;
+  background: var(--v-manager-conflict-tag-bg-color);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--v-manager-conflict-tag-text-color);
+}
+
+.conflictVoteStatus {
+  font-size: 11px;
+  color: #e8b07a;
+}
+
+.conflictItemResolved {
+  background: var(--v-manager-conflict-item-resolved-bg-color);
+  border: 1px solid var(--v-round-table-meeting-border-color);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.conflictResolvedLeft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.conflictResolvedDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #e8b07a;
+  flex-shrink: 0;
+}
+
+.conflictResolvedTitle {
+  font-size: 11px;
+  color: var(--v-manager-conflict-resolved-title-text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conflictResolvedStatus {
+  font-size: 11px;
+  color: #e8b07a;
+  flex-shrink: 0;
+}
+
+.toDoList {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.toDoItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toDoBox {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--v-manager-to-do-box-border-color);
+  flex-shrink: 0;
+}
+
+.toDoTitle {
+  font-size: 13px;
+  color: var(--v-manager-to-do-title-text-color);
+  flex: 1;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toDoMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.toDoPosition {
+  font-size: 11px;
+  color: var(--v-manager-to-do-position-text-color);
+}
+
+.toDoDate {
+  font-size: 11px;
+  color: var(--v-manager-to-do-date-text-color);
+}
