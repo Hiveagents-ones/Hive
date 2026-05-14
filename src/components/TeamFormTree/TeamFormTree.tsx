@@ -699,17 +699,26 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
       setLoadingPhase("正在创建项目...");
 
       // 1. 复用 conversation 已关联的 project，或创建新项目
+      //
+      // chat-stream 自动建 Project 时只设 Project.main_conversation (OneToOne)
+      // 反向指向 Conversation，并不会写入 Conversation.project (ForeignKey)，
+      // 所以这里必须看 backend 在 2026-05-14 加的 linkedProjectId（两条关系
+      // 取并集）。只看 conv.project 会漏掉自动创建的 project，触发后端
+      // OneToOne 唯一约束 400。createProject 内部也做 409→existing fallback。
       let currentProjectId: number | null = null;
       if (conversationId) {
         try {
           const conv = await conversationApi.getConversation(conversationId);
-          if (conv.project) {
-            currentProjectId =
-              typeof conv.project === "number"
-                ? conv.project
-                : (conv.project as unknown as { id: number }).id;
-            // Update existing project phase
-            await projectApi.updateProject(currentProjectId!, {
+          const boundProjectId =
+            conv.linkedProjectId ??
+            (typeof conv.project === "number"
+              ? conv.project
+              : conv.project
+                ? (conv.project as unknown as { id: number }).id
+                : null);
+          if (boundProjectId) {
+            currentProjectId = boundProjectId;
+            await projectApi.updateProject(currentProjectId, {
               phase: "team_building",
               description: requirements.map((r) => r.content).join("\n"),
             });
