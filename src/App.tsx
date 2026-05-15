@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { App as AntdApp } from "antd";
 import {
   FilePreviewDialog,
@@ -27,6 +33,7 @@ import CommunityProject from "./pages/CommunityProject/CommunityProject";
 import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
+import CreatorPlatform from "@/pages/CreatorPlatform/CreatorPlatform";
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
   url: "data:text/plain;base64,IyBQcm9qZWN0IE92ZXJ2aWV3CgpUaGlzIGlzIGEgZGVtbyBtYXJrZG93biBmaWxlLgoKIyMgRmVhdHVyZXMKCi0gRmVhdHVyZSAxCi0gRmVhdHVyZSAyCi0gRmVhdHVyZSAz",
@@ -52,7 +59,7 @@ function AppContent() {
       location.pathname === "/v2" ||
       location.pathname === "/overviewHistory" ||
       location.pathname === "/pricing";
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
     setIsLogin(login);
@@ -84,31 +91,37 @@ function AppContent() {
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
       {showDock && !isLogin && <HeaderDock dragContainer={appRef} />}
       <ErrorBoundary>
-      <Routes>
-        <Route path="/" element={<HomeV2 />} />
-        <Route path="/v2" element={<HomeV2 />} /> {/* alias for legacy links */}
-        {/* /legacy → HomePage (V1) intentionally omitted; V1 was deleted in P-F */}
-        <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
-        {/* <Route path="/login1" element={<LoginPage />} /> */}
-        {/* 登录页 */}
-        <Route path="/monitoring" element={<MonitoringPage />} />
-        <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
-        <Route path="/admin/rounds/:roundId/metrics" element={<RoundMetrics />} />
-        <Route path="/overviewHistory" element={<OverviewHistory />} />
-        {/* 交付页面 */}
-        <Route path="/delivery" element={<Delivery />} />
-        {/* 社区页面 */}
-        <Route path="/community" element={<CommunityPage />} />
-        <Route path="/communityProject" element={<CommunityProject />} />
-        <Route path="/workTree" element={<AgentWorkTree />} />
-        <Route path="/work" element={<WorkTree />} />
-        <Route path="/pricing" element={<PricingPage />} />
-        {/* OAuth 回调 */}
-        <Route
-          path="/oauth/callback/:provider"
-          element={<OAuthCallbackPage />}
-        />
-      </Routes>
+        <Routes>
+          <Route path="/" element={<HomeV2 />} />
+          <Route path="/v2" element={<HomeV2 />} />{" "}
+          {/* alias for legacy links */}
+          {/* /legacy → HomePage (V1) intentionally omitted; V1 was deleted in P-F */}
+          <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
+          {/* <Route path="/login1" element={<LoginPage />} /> */}
+          {/* 登录页 */}
+          <Route path="/monitoring" element={<MonitoringPage />} />
+          <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
+          <Route
+            path="/admin/rounds/:roundId/metrics"
+            element={<RoundMetrics />}
+          />
+          <Route path="/overviewHistory" element={<OverviewHistory />} />
+          {/* 交付页面 */}
+          <Route path="/delivery" element={<Delivery />} />
+          {/* 社区页面 */}
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/communityProject" element={<CommunityProject />} />
+          <Route path="/workTree" element={<AgentWorkTree />} />
+          <Route path="/work" element={<WorkTree />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          {/* OAuth 回调 */}
+          <Route
+            path="/oauth/callback/:provider"
+            element={<OAuthCallbackPage />}
+          />
+          {/* 创作者平台 */}
+          <Route path="/creatorPlatform" element={<CreatorPlatform />} />
+        </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}
       <FilePreviewDialog
