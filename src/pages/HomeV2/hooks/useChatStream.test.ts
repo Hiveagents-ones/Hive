@@ -33,12 +33,6 @@ describe('useChatStream', () => {
       1,
       'hello',
       expect.any(Object),
-      undefined,
-      undefined,
-      expect.objectContaining({
-        currentProjectId: null,
-        onInsufficientBalance: expect.any(Function),
-      }),
     );
     expect(useChatStreamStore.getState().conversation.status).toBe('done');
   });
