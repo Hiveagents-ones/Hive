@@ -502,14 +502,18 @@ export async function chatStream(
 
   // Generate stream_id for Centrifugo channel
   const streamId = crypto.randomUUID();
-  const { makeChannel } = await import('../api/realtime');
-  const channel = makeChannel("chat", String(conversationId), streamId);
 
   // Subscribe to Centrifugo channel BEFORE sending POST to avoid missing events
   let centrifugoCleanup: (() => void) | undefined;
   try {
-    const { getRealtimeClient, subscribeToChannel } = await import('../api/realtime');
+    // IMPORTANT: connect first so the token endpoint populates the
+    // environment-aware channel prefix (e.g. "staging.") before we
+    // build the channel name. Otherwise the very first chat-stream call
+    // after a hard refresh subscribes to an unprefixed channel and
+    // silently misses every publish on staging.
+    const { getRealtimeClient, subscribeToChannel, makeChannel } = await import('../api/realtime');
     const client = await getRealtimeClient();
+    const channel = makeChannel("chat", String(conversationId), streamId);
 
     // Track stream completion
     let resolveStream: () => void;
