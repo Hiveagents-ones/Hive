@@ -23,17 +23,7 @@ function DialogModule() {
   const setFileList = useChatStreamStore((s) => s.setFileList);
   const setConvId = useChatStreamStore((s) => s.setConversationId);
   const conversationId = useChatStreamStore((s) => s.conversation.id);
-  // HomeV2 当前没有 PricingModal 状态机，预检失败仅控制台告警，
-  // 后端 chat_stream view 的守卫层仍会兜底拦截。
-  // TODO: 接入 PricingModal 后改成 () => setShowPricingModal(true)。
-  const { send, isSending } = useChatStream({
-    currentProjectId: null,
-    openPricingModal: () => {
-      console.warn(
-        "[HomeV2.DialogModule] Insufficient balance — wire PricingModal",
-      );
-    },
-  });
+  const { send, isSending } = useChatStream();
 
   const [isChatContentCollapsed, setIsChatContentCollapsed] = useState(false);
 
