@@ -814,6 +814,14 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
       // reject later (server-side gate is the authoritative backstop).
       // If getQuota itself fails (network/5xx), fall through — server gate
       // will catch real overdrafts.
+      //
+      // Branch context: On aliyun this is the primary UX-side defense
+      // (this page is the main team-confirmation flow). On beta, the
+      // TeamFormTree component and /teamFormTree route were removed;
+      // the pre-flight moved upstream to HomeV2 CouplingModule's
+      // "确认开始" button (see specs/2026-05-16-coupling-confirm-
+      // balance-gate-design.md). If aliyun ever adopts the HomeV2
+      // flow, this gate should move accordingly.
       let quota = null;
       try {
         quota = await getQuota();
