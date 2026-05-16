@@ -6,6 +6,8 @@ import { useChatStreamStore } from "../../store/chatStreamStore";
 import useLaunchSequence from "@/hooks/useLaunchSequence";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
+import { PricingModal } from "@/components";
+import { getQuota } from "@/api/tenant";
 import styles from "./CouplingModule.module.css";
 
 // 后端 coupling_estimate.expected_convergence 是字符串区间 (如 "96-100%" / "85-95%")。
@@ -52,6 +54,7 @@ const TIER_WARNING: Record<string, string> = {
 export default function CouplingModule() {
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
+  const [showPricingModal, setShowPricingModal] = useState(false);
   const tier = useChatStreamStore((s) => s.coupling.tier);
   const projectId = useChatStreamStore((s) => s.projectId);
   const conversationId = useChatStreamStore((s) => s.conversation.id);
@@ -78,10 +81,27 @@ export default function CouplingModule() {
   // P-E: 确认开始 → useLaunchSequence (replaces V1 navigate('/teamFormTree')).
   // /teamFormTree 路由已在 P-F 删除,改走 launch.run + navigate('/monitoring').
   const handleConfirm = async () => {
+    // C 级:复杂度过高,弹 modal 警告 (优先于余额 — 修需求比充值更值)
     if (tier === "C") {
       setShowModal(true);
       return;
     }
+
+    // Balance pre-flight: 复杂度通过后才检查余额.
+    // 余额不足弹 PricingModal,不继续执行.下游 launch.run 内部
+    // confirm-team gate 是双重兜底.
+    // getQuota 抖动/失败放行,信任下游兜底.
+    let quota = null;
+    try {
+      quota = await getQuota();
+    } catch {
+      // intentional fallthrough; rely on downstream server gate
+    }
+    if (quota && !quota.hasBalance) {
+      setShowPricingModal(true);
+      return;
+    }
+
     if (!projectId || !conversationId) {
       message.error("项目尚未就绪,请稍候再试");
       return;
@@ -257,6 +277,9 @@ export default function CouplingModule() {
             </div>
           </div>
         </div>
+      )}
+      {showPricingModal && (
+        <PricingModal handleShowModal={() => setShowPricingModal(false)} />
       )}
     </div>
   );
