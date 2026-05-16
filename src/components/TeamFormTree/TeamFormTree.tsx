@@ -2528,7 +2528,7 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
           visible={showInstruction}
           onClose={() => setShowInstruction(false)}
         />
-        {/* 余额不足弹窗：预检 getQuota 失败时展示 */}
+        {/* 余额不足弹窗：预检发现 hasBalance=false 时展示，引导充值 */}
         {showPricingModal && (
           <PricingModal handleShowModal={() => setShowPricingModal(false)} />
         )}
