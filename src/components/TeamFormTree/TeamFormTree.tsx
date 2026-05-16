@@ -73,6 +73,8 @@ import { useSlotCardSwap } from "./hooks/useSlotCardSwap";
 import type { SlotNodeData, SlotCardData } from "./types";
 import { useAppContext } from "@/contexts/AppContext";
 import HelpCarousel from "./components/HelpCarousel/HelpCarousel";
+import { PricingModal } from "@/components";
+import { getQuota } from "@/api/tenant";
 
 const { Title, Text } = Typography;
 const CDN_BASE =
@@ -233,6 +235,7 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
   const [projectId, setProjectId] = useState<number | null>(null);
   const [, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [isStarting, setIsStarting] = useState<boolean>(false);
+  const [showPricingModal, setShowPricingModal] = useState<boolean>(false);
   const flowRef = useRef<HTMLDivElement>(null);
   // 流式加载状态
   const [totalRoles, setTotalRoles] = useState<number>(0);
@@ -805,38 +808,56 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
     if (isStarting || !projectId) return;
 
     setIsStarting(true);
+    try {
+      // Pre-flight balance check: if the tenant is overdrawn, surface
+      // the PricingModal at button-click instead of letting confirm-team
+      // reject later (server-side gate is the authoritative backstop).
+      // If getQuota itself fails (network/5xx), fall through — server gate
+      // will catch real overdrafts.
+      let quota = null;
+      try {
+        quota = await getQuota();
+      } catch {
+        // intentional fallthrough; rely on server gate
+      }
+      if (quota && !quota.hasBalance) {
+        setShowPricingModal(true);
+        return;
+      }
 
-    // 从当前节点状态读取主槽位卡片数据（纯内存操作）
-    const primarySlots = nodes.filter(
-      (n) =>
-        n.type === "slot" &&
-        (n.data as SlotNodeData | undefined)?.isPrimarySlot,
-    );
-    const slotCards = primarySlots
-      .map((slot) => (slot.data as SlotNodeData)?.card)
-      .filter((card): card is SlotCardData => !!card && !!card._role);
+      // 从当前节点状态读取主槽位卡片数据（纯内存操作）
+      const primarySlots = nodes.filter(
+        (n) =>
+          n.type === "slot" &&
+          (n.data as SlotNodeData | undefined)?.isPrimarySlot,
+      );
+      const slotCards = primarySlots
+        .map((slot) => (slot.data as SlotNodeData)?.card)
+        .filter((card): card is SlotCardData => !!card && !!card._role);
 
-    if (slotCards.length === 0) {
-      antMessage.error("请至少选择一个 Agent");
-      setIsStarting(false);
-      return;
-    }
+      if (slotCards.length === 0) {
+        antMessage.error("请至少选择一个 Agent");
+        return;
+      }
 
-    const requirementText = requirements.map((r) => r.content).join("\n");
+      const requirementText = requirements.map((r) => r.content).join("\n");
 
-    // 立即跳转，将启动所需数据通过 state 传递
-    navigate(`/monitoring/${projectId}`, {
-      state: {
-        messages,
-        requirements,
-        projectId,
-        launchData: {
-          slotCards,
-          conversationId,
-          requirementText,
+      // 立即跳转，将启动所需数据通过 state 传递
+      navigate(`/monitoring/${projectId}`, {
+        state: {
+          messages,
+          requirements,
+          projectId,
+          launchData: {
+            slotCards,
+            conversationId,
+            requirementText,
+          },
         },
-      },
-    });
+      });
+    } finally {
+      setIsStarting(false);
+    }
   }, [
     navigate,
     messages,
@@ -2507,6 +2528,10 @@ export function TeamForm({ hideBottomToolbar = false }: { hideBottomToolbar?: bo
           visible={showInstruction}
           onClose={() => setShowInstruction(false)}
         />
+        {/* 余额不足弹窗：预检 getQuota 失败时展示 */}
+        {showPricingModal && (
+          <PricingModal handleShowModal={() => setShowPricingModal(false)} />
+        )}
       </Layout>
     </ReactFlowProvider>
   );
