@@ -28,7 +28,7 @@ const Loading = ({ onComplete }: LoadingProps) => {
           setVisibleCount((prev) => prev + 1);
           index++;
           scheduleNext();
-        }, 600);
+        }, 800);
         timers.push(timer);
       } else {
         const timer = setTimeout(() => {
@@ -47,7 +47,12 @@ const Loading = ({ onComplete }: LoadingProps) => {
 
   useEffect(() => {
     if (listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
+      requestAnimationFrame(() => {
+        listRef.current?.scrollTo({
+          top: listRef.current.scrollHeight,
+          behavior: "smooth",
+        });
+      });
     }
   }, [visibleCount]);
 

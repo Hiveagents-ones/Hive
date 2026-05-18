@@ -577,7 +577,9 @@
 
 .optimizeBtn:hover,
 .optimizeBtn:focus {
-  background: #3ac1b333;
+  background: #3ac1b3 !important;
+  border: 1px solid #3ac1b3 !important;
+  color: var(--v-skill-workbench-sandbox-btn-text-color) !important;
 }
 
 .diffCard {
