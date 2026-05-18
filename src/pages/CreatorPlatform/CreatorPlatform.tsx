@@ -9,10 +9,15 @@ import { Avatar, Button } from "antd";
 import { FileOutlined, UserOutlined } from "@ant-design/icons";
 import { Send } from "lucide-react";
 import { RainbowButton } from "@/components/RainbowButton/RainbowButton";
+import { useDarkModeValue } from "@/hooks/useDarkMode";
 import logoNight from "@/assets/logo-night.png";
+import logoDay from "@/assets/logo-day.png";
 import creatorPlatformMySkillsBtnIcon from "@/assets/creatorPlatform_my_skills_btn_icon.png";
+import creatorPlatformMySkillsLightBtnIcon from "@/assets/creatorPlatform_my_skills_light_btn_icon.png";
 import creatorPlatformRobotAvatar from "@/assets/creatorPlatform_robot_icon.png";
 import roundTableBodySidebarIcon from "@/assets/roundTable_bodySidebar_icon.png";
+// roundTable_light_bodySidebar_icon
+import roundTableBodySidebarLightIcon from "@/assets/roundTable_light_bodySidebar_icon.png";
 import creatorPlatformUploadIcon from "@/assets/creatorPlatform_upload_icon.png";
 import styles from "./CreatorPlatform.module.css";
 
@@ -34,6 +39,7 @@ type UploadedFile = {
 };
 
 const CreatorPlatform = () => {
+  const isDarkMode = useDarkModeValue();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   //   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([
@@ -92,13 +98,17 @@ const CreatorPlatform = () => {
     <div className={styles.creatorPlatformcontainer}>
       <div className={styles.header}>
         <div className={styles.logoBody}>
-          <img className={styles.logo} src={logoNight} />
+          <img className={styles.logo} src={isDarkMode ? logoNight : logoDay} />
           <span className={styles.logoText}>创作者平台</span>
         </div>
         <Button className={styles.mySkillsBtn}>
           <img
             className={styles.mySkillsBtnIcon}
-            src={creatorPlatformMySkillsBtnIcon}
+            src={
+              isDarkMode
+                ? creatorPlatformMySkillsBtnIcon
+                : creatorPlatformMySkillsLightBtnIcon
+            }
           />
           <span className={styles.mySkillsBtnText}>我的 Skills (数据总览)</span>
         </Button>
@@ -128,7 +138,11 @@ const CreatorPlatform = () => {
                     <li key={text} className={styles.botListItem}>
                       <img
                         className={styles.botListIcon}
-                        src={roundTableBodySidebarIcon}
+                        src={
+                          isDarkMode
+                            ? roundTableBodySidebarIcon
+                            : roundTableBodySidebarLightIcon
+                        }
                       />
                       <span>{text}</span>
                     </li>
@@ -182,9 +196,7 @@ const CreatorPlatform = () => {
         {/* upload file */}
         <div className={styles.uploadFile}>
           <div
-            className={`${styles.uploadArea} ${
-              uploadedFiles.length === 0 ? styles.uploadAreaEmpty : ""
-            }`}
+            className={styles.uploadArea}
             onClick={handleClickUpload}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
@@ -199,7 +211,7 @@ const CreatorPlatform = () => {
                 支持 .py, .js, .md (可选)
               </div>
             </div>
-            {uploadedFiles.length > 0 && (
+            {uploadedFiles.length > 0 ? (
               <div className={styles.uploadedList}>
                 <div className={styles.uploadedTitle}>
                   已上传 ({uploadedFiles.length})
@@ -215,6 +227,8 @@ const CreatorPlatform = () => {
                   ))}
                 </div>
               </div>
+            ) : (
+              <div className={styles.uploadSpacer} />
             )}
             <input
               ref={fileInputRef}

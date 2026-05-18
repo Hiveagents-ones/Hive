@@ -612,6 +612,35 @@
   --v-skill-workbench-diff-side-header-suggested-bg-color: #eefff5;
   /* publishBtn */
   --v-skill-workbench-publish-btn-text-color: #ffffff;
+  /* ========================================
+ *  CreatorPlatform页面
+ * ======================================== */
+  /* header */
+  --v-creator-platform-header-bg-color: #c7fffe33;
+  /* logoText */
+  --v-creator-platform-logo-text-color: #008787b0;
+  --v-creator-platform-my-skills-btn-bg-color: #cbecec82;
+  --v-creator-platform-my-skills-btn-text-color: #4cacac;
+  --v-creator-platform-my-skills-btn-active-text-color: #ffffff;
+  /* chat */
+  --v-creator-platform-chat-bg-color: #c7fffe33;
+  --v-creator-platform-bubble-bg-color: #cbecec82;
+  --v-creator-platform-bubble-text-color: #4ea19b;
+  --v-creator-platform-highlight-text-color: #399a90;
+  /* chatInputBar */
+  --v-creator-platform-chat-input-bar-bg-color: #cbecec82;
+  --v-creator-platform-chat-input-bg-color: #a7dbda3b;
+  /* .chatInput::placeholder  */
+  --v-creator-platform-chat-input-placeholder-text-color: #4ea19b;
+  --v-creator-platform-chat-input-text-color: #4ea19b;
+  --v-creator-platform-upload-area-bg-color: #c7fffe33;
+  /* uploadHintTitle */
+  --v-creator-platform-upload-hint-title-text-color: #4ea19b;
+  --v-creator-platform-uploaded-title-text-color: #4ea19b;
+  /* uploadedItem */
+  --v-creator-platform-uploaded-item-bg-color: #c7fffe33;
+  --v-creator-platform-generate-btn-text-color: #ffffff;
+  --v-creator-platform-generate-btn-bg-color: #9ccdc7;
 }
 
 [data-theme="dark"],
@@ -1113,4 +1142,34 @@
   /* diffSideHeaderSuggested */
   --v-skill-workbench-diff-side-header-suggested-bg-color: #132a1c;
   --v-skill-workbench-publish-btn-text-color: #121e1e;
+  /* ========================================
+ *  CreatorPlatform页面
+ * ======================================== */
+  /* header */
+  --v-creator-platform-header-bg-color: #162424;
+  --v-creator-platform-logo-text-color: #e4f1f0;
+  /* mySkillsBtn */
+  --v-creator-platform-my-skills-btn-bg-color: #121e1e;
+  --v-creator-platform-my-skills-btn-text-color: #a0b6b5;
+  --v-creator-platform-my-skills-btn-active-text-color: #121e1e;
+  --v-creator-platform-chat-bg-color: #162424;
+  /* userBubble */
+  --v-creator-platform-bubble-bg-color: #121e1e;
+  --v-creator-platform-bubble-text-color: #e4f1f0;
+  /* highlight */
+  --v-creator-platform-highlight-text-color: #3ac1b3;
+  --v-creator-platform-chat-input-bar-bg-color: #121e1e;
+  /* chatInput */
+  --v-creator-platform-chat-input-bg-color: #162424;
+  --v-creator-platform-chat-input-placeholder-text-color: #e4f1f080;
+  --v-creator-platform-chat-input-text-color: #e4f1f0;
+  /* uploadArea */
+  --v-creator-platform-upload-area-bg-color: #162424;
+  --v-creator-platform-upload-hint-title-text-color: #e4f1f0;
+  /* uploadedTitle */
+  --v-creator-platform-uploaded-title-text-color: #e4f1f0;
+  --v-creator-platform-uploaded-item-bg-color: #121e1e;
+  /* generateBtn */
+  --v-creator-platform-generate-btn-text-color: #121e1e;
+  --v-creator-platform-generate-btn-bg-color: #3ac1b3;
 }
