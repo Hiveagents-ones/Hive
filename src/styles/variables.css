@@ -32,6 +32,7 @@
   --color-brand-primary-lightest: #e8fffb;
   --color-brand-primary-dark: #03616c;
   --color-brand-primary-darker: #00424d;
+   --color-brand-secondary-header: #fff;
 
   /* Secondary - 辅色 (灰色系) */
   --color-brand-secondary: #676d8d;
@@ -267,6 +268,7 @@
   --color-brand-primary-lightest: #024141;
   --color-brand-primary-dark: #0d9b9b;
   --color-brand-primary-darker: #087e7e;
+  --color-brand-secondary-header:#0f2020;
 
   /* Secondary - 辅色 (暗色模式灰色系) */
   --color-brand-secondary: #9cacc9;
