@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button, Tag, Drawer } from "antd";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowLeftOutlined,
   UploadOutlined,
@@ -232,6 +233,7 @@ const sandboxTestCases = {
 
 const SkillWorkbench = () => {
   const isDarkMode = useDarkModeValue();
+  const navigate = useNavigate();
   const [activeItem, setActiveItem] = useState<number>(0);
   const [skillName, setSkillName] = useState<string>("需求解析助手");
   const [price, setPrice] = useState<number>(150);
@@ -254,6 +256,8 @@ const SkillWorkbench = () => {
 
   const currentFile = diffFiles[currentFileIndex];
   const showNav = diffFiles.length > 1;
+
+  const onBackChat = () => navigate(-1);
 
   const handlePrevFile = () => {
     setCurrentFileIndex((i) => (i === 0 ? diffFiles.length - 1 : i - 1));
@@ -388,7 +392,7 @@ const SkillWorkbench = () => {
     <div className={styles.skillWorkbenchContainer}>
       <div className={styles.skillWorkbenchHeader}>
         <div className={styles.headerLeft}>
-          <Button className={styles.backBtn} type="text">
+          <Button className={styles.backBtn} type="text" onClick={onBackChat}>
             <ArrowLeftOutlined className={styles.backIcon} />
             <span className={styles.backText}>返回对话</span>
           </Button>
@@ -699,7 +703,7 @@ const SkillWorkbench = () => {
         open={drawerOpen}
         width={520}
         closable={false}
-        mask={false}
+        mask={true}
         className={styles.sandboxDrawer}
         styles={{
           content: {
