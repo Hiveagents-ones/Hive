@@ -8,6 +8,7 @@ import {
 import { Avatar, Button } from "antd";
 import { FileOutlined, UserOutlined } from "@ant-design/icons";
 import { Send } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { RainbowButton } from "@/components/RainbowButton/RainbowButton";
 import { useDarkModeValue } from "@/hooks/useDarkMode";
 import logoNight from "@/assets/logo-night.png";
@@ -19,6 +20,7 @@ import roundTableBodySidebarIcon from "@/assets/roundTable_bodySidebar_icon.png"
 // roundTable_light_bodySidebar_icon
 import roundTableBodySidebarLightIcon from "@/assets/roundTable_light_bodySidebar_icon.png";
 import creatorPlatformUploadIcon from "@/assets/creatorPlatform_upload_icon.png";
+import Loading from "./Loading/Loading";
 import styles from "./CreatorPlatform.module.css";
 
 const robotQuestions = [
@@ -40,14 +42,11 @@ type UploadedFile = {
 
 const CreatorPlatform = () => {
   const isDarkMode = useDarkModeValue();
+  const navigate = useNavigate();
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  //   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([
-  //     { id: "mock-1", name: "agent_skill_demo.py" },
-  //     { id: "mock-2", name: "skill_helper.js" },
-  //     { id: "mock-3", name: "README.md" },
-  //   ]);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSend = () => {
@@ -93,6 +92,14 @@ const CreatorPlatform = () => {
     e.preventDefault();
     appendFiles(e.dataTransfer.files);
   };
+
+  const handleGenerate = () => {
+    setIsLoading(true);
+  };
+
+  if (isLoading) {
+    return <Loading onComplete={() => navigate("/skillWorkbench")} />;
+  }
 
   return (
     <div className={styles.creatorPlatformcontainer}>
@@ -239,7 +246,9 @@ const CreatorPlatform = () => {
               onChange={handleFileChange}
             />
           </div>
-          <Button className={styles.generateBtn}>生成草稿</Button>
+          <Button className={styles.generateBtn} onClick={handleGenerate}>
+            生成草稿
+          </Button>
         </div>
       </div>
     </div>

@@ -1,0 +1,79 @@
+.container {
+  width: 100vw;
+  height: 100vh;
+  background-color: var(--v-creator-platform-loading-bg-color);
+}
+
+.loader {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 662px;
+  background-color: var(--v-creator-platform-loader-bg-color);
+  border-radius: 16px;
+  border: 1px solid #3ac1b34d;
+  box-shadow: 0px 0px 50px 0px #3ac1b31a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 56px;
+  gap: 24px;
+}
+
+.loadingIcon {
+  font-size: 48px;
+  color: #3ac1b3;
+}
+
+.loadingTitle {
+  color: var(--v-creator-platform-loading-title-text-color);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.loadingList {
+  width: 100%;
+  max-height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.loadingList::-webkit-scrollbar {
+  display: none;
+}
+
+.loadingItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  animation: fadeInUp 0.4s ease forwards;
+}
+
+.loadingItemIcon {
+  font-size: 14px;
+  flex: none;
+}
+
+.loadingItemText {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

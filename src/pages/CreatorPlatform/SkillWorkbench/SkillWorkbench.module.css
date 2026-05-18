@@ -450,6 +450,8 @@
   font-size: 14px;
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   overflow-x: auto;
+  overflow-y: auto;
+  max-height: 300px;
   white-space: pre-wrap;
   line-height: 1.6;
   margin: 0;

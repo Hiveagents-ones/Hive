@@ -116,6 +116,10 @@
   max-width: 80%;
 }
 
+.messageRowUser .chatAvatar {
+  background: #5d7a784d !important;
+}
+
 .chatAvatar {
   flex: none;
   width: 32px !important;
@@ -140,7 +144,7 @@
 }
 
 .userBubble {
-  background: var(--v-creator-platform-bubble-bg-color);
+  background: var(--v-creator-platform-user-bubble-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 14px;
   box-shadow: 0px 4px 20px 0px #00000033;
@@ -153,7 +157,7 @@
 }
 
 .botBubble {
-  background: var(--v-creator-platform-bubble-bg-color);
+  background: var(--v-creator-platform-bot-bubble-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 14px;
   box-shadow: 0px 4px 20px 0px #00000033;
@@ -261,7 +265,7 @@
 }
 
 .uploadArea::before {
-  content: '';
+  content: "";
   flex: 1;
   min-height: 0;
 }
@@ -311,9 +315,8 @@
 
 .uploadedTitle {
   flex: none;
-  color: var(--v-creator-platform-uploaded-title-text-color);
+  color: #a0b6b5;
   font-size: 14px;
-  font-weight: 700;
 }
 
 .uploadedItems {
@@ -337,7 +340,7 @@
 
 .uploadedItemIcon {
   font-size: 16px;
-  color: var(--v-creator-platform-uploaded-title-text-color);
+  color: #3ac1b3;
   flex: none;
 }
 
