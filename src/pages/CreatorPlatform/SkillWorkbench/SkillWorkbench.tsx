@@ -11,6 +11,7 @@ import {
   DoubleRightOutlined,
   CheckCircleOutlined,
   CloseOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 import skillWorkbenchHeaderIcon from "@/assets/skillWorkbench_header_icon.png";
 import skillWorkbenchSidebarTestIcon from "@/assets/skillWorkbench_sidebar_test_icon.png";
@@ -237,6 +238,8 @@ const SkillWorkbench = () => {
     typeof sandboxTestCases.cases
   >([]);
   const [showComplete, setShowComplete] = useState(false);
+  const [readyCaseIds, setReadyCaseIds] = useState<Set<string>>(new Set());
+  const [readySubIds, setReadySubIds] = useState<Set<string>>(new Set());
   const [hasTested, setHasTested] = useState(false);
   const drawerBodyRef = useRef<HTMLDivElement>(null);
   const mainContentRef = useRef<HTMLDivElement>(null);
@@ -324,6 +327,8 @@ const SkillWorkbench = () => {
     if (!drawerOpen) {
       setReceivedCases([]);
       setShowComplete(false);
+      setReadyCaseIds(new Set());
+      setReadySubIds(new Set());
       return;
     }
 
@@ -333,17 +338,36 @@ const SkillWorkbench = () => {
     const scheduleNext = () => {
       if (index < sandboxTestCases.cases.length) {
         const currentCase = sandboxTestCases.cases[index];
-        const timer = setTimeout(() => {
-          setReceivedCases((prev) => [...prev, currentCase]);
+        const isLast = index === sandboxTestCases.cases.length - 1;
+
+        setReceivedCases((prev) => [...prev, currentCase]);
+
+        let caseReadyDelay: number;
+        if (currentCase.list && currentCase.list.length > 0) {
+          caseReadyDelay = (currentCase.list.length + 1) * 200;
+          currentCase.list.forEach((sub, i) => {
+            const subTimer = setTimeout(() => {
+              setReadySubIds((prev) => new Set(prev).add(sub.id));
+            }, (i + 1) * 200);
+            timers.push(subTimer);
+          });
+        } else {
+          caseReadyDelay = 400;
+        }
+
+        const caseTimer = setTimeout(() => {
+          setReadyCaseIds((prev) => new Set(prev).add(currentCase.id));
+          if (isLast) {
+            setShowComplete(true);
+          }
+        }, caseReadyDelay);
+        timers.push(caseTimer);
+
+        const nextTimer = setTimeout(() => {
           index++;
           scheduleNext();
-        }, 400);
-        timers.push(timer);
-      } else {
-        const timer = setTimeout(() => {
-          setShowComplete(true);
-        }, 400);
-        timers.push(timer);
+        }, caseReadyDelay + 400);
+        timers.push(nextTimer);
       }
     };
 
@@ -552,7 +576,11 @@ const SkillWorkbench = () => {
                     alt=""
                   />
                 </div>
-                <div className={styles.mainHeaderText}>
+                <div
+                  className={`${styles.mainHeaderText} ${
+                    !hasTested ? styles.mainHeaderTextGray : ""
+                  }`}
+                >
                   {sidebarItems[2].label}
                 </div>
                 {hasTested ? (
@@ -698,9 +726,15 @@ const SkillWorkbench = () => {
               {receivedCases.map((c) => (
                 <div key={c.id} className={styles.sandboxCaseItem}>
                   <div className={styles.sandboxCaseMain}>
-                    <CheckCircleOutlined
-                      className={styles.sandboxCaseCheckIcon}
-                    />
+                    {readyCaseIds.has(c.id) ? (
+                      <CheckCircleOutlined
+                        className={styles.sandboxCaseCheckIcon}
+                      />
+                    ) : (
+                      <LoadingOutlined
+                        className={styles.sandboxCaseLoadingIcon}
+                      />
+                    )}
                     <div className={styles.sandboxCaseContent}>
                       <div className={styles.sandboxCaseTitle}>{c.title}</div>
                       {c.description && (
@@ -719,9 +753,15 @@ const SkillWorkbench = () => {
                     <div className={styles.sandboxCaseSubList}>
                       {c.list.map((sub) => (
                         <div key={sub.id} className={styles.sandboxCaseSubItem}>
-                          <CheckCircleOutlined
-                            className={styles.sandboxCaseSubCheckIcon}
-                          />
+                          {readySubIds.has(sub.id) ? (
+                            <CheckCircleOutlined
+                              className={styles.sandboxCaseSubCheckIcon}
+                            />
+                          ) : (
+                            <LoadingOutlined
+                              className={styles.sandboxCaseSubLoadingIcon}
+                            />
+                          )}
                           <span className={styles.sandboxCaseSubTitle}>
                             {sub.title}
                           </span>
