@@ -12,7 +12,7 @@
   width: 100%;
   padding: 0 24px;
   height: 56px;
-  background: #162424;
+  background: var(--v-skill-workbench-header-bg-color);
   border-bottom: 1px solid #3ac1b333;
   box-shadow: 0px 1px 3px 0px #0000001a;
 }
@@ -69,7 +69,7 @@
 .headerTitleText {
   font-size: 24px;
   font-weight: 700;
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-header-title-text-color);
 }
 
 .headerTag {
@@ -127,7 +127,7 @@
   width: 240px;
   height: 100%;
   padding: 16px;
-  background: #0a1010;
+  background: var(--v-skill-workbench-sidebar-bg-color);
   border-right: 1px solid #3ac1b31a;
   box-shadow: 10px 0px 20px 0px #00000033;
   flex: none;
@@ -186,7 +186,7 @@
 
 .mainContent {
   flex: 1;
-  background: #121e1e;
+  background: var(--v-skill-workbench-main-content-bg-color);
   overflow-y: auto;
 }
 
@@ -202,6 +202,10 @@
   padding-bottom: 20px;
   gap: 12px;
   border-bottom: 1px solid #3ac1b333;
+}
+
+.mainHeaderInactive {
+  opacity: 0.5;
 }
 
 .mainHeaderIcon {
@@ -227,11 +231,7 @@
 .mainHeaderText {
   font-size: 20px;
   font-weight: 700;
-  color: #e4f1f0;
-}
-
-.mainHeaderTextGray {
-  color: #5d7a78;
+  color: var(--v-skill-workbench-main-header-text-color);
 }
 
 .marketPricing {
@@ -258,7 +258,7 @@
   width: 100%;
   padding: 32px;
   margin-top: 24px;
-  background: #162424;
+  background: var(--v-skill-workbench-basic-config-content-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 14px;
   box-shadow: 0px 10px 15px -3px #0000001a;
@@ -283,7 +283,7 @@
 }
 
 .currentPriceLabel {
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-current-price-label-text-color);
   font-size: 18px;
   font-weight: 700;
 }
@@ -313,9 +313,9 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #121e1e;
-  border: 1px solid #5d7a7880;
-  color: #e4f1f0;
+  background: var(--v-skill-workbench-price-btn-bg-color);
+  border: 1px solid var(--v-skill-workbench-price-btn-border-color);
+  color: var(--v-skill-workbench-price-btn-text-color);
   font-size: 16px;
   display: flex;
   align-items: center;
@@ -330,7 +330,7 @@
   text-align: center;
   background: transparent;
   border: none;
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-price-btn-text-color);
   font-size: 20px;
   font-weight: 700;
   outline: none;
@@ -367,7 +367,7 @@
   width: 100%;
   padding: 32px;
   margin-top: 24px;
-  background: #162424;
+  background: var(--v-skill-workbench-basic-config-content-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 14px;
   box-shadow: 0px 10px 15px -3px #0000001a;
@@ -399,11 +399,11 @@
 
 .formInput {
   height: 46px;
-  background: #121e1e80;
+  background: var(--v-skill-workbench-form-input-bg-color);
   border: 1px solid #5d7a784d;
   border-radius: 4px;
   padding: 0 12px;
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-form-input-placeholder-text-color);
   font-size: 18px;
   font-weight: 700;
   outline: none;
@@ -418,7 +418,7 @@
 }
 
 .formInputReadonly {
-  color: #a0b6b5;
+  color: var(--v-skill-workbench-form-input-readonly-text-color);
   font-size: 15px;
   font-weight: 400;
   cursor: default;
@@ -426,11 +426,11 @@
 
 .formTextarea {
   min-height: 80px;
-  background: #121e1e80;
+  background: var(--v-skill-workbench-form-input-bg-color);
   border: 1px solid #5d7a784d;
   border-radius: 4px;
   padding: 12px;
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-form-input-readonly-text-color);
   font-size: 15px;
   font-weight: 400;
   outline: none;
@@ -442,8 +442,8 @@
 }
 
 .codeBlock {
-  background: #0a1010;
-  border: 1px solid #5d7a7880;
+  background: var(--v-skill-workbench-code-block-bg-color);
+  border: 1px solid var(--v-skill-workbench-code-block-border-color);
   border-radius: 4px;
   padding: 16px;
   color: #a0b6b5;
@@ -467,7 +467,7 @@
   border: none !important;
   border-radius: 14px;
   box-shadow: 0px 0px 20px 0px #3ac1b366;
-  color: #121e1e !important;
+  color: var(--v-skill-workbench-sandbox-btn-text-color) !important;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -476,7 +476,7 @@
 .sandboxBtn:hover,
 .sandboxBtn:focus {
   background: #4fd1c2 !important;
-  color: #121e1e !important;
+  color: var(--v-skill-workbench-sandbox-btn-text-color) !important;
   border: none !important;
   box-shadow: 0px 0px 24px 0px #3ac1b3b3 !important;
 }
@@ -491,7 +491,7 @@
   width: 100%;
   padding: 32px;
   margin-top: 24px;
-  background: #162424;
+  background: var(--v-skill-workbench-basic-config-content-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 14px;
   box-shadow: 0px 10px 15px -3px #0000001a;
@@ -524,14 +524,14 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #121e1e;
+  background: var(--v-skill-workbench-score-circle-inner-bg-color);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .scoreValue {
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-score-value-text-color);
   font-size: 24px;
   font-weight: 700;
 }
@@ -545,7 +545,7 @@
 }
 
 .scoreTitle {
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-score-title-text-color);
   font-size: 16px;
   font-weight: 700;
 }
@@ -581,7 +581,7 @@
 .diffCard {
   width: 100%;
   margin-top: 24px;
-  background: #162424;
+  background: var(--v-skill-workbench-basic-config-content-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 14px;
   box-shadow: 0px 10px 15px -3px #0000001a;
@@ -610,7 +610,7 @@
 }
 
 .diffHeaderTitle {
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-diff-header-title-text-color);
   font-size: 12px;
   font-weight: 700;
 }
@@ -653,7 +653,7 @@
 .diffBody {
   display: flex;
   height: 300px;
-  background: #0a1010;
+  background: var(--v-skill-workbench-diff-body-bg-color);
   overflow: hidden;
 }
 
@@ -679,13 +679,13 @@
 }
 
 .diffSideHeaderOriginal {
-  background: #281515;
+  background: var(--v-skill-workbench-diff-side-header-original-bg-color);
   border-bottom: 1px solid #82181a80;
   color: #ff6467;
 }
 
 .diffSideHeaderSuggested {
-  background: #132a1c;
+  background: var(--v-skill-workbench-diff-side-header-suggested-bg-color);
   border-bottom: 1px solid #0d542b80;
   color: #05df72;
 }
@@ -712,7 +712,7 @@
 
 .sandboxDrawer :global(.ant-drawer-content),
 .sandboxDrawer :global(.ant-drawer-wrapper-body) {
-  background: #162424 !important;
+  background: var(--v-skill-workbench-sandbox-drawer-bg-color) !important;
 }
 
 .sandboxDrawer :global(.ant-drawer-content) {
@@ -737,6 +737,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
+  background-color: var(--v-skill-workbench-sandbox-drawer-header-bg-color);
   border-bottom: 1px solid #3ac1b333;
 }
 
@@ -773,7 +774,7 @@
 }
 
 .sandboxDrawerTitle {
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-sandbox-drawer-title-text-color);
   font-size: 20px;
   font-weight: 700;
 }
@@ -802,7 +803,7 @@
 .sandboxDrawerBody {
   flex: 1;
   min-height: 0;
-  background: #0a1010;
+  background: var(--v-skill-workbench-sandbox-drawer-body-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 10px;
   overflow-y: auto;
@@ -862,7 +863,7 @@
 }
 
 .sandboxCaseCheckIcon {
-  color: #05df72;
+  color: var(--v-skill-workbench-sandbox-case-check-icon-text-color);
   font-size: 14px;
   flex: none;
   margin-top: 2px;
@@ -884,7 +885,7 @@
 }
 
 .sandboxCaseTitle {
-  color: #05df72;
+  color: var(--v-skill-workbench-sandbox-case-check-icon-text-color);
   font-size: 14px;
   font-weight: 700;
 }
@@ -917,7 +918,7 @@
 }
 
 .sandboxCaseSubCheckIcon {
-  color: #05df72;
+  color: var(--v-skill-workbench-sandbox-case-check-icon-text-color);
   font-size: 12px;
   flex: none;
 }
@@ -983,7 +984,7 @@
   border: none !important;
   border-radius: 4px;
   box-shadow: 0px 0px 15px 0px #3ac1b34d;
-  color: #121e1e !important;
+  color: var(--v-skill-workbench-publish-btn-text-color) !important;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -992,7 +993,7 @@
 .publishBtn:hover,
 .publishBtn:focus {
   background: #4fd1c2 !important;
-  color: #121e1e !important;
+  color: var(--v-skill-workbench-publish-btn-text-color) !important;
   border: none !important;
   box-shadow: 0px 0px 20px 0px #3ac1b3b3 !important;
 }
@@ -1003,7 +1004,7 @@
 }
 
 .sandboxCompleteTitle {
-  color: #e4f1f0;
+  color: var(--v-skill-workbench-sandbox-complete-title-text-color);
   font-size: 18px;
   font-weight: 700;
 }
@@ -1020,7 +1021,7 @@
   border: none !important;
   border-radius: 4px;
   box-shadow: 0px 0px 15px 0px #3ac1b34d;
-  color: #121e1e !important;
+  color: var(--v-skill-workbench-sandbox-complete-btn-text-color) !important;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -1029,7 +1030,7 @@
 .sandboxCompleteBtn:hover,
 .sandboxCompleteBtn:focus {
   background: #4fd1c2 !important;
-  color: #121e1e !important;
+  color: var(--v-skill-workbench-sandbox-complete-btn-text-color) !important;
   border: none !important;
   box-shadow: 0px 0px 20px 0px #3ac1b3b3 !important;
 }

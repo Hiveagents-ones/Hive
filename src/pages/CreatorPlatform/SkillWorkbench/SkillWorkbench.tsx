@@ -13,10 +13,12 @@ import {
   CloseOutlined,
   LoadingOutlined,
 } from "@ant-design/icons";
+import { useDarkModeValue } from "@/hooks/useDarkMode";
 import skillWorkbenchHeaderIcon from "@/assets/skillWorkbench_header_icon.png";
 import skillWorkbenchSidebarTestIcon from "@/assets/skillWorkbench_sidebar_test_icon.png";
 import skillWorkbenchCodeIcon from "@/assets/skillWorkbench_code_icon.png";
 import skillWorkbenchSandboxBtnIcon from "@/assets/skillWorkbench_sandbox_btn_icon.png";
+import skillWorkbenchSandboxLightBtnIcon from "@/assets/skillWorkbench_sandbox_light_btn_icon.png";
 import skillWorkbenchDiffIcon from "@/assets/skillWorkbench_diff_icon.png";
 import styles from "./SkillWorkbench.module.css";
 
@@ -229,6 +231,7 @@ const sandboxTestCases = {
 };
 
 const SkillWorkbench = () => {
+  const isDarkMode = useDarkModeValue();
   const [activeItem, setActiveItem] = useState<number>(0);
   const [skillName, setSkillName] = useState<string>("需求解析助手");
   const [price, setPrice] = useState<number>(150);
@@ -346,9 +349,12 @@ const SkillWorkbench = () => {
         if (currentCase.list && currentCase.list.length > 0) {
           caseReadyDelay = (currentCase.list.length + 1) * 200;
           currentCase.list.forEach((sub, i) => {
-            const subTimer = setTimeout(() => {
-              setReadySubIds((prev) => new Set(prev).add(sub.id));
-            }, (i + 1) * 200);
+            const subTimer = setTimeout(
+              () => {
+                setReadySubIds((prev) => new Set(prev).add(sub.id));
+              },
+              (i + 1) * 200,
+            );
             timers.push(subTimer);
           });
         } else {
@@ -411,9 +417,7 @@ const SkillWorkbench = () => {
           ) : (
             <Button className={styles.submitBtn}>
               <UploadOutlined className={styles.submitBtnIcon} />
-              <span className={styles.submitBtnText}>
-                需先完成测试方可提交
-              </span>
+              <span className={styles.submitBtnText}>需先完成测试方可提交</span>
             </Button>
           )}
         </div>
@@ -558,15 +562,21 @@ const SkillWorkbench = () => {
               >
                 <img
                   className={styles.sandboxBtnIcon}
-                  src={skillWorkbenchSandboxBtnIcon}
+                  src={
+                    isDarkMode
+                      ? skillWorkbenchSandboxBtnIcon
+                      : skillWorkbenchSandboxLightBtnIcon
+                  }
                   alt=""
                 />
-                <span>启动 沙箱测试</span>
+                <span>{hasTested ? "重新测试" : "启动 沙箱测试"}</span>
               </Button>
             </div>
             {/* 测试与发布 */}
             <div className={styles.testAndRelease} ref={testAndReleaseRef}>
-              <div className={styles.mainHeader}>
+              <div
+                className={`${styles.mainHeader} ${!hasTested ? styles.mainHeaderInactive : ""}`}
+              >
                 <div
                   className={`${styles.mainHeaderIcon} ${styles.testAndReleaseIcon}`}
                 >
@@ -576,11 +586,7 @@ const SkillWorkbench = () => {
                     alt=""
                   />
                 </div>
-                <div
-                  className={`${styles.mainHeaderText} ${
-                    !hasTested ? styles.mainHeaderTextGray : ""
-                  }`}
-                >
+                <div className={styles.mainHeaderText}>
                   {sidebarItems[2].label}
                 </div>
                 {hasTested ? (
@@ -694,9 +700,13 @@ const SkillWorkbench = () => {
         width={520}
         closable={false}
         mask={false}
-        destroyOnClose={true}
         className={styles.sandboxDrawer}
-        styles={{ content: { background: "#162424" }, body: { padding: 0 } }}
+        styles={{
+          content: {
+            background: "var(--v-skill-workbench-sandbox-drawer-bg-color)",
+          },
+          body: { padding: 0 },
+        }}
       >
         <div className={styles.sandboxDrawerInner}>
           <div className={styles.sandboxDrawerHeader}>
