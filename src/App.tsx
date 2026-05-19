@@ -34,6 +34,9 @@ import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
 import CreatorPlatform from "@/pages/CreatorPlatform/CreatorPlatform";
+import SkillReportPage from "@/pages/CreatorPlatform/SkillReportPage/SkillReportPage"; //Skill 详情评估报告
+import SkillManagementPage from "@/pages/CreatorPlatform/SkillManagementPage/SkillManagementPage";  // Skills (工作台)
+
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
   url: "data:text/plain;base64,IyBQcm9qZWN0IE92ZXJ2aWV3CgpUaGlzIGlzIGEgZGVtbyBtYXJrZG93biBmaWxlLgoKIyMgRmVhdHVyZXMKCi0gRmVhdHVyZSAxCi0gRmVhdHVyZSAyCi0gRmVhdHVyZSAz",
@@ -121,6 +124,11 @@ function AppContent() {
           />
           {/* 创作者平台 */}
           <Route path="/creatorPlatform" element={<CreatorPlatform />} />
+          <Route path="/skillReportPage" element={<SkillReportPage />} />
+          <Route
+            path="/skillManagementPage"
+            element={<SkillManagementPage />}
+          />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}
