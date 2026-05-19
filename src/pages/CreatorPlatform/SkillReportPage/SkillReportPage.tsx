@@ -98,6 +98,7 @@ const SkillReportPage: React.FC = () => {
             type="text"
             icon={<ArrowLeftOutlined />}
             className={styles.backBtn}
+            onClick={() => navigate("/skillWorkbench")}
           >
             返回工作台
           </Button>
