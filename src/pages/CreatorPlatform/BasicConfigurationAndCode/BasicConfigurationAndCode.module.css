@@ -1,0 +1,163 @@
+.pageContainer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+}
+
+.pageLayout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.pageContent {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.basicConfig {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.mainHeader {
+  display: flex;
+  align-items: center;
+  padding-bottom: 20px;
+  gap: 12px;
+  border-bottom: 1px solid #3ac1b333;
+}
+
+.mainHeaderIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.mainHeaderText {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--v-skill-workbench-main-header-text-color);
+}
+
+.basicConfig {
+  margin-bottom: 40px;
+}
+
+.basicConfigIcon {
+  background: #3ac1b31a;
+  border: 1px solid #3ac1b34d;
+  color: #3ac1b3;
+}
+
+.basicConfigContent {
+  width: 100%;
+  padding: 32px;
+  margin-top: 24px;
+  background: var(--v-skill-workbench-basic-config-content-bg-color);
+  border: 1px solid #3ac1b333;
+  border-radius: 14px;
+  box-shadow: 0px 10px 15px -3px #0000001a;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #3ac1b3;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.formLabelIcon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.formInput {
+  height: 46px;
+  background: var(--v-skill-workbench-form-input-bg-color);
+  border: 1px solid #5d7a784d;
+  border-radius: 4px;
+  padding: 0 12px;
+  color: var(--v-skill-workbench-form-input-placeholder-text-color);
+  font-size: 18px;
+  font-weight: 700;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.formInput::placeholder {
+  color: #5d7a78;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.formInputReadonly {
+  color: var(--v-skill-workbench-form-input-readonly-text-color);
+  font-size: 15px;
+  font-weight: 400;
+  cursor: default;
+}
+
+.formTextarea {
+  min-height: 80px;
+  background: var(--v-skill-workbench-form-input-bg-color);
+  border: 1px solid #5d7a784d;
+  border-radius: 4px;
+  padding: 12px;
+  color: var(--v-skill-workbench-form-input-readonly-text-color);
+  font-size: 15px;
+  font-weight: 400;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.6;
+  font-family: inherit;
+}
+
+.fileTree {
+  background: var(--v-skill-workbench-form-input-bg-color);
+  border: 1px solid #5d7a784d;
+  border-radius: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.fileTree :global(.ant-tree) {
+  background: transparent;
+  color: var(--v-skill-workbench-form-input-readonly-text-color);
+}
+
+.fileTree :global(.ant-tree-node-content-wrapper:hover) {
+  color: var(--v-skill-workbench-form-input-readonly-text-color) !important;
+}
+
+.testBtn {
+  width: 448px;
+}
+
+.confirmBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

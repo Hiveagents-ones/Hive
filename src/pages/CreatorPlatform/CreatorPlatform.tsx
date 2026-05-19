@@ -98,7 +98,7 @@ const CreatorPlatform = () => {
   };
 
   if (isLoading) {
-    return <Loading onComplete={() => navigate("/skillWorkbench")} />;
+    return <Loading onComplete={() => navigate("/basicConfigurationAndCode")} />;
   }
 
   return (

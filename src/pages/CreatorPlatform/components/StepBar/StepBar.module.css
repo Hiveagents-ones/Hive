@@ -1,0 +1,90 @@
+.stepBar {
+  width: 240px;
+  height: 100%;
+  padding: 16px;
+  background: var(--v-skill-workbench-sidebar-bg-color);
+  border-right: 1px solid #3ac1b31a;
+  box-shadow: 10px 0px 20px 0px #00000033;
+  flex: none;
+}
+
+.stepBarTitle {
+  font-size: 10px;
+  color: #5d7a78;
+}
+
+.steps {
+  margin-top: 12px;
+}
+
+.steps :global(.ant-steps-item-title) {
+  font-size: 14px !important;
+}
+
+.steps :global(.ant-steps-item-description) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* wait */
+.steps :global(.ant-steps-item-wait .ant-steps-item-icon) {
+  background: transparent !important;
+  border-color: #5d7a78 !important;
+}
+
+.steps :global(.ant-steps-item-wait .ant-steps-icon) {
+  color: #5d7a78 !important;
+}
+
+.steps :global(.ant-steps-item-wait .ant-steps-item-title) {
+  color: #5d7a78 !important;
+}
+
+/* finish */
+.steps :global(.ant-steps-item-finish .ant-steps-item-icon) {
+  background: #3ac1b31a !important;
+  border-color: #3ac1b34d !important;
+}
+
+.steps :global(.ant-steps-item-finish .ant-steps-icon) {
+  color: #3ac1b3 !important;
+}
+
+.steps :global(.ant-steps-item-finish .ant-steps-item-title) {
+  color: #3ac1b3 !important;
+}
+
+/* process */
+.steps :global(.ant-steps-item-process .ant-steps-item-icon) {
+  background: #3ac1b3 !important;
+  border-color: #3ac1b3 !important;
+}
+
+.steps :global(.ant-steps-item-process .ant-steps-icon) {
+  color: #fff !important;
+}
+
+.steps :global(.ant-steps-item-process .ant-steps-item-title) {
+  color: #3ac1b3 !important;
+}
+
+/* tail */
+.steps :global(.ant-steps-item-tail) {
+  /* padding: 0 !important;
+  top: 28px !important; */
+  /* height: 40px !important; */
+  z-index: 1 !important;
+}
+
+.steps :global(.ant-steps-item-tail::after) {
+  /* height: 100% !important; */
+}
+
+.steps :global(.ant-steps-item-finish .ant-steps-item-tail::after) {
+  background-color: #3ac1b3 !important;
+}
+
+.steps :global(.ant-steps-item-process .ant-steps-item-tail::after),
+.steps :global(.ant-steps-item-wait .ant-steps-item-tail::after) {
+  background-color: #3ac1b333 !important;
+}
