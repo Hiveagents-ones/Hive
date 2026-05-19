@@ -8,7 +8,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
-  background-color: var(--color-brand-primary-lightest);
+ background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   border-bottom: 1px solid var(--color-brand-secondary-lightest);
 }
 
@@ -64,17 +64,14 @@
 }
 
 .statCard {
-  background-color: var(--color-brand-primary-lightest) !important;
+ background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   border: 1px solid var(--color-nav-item-bg-active);
   border-radius: 8px;
   padding: 16px;
   opacity: 0;
   margin-top: 20px;
   animation: customIn 2s ease-out 0.2s forwards;
-  box-shadow:
-    0 2px 8px 2px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1),
-    0 -3px 6px rgba(0, 0, 0, 0.1);
+ box-shadow: 0 5px 8px 0 rgba(34, 34, 34, 0.15);
 }
 
 .statBox {
@@ -122,16 +119,13 @@
 }
 
 .tableSection {
-  background-color: var(--color-brand-primary-lightest) !important;
+  background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   border: 1px solid var(--color-brand-secondary-lightest);
   border-radius: 8px;
   opacity: 0;
   margin-top: 20px;
   animation: customIn 1s ease-out 0.2s forwards;
-  box-shadow:
-    0 2px 8px 2px rgba(34, 34, 34, 0.1),
-    0 10px 8px rgba(55, 51, 51, 0.1),
-    0 -3px 6px rgba(0, 0, 0, 0.1);
+   box-shadow: 0 8px 8px 0 rgba(34, 34, 34, 0.15);
   padding-top: 20px;
 }
 
@@ -143,7 +137,6 @@
 }
 
 .tableTitle {
-  /* color: var(--color-text-link); */
   color: var(--color-brand-primary-active);
   font-size: 18px;
   font-weight: 500;
@@ -157,15 +150,15 @@
 }
 
 .searchInput {
-  background-color: var(--color-brand-primary-lightest) !important;
+  background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   border: 1px solid var(--color-brand-secondary-lightest) !important;
-  color: var(--color-text-link);
+  color: var(--color-text-link) ;
   width: 200px;
 }
 
 .filterBtn {
   color: var(--color-brand-primary-active);
-  background-color: var(--color-brand-primary-lightest);
+ background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   border: 1px solid #87e8de;
   margin-right: 10px;
 }
@@ -174,18 +167,18 @@
   background-color: transparent !important;
 }
 :global(.skill-table .ant-table-thead > tr > th) {
-  background-color: var(--color-brand-primary-lightest) !important;
+  background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   color: var(--color-brand-primary-active) !important;
   border-bottom: 1px solid var(--color-nav-item-bg-active) !important;
   border-top: 1px solid var(--color-nav-item-bg-active) !important;
 }
 :global(.skill-table .ant-table-tbody > tr > td) {
-  background-color: var(--color-brand-primary-lightest) !important;
+  background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 80%, transparent) !important;
   color: var(--color-brand-primary-active) !important;
   border-bottom: 1px solid var(--color-nav-item-bg-active);
 }
 :global(.skill-table .ant-table-tbody > tr:hover > td) {
-  background-color: var(--color-brand-primary-light) !important;
+  background-color: color-mix(in srgb, var(--color-brand-primary-lighter) 20%, transparent) !important;
 }
 
 .nameColumn {
@@ -249,9 +242,8 @@
   margin-left: 4px;
 }
 
-/* 只改你这个 promotion-popover-root 的 Popover */
 :global(.ant-popover.promotion-popover-root .ant-popover-inner) {
-  background-color: var(--color-brand-primary-lightest) !important;
+  background-color: color-mix(in srgb, var(--color-brand-primary-lightest) 20%, transparent) !important;
   border: 1px solid var(--color-nav-item-bg-active) !important;
   border-radius: 8px !important;
   color: var(--color-brand-primary-active) !important;
@@ -262,6 +254,7 @@
   font-size: 14px;
   line-height: 1.6;
   max-width: 320px;
+  color: #13c2c2;
 }
 
 :where(.css-dev-only-do-not-override-198drv2).ant-input:placeholder-shown {

@@ -107,16 +107,6 @@ const SkillReportPage: React.FC = () => {
             Review)
           </Tag>
         </div>
-        <div className={styles.headerRight}>
-          <Button className={styles.adjustBtn}>返回调整</Button>
-          <Button
-            type="primary"
-            className={styles.publishBtn}
-            onClick={handleConfirmPublish}
-          >
-            确认上架
-          </Button>
-        </div>
       </header>
 
       <main className={styles.contentGrid}>
@@ -300,7 +290,6 @@ const SkillReportPage: React.FC = () => {
           </Title>
           <div className={styles.codePreviewSection}>
             <div className={styles.codeBlockWrapper}>
-              {/* 👇 把标题移到这里，在代码块外边 */}
               <div className={styles.codeLabelTitle}>SKILL 代码片段 (预览)</div>
               <div className={styles.codeBlock}>
                 <pre className={styles.codeText}>
@@ -404,6 +393,17 @@ const SkillReportPage: React.FC = () => {
             </div>
           </div>
         </Card>
+      </div>
+
+      {/* 👇 把确认上架按钮放在这里，页面最底部 */}
+      <div style={{ textAlign: "center", padding: "5px 0" }}>
+        <Button
+          type="primary"
+          className={styles.publishBtn}
+          onClick={handleConfirmPublish}
+        >
+          立刻上架skill
+        </Button>
       </div>
     </div>
   );
