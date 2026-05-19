@@ -34,6 +34,7 @@ import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
 import WorkTree from "@/pages/Work/components/WorkTree";
 import CreatorPlatform from "@/pages/CreatorPlatform/CreatorPlatform";
+import SkillWorkbench from "@/pages/CreatorPlatform/SkillWorkbench/SkillWorkbench";
 import SkillReportPage from "@/pages/CreatorPlatform/SkillReportPage/SkillReportPage"; //Skill 详情评估报告
 import SkillManagementPage from "@/pages/CreatorPlatform/SkillManagementPage/SkillManagementPage";  // Skills (工作台)
 
@@ -124,6 +125,8 @@ function AppContent() {
           />
           {/* 创作者平台 */}
           <Route path="/creatorPlatform" element={<CreatorPlatform />} />
+          {/* Skill 工作台 */}
+          <Route path="/skillWorkbench" element={<SkillWorkbench />} />
           <Route path="/skillReportPage" element={<SkillReportPage />} />
           <Route
             path="/skillManagementPage"
