@@ -1,0 +1,303 @@
+.skillManagementPage {
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background-color: var(--color-brand-primary-lightest);
+  border-bottom: 1px solid var(--color-brand-secondary-lightest);
+}
+
+.logoIcon {
+  width: 32px;
+  height: 32px;
+  background-color: rgba(58, 193, 179, 0.2) !important;
+  border: 1px solid rgba(58, 193, 179, 0.6) !important;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-bg-page);
+}
+.workbench {
+  margin-left: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--color-brand-primary-active);
+}
+.mykill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cubeIcon {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #0a1515;
+  transform: rotate(45deg);
+}
+
+.createBtn {
+  background-color: #3ac1b3;
+  border-color: #13c2c2;
+  color: #0a1515;
+  font-weight: 500;
+  color: var(--color-bg-page);
+}
+
+.contentContainer {
+  padding: 24px;
+  width: 78%;
+  margin: 0 auto;
+  margin-top: 20px;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 45px;
+}
+
+.statCard {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid var(--color-nav-item-bg-active);
+  border-radius: 8px;
+  padding: 16px;
+  opacity: 0;
+  margin-top: 20px;
+  animation: customIn 2s ease-out 0.2s forwards;
+  box-shadow:
+    0 2px 8px 2px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1),
+    0 -3px 6px rgba(0, 0, 0, 0.1);
+}
+
+.statBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.statTop {
+  font-size: 14px;
+  color: #5d7a78;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statMiddle {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 2;
+  color: var(--color-brand-primary-active);
+}
+.statMiddleSpan {
+  font-size: 14px;
+  color: #5d7a78;
+  font-weight: bold;
+}
+.statMiddle.income {
+  color: #faad14;
+}
+
+.statBottom {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+}
+.trendUp {
+  color: #36cfc6;
+}
+.trendDesc {
+  color: #faad14;
+  font-size: 12px;
+}
+
+.tableSection {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid var(--color-brand-secondary-lightest);
+  border-radius: 8px;
+  opacity: 0;
+  margin-top: 20px;
+  animation: customIn 1s ease-out 0.2s forwards;
+  box-shadow:
+    0 2px 8px 2px rgba(34, 34, 34, 0.1),
+    0 10px 8px rgba(55, 51, 51, 0.1),
+    0 -3px 6px rgba(0, 0, 0, 0.1);
+  padding-top: 20px;
+}
+
+.tableHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.tableTitle {
+  /* color: var(--color-text-link); */
+  color: var(--color-brand-primary-active);
+  font-size: 18px;
+  font-weight: 500;
+  margin-left: 20px;
+}
+
+.tableControls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.searchInput {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid var(--color-brand-secondary-lightest) !important;
+  color: var(--color-text-link);
+  width: 200px;
+}
+
+.filterBtn {
+  color: var(--color-brand-primary-active);
+  background-color: var(--color-brand-primary-lightest);
+  border: 1px solid #87e8de;
+  margin-right: 10px;
+}
+
+:global(.skill-table .ant-table) {
+  background-color: transparent !important;
+}
+:global(.skill-table .ant-table-thead > tr > th) {
+  background-color: var(--color-brand-primary-lightest) !important;
+  color: var(--color-brand-primary-active) !important;
+  border-bottom: 1px solid var(--color-nav-item-bg-active) !important;
+  border-top: 1px solid var(--color-nav-item-bg-active) !important;
+}
+:global(.skill-table .ant-table-tbody > tr > td) {
+  background-color: var(--color-brand-primary-lightest) !important;
+  color: var(--color-brand-primary-active) !important;
+  border-bottom: 1px solid var(--color-nav-item-bg-active);
+}
+:global(.skill-table .ant-table-tbody > tr:hover > td) {
+  background-color: var(--color-brand-primary-light) !important;
+}
+
+.nameColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-link);
+}
+
+.skillName {
+  color: var(--color-brand-primary-active);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.versionText {
+  color: var(--color-brand-primary-active);
+  font-size: 12px;
+}
+
+.newTag {
+  background-color: rgba(194, 122, 255, 0.1);
+  color: #c27aff;
+  border: 1px solid #c27aff;
+  font-size: 10px;
+}
+
+.statusTag {
+  font-size: 12px;
+}
+
+.successRate {
+  color: #52c41a;
+}
+
+.incomeText {
+  color: #faad14;
+}
+
+.actionText {
+  color: #62748e;
+  cursor: pointer;
+}
+
+.promotionTag {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.questionIcon {
+  font-size: 14px;
+  color: var(--color-brand-primary-active);
+  margin-left: 4px;
+}
+
+/* 只改你这个 promotion-popover-root 的 Popover */
+:global(.ant-popover.promotion-popover-root .ant-popover-inner) {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid var(--color-nav-item-bg-active) !important;
+  border-radius: 8px !important;
+  color: var(--color-brand-primary-active) !important;
+}
+
+.popoverContent {
+  color: var(--color-brand-primary-active);
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 320px;
+}
+
+:where(.css-dev-only-do-not-override-198drv2).ant-input:placeholder-shown {
+  color: #08979c !important;
+  border-color: var(--color-nav-item-bg-active) !important;
+}
+:where(.css-dev-only-do-not-override-198drv2).ant-input-outlined {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid var(--color-nav-item-bg-active) !important;
+}
+:where(.css-dev-only-do-not-override-198drv2).ant-input-affix-wrapper
+  > input.ant-input,
+:where(.css-dev-only-do-not-override-198drv2).ant-input-affix-wrapper
+  > textarea.ant-input {
+  color: var(--color-text-link);
+}
+
+@keyframes customIn {
+  to {
+    opacity: 1;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 1200px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+  .contentContainer {
+    width: 100%;
+    padding: 16px;
+  }
+}
