@@ -10,7 +10,7 @@ export interface TeamMember {
   progress: number;
   progressTotal: number;
   cost: string;
-  agent: { id: number; agentNo: string; name?: string };
+  agent: { id: number; agentNo: string; name?: string; duty?: string };
   persona: string;
   isDeptManager: boolean;
   isQa: boolean;

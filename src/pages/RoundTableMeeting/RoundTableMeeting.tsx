@@ -280,12 +280,22 @@ const RoundTableMeeting = () => {
                 </div>
               ))}
             </div>
-            {/* Manager */}
+            {/* Manager — props-fed from useRoundTableData */}
             <div className={styles.managerContainer}>
-              <Manager />
+              <Manager
+                decisions={data.decisions}
+                taskItems={data.taskItems}
+                liveCollabs={data.liveCollabs}
+              />
             </div>
             <div className={styles.agentConatiner}>
-              <Agent />
+              <Agent
+                teamMembers={data.teamMembers}
+                thinkings={data.thinkings}
+                collaborations={data.collaborations}
+                liveCollabs={data.liveCollabs}
+                liveThinkings={data.liveThinkings}
+              />
             </div>
           </div>
           <div className={styles.bodySidebar}>
