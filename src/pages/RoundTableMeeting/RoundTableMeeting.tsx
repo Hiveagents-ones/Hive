@@ -100,7 +100,6 @@ const RoundTableMeeting = () => {
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
   const [purchaseModalVisible, setPurchaseModalVisible] =
     useState<boolean>(false);
-  const [proposalIds, setProposalIds] = useState<number[]>([]);
   // roundId comes from ?roundId=<id> query param (no dedicated route yet).
   // When null, the subscription is skipped gracefully.
   const [searchParams] = useSearchParams();
@@ -118,13 +117,7 @@ const RoundTableMeeting = () => {
         channel,
         (data: Record<string, unknown>) => {
           if (data.event === "skill_proposal_ready") {
-            const pid = data.proposal_id as number | undefined;
-            if (pid !== undefined) {
-              setProposalIds((prev) =>
-                prev.includes(pid) ? prev : [...prev, pid],
-              );
-              setPurchaseModalVisible(true);
-            }
+            setPurchaseModalVisible(true);
           }
         },
       );
@@ -377,11 +370,9 @@ const RoundTableMeeting = () => {
       <CapabilityPurchaseModal
         visible={purchaseModalVisible}
         roundId={roundId || ""}
-        proposalIds={proposalIds}
         onClose={() => setPurchaseModalVisible(false)}
         onConfirm={() => {
           setPurchaseModalVisible(false);
-          setProposalIds([]); // clear after confirm
         }}
       />
     </div>

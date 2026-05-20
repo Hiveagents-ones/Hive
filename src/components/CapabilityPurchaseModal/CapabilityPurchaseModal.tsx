@@ -14,6 +14,7 @@ import apiClient from "@/api/client";
 import {
   decideSkillProposal,
   decideSkillProposalsBatch,
+  DecideResult,
 } from "@/api/skill";
 import "./CapabilityPurchaseModal.css";
 
@@ -39,7 +40,6 @@ interface PurchaseItem {
 export interface CapabilityPurchaseModalProps {
   visible: boolean;
   roundId: string;
-  proposalIds: number[];
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -160,7 +160,7 @@ export const CapabilityPurchaseModal: React.FC<
         ),
       );
       message.success(
-        `已批准 ${(r as { decided?: number }).decided ?? requiredProposalIds.length} 个必备项`,
+        `已批准 ${(r as DecideResult).decided ?? requiredProposalIds.length} 个必备项`,
       );
     } catch (err) {
       message.error(`批量批准失败: ${(err as Error).message}`);
