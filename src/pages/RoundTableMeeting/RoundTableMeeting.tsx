@@ -2,11 +2,6 @@ import { useState, useEffect } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Input, Button, Popover, Badge, Avatar as AvataAnt } from "antd";
 import {
-  getRealtimeClient,
-  makeChannel,
-  subscribeToChannel,
-} from "@/api/realtime";
-import {
   BellOutlined,
   PaperClipOutlined,
   SendOutlined,
@@ -99,25 +94,13 @@ const RoundTableMeeting = () => {
     {},
   );
 
+  // Open purchase modal when hook signals a skill_proposal_ready SSE event.
+  // The actual SSE subscription lives in useRoundTableData to avoid duplicate channel.
   useEffect(() => {
-    if (!roundId) return;
-    let cleanup: (() => void) | undefined;
-    (async () => {
-      const client = await getRealtimeClient();
-      const channel = makeChannel("execution", roundId);
-      const sub = subscribeToChannel(
-        client,
-        channel,
-        (data: Record<string, unknown>) => {
-          if (data.event === "skill_proposal_ready") {
-            setPurchaseModalVisible(true);
-          }
-        },
-      );
-      cleanup = () => sub.cleanup();
-    })();
-    return () => cleanup?.();
-  }, [roundId]);
+    if (data.skillProposalReadyAt) {
+      setPurchaseModalVisible(true);
+    }
+  }, [data.skillProposalReadyAt]);
   const {
     notifications,
     unreadCount,

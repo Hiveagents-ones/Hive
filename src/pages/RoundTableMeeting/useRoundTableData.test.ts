@@ -127,4 +127,86 @@ describe('useRoundTableData', () => {
     expect(result.current.liveThinkings[0].content).toBe('Evaluating API design...');
     expect(result.current.liveThinkings[0].thinkingType).toBe('reasoning');
   });
+
+  it('sets skillProposalReadyAt to non-null on skill_proposal_ready SSE event (type field)', async () => {
+    (apiClient.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      const map: Record<string, unknown> = {
+        '/execution/rounds/round-proposal/': {
+          data: {
+            id: 'round-proposal', status: 'running', round_number: 3,
+            started_at: null, completed_at: null, project: 77,
+          },
+        },
+        '/team-members/?project=77': { data: { results: [] } },
+        '/agent-thinkings/?project=77': { data: { results: [] } },
+        '/agent-collaborations/?project=77&ordering=-created_at&page_size=50': { data: { results: [] } },
+        '/agent-task-items/?project=77': { data: { results: [] } },
+        '/decisions/?project=77': { data: { results: [] } },
+      };
+      return Promise.resolve(map[url] ?? { data: { results: [] } });
+    });
+
+    let capturedOnMessage: ((data: Record<string, unknown>) => void) | null = null;
+    mockSubscribeToChannel.mockImplementation(
+      (_client: unknown, _channel: string, onMessage: (data: Record<string, unknown>) => void) => {
+        capturedOnMessage = onMessage;
+        return { cleanup: vi.fn(), ready: Promise.resolve() };
+      },
+    );
+
+    const { result } = renderHook(() => useRoundTableData('round-proposal'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.skillProposalReadyAt).toBeNull();
+
+    await waitFor(() => expect(capturedOnMessage).not.toBeNull());
+
+    // Simulate Wave 3 SSE: type field
+    await act(async () => {
+      capturedOnMessage!({ type: 'skill_proposal_ready' });
+    });
+
+    expect(result.current.skillProposalReadyAt).not.toBeNull();
+  });
+
+  it('sets skillProposalReadyAt on skill_proposal_ready via legacy event field', async () => {
+    (apiClient.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      const map: Record<string, unknown> = {
+        '/execution/rounds/round-legacy/': {
+          data: {
+            id: 'round-legacy', status: 'running', round_number: 4,
+            started_at: null, completed_at: null, project: 88,
+          },
+        },
+        '/team-members/?project=88': { data: { results: [] } },
+        '/agent-thinkings/?project=88': { data: { results: [] } },
+        '/agent-collaborations/?project=88&ordering=-created_at&page_size=50': { data: { results: [] } },
+        '/agent-task-items/?project=88': { data: { results: [] } },
+        '/decisions/?project=88': { data: { results: [] } },
+      };
+      return Promise.resolve(map[url] ?? { data: { results: [] } });
+    });
+
+    let capturedOnMessage: ((data: Record<string, unknown>) => void) | null = null;
+    mockSubscribeToChannel.mockImplementation(
+      (_client: unknown, _channel: string, onMessage: (data: Record<string, unknown>) => void) => {
+        capturedOnMessage = onMessage;
+        return { cleanup: vi.fn(), ready: Promise.resolve() };
+      },
+    );
+
+    const { result } = renderHook(() => useRoundTableData('round-legacy'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.skillProposalReadyAt).toBeNull();
+
+    await waitFor(() => expect(capturedOnMessage).not.toBeNull());
+
+    // Simulate Wave 2 legacy: event field (type field absent / irrelevant)
+    await act(async () => {
+      capturedOnMessage!({ type: 'other_event', event: 'skill_proposal_ready' });
+    });
+
+    expect(result.current.skillProposalReadyAt).not.toBeNull();
+  });
 });

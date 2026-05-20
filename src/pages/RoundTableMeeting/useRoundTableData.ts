@@ -101,6 +101,12 @@ export interface RoundTableData {
   liveThinkings: LiveThinking[];
   /** SSE live stream: transient collaboration message events (capped at 50) */
   liveCollabs: LiveCollab[];
+  /**
+   * Monotonic counter incremented each time a `skill_proposal_ready` SSE
+   * event arrives. Component watches this and opens the purchase modal on change.
+   * Null before the first event.
+   */
+  skillProposalReadyAt: number | null;
   refresh: () => Promise<void>;
 }
 
@@ -133,6 +139,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
   // SSE live stream state — separate from REST snapshot (type mismatch: SSE uses string ids)
   const [liveThinkings, setLiveThinkings] = useState<LiveThinking[]>([]);
   const [liveCollabs, setLiveCollabs] = useState<LiveCollab[]>([]);
+  const [skillProposalReadyAt, setSkillProposalReadyAt] = useState<number | null>(null);
 
   const fetchAll = async () => {
     if (!roundId) {
@@ -238,6 +245,12 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                   ),
                 )
                 .catch(() => {});
+            } else if (
+              eventType === 'skill_proposal_ready' ||
+              (msg.event as string) === 'skill_proposal_ready'
+            ) {
+              // Wave 2 legacy: backend uses `event` field; Wave 3 SSE uses `type`. Cover both.
+              setSkillProposalReadyAt(Date.now());
             }
           },
         );
@@ -261,6 +274,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     decisions,
     liveThinkings,
     liveCollabs,
+    skillProposalReadyAt,
     refresh: fetchAll,
   };
 }
