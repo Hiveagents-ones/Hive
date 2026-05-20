@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  createSession, getSession, listInProgress,
-  submitTurn, presignedUploadMaterial, confirmUploadMaterial,
-  enqueuePreview, getTestReport, publishSession,
+  createSession, listInProgress,
+  submitTurn, presignedUploadMaterial, publishSession,
 } from './skillCreator';
 
 vi.mock('./client', () => {
