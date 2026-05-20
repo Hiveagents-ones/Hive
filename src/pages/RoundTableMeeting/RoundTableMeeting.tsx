@@ -194,7 +194,11 @@ const RoundTableMeeting = () => {
               <div className={styles.headerTitleText}>
                 <div className={styles.headerTitle}>#智能协作</div>
                 <div className={styles.headerSubtitle}>
-                  第 3 轮 · 冲突解决 · 4 位智能体在线
+                  第 {data.round?.roundNumber ?? '?'} 轮 · {data.round?.status ?? '准备中'}
+                  {' · '}
+                  {data.teamMembers.filter(m => m.status === 'Working').length}
+                  /
+                  {data.teamMembers.length} 位智能体在线
                 </div>
               </div>
             </div>
