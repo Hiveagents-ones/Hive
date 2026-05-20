@@ -596,3 +596,27 @@
   width: 14px;
   height: 14px;
 }
+
+/* sidebar agent list — loading / empty state */
+.sidebarLoading {
+  padding: 8px 4px;
+  font-size: 12px;
+  color: #aaa;
+}
+
+/* agent status dot color overrides (status-specific) */
+.agentStatusWorking {
+  background-color: #1890ff !important;
+}
+
+.agentStatusComplete {
+  background-color: #52c41a !important;
+}
+
+.agentStatusError {
+  background-color: #ff4d4f !important;
+}
+
+.agentStatusAwait {
+  background-color: #ccc !important;
+}

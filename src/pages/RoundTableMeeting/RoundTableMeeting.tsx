@@ -25,26 +25,7 @@ import roundTableEndMeetingBtnIcon from "@/assets/roundTable_end_meeting_btn_ico
 import Manager from "./components/Manager/Manager";
 import Agent from "./components/Agent/Agent";
 import styles from "./RoundTableMeeting.module.css";
-
-const agentList = [
-  {
-    id: "1",
-    name: "前端智能体",
-    avatar: logoNight,
-    status: "running",
-  },
-  {
-    id: "2",
-    name: "后端智能体",
-    avatar: logoNight,
-    status: "running",
-  },
-  {
-    id: "3",
-    name: "测试智能体",
-    avatar: logoNight,
-  },
-];
+import { useRoundTableData } from "./useRoundTableData";
 
 const roundTableList = [
   {
@@ -107,6 +88,7 @@ const RoundTableMeeting = () => {
   const [searchParams] = useSearchParams();
   const roundId = routeRoundId || searchParams.get("roundId");
   const isDarkMode = useDarkModeValue();
+  const data = useRoundTableData(roundId);
 
   useEffect(() => {
     if (!roundId) return;
@@ -156,29 +138,48 @@ const RoundTableMeeting = () => {
         <div className={styles.sidebarBody}>
           <div className={styles.sideTitle}>正在协作</div>
           <div className={styles.agentList}>
-            {agentList.map((agent) => (
-              <div key={agent.id} className={styles.agentItem}>
-                <div className={styles.agentBody}>
-                  <AvataAnt
-                    icon={
-                      <UserOutlined
+            {data.loading ? (
+              <div className={styles.sidebarLoading}>加载中…</div>
+            ) : data.error ? (
+              <div className={styles.sidebarLoading}>{data.error}</div>
+            ) : data.teamMembers.length === 0 ? (
+              <div className={styles.sidebarLoading}>未分配 agent</div>
+            ) : (
+              data.teamMembers.map((m) => {
+                const displayName = m.agent?.name || m.role || "未命名";
+                const statusClass =
+                  m.status === "Working"
+                    ? styles.agentStatusWorking
+                    : m.status === "Complete"
+                      ? styles.agentStatusComplete
+                      : m.status === "Error"
+                        ? styles.agentStatusError
+                        : styles.agentStatusAwait;
+                return (
+                  <div key={m.id} className={styles.agentItem}>
+                    <div className={styles.agentBody}>
+                      <AvataAnt
+                        icon={
+                          <UserOutlined
+                            style={{
+                              color:
+                                "var(--v-round-table-meeting-agent-name-text-color)",
+                            }}
+                          />
+                        }
+                        size={24}
+                        shape="square"
                         style={{
-                          color:
-                            "var(--v-round-table-meeting-agent-name-text-color)",
+                          background: "#a7d9b822",
                         }}
                       />
-                    }
-                    size={24}
-                    shape="square"
-                    style={{
-                      background: "#a7d9b822",
-                    }}
-                  />
-                  <div className={styles.agentName}>{agent.name}</div>
-                </div>
-                <div className={styles.agentStatus}></div>
-              </div>
-            ))}
+                      <div className={styles.agentName}>{displayName}</div>
+                    </div>
+                    <div className={`${styles.agentStatus} ${statusClass}`}></div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>
