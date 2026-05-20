@@ -4,9 +4,24 @@
  * Wraps the read-only SkillCatalogViewSet.  Supports ?mine=true to list
  * only skills authored by the current user's tenant (SkillManagementPage)
  * and ?search= for text filtering.
+ *
+ * Wave 2 additions:
+ * - listSkills supports withMetrics (→ ?with_metrics=true) to include per-skill metrics
+ * - getCreatorDashboardStats: GET /me/dashboard-stats/ summary card data
+ * - decideSkillProposal: POST /rounds/<id>/skill-proposals/<pid>/decide/
+ * - decideSkillProposalsBatch: POST /rounds/<id>/skill-proposals/decide-batch/
  */
 import apiClient from './client';
 import { buildQueryString, keysToCamelCase } from './utils';
+
+export interface SkillMetrics {
+  callCount: number;
+  successCount: number;
+  successRate: number | null;
+  creditsEarned: number;
+  uniqueUsers: number;
+  firstCallAt: string | null;
+}
 
 export interface SkillCatalogItem {
   id: number;
@@ -18,13 +33,71 @@ export interface SkillCatalogItem {
   tags: string[];
   hivecoreType: string;
   descriptionShort?: string;
+  metrics?: SkillMetrics;
+  lifecycle?: 'promotion' | 'online';
 }
 
 export async function listSkills(
-  filters?: { mine?: boolean; search?: string },
+  filters?: { mine?: boolean; search?: string; withMetrics?: boolean },
 ): Promise<SkillCatalogItem[]> {
   const qs = filters ? buildQueryString(filters as Record<string, unknown>) : '';
   const resp = await apiClient.get(`/skills/${qs}`);
   const results = resp.data.results ?? resp.data;
   return keysToCamelCase<SkillCatalogItem[]>(results);
+}
+
+// ---------------------------------------------------------------------------
+// Creator dashboard stats
+// ---------------------------------------------------------------------------
+
+export interface CreatorDashboardStats {
+  totalCalls: number;
+  totalCallsTrendPct: number | null;
+  onlineCount: number;
+  promotionCount: number;
+  totalUsers: number;
+  totalUsersTrendPct: number | null;
+  totalIncome: number;
+  pendingIncome: number;
+  asOf: string;
+}
+
+export async function getCreatorDashboardStats(): Promise<CreatorDashboardStats> {
+  const resp = await apiClient.get('/me/dashboard-stats/');
+  return keysToCamelCase<CreatorDashboardStats>(resp.data);
+}
+
+// ---------------------------------------------------------------------------
+// Skill proposal decisions
+// ---------------------------------------------------------------------------
+
+export interface DecideResult {
+  decided?: number;
+  results?: Array<{ id: number; ok: boolean; error?: string }>;
+  ok?: boolean;
+  error?: string;
+}
+
+export async function decideSkillProposal(
+  roundId: string,
+  proposalId: number,
+  action: 'approve' | 'reject',
+): Promise<DecideResult> {
+  const resp = await apiClient.post(
+    `/rounds/${roundId}/skill-proposals/${proposalId}/decide/`,
+    { action },
+  );
+  return resp.data as DecideResult;
+}
+
+export async function decideSkillProposalsBatch(
+  roundId: string,
+  ids: number[],
+  action: 'approve' | 'reject',
+): Promise<DecideResult> {
+  const resp = await apiClient.post(
+    `/rounds/${roundId}/skill-proposals/decide-batch/`,
+    { ids, action },
+  );
+  return resp.data as DecideResult;
 }
