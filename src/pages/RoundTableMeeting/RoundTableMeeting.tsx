@@ -1,5 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Input, Button, Popover, Badge, Avatar as AvataAnt } from "antd";
+import {
+  getRealtimeClient,
+  makeChannel,
+  subscribeToChannel,
+} from "@/api/realtime";
 import {
   BellOutlined,
   PaperClipOutlined,
@@ -94,7 +100,38 @@ const RoundTableMeeting = () => {
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
   const [purchaseModalVisible, setPurchaseModalVisible] =
     useState<boolean>(false);
+  const [proposalIds, setProposalIds] = useState<number[]>([]);
+  // roundId comes from ?roundId=<id> query param (no dedicated route yet).
+  // When null, the subscription is skipped gracefully.
+  const [searchParams] = useSearchParams();
+  const roundId = searchParams.get("roundId");
   const isDarkMode = useDarkModeValue();
+
+  useEffect(() => {
+    if (!roundId) return;
+    let cleanup: (() => void) | undefined;
+    (async () => {
+      const client = await getRealtimeClient();
+      const channel = makeChannel("execution", `round-${roundId}`);
+      const sub = subscribeToChannel(
+        client,
+        channel,
+        (data: Record<string, unknown>) => {
+          if (data.event === "skill_proposal_ready") {
+            const pid = data.proposal_id as number | undefined;
+            if (pid !== undefined) {
+              setProposalIds((prev) =>
+                prev.includes(pid) ? prev : [...prev, pid],
+              );
+              setPurchaseModalVisible(true);
+            }
+          }
+        },
+      );
+      cleanup = () => sub.cleanup();
+    })();
+    return () => cleanup?.();
+  }, [roundId]);
   const {
     notifications,
     unreadCount,
@@ -339,8 +376,13 @@ const RoundTableMeeting = () => {
       </div>
       <CapabilityPurchaseModal
         visible={purchaseModalVisible}
+        roundId={roundId || ""}
+        proposalIds={proposalIds}
         onClose={() => setPurchaseModalVisible(false)}
-        onConfirm={() => setPurchaseModalVisible(false)}
+        onConfirm={() => {
+          setPurchaseModalVisible(false);
+          setProposalIds([]); // clear after confirm
+        }}
       />
     </div>
   );

@@ -30,6 +30,10 @@ export interface CapabilityPurchaseModalProps {
   visible: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  /** Round identifier — passed by RoundTableMeeting; consumed by Task 9. */
+  roundId?: string;
+  /** Proposal IDs to review — passed by RoundTableMeeting; consumed by Task 9. */
+  proposalIds?: number[];
 }
 
 const mockData: PurchaseItem[] = [
