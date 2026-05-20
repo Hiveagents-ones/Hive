@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Input, Button, Popover, Badge, Avatar as AvataAnt } from "antd";
 import {
   getRealtimeClient,
@@ -100,10 +100,12 @@ const RoundTableMeeting = () => {
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
   const [purchaseModalVisible, setPurchaseModalVisible] =
     useState<boolean>(false);
-  // roundId comes from ?roundId=<id> query param (no dedicated route yet).
-  // When null, the subscription is skipped gracefully.
+  // roundId: prefer path param `/round/:roundId`, fall back to legacy
+  // `?roundId=<id>` query for backward compat. When both are missing
+  // the SSE subscription is skipped gracefully.
+  const { roundId: routeRoundId } = useParams<{ roundId: string }>();
   const [searchParams] = useSearchParams();
-  const roundId = searchParams.get("roundId");
+  const roundId = routeRoundId || searchParams.get("roundId");
   const isDarkMode = useDarkModeValue();
 
   useEffect(() => {
