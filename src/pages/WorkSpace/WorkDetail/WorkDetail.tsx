@@ -200,13 +200,10 @@ const WorkDetail = () => {
                 key={item.label}
                 className={`${styles.boardCard} ${item.cardClass}`}
               >
-                <div className={`${styles.boardIcon} ${item.iconClass}`}>
-                  {item.icon}
-                </div>
-                <span className={styles.boardCardLabel}>{item.label}</span>
                 <span className={`${styles.boardCount} ${item.countClass}`}>
                   {item.count}
                 </span>
+                <span className={styles.boardCardLabel}>{item.label}</span>
               </div>
             ))}
           </div>

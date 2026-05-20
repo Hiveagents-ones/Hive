@@ -319,6 +319,8 @@ interface ProjectFlowChartProps {
   onOpenAgentDrawer?: (memberId: number) => void;
   /** SSE 轮次完成结果（验收统计） */
   roundResult?: RoundCompletedEvent | null;
+  /** 是否隐藏默认背景色（用于嵌套在其他有背景色的容器中） */
+  hideBg?: boolean;
 }
 
 // ─── 常量 ───────────────────────────────────────────────────────────
@@ -876,14 +878,15 @@ const StepBar: React.FC<{
   }>;
   currentStep: number;
   isFullscreen: boolean;
-}> = ({ steps, isFullscreen }) => {
+  hideBg?: boolean;
+}> = ({ steps, isFullscreen, hideBg = false }) => {
   return (
     <div
       className={isFullscreen ? "step-bar-container" : "step-bar-containerB"}
     >
       <div
         className="step-bar-content"
-        style={{ background: "var(--v-work-demand-bg-color)" }}
+        style={{ background: hideBg ? "transparent" : "var(--v-work-demand-bg-color)" }}
       >
         <div style={{ marginTop: "20px" }}>
           <Steps
@@ -968,6 +971,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   teamMembers = [],
   onOpenAgentDrawer,
   roundResult,
+  hideBg = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
@@ -1858,7 +1862,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           height: "calc(57vh - 80px)",
           border: isFullscreen
             ? "none"
-            : "1px solid var(--v-work-demand-bg-color)",
+            : hideBg
+              ? "none"
+              : "1px solid var(--v-work-demand-bg-color)",
           borderRadius: isFullscreen ? 0 : "8px",
           position: "relative",
           overflowY: "auto",
@@ -1871,7 +1877,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
             width: "100%",
             height: "100%",
             position: "relative",
-            background: "var(--v-work-demand-bg-color)",
+            background: hideBg ? "transparent" : "var(--v-work-demand-bg-color)",
           }}
         />
         {isFullscreen && (
@@ -1879,12 +1885,13 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
             steps={steps}
             isFullscreen={isFullscreen}
             currentStep={currentStep}
+            hideBg={hideBg}
           />
         )}
       </div>
 
       {/* 底部步骤条 */}
-      <StepBar steps={steps} isFullscreen={false} currentStep={currentStep} />
+      <StepBar steps={steps} isFullscreen={false} currentStep={currentStep} hideBg={hideBg} />
 
       {/* 调试信息 */}
       {import.meta.env.DEV && rawTopologyData && (

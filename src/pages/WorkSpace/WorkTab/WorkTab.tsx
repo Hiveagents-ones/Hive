@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "antd";
+import ProjectFlowChart from "@/components/ProjectMonitoring/ProjectFlowChart";
 import styles from "./WorkTab.module.css";
 
 const tabs = [
@@ -161,6 +162,12 @@ const WorkTab = () => {
             {/* Current time line */}
             <div className={styles.currentTimeLine} />
           </div>
+        </div>
+      )}
+
+      {activeTab === "task" && (
+        <div className={styles.taskModule}>
+          <ProjectFlowChart hideBg />
         </div>
       )}
     </div>
