@@ -36,12 +36,15 @@ describe('skill API extended (Wave 2)', () => {
     expect(r.pendingIncome).toBe(100);
   });
 
-  it('decideSkillProposal posts single decision', async () => {
-    (apiClient.post as any).mockResolvedValue({ data: { ok: true } });
+  it('decideSkillProposal routes through decide-batch (ids=[id])', async () => {
+    // Single decide intentionally proxies decide-batch to keep one body schema.
+    (apiClient.post as any).mockResolvedValue({
+      data: { decided: 1, results: [{ id: 42, ok: true }] },
+    });
     await decideSkillProposal('round-uuid', 42, 'approve');
     expect(apiClient.post).toHaveBeenCalledWith(
-      '/rounds/round-uuid/skill-proposals/42/decide/',
-      { action: 'approve' },
+      '/rounds/round-uuid/skill-proposals/decide-batch/',
+      { ids: [42], action: 'approve' },
     );
   });
 

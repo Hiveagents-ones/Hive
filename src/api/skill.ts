@@ -83,9 +83,13 @@ export async function decideSkillProposal(
   proposalId: number,
   action: 'approve' | 'reject',
 ): Promise<DecideResult> {
+  // Internally routes through decide-batch (ids=[proposalId]) for a single
+  // unified body schema {ids, action}. The legacy /skill-proposals/<id>/decide/
+  // endpoint expects {final_skills:[...]} (orchestrator-side schema, used by
+  // ECI's _wait_for_skill_approval) — incompatible with the UI's {action} verb.
   const resp = await apiClient.post(
-    `/rounds/${roundId}/skill-proposals/${proposalId}/decide/`,
-    { action },
+    `/rounds/${roundId}/skill-proposals/decide-batch/`,
+    { ids: [proposalId], action },
   );
   return resp.data as DecideResult;
 }
