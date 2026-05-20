@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal, Button, Tag, message, Tooltip } from "antd";
 import {
   CheckOutlined,
@@ -10,11 +10,21 @@ import {
 } from "@ant-design/icons";
 import chooIcon from "@/assets/choo_Icon.png";
 import essIcon from "@/assets/ess_Icon.png";
+import apiClient from "@/api/client";
+import {
+  decideSkillProposal,
+  decideSkillProposalsBatch,
+} from "@/api/skill";
 import "./CapabilityPurchaseModal.css";
 
 // 申请单数据结构定义
+// NOTE: proposed_skills backend shape: {name, est_cost_cny, royalty_percent,
+//       description_short, requested_by_agents[]}. No is_required / reason field
+//       — type defaults to "必备" for all entries, description_short used as reason.
 interface PurchaseItem {
   id: string;
+  /** Backend SkillProposal.id — a single proposal may expand to multiple items */
+  proposalId: number;
   name: string;
   type: "必备" | "可选";
   applicant: string;
@@ -28,95 +38,100 @@ interface PurchaseItem {
 // 组件 Props 定义
 export interface CapabilityPurchaseModalProps {
   visible: boolean;
+  roundId: string;
+  proposalIds: number[];
   onClose: () => void;
   onConfirm: () => void;
-  /** Round identifier — passed by RoundTableMeeting; consumed by Task 9. */
-  roundId?: string;
-  /** Proposal IDs to review — passed by RoundTableMeeting; consumed by Task 9. */
-  proposalIds?: number[];
 }
-
-const mockData: PurchaseItem[] = [
-  {
-    id: "1",
-    name: "nextjs-app-router",
-    type: "必备",
-    applicant: "前端智能体 (req-2, req-5)",
-    reason: "需要 server components 渲染 SSR 页面",
-    package: "claude-code/nextjs-app-router@1.2.0 (官方)",
-    price: "¥12/轮",
-    status: "pending",
-  },
-  {
-    id: "2",
-    name: "tailwind-v4",
-    type: "可选",
-    applicant: "前端智能体 (req-3)",
-    reason: "需要新版 css-first 配置语法",
-    package: "claude-code/tailwind@4.0.1",
-    price: "¥12/轮",
-    status: "pending",
-  },
-  {
-    id: "3",
-    name: "pg-vector-extension",
-    type: "必备",
-    applicant: "后端智能体 (req-6)",
-    reason: "需要支持知识库向量检索",
-    package: "claude-code/pg-vector@2.1.0",
-    price: "¥12/轮",
-    status: "pending",
-  },
-  {
-    id: "4",
-    name: "framer-motion",
-    type: "可选",
-    applicant: "前端智能体, UI 设计智能体",
-    reason: "实现平滑的页面过渡动画",
-    package: "npm:framer-motion@11.0.0",
-    price: "¥12/轮",
-    status: "pending",
-    degraded: true,
-  },
-];
 
 export const CapabilityPurchaseModal: React.FC<
   CapabilityPurchaseModalProps
-> = ({ visible, onClose, onConfirm }) => {
-  const [items, setItems] = useState<PurchaseItem[]>(mockData);
+> = ({ visible, roundId, onClose, onConfirm }) => {
+  const [items, setItems] = useState<PurchaseItem[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  // 模拟后端接口调用
-  const callApi = async (action: string, ids: string[]) => {
-    console.log(`调用接口: ${action}，ids:`, ids);
-    // 替换接口
-    return new Promise<void>((resolve) => setTimeout(resolve, 300));
+  // Fetch pending skill proposals when the modal opens
+  useEffect(() => {
+    if (!visible || !roundId) return;
+    setLoading(true);
+    (async () => {
+      try {
+        const resp = await apiClient.get(
+          `/rounds/${roundId}/skill-proposals/?status=pending`,
+        );
+        // Handle both paginated {count, results} and raw array responses
+        const proposals: Array<{
+          id: number;
+          proposed_skills: Array<{
+            name: string;
+            est_cost_cny?: string | null;
+            description_short?: string;
+            requested_by_agents?: string[];
+          }>;
+        }> = resp.data.results ?? resp.data;
+        const flat: PurchaseItem[] = [];
+        for (const p of proposals) {
+          for (const sk of p.proposed_skills ?? []) {
+            flat.push({
+              id: `${p.id}-${sk.name}`,
+              proposalId: p.id,
+              name: sk.name,
+              // Backend proposed_skills has no is_required field; default all to "必备"
+              type: "必备",
+              applicant: (sk.requested_by_agents ?? []).join(", "),
+              // Backend uses description_short instead of reason
+              reason: sk.description_short ?? "",
+              package: sk.name,
+              price: sk.est_cost_cny ? `¥${sk.est_cost_cny}/轮` : "免费",
+              status: "pending",
+            });
+          }
+        }
+        setItems(flat);
+      } catch (err) {
+        message.error(`加载提案失败: ${(err as Error).message}`);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [visible, roundId]);
+
+  // 单个批准 — approves entire proposal (backend is proposal-scoped, not skill-scoped)
+  const handleApprove = async (item: PurchaseItem) => {
+    try {
+      await decideSkillProposal(roundId, item.proposalId, "approve");
+      setItems((prev) =>
+        prev.map((it) =>
+          it.proposalId === item.proposalId
+            ? { ...it, status: "approved" }
+            : it,
+        ),
+      );
+      message.success("已批准");
+    } catch (err) {
+      message.error(`批准失败: ${(err as Error).message}`);
+    }
   };
 
-  // 单个批准
-  const handleApprove = async (id: string) => {
-    await callApi("approve", [id]);
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "approved" } : item,
-      ),
-    );
-    message.success("已批准");
+  // 单个拒绝 — rejects entire proposal (backend is proposal-scoped, not skill-scoped)
+  const handleReject = async (item: PurchaseItem) => {
+    try {
+      await decideSkillProposal(roundId, item.proposalId, "reject");
+      setItems((prev) =>
+        prev.map((it) =>
+          it.proposalId === item.proposalId
+            ? { ...it, status: "rejected" }
+            : it,
+        ),
+      );
+      message.success("已拒绝");
+    } catch (err) {
+      message.error(`拒绝失败: ${(err as Error).message}`);
+    }
   };
 
-  // 单个拒绝
-  const handleReject = async (id: string) => {
-    await callApi("reject", [id]);
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "rejected" } : item,
-      ),
-    );
-    message.success("已拒绝");
-  };
-
-  // 撤销状态
-  const handleUndo = async (id: string) => {
-    await callApi("undo", [id]);
+  // 撤销状态 — local-only toggle; no backend undo API in this release
+  const handleUndo = (id: string) => {
     setItems((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, status: "pending" } : item,
@@ -127,28 +142,50 @@ export const CapabilityPurchaseModal: React.FC<
 
   // 批量批准必备
   const handleBatchApproveRequired = async () => {
-    const requiredIds = items.filter((i) => i.type === "必备").map((i) => i.id);
-    if (requiredIds.length === 0) return;
-    await callApi("batchApprove", requiredIds);
-    setItems((prev) =>
-      prev.map((item) =>
-        item.type === "必备" ? { ...item, status: "approved" } : item,
-      ),
+    const requiredProposalIds = Array.from(
+      new Set(items.filter((i) => i.type === "必备").map((i) => i.proposalId)),
     );
-    message.success("已全部批准必备项");
+    if (requiredProposalIds.length === 0) return;
+    try {
+      const r = await decideSkillProposalsBatch(
+        roundId,
+        requiredProposalIds,
+        "approve",
+      );
+      setItems((prev) =>
+        prev.map((it) =>
+          requiredProposalIds.includes(it.proposalId)
+            ? { ...it, status: "approved" }
+            : it,
+        ),
+      );
+      message.success(
+        `已批准 ${(r as { decided?: number }).decided ?? requiredProposalIds.length} 个必备项`,
+      );
+    } catch (err) {
+      message.error(`批量批准失败: ${(err as Error).message}`);
+    }
   };
 
   // 批量拒绝可选
   const handleBatchRejectOptional = async () => {
-    const optionalIds = items.filter((i) => i.type === "可选").map((i) => i.id);
-    if (optionalIds.length === 0) return;
-    await callApi("batchReject", optionalIds);
-    setItems((prev) =>
-      prev.map((item) =>
-        item.type === "可选" ? { ...item, status: "rejected" } : item,
-      ),
+    const optionalProposalIds = Array.from(
+      new Set(items.filter((i) => i.type === "可选").map((i) => i.proposalId)),
     );
-    message.success("已一键拒绝可选项");
+    if (optionalProposalIds.length === 0) return;
+    try {
+      await decideSkillProposalsBatch(roundId, optionalProposalIds, "reject");
+      setItems((prev) =>
+        prev.map((it) =>
+          optionalProposalIds.includes(it.proposalId)
+            ? { ...it, status: "rejected" }
+            : it,
+        ),
+      );
+      message.success("已一键拒绝可选项");
+    } catch (err) {
+      message.error(`批量拒绝失败: ${(err as Error).message}`);
+    }
   };
 
   return (
@@ -158,6 +195,7 @@ export const CapabilityPurchaseModal: React.FC<
       footer={null}
       width={900}
       className="purchase-modal"
+      loading={loading}
     >
       <div className="modal-header-wrapper">
         <div className="modal-header">
@@ -169,7 +207,7 @@ export const CapabilityPurchaseModal: React.FC<
               能力采购申请单<span> · Manager 已汇总</span>
             </h3>
             <p className="modal-subtitle">
-              共 12 项申请，已自动去重至 4 项 — 请您过目签字
+              共 {items.length} 项待审批 — 请您过目签字
             </p>
           </div>
         </div>
@@ -178,9 +216,9 @@ export const CapabilityPurchaseModal: React.FC<
         {items.map((item) => (
           <div
             key={item.id}
-            className={`purchase-item 
+            className={`purchase-item
               ${item.status === "rejected" ? "purchase-item--rejected" : ""}
-              ${item.status === "approved" ? "purchase-item--approved" : ""} // 新增：已批准的卡片加这个类名
+              ${item.status === "approved" ? "purchase-item--approved" : ""}
             `}
           >
             <div className="item-header">
@@ -223,7 +261,7 @@ export const CapabilityPurchaseModal: React.FC<
                       type="primary"
                       icon={<CheckOutlined />}
                       className="approve-btn"
-                      onClick={() => handleApprove(item.id)}
+                      onClick={() => handleApprove(item)}
                     >
                       批准
                     </Button>
@@ -231,7 +269,7 @@ export const CapabilityPurchaseModal: React.FC<
                       danger
                       icon={<CloseOutlined />}
                       className="reject-btn"
-                      onClick={() => handleReject(item.id)}
+                      onClick={() => handleReject(item)}
                     >
                       拒绝
                     </Button>
