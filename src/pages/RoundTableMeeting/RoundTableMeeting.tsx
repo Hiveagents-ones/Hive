@@ -65,7 +65,7 @@ const RoundTableMeeting = () => {
   // Group task items by integer agent FK for O(1) lookup per sidebar agent
   const tasksByAgent = data.taskItems.reduce<Record<number, AgentTaskItem[]>>(
     (acc, t) => {
-      (acc[t.agentId] ||= []).push(t);
+      (acc[t.agent] ||= []).push(t);
       return acc;
     },
     {},
@@ -245,7 +245,7 @@ const RoundTableMeeting = () => {
                   .map((msg) => (
                     <div key={msg.id} className={styles.feedMsg}>
                       <div className={styles.feedMsgHeader}>
-                        <span>Agent #{msg.agentId}</span>
+                        <span>Agent #{msg.agent}</span>
                         <span className={styles.feedMsgTime}>
                           {new Date(msg.createdAt).toLocaleTimeString()}
                         </span>
@@ -374,7 +374,7 @@ const RoundTableMeeting = () => {
                     .slice(0, 4)
                     .map(c => ({
                       id: `rest-${c.id}`,
-                      role: `Agent #${c.agentId}`,
+                      role: `Agent #${c.agent}`,
                       content: c.content,
                       time: new Date(c.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
                     }));

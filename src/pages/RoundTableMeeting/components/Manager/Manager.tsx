@@ -121,7 +121,7 @@ const Manager = ({ decisions, taskItems, liveCollabs }: ManagerProps) => {
                   <div className={styles.toDoTitle}>{item.content}</div>
                   <div className={styles.toDoMeta}>
                     <span className={styles.toDoPosition}>
-                      Agent #{item.agentId}
+                      Agent #{item.agent}
                     </span>
                     <span className={styles.toDoDate}>{item.category}</span>
                   </div>

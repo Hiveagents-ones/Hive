@@ -109,7 +109,7 @@ const Agent = ({
     const entries: CardEntry[] = [];
 
     thinkings
-      .filter((t) => t.agentId === m.agent?.id)
+      .filter((t) => t.agent === m.agent?.id)
       .slice(0, 3)
       .forEach((t) =>
         entries.push({
@@ -124,7 +124,7 @@ const Agent = ({
       );
 
     collaborations
-      .filter((c) => c.agentId === m.agent?.id)
+      .filter((c) => c.agent === m.agent?.id)
       .slice(0, 3)
       .forEach((c) =>
         entries.push({

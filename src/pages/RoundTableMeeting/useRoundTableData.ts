@@ -18,14 +18,14 @@ export interface TeamMember {
 
 export interface AgentThinking {
   id: number;
-  agentId: number;
+  agent: number;  // FK to Agent.id
   content: string;
   createdAt: string;
 }
 
 export interface AgentCollaboration {
   id: number;
-  agentId: number;
+  agent: number;  // FK to Agent.id
   direction: 'sent' | 'received';
   fromAgentId: number | null;
   toAgentId: number | null;
@@ -64,7 +64,7 @@ export interface LiveCollab {
 
 export interface AgentTaskItem {
   id: number;
-  agentId: number;
+  agent: number;  // FK to Agent.id
   category: string;
   content: string;
   isChecked: boolean;
