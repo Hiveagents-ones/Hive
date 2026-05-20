@@ -25,7 +25,7 @@ import roundTableEndMeetingBtnIcon from "@/assets/roundTable_end_meeting_btn_ico
 import Manager from "./components/Manager/Manager";
 import Agent from "./components/Agent/Agent";
 import styles from "./RoundTableMeeting.module.css";
-import { useRoundTableData } from "./useRoundTableData";
+import { useRoundTableData, type AgentTaskItem } from "./useRoundTableData";
 
 const roundTableList = [
   {
@@ -89,6 +89,15 @@ const RoundTableMeeting = () => {
   const roundId = routeRoundId || searchParams.get("roundId");
   const isDarkMode = useDarkModeValue();
   const data = useRoundTableData(roundId);
+
+  // Group task items by integer agent FK for O(1) lookup per sidebar agent
+  const tasksByAgent = data.taskItems.reduce<Record<number, AgentTaskItem[]>>(
+    (acc, t) => {
+      (acc[t.agentId] ||= []).push(t);
+      return acc;
+    },
+    {},
+  );
 
   useEffect(() => {
     if (!roundId) return;
@@ -155,27 +164,40 @@ const RoundTableMeeting = () => {
                       : m.status === "Error"
                         ? styles.agentStatusError
                         : styles.agentStatusAwait;
+                const agentTasks = m.agent?.id != null ? (tasksByAgent[m.agent.id] ?? []) : [];
                 return (
                   <div key={m.id} className={styles.agentItem}>
-                    <div className={styles.agentBody}>
-                      <AvataAnt
-                        icon={
-                          <UserOutlined
-                            style={{
-                              color:
-                                "var(--v-round-table-meeting-agent-name-text-color)",
-                            }}
-                          />
-                        }
-                        size={24}
-                        shape="square"
-                        style={{
-                          background: "#a7d9b822",
-                        }}
-                      />
-                      <div className={styles.agentName}>{displayName}</div>
+                    <div className={styles.agentItemRow}>
+                      <div className={styles.agentBody}>
+                        <AvataAnt
+                          icon={
+                            <UserOutlined
+                              style={{
+                                color:
+                                  "var(--v-round-table-meeting-agent-name-text-color)",
+                              }}
+                            />
+                          }
+                          size={24}
+                          shape="square"
+                          style={{
+                            background: "#a7d9b822",
+                          }}
+                        />
+                        <div className={styles.agentName}>{displayName}</div>
+                      </div>
+                      <div className={`${styles.agentStatus} ${statusClass}`}></div>
                     </div>
-                    <div className={`${styles.agentStatus} ${statusClass}`}></div>
+                    {agentTasks.length > 0 && (
+                      <ul className={styles.agentTaskList}>
+                        {agentTasks.slice(0, 5).map((t) => (
+                          <li key={t.id} className={t.isChecked ? styles.taskDone : ''}>
+                            <span>{t.isChecked ? '✓' : '○'}</span>
+                            <span>{t.content}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 );
               })
@@ -246,6 +268,12 @@ const RoundTableMeeting = () => {
         {/* body  */}
         <div className={styles.body}>
           <div className={styles.bodyContent}>
+            {/* Decisions banner: shown when any project decision has been recorded */}
+            {data.decisions.length > 0 && (
+              <div className={styles.decisionBanner}>
+                📌 已固化 {data.decisions.length} 条决策
+              </div>
+            )}
             {/* Message feed: REST collaborations snapshot + SSE live thinking overlay */}
             <div className={styles.feedContainer}>
               {data.collaborations.length === 0 ? (

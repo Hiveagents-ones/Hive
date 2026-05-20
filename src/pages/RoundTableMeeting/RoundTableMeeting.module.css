@@ -671,3 +671,44 @@
   font-weight: 600;
   margin-right: 6px;
 }
+
+/* agent task items list — rendered under each agent in left sidebar */
+.agentItem {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+
+.agentItemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.agentTaskList {
+  list-style: none;
+  padding: 8px 0 0 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--v-round-table-meeting-agent-name-text-color);
+}
+
+.agentTaskList li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.agentTaskList .taskDone {
+  color: #888;
+  text-decoration: line-through;
+}
+
+/* decisions banner — shown above message feed when decisions > 0 */
+.decisionBanner {
+  background: #f6ffed;
+  color: #389e0d;
+  padding: 6px 12px;
+  border-radius: 4px;
+  margin: 8px 16px;
+  font-size: 13px;
+}
