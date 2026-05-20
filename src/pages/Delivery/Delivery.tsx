@@ -18,6 +18,8 @@ import type {
   DeliveryManifest,
 } from "@/api/execution";
 import type { ProjectStats, File as ApiFile } from "@/api";
+import DeliverableCards from "./DeliverableCards";
+import { projectNeedsWebPreview } from "./needsWebPreview";
 import type { fileGroupProps } from "@/type/delivery";
 // 实际后端 acceptance_map 数据结构（来自 AcceptanceValidator）
 interface AcceptanceCheck {
@@ -301,7 +303,7 @@ const Delivery = () => {
   );
 
   // Delivery manifest (LLM-analyzed)
-  const [, setDeliveryManifest] =
+  const [deliveryManifest, setDeliveryManifest] =
     useState<DeliveryManifest | null>(null);
 
   // 验收报告相关
@@ -1026,7 +1028,15 @@ const Delivery = () => {
               </div>
 
               {/* ========== 页面 Tab ========== */}
-              {activeDeliveryTab === "pages" && (
+              {activeDeliveryTab === "pages" && !projectNeedsWebPreview(project) && (
+                <div className={styles.pagesTabBody}>
+                  <DeliverableCards
+                    manifest={deliveryManifest}
+                    projectName={projectName}
+                  />
+                </div>
+              )}
+              {activeDeliveryTab === "pages" && projectNeedsWebPreview(project) && (
                 <div className={styles.pagesTabBody}>
                   {/* 设备切换器 */}
                   <div className={styles.deviceSwitcher}>
