@@ -640,11 +640,12 @@
 .feedMsg {
   border-left: 2px solid #1890ff;
   padding-left: 12px;
+  color: var(--v-round-table-meeting-agent-name-text-color);
 }
 
 .feedMsgHeader {
   font-size: 12px;
-  color: #888;
+  color: var(--v-round-table-meeting-logo-subtitle-text-color);
   display: flex;
   justify-content: space-between;
 }
@@ -658,9 +659,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* SSE live thinking overlay panel */
+/* SSE live overlay panels — colors use rgba so backdrop blends in both themes */
 .thinkingPanel {
-  background: #fffae6;
+  background: rgba(255, 215, 0, 0.12);
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  color: var(--v-round-table-meeting-agent-name-text-color);
   padding: 8px 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -670,6 +673,28 @@
 .thinkingLabel {
   font-weight: 600;
   margin-right: 6px;
+}
+
+.liveCollabPanel {
+  background: rgba(59, 130, 246, 0.10);
+  border-left: 3px solid #3b82f6;
+  color: var(--v-round-table-meeting-agent-name-text-color);
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.liveCollabHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--v-round-table-meeting-logo-subtitle-text-color);
+  margin-bottom: 2px;
+}
+
+.liveCollabBody {
+  line-height: 1.4;
 }
 
 /* agent task items list — rendered under each agent in left sidebar */
