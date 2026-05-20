@@ -14,8 +14,8 @@ import apiClient from "@/api/client";
 import {
   decideSkillProposal,
   decideSkillProposalsBatch,
-  DecideResult,
 } from "@/api/skill";
+import type { DecideResult } from "@/api/skill";
 import "./CapabilityPurchaseModal.css";
 
 // 申请单数据结构定义
