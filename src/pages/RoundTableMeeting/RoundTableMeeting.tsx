@@ -113,7 +113,7 @@ const RoundTableMeeting = () => {
     let cleanup: (() => void) | undefined;
     (async () => {
       const client = await getRealtimeClient();
-      const channel = makeChannel("execution", `round-${roundId}`);
+      const channel = makeChannel("execution", roundId);
       const sub = subscribeToChannel(
         client,
         channel,
