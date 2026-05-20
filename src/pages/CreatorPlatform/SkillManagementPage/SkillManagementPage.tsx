@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Button, Input, Table, Tag, Typography, Card, Popover } from "antd";
+import { Button, Input, Table, Tag, Typography, Card, Popover, message as antdMessage } from "antd";
 import {
   SearchOutlined,
   FilterOutlined,
@@ -11,6 +11,7 @@ import {
   CodeSandboxOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import { listSkills } from "@/api/skill";
 import styles from "./SkillManagementPage.module.css";
 
 const { Text } = Typography;
@@ -55,62 +56,33 @@ const SkillManagementPage: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const statsRes: StatsData = await new Promise((resolve) => {
-        setTimeout(
-          () =>
-            resolve({
-              totalCalls: 54444,
-              totalCallsTrend: "+12%",
-              onlineSkills: 3,
-              promotionCount: 1,
-              totalUsers: 1208,
-              totalUsersTrend: "+5%",
-              totalIncome: 15650,
-              pendingIncome: 1200,
-            }),
-          500,
-        );
+      // 技能列表 — 真实接口 (?mine=true 仅返回本 tenant 创建的 skill)
+      const list = await listSkills({ mine: true });
+      const items: SkillItem[] = list.map((sk, idx) => ({
+        key: String(sk.id),
+        name: sk.name,
+        version: `${sk.name} · ${sk.version}`,
+        // 波 1: metrics 尚未接入，先全部标为推广期
+        status: "promotion",
+        callCount: 0,
+        successRate: 0,
+        income: 0,
+        isNew: idx === 0,
+      }));
+      setSkills(items);
+      // dashboard 卡先占位，波 2 再接 metrics
+      setStats({
+        totalCalls: 0,
+        totalCallsTrend: "",
+        onlineSkills: list.length,
+        promotionCount: list.length,
+        totalUsers: 0,
+        totalUsersTrend: "",
+        totalIncome: 0,
+        pendingIncome: 0,
       });
-      const listRes: SkillItem[] = await new Promise((resolve) => {
-        setTimeout(
-          () =>
-            resolve([
-              {
-                key: "1",
-                name: "高级数据处理节点 (Data Processor Pro)",
-                version: "sk-001 · v1.0.0",
-                status: "promotion",
-                callCount: 142,
-                successRate: 98.5,
-                income: 0,
-                isNew: true,
-              },
-              {
-                key: "2",
-                name: "Python 脚本转译器",
-                version: "sk-002 · v2.1.4",
-                status: "online",
-                callCount: 45902,
-                successRate: 99.8,
-                income: 12450,
-              },
-              {
-                key: "3",
-                name: "研发周报自动聚合",
-                version: "sk-003 · v1.5.0",
-                status: "online",
-                callCount: 8400,
-                successRate: 95.2,
-                income: 3200,
-              },
-            ]),
-          600,
-        );
-      });
-      setStats(statsRes);
-      setSkills(listRes);
     } catch (error) {
-      console.error("数据加载失败:", error);
+      antdMessage.error(`加载失败: ${(error as Error).message}`);
     } finally {
       setLoading(false);
     }
@@ -224,7 +196,7 @@ const SkillManagementPage: React.FC = () => {
             type="primary"
             className={styles.createBtn}
             icon={<PlusOutlined />}
-            onClick={() => navigate("/CreatorPlatform")}
+            onClick={() => navigate("/creatorPlatform")}
           >
             创建新 Skill
           </Button>
