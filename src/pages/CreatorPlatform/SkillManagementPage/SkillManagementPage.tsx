@@ -11,7 +11,7 @@ import {
   CodeSandboxOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { listSkills } from "@/api/skill";
+import { getCreatorDashboardStats, listSkills } from "@/api/skill";
 import styles from "./SkillManagementPage.module.css";
 
 const { Text } = Typography;
@@ -56,30 +56,36 @@ const SkillManagementPage: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // 技能列表 — 真实接口 (?mine=true 仅返回本 tenant 创建的 skill)
-      const list = await listSkills({ mine: true });
-      const items: SkillItem[] = list.map((sk, idx) => ({
+      const [statsData, list] = await Promise.all([
+        getCreatorDashboardStats(),
+        listSkills({ mine: true, withMetrics: true }),
+      ]);
+      // skills 列表
+      const items: SkillItem[] = list.map((sk) => ({
         key: String(sk.id),
         name: sk.name,
         version: `${sk.name} · ${sk.version}`,
-        // 波 1: metrics 尚未接入，先全部标为推广期
-        status: "promotion",
-        callCount: 0,
-        successRate: 0,
-        income: 0,
-        isNew: idx === 0,
+        status: sk.lifecycle === 'promotion' ? 'promotion' : 'online',
+        callCount: sk.metrics?.callCount ?? 0,
+        successRate: sk.metrics?.successRate ?? 0,
+        income: sk.metrics?.creditsEarned ?? 0,
+        isNew: false,
       }));
       setSkills(items);
-      // dashboard 卡先占位，波 2 再接 metrics
+      // dashboard 卡片
       setStats({
-        totalCalls: 0,
-        totalCallsTrend: "",
-        onlineSkills: list.length,
-        promotionCount: list.length,
-        totalUsers: 0,
-        totalUsersTrend: "",
-        totalIncome: 0,
-        pendingIncome: 0,
+        totalCalls: statsData.totalCalls,
+        totalCallsTrend:
+          statsData.totalCallsTrendPct === null ? ''
+            : `${statsData.totalCallsTrendPct > 0 ? '+' : ''}${statsData.totalCallsTrendPct}%`,
+        onlineSkills: statsData.onlineCount,
+        promotionCount: statsData.promotionCount,
+        totalUsers: statsData.totalUsers,
+        totalUsersTrend:
+          statsData.totalUsersTrendPct === null ? ''
+            : `${statsData.totalUsersTrendPct > 0 ? '+' : ''}${statsData.totalUsersTrendPct}%`,
+        totalIncome: statsData.totalIncome,
+        pendingIncome: statsData.pendingIncome,
       });
     } catch (error) {
       antdMessage.error(`加载失败: ${(error as Error).message}`);
