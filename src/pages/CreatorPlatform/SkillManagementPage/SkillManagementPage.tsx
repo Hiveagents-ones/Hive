@@ -224,6 +224,7 @@ const SkillManagementPage: React.FC = () => {
             type="primary"
             className={styles.createBtn}
             icon={<PlusOutlined />}
+            onClick={() => navigate("/CreatorPlatform")}
           >
             创建新 Skill
           </Button>

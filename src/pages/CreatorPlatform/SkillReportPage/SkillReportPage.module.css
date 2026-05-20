@@ -2,15 +2,55 @@
   min-height: 100vh;
   color: #e6f7f7;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  position: relative;
+  padding-top: 65px;    
+  padding-bottom: 80px;  
+  box-sizing: border-box;
 }
 
 .pageHeader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 999;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
   background-color: var(--color-brand-primary-lightest);
   border-bottom: 1px solid var(--color-nav-item-bg-active);
+}
+
+/* 左侧步骤条 固定 + 高度100% */
+.stepBarWrapper {
+  position: fixed;
+  left: 0;
+  top: 65px;
+  bottom: 0;
+  width: 180px;
+  z-index: 10;
+}
+
+/* 主内容区：避开左侧栏 + 可滚动 */
+.pageContent {
+  margin-left: 180px;
+  padding:10px  24px;
+  height: calc(100vh - 145px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* 底部按钮固定 */
+.fixedPublishButton {
+  position: fixed;
+  bottom: 0;
+  left: 180px;
+  right: 0;
+  padding: 16px 0;
+  z-index: 999;
+  display: flex;
+  justify-content: center;
 }
 
 .headerLeft {
@@ -36,7 +76,6 @@
   color: #40a9ff;
   border: 1px solid #1890ff;
 }
-
 
 .publishBtn {
   background-color: #3ac1b3;
@@ -224,7 +263,6 @@
 }
 .visibilitySelect {
   border: 1px solid var(--color-nav-item-bg-active) !important;
-  /* background-color: #1a2a2a; */
   width: 120px;
   text-align: center;
 }
@@ -254,7 +292,6 @@
 
 .codeBlock {
   flex: 2;
-  /* background-color: var(--color-scrollbar-track); */
   border: 1px solid var(--color-nav-item-bg-active);
   background-color: color-mix(in srgb, var(--color-scrollbar-track) 60%, transparent) !important;
   border-radius: 4px;
@@ -445,9 +482,9 @@
   grid-column: unset !important;
 }
 .tagInputContinuous {
-  background-color: #1a2a2a;
-  border: 1px solid var(--color-nav-item-bg-active);
-  color: #e6f7f7;
+  background: rgba(19, 194, 194, 0.2) !important;
+  border: 1px solid #87e8de !important;
+  color: #08979c !important;
 }
 
 .bottomRow {
@@ -503,11 +540,12 @@
   margin: 0 5px;
   color: #08979c !important;
 }
-:global(.css-dev-only-do-not-override-198drv2 .ant-input-outlined) {
+.editableField  :global(.ant-input-outlined) {
   background: rgba(19, 194, 194, 0.2) !important;
   border: 1px solid #87e8de !important;
   color: #08979c !important;
 }
+
 :global(.skill-report-select-dropdown) {
   background-color: var(--color-brand-secondary-header) !important;
   border: 1px solid var(--color-brand-secondary-lightest) !important;

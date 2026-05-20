@@ -39,6 +39,7 @@ import SkillManagementPage from "@/pages/CreatorPlatform/SkillManagementPage/Ski
 // 基础配置与代码
 import BasicConfigurationAndCode from "@/pages/CreatorPlatform/BasicConfigurationAndCode/BasicConfigurationAndCode";
 import SkillTest from "@/pages/CreatorPlatform/Test/Test";
+import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter";  //个人中心
 
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -137,6 +138,10 @@ function AppContent() {
             element={<BasicConfigurationAndCode />}
           />
           <Route path="/skillTest" element={<SkillTest />} />
+           <Route
+            path="/profileCenter"
+            element={<ProfileCenter />}
+          />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}
