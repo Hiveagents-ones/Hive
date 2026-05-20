@@ -13,9 +13,12 @@ const defaultSteps = [
 type LoadingProps = {
   title?: string;
   steps?: string[];
+  channel?: string;
+  token?: string;
   onComplete?: () => void;
 };
 
+// channel and token are reserved for Task 9 (Centrifugo subscription)
 const Loading = ({ title, steps, onComplete }: LoadingProps) => {
   const loadingSteps = steps ?? defaultSteps;
   const loadingTitle = title ?? "正在初始化统一工作台...";
