@@ -246,6 +246,37 @@ const RoundTableMeeting = () => {
         {/* body  */}
         <div className={styles.body}>
           <div className={styles.bodyContent}>
+            {/* Message feed: REST collaborations snapshot + SSE live thinking overlay */}
+            <div className={styles.feedContainer}>
+              {data.collaborations.length === 0 ? (
+                <div className={styles.feedEmpty}>(暂无消息)</div>
+              ) : (
+                data.collaborations
+                  .slice()
+                  .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+                  .map((msg) => (
+                    <div key={msg.id} className={styles.feedMsg}>
+                      <div className={styles.feedMsgHeader}>
+                        <span>Agent #{msg.agentId}</span>
+                        <span className={styles.feedMsgTime}>
+                          {new Date(msg.createdAt).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      <div className={styles.feedMsgBody}>{msg.content}</div>
+                    </div>
+                  ))
+              )}
+              {data.liveThinkings.length > 0 && (
+                <div className={styles.thinkingPanel}>
+                  <span className={styles.thinkingLabel}>最新思考:</span>
+                  <span>
+                    [{data.liveThinkings[data.liveThinkings.length - 1].agentName}]{' '}
+                    {data.liveThinkings[data.liveThinkings.length - 1].content.slice(0, 120)}
+                    {data.liveThinkings[data.liveThinkings.length - 1].content.length > 120 ? '...' : ''}
+                  </span>
+                </div>
+              )}
+            </div>
             {/* Manager */}
             <div className={styles.managerContainer}>
               <Manager />

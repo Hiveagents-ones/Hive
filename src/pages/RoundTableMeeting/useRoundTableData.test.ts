@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { useRoundTableData } from './useRoundTableData';
 
 vi.mock('@/api/client', () => ({
@@ -9,8 +9,29 @@ vi.mock('@/api/client', () => ({
 }));
 import apiClient from '@/api/client';
 
+// Use vi.hoisted so the variable is available in the hoisted vi.mock factory
+const { mockSubscribeToChannel } = vi.hoisted(() => ({
+  mockSubscribeToChannel: vi.fn(),
+}));
+
+// Mock realtime so SSE useEffect doesn't try to connect in tests
+vi.mock('@/api/realtime', () => ({
+  getRealtimeClient: vi.fn().mockResolvedValue({}),
+  makeChannel: vi.fn((_ns: string, id: string) => `execution:${id}`),
+  subscribeToChannel: mockSubscribeToChannel,
+}));
+
 describe('useRoundTableData', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Default: subscribeToChannel returns a cleanup handle; onMessage captured via arg
+    mockSubscribeToChannel.mockImplementation(
+      (_client: unknown, _channel: string, _onMessage: (data: Record<string, unknown>) => void) => ({
+        cleanup: vi.fn(),
+        ready: Promise.resolve(),
+      }),
+    );
+  });
 
   it('fetches round detail first then 5 project-scoped endpoints', async () => {
     (apiClient.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
@@ -52,5 +73,58 @@ describe('useRoundTableData', () => {
     const { result } = renderHook(() => useRoundTableData('r'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toContain('project');
+  });
+
+  it('appends agent_thinking SSE event to liveThinkings', async () => {
+    (apiClient.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      const map: Record<string, unknown> = {
+        '/execution/rounds/round-sse/': {
+          data: {
+            id: 'round-sse', status: 'running', round_number: 2,
+            started_at: null, completed_at: null, project: 99,
+          },
+        },
+        '/team-members/?project=99': { data: { results: [] } },
+        '/agent-thinkings/?project=99': { data: { results: [] } },
+        '/agent-collaborations/?project=99&ordering=-created_at&page_size=50': { data: { results: [] } },
+        '/agent-task-items/?project=99': { data: { results: [] } },
+        '/decisions/?project=99': { data: { results: [] } },
+      };
+      return Promise.resolve(map[url] ?? { data: { results: [] } });
+    });
+
+    // Capture the onMessage callback that the hook passes to subscribeToChannel
+    let capturedOnMessage: ((data: Record<string, unknown>) => void) | null = null;
+    mockSubscribeToChannel.mockImplementation(
+      (_client: unknown, _channel: string, onMessage: (data: Record<string, unknown>) => void) => {
+        capturedOnMessage = onMessage;
+        return { cleanup: vi.fn(), ready: Promise.resolve() };
+      },
+    );
+
+    const { result } = renderHook(() => useRoundTableData('round-sse'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // Confirm liveThinkings starts empty
+    expect(result.current.liveThinkings).toHaveLength(0);
+
+    // Wait for SSE subscription to be set up (async getRealtimeClient)
+    await waitFor(() => expect(capturedOnMessage).not.toBeNull());
+
+    // Simulate backend publishing agent_thinking SSE event
+    await act(async () => {
+      capturedOnMessage!({
+        type: 'agent_thinking',
+        execution_round_id: 'round-sse',
+        agent_name: 'BackendAgent',
+        thinking_content: 'Evaluating API design...',
+        thinking_type: 'reasoning',
+      });
+    });
+
+    expect(result.current.liveThinkings).toHaveLength(1);
+    expect(result.current.liveThinkings[0].agentName).toBe('BackendAgent');
+    expect(result.current.liveThinkings[0].content).toBe('Evaluating API design...');
+    expect(result.current.liveThinkings[0].thinkingType).toBe('reasoning');
   });
 });

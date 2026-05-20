@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import apiClient from '@/api/client';
 import { keysToCamelCase } from '@/api/utils';
+import { getRealtimeClient, makeChannel, subscribeToChannel } from '@/api/realtime';
 
 export interface TeamMember {
   id: number;
@@ -30,6 +31,35 @@ export interface AgentCollaboration {
   toAgentId: number | null;
   content: string;
   createdAt: string;
+}
+
+/**
+ * SSE live stream types (NOT REST schema).
+ *
+ * Backend publishes `agent_thinking` with `agent_name` (string), no integer agent_id.
+ * Backend publishes `collaboration_message` with `sender_agent_id` (string runtime id).
+ * These are kept separate from REST snapshot arrays — do NOT merge.
+ */
+export interface LiveThinking {
+  /** String agent name from SSE event (e.g. "BackendAgent"); may match teamMember.role */
+  agentName: string;
+  content: string;
+  /** e.g. 'reasoning' | 'planning' | 'task_received' */
+  thinkingType: string;
+  /** ISO timestamp added client-side on receipt */
+  ts: string;
+}
+
+export interface LiveCollab {
+  /** String runtime id from SSE (e.g. "Agent-665-1-1132f8"); NOT integer FK */
+  senderAgentId: string;
+  senderRole: string;
+  msgType: string;
+  content: string;
+  targetAgentId: string | null;
+  targetRole: string | null;
+  /** ISO timestamp added client-side on receipt */
+  ts: string;
 }
 
 export interface AgentTaskItem {
@@ -67,6 +97,10 @@ export interface RoundTableData {
   collaborations: AgentCollaboration[];
   taskItems: AgentTaskItem[];
   decisions: ProjectDecision[];
+  /** SSE live stream: transient agent thinking events (capped at 50) */
+  liveThinkings: LiveThinking[];
+  /** SSE live stream: transient collaboration message events (capped at 50) */
+  liveCollabs: LiveCollab[];
   refresh: () => Promise<void>;
 }
 
@@ -96,6 +130,9 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
   const [collaborations, setCollaborations] = useState<AgentCollaboration[]>([]);
   const [taskItems, setTaskItems] = useState<AgentTaskItem[]>([]);
   const [decisions, setDecisions] = useState<ProjectDecision[]>([]);
+  // SSE live stream state — separate from REST snapshot (type mismatch: SSE uses string ids)
+  const [liveThinkings, setLiveThinkings] = useState<LiveThinking[]>([]);
+  const [liveCollabs, setLiveCollabs] = useState<LiveCollab[]>([]);
 
   const fetchAll = async () => {
     if (!roundId) {
@@ -146,6 +183,73 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId]);
 
+  // SSE subscription — independent of REST snapshot, non-fatal on failure
+  useEffect(() => {
+    if (!roundId) return;
+    let cleanup: (() => void) | undefined;
+    (async () => {
+      try {
+        const client = await getRealtimeClient();
+        // Naked round_id channel (Task 1 unified — no `round-` prefix)
+        const sub = subscribeToChannel(
+          client,
+          makeChannel('execution', roundId),
+          (msg: Record<string, unknown>) => {
+            const eventType = msg.type as string;
+            if (eventType === 'agent_thinking') {
+              const entry: LiveThinking = {
+                agentName: (msg.agent_name as string) || 'unknown',
+                content: (msg.thinking_content as string) || '',
+                thinkingType: (msg.thinking_type as string) || 'reasoning',
+                ts: new Date().toISOString(),
+              };
+              setLiveThinkings((prev) => [...prev.slice(-49), entry]);
+            } else if (eventType === 'collaboration_message') {
+              const entry: LiveCollab = {
+                senderAgentId: (msg.sender_agent_id as string) || '',
+                senderRole: (msg.sender_role as string) || '',
+                msgType: (msg.msg_type as string) || '',
+                content: (msg.content as string) || '',
+                targetAgentId: (msg.target_agent_id as string) || null,
+                targetRole: (msg.target_role as string) || null,
+                ts: new Date().toISOString(),
+              };
+              setLiveCollabs((prev) => [...prev.slice(-49), entry]);
+            } else if (eventType === 'task_board_updated') {
+              // Re-fetch task-items when board changes
+              setRound((currentRound) => {
+                if (currentRound?.project) {
+                  apiClient
+                    .get(`/agent-task-items/?project=${currentRound.project}`)
+                    .then((r) =>
+                      setTaskItems(keysToCamelCase(r.data.results ?? r.data)),
+                    )
+                    .catch(() => {});
+                }
+                return currentRound;
+              });
+            } else if (eventType === 'round_completed') {
+              // Refresh round detail to flip status display
+              apiClient
+                .get(`/execution/rounds/${roundId}/`)
+                .then((r) =>
+                  setRound(
+                    keysToCamelCase<ExecutionRoundLite>(r.data),
+                  ),
+                )
+                .catch(() => {});
+            }
+          },
+        );
+        cleanup = () => sub?.cleanup?.();
+      } catch {
+        // SSE failure is non-fatal; UI continues on REST snapshot
+      }
+    })();
+    return () => cleanup?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundId]);
+
   return {
     loading,
     error,
@@ -155,6 +259,8 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     collaborations,
     taskItems,
     decisions,
+    liveThinkings,
+    liveCollabs,
     refresh: fetchAll,
   };
 }
