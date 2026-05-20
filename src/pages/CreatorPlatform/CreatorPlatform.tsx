@@ -97,8 +97,14 @@ const CreatorPlatform = () => {
     setIsLoading(true);
   };
 
+  const onToSkillsList = () => {
+    navigate("/skillManagementPage");
+  };
+
   if (isLoading) {
-    return <Loading onComplete={() => navigate("/basicConfigurationAndCode")} />;
+    return (
+      <Loading onComplete={() => navigate("/basicConfigurationAndCode")} />
+    );
   }
 
   return (
@@ -108,7 +114,7 @@ const CreatorPlatform = () => {
           <img className={styles.logo} src={isDarkMode ? logoNight : logoDay} />
           <span className={styles.logoText}>创作者平台</span>
         </div>
-        <Button className={styles.mySkillsBtn}>
+        <Button className={styles.mySkillsBtn} onClick={onToSkillsList}>
           <img
             className={styles.mySkillsBtnIcon}
             src={
