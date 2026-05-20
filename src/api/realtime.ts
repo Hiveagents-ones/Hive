@@ -34,6 +34,7 @@ export const KNOWN_NAMESPACES: ReadonlySet<string> = new Set([
   "suggest",
   "sse",
   "notification",
+  "wizard-preview",
 ]);
 
 /**
