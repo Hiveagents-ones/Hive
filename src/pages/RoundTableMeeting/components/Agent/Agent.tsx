@@ -4,13 +4,9 @@ import roundTableFrontEndIcon from "@/assets/roundTable_front_end_icon.png";
 import roundTableQAIcon from "@/assets/roundTable_QA_icon.png";
 import roundTableUiIcon from "@/assets/roundTable_ui_icon.png";
 import roundTableBackendIcon from "@/assets/roundTable_backend_icon.png";
-import { usePaginatedList } from "@/hooks/usePaginatedList";
-import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import styles from "./Agent.module.css";
 import type {
   TeamMember,
-  AgentThinking,
-  AgentCollaboration,
   LiveCollab,
   LiveThinking,
 } from "../../useRoundTableData";
@@ -40,6 +36,7 @@ function rolePreset(role: string): { icon: string; color: string } {
   return { icon: roundTableFrontEndIcon, color: '#A7D9B844' };
 }
 
+// Map backend MemberStatus enum to CN status label shown on card.
 function statusLabel(status: string): { label: string; speaking: boolean } {
   if (status === 'Working') return { label: '发言中', speaking: true };
   if (status === 'Complete') return { label: '已完成', speaking: false };
@@ -47,37 +44,31 @@ function statusLabel(status: string): { label: string; speaking: boolean } {
   return { label: '聆听', speaking: false };
 }
 
-function classify(msgType: string, content: string): '想法' | '提问' | '产出' | '决策' {
-  const t = msgType.toLowerCase();
-  if (t.includes('question') || content.includes('?') || content.includes('?')) return '提问';
-  if (t.includes('decision') || t.includes('decide')) return '决策';
-  if (t.includes('output') || t.includes('result') || t.includes('artifact')) return '产出';
-  return '想法';
-}
-
 type CardEntry = {
   type: '想法' | '提问' | '产出' | '决策';
   content: string;
   time: string;
-  target?: string;
   id: string;
 };
 
 /**
- * Per-agent card with infinite-scrolling thinkings + collaborations.
- * Extracted into its own component so each agent owns an independent
- * usePaginatedList instance — react requires stable hook order, which
- * a loop inside the parent would violate.
+ * Per-agent card. RoundTable scope (post-2026-05-21 refactor):
+ *   - REST AgentThinking / AgentCollaboration tables are execution-phase
+ *     data; we deliberately do NOT pull them here.
+ *   - Card entries come purely from the SSE live channel:
+ *     ``liveThinkings`` (agent_thinking events) +
+ *     ``liveCollabs`` (collaboration_message events from the round-table
+ *     consensus phase).
+ *   - speakingContent likewise uses the most recent live collab matching
+ *     this agent's ``agentNo``.
  */
 function AgentCard({
   member,
-  projectId,
   liveCollabs,
   liveThinkings,
   cardIndex,
 }: {
   member: TeamMember;
-  projectId: number | null;
   liveCollabs: LiveCollab[];
   liveThinkings: LiveThinking[];
   cardIndex: number;
@@ -87,30 +78,6 @@ function AgentCard({
   const agentName = member.agent?.name || member.role || '未命名';
   const skills = member.persona || member.agent?.duty || member.role || '通用';
   const agentNoVal = member.agent?.agentNo || '';
-
-  const thinkings = usePaginatedList<AgentThinking>({
-    endpoint: '/agent-thinkings/',
-    params: {
-      project: projectId ?? undefined,
-      agent: member.agent?.id ?? undefined,
-      ordering: '-created_at',
-    },
-    enabled: projectId != null && member.agent?.id != null,
-  });
-  const collaborations = usePaginatedList<AgentCollaboration>({
-    endpoint: '/agent-collaborations/',
-    params: {
-      project: projectId ?? undefined,
-      agent: member.agent?.id ?? undefined,
-      ordering: '-created_at',
-    },
-    enabled: projectId != null && member.agent?.id != null,
-  });
-
-  const thinkSentinelRef = useInfiniteScroll(
-    thinkings.hasMore && !thinkings.loading,
-    thinkings.loadMore,
-  );
 
   const latestLiveCollab = [...liveCollabs]
     .reverse()
@@ -123,31 +90,9 @@ function AgentCard({
     ? latestLiveCollab?.content?.slice(0, 200)
     : undefined;
 
-  // Merge paginated thinkings + collaborations + transient SSE liveThinkings.
-  // No slice(0, 3) — the full list is scrollable.
   const entries: CardEntry[] = [];
-  thinkings.items.forEach((t) =>
-    entries.push({
-      id: `t-${t.id}`,
-      type: '想法',
-      content: t.content,
-      time: new Date(t.createdAt).toLocaleTimeString(undefined, {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    }),
-  );
-  collaborations.items.forEach((c) =>
-    entries.push({
-      id: `c-${c.id}`,
-      type: classify('', c.content),
-      content: c.content,
-      time: new Date(c.createdAt).toLocaleTimeString(undefined, {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    }),
-  );
+
+  // liveThinkings — SSE-pushed reasoning for this agent during R1-R4.
   liveThinkings
     .filter((lt) => lt.agentName === agentName || lt.agentName === member.role)
     .forEach((lt, i) =>
@@ -161,6 +106,34 @@ function AgentCard({
         }),
       }),
     );
+
+  // liveCollabs from this sender — agent's contribution to the round-table
+  // discussion (broadcast / question / answer / artifact-share).
+  liveCollabs
+    .filter((c) =>
+      agentNoVal
+        ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
+        : c.senderRole === member.role,
+    )
+    .forEach((c, i) => {
+      const typeLabel: CardEntry['type'] =
+        c.msgType.toLowerCase().includes('question')
+          ? '提问'
+          : c.msgType.toLowerCase().includes('artifact')
+            ? '产出'
+            : c.msgType.toLowerCase().includes('decision')
+              ? '决策'
+              : '想法';
+      entries.push({
+        id: `lc-${i}-${c.ts}`,
+        type: typeLabel,
+        content: c.content,
+        time: new Date(c.ts).toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      });
+    });
 
   return (
     <>
@@ -211,13 +184,13 @@ function AgentCard({
           </div>
           <div className={styles.agentContent}>
             <div className={styles.agentList}>
-              {entries.length === 0 && !thinkings.loading && !collaborations.loading ? (
+              {entries.length === 0 ? (
                 <div
                   className={styles.agentMessageItem}
                   style={{ opacity: 0.6 }}
                 >
                   <div className={styles.agentMessageContent}>
-                    (暂无消息)
+                    (本轮暂无发言)
                   </div>
                 </div>
               ) : (
@@ -240,11 +213,6 @@ function AgentCard({
                           <span className={styles.agentMessageType}>
                             {item.type}
                           </span>
-                          {item.type === '提问' && item.target && (
-                            <span className={styles.agentMessageTarget}>
-                              → @{item.target}
-                            </span>
-                          )}
                         </div>
                         <span className={styles.agentMessageTime}>
                           {item.time}
@@ -257,12 +225,6 @@ function AgentCard({
                   );
                 })
               )}
-              <div ref={thinkSentinelRef} style={{ height: 1 }} />
-              {(thinkings.loading || collaborations.loading) && (
-                <div style={{ opacity: 0.5, padding: 4, fontSize: 11 }}>
-                  加载中…
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -272,7 +234,6 @@ function AgentCard({
 }
 
 const Agent = ({
-  projectId,
   teamMembers,
   liveCollabs,
   liveThinkings,
@@ -294,7 +255,6 @@ const Agent = ({
           <AgentCard
             key={m.id}
             member={m}
-            projectId={projectId}
             liveCollabs={liveCollabs}
             liveThinkings={liveThinkings}
             cardIndex={i}

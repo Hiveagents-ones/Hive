@@ -23,11 +23,9 @@ import styles from "./RoundTableMeeting.module.css";
 import {
   useRoundTableData,
   type AgentTaskItem,
-  type AgentCollaboration,
   type ProjectDecision,
 } from "./useRoundTableData";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
-import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 // Static协作流程 4-stage taxonomy. Status (done/active/pending) is derived
 // at render time from real ExecutionRound.status — these aren't separate
@@ -69,15 +67,14 @@ const RoundTableMeeting = () => {
   const isDarkMode = useDarkModeValue();
   const data = useRoundTableData(roundId);
 
-  // Paginated REST snapshots — each card scrolls independently. Page 1
-  // (20 rows) loads automatically; useInfiniteScroll's sentinel pulls
-  // the next page when it enters the viewport.
+  // RoundTable page only consumes round-table specific data:
+  //   - ProjectDecision  (R2/R3 manager consensus)
+  //   - AgentTaskItem    (R4 each agent's plan)
+  //   - SSE live events  (R1-R4 in-progress messages from useRoundTableData)
+  // AgentThinking / AgentCollaboration are execution-phase tables and
+  // are intentionally NOT fetched here — they polluted the round-table
+  // view with "Starting task 8/9" and submit_plan JSON dumps.
   const projectId = data.round?.project ?? null;
-  const collaborationsList = usePaginatedList<AgentCollaboration>({
-    endpoint: "/agent-collaborations/",
-    params: { project: projectId ?? undefined, ordering: "-created_at" },
-    enabled: projectId != null,
-  });
   const taskItemsList = usePaginatedList<AgentTaskItem>({
     endpoint: "/agent-task-items/",
     params: { project: projectId ?? undefined, ordering: "order" },
@@ -88,11 +85,6 @@ const RoundTableMeeting = () => {
     params: { project: projectId ?? undefined },
     enabled: projectId != null,
   });
-
-  const feedSentinelRef = useInfiniteScroll(
-    collaborationsList.hasMore && !collaborationsList.loading,
-    collaborationsList.loadMore,
-  );
 
   // Group task items by integer agent FK for O(1) lookup per sidebar agent
   const tasksByAgent = taskItemsList.items.reduce<Record<number, AgentTaskItem[]>>(
@@ -266,66 +258,16 @@ const RoundTableMeeting = () => {
                 📌 已固化 {decisionsList.items.length} 条决策
               </div>
             )}
-            {/* Message feed: paginated REST collaborations + SSE live overlay */}
-            <div className={styles.feedContainer}>
-              {collaborationsList.items.length === 0 && !collaborationsList.loading ? (
-                <div className={styles.feedEmpty}>(暂无消息)</div>
-              ) : (
-                collaborationsList.items
-                  .slice()
-                  .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-                  .map((msg) => (
-                    <div key={msg.id} className={styles.feedMsg}>
-                      <div className={styles.feedMsgHeader}>
-                        <span>Agent #{msg.agent}</span>
-                        <span className={styles.feedMsgTime}>
-                          {new Date(msg.createdAt).toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <div className={styles.feedMsgBody}>{msg.content}</div>
-                    </div>
-                  ))
-              )}
-              <div ref={feedSentinelRef} style={{ height: 1 }} />
-              {collaborationsList.loading && (
-                <div style={{ opacity: 0.5, padding: 4, fontSize: 11 }}>
-                  加载中…
-                </div>
-              )}
-              {data.liveThinkings.length > 0 && (
-                <div className={styles.thinkingPanel}>
-                  <span className={styles.thinkingLabel}>💭 最新思考:</span>
-                  <span>
-                    [{data.liveThinkings[data.liveThinkings.length - 1].agentName}]{' '}
-                    {data.liveThinkings[data.liveThinkings.length - 1].content.slice(0, 120)}
-                    {data.liveThinkings[data.liveThinkings.length - 1].content.length > 120 ? '...' : ''}
-                  </span>
-                </div>
-              )}
-              {data.liveCollabs.slice(-3).map((c, i) => (
-                <div
-                  key={`live-${i}-${c.ts}`}
-                  className={styles.liveCollabPanel}
-                >
-                  <div className={styles.liveCollabHeader}>
-                    <span>{c.senderRole || c.senderAgentId.slice(0, 18)}</span>
-                    <span>{new Date(c.ts).toLocaleTimeString()}</span>
-                  </div>
-                  <div className={styles.liveCollabBody}>
-                    {c.content.slice(0, 180)}
-                    {c.content.length > 180 ? '…' : ''}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* Manager / Agent each own their paginated REST queries — they
-                only need projectId + transient SSE state to stay in sync. */}
+            {/* Manager card — owns its own /decisions/ + /agent-task-items/ paginated queries. */}
             <div className={styles.managerContainer}>
               <Manager
                 projectId={projectId}
                 liveCollabs={data.liveCollabs}
               />
             </div>
+            {/* Agent cards — fed by SSE live events only; the execution-
+                phase AgentThinking / AgentCollaboration tables are
+                deliberately not consumed here. */}
             <div className={styles.agentConatiner}>
               <Agent
                 projectId={projectId}
@@ -402,19 +344,12 @@ const RoundTableMeeting = () => {
               <div className={styles.speechTimingTitle}>当前发言时序</div>
               <div className={styles.speechTimingList}>
                 {(() => {
-                  // Merge REST collaborations (integer agent FK) with live
-                  // SSE collabs (string id). Latest 4, newest-first.
+                  // SSE live collaboration messages only. The REST
+                  // AgentCollaboration table is execution-phase data
+                  // and not part of round-table semantics, so the
+                  // sidebar timeline shows just what's flowing right
+                  // now on the execution:<round_id> channel.
                   type SpeechEntry = { id: string; role: string; content: string; time: string };
-                  const restEntries: SpeechEntry[] = collaborationsList.items
-                    .slice()
-                    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                    .slice(0, 4)
-                    .map(c => ({
-                      id: `rest-${c.id}`,
-                      role: `Agent #${c.agent}`,
-                      content: c.content,
-                      time: new Date(c.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-                    }));
                   const liveEntries: SpeechEntry[] = data.liveCollabs
                     .slice()
                     .reverse()
@@ -425,11 +360,10 @@ const RoundTableMeeting = () => {
                       content: c.content,
                       time: new Date(c.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
                     }));
-                  const merged = [...liveEntries, ...restEntries].slice(0, 4);
-                  if (merged.length === 0) {
+                  if (liveEntries.length === 0) {
                     return <div className={styles.speechTimingItem}>(暂无发言)</div>;
                   }
-                  return merged.map(item => (
+                  return liveEntries.map(item => (
                     <div key={item.id} className={styles.speechTimingItem}>
                       <div className={styles.speechTimingTime}>{item.time}</div>
                       <div className={styles.speechTimingContent}>
