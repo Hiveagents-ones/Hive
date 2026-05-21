@@ -123,15 +123,19 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
     null,
   );
   const [deliverableExpanded, setDeliverableExpanded] = useState(false);
+  const [showDetailContent, setShowDetailContent] = useState(false);
+  const [isReturning, setIsReturning] = useState(false);
   const [flyingAvatar, setFlyingAvatar] = useState<{
     startX: number;
     startY: number;
     endX: number;
     endY: number;
+    direction: "in" | "out";
   } | null>(null);
 
   const detailAvatarRef = useRef<HTMLDivElement>(null);
   const sidebarRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const agentItemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const selectedAgent =
     selectedAgentIndex !== null ? agents[selectedAgentIndex] : null;
@@ -159,17 +163,63 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
     const startRect = detailEl.getBoundingClientRect();
     const endRect = sidebarEl.getBoundingClientRect();
 
+    setIsReturning(true);
+    await new Promise((r) => requestAnimationFrame(r));
+
     setFlyingAvatar({
       startX: startRect.left + startRect.width / 2,
       startY: startRect.top + startRect.height / 2,
       endX: endRect.left + endRect.width / 2,
       endY: endRect.top + endRect.height / 2,
+      direction: "out",
     });
 
     await new Promise((r) => setTimeout(r, 400));
 
     setFlyingAvatar(null);
     setSelectedAgentIndex(null);
+    setShowDetailContent(false);
+    setIsReturning(false);
+  };
+
+  const handleAgentClick = async (idx: number) => {
+    const itemEl = agentItemRefs.current[idx];
+    if (!itemEl) {
+      setSelectedAgentIndex(idx);
+      setShowDetailContent(true);
+      return;
+    }
+
+    const itemRect = itemEl.getBoundingClientRect();
+    const startX = itemRect.left + 40;
+    const startY = itemRect.top + itemRect.height / 2;
+
+    setSelectedAgentIndex(idx);
+    setShowDetailContent(false);
+
+    await new Promise((r) => requestAnimationFrame(r));
+    await new Promise((r) => setTimeout(r, 50));
+
+    const detailEl = detailAvatarRef.current;
+    if (!detailEl) {
+      setShowDetailContent(true);
+      return;
+    }
+
+    const endRect = detailEl.getBoundingClientRect();
+
+    setFlyingAvatar({
+      startX,
+      startY,
+      endX: endRect.left + endRect.width / 2,
+      endY: endRect.top + endRect.height / 2,
+      direction: "in",
+    });
+
+    await new Promise((r) => setTimeout(r, 400));
+
+    setFlyingAvatar(null);
+    setShowDetailContent(true);
   };
 
   return (
@@ -232,7 +282,10 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
             {/* Detail Body */}
             <div className={styles.detailBody}>
               {/* Left Sidebar */}
-              <div className={styles.avatarSidebar}>
+              <div
+                className={styles.avatarSidebar}
+                style={{ visibility: isReturning ? "hidden" : "visible" }}
+              >
                 {agents.map((agent, idx) => (
                   <div
                     key={idx}
@@ -244,7 +297,10 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
                         ? styles.avatarSidebarItemActive
                         : ""
                     }`}
-                    onClick={() => setSelectedAgentIndex(idx)}
+                    onClick={() => {
+                      setSelectedAgentIndex(idx);
+                      setShowDetailContent(true);
+                    }}
                   >
                     <Avatar size={48} icon={<UserOutlined />} />
                   </div>
@@ -252,7 +308,10 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
               </div>
 
               {/* Right Content */}
-              <div className={styles.detailContent}>
+              <div
+                className={styles.detailContent}
+                style={{ visibility: showDetailContent && !isReturning ? "visible" : "hidden" }}
+              >
                 {/* Agent Info Header */}
                 <div className={styles.agentInfoHeader}>
                   <div ref={detailAvatarRef}>
@@ -378,8 +437,11 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
               {agents.map((agent, idx) => (
                 <div
                   key={idx}
+                  ref={(el) => {
+                    agentItemRefs.current[idx] = el;
+                  }}
                   className={styles.agentItem}
-                  onClick={() => setSelectedAgentIndex(idx)}
+                  onClick={() => handleAgentClick(idx)}
                 >
                   <Avatar
                     size={48}
@@ -410,7 +472,9 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
       {flyingAvatar && (
         <div className={styles.flyingOverlay}>
           <div
-            className={styles.flyingAvatar}
+            className={`${styles.flyingAvatar} ${
+              flyingAvatar.direction === "in" ? styles.flyingAvatarEnter : ""
+            }`}
             style={
               {
                 "--start-x": `${flyingAvatar.startX}px`,
