@@ -14,7 +14,7 @@
   width: 249px;
   height: 51px;
   padding: 4px;
-  background: #1a2a2a;
+  background: var(--v-work-tab-switch-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 16px;
   box-sizing: border-box;
@@ -43,13 +43,13 @@
 
 .switchItemActive {
   background: #3ac1b3 !important;
-  color: #121e1e !important;
+  color: var(--v-work-tab-switch-item-active-text-color) !important;
   box-shadow: 0px 2px 12px 0px #3ac1b340;
 }
 
 .switchItemActive:hover {
   background: #3ac1b3 !important;
-  color: #121e1e !important;
+  color: var(--v-work-tab-switch-item-active-text-color) !important;
 }
 
 /* ===== Gantt ===== */
@@ -58,10 +58,10 @@
   flex: 1;
   min-height: 0;
   margin-top: 16px;
-  background: #1a2a2abf;
+  background: var(--v-work-tab-container-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 16px;
-  box-shadow: 0px 8px 40px 0px #00000080;
+  box-shadow: var(--v-work-tab-container-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -120,7 +120,7 @@
 }
 
 .rowTask {
-  color: #e8ecee;
+  color: var(--v-work-tab-row-task-text-color);
   font-size: 14px;
 }
 
@@ -190,7 +190,7 @@
   left: calc(100% * 4.5 / 7);
   width: 3px;
   height: 80%;
-  background: linear-gradient(180deg, #14c9c9 0%, #162424 100%);
+  background: var(--v-work-tab-current-time-line-bg-color);
   clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%);
   pointer-events: none;
 }
@@ -201,13 +201,14 @@
   flex: 1;
   min-height: 0;
   margin-top: 16px;
-  background: #1a2a2abf;
+  background: var(--v-work-tab-container-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 16px;
-  box-shadow: 0px 8px 40px 0px #00000080;
+  box-shadow: var(--v-work-tab-container-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  padding: 0 20px;
 }
 
 .taskModule :global(.flowchart-root) {

@@ -11,7 +11,7 @@
 .dialog {
   width: 1100px;
   height: 720px;
-  background: #1a2a2a;
+  background: var(--v-mailbox-dialog-bg-color);
   border: 1px solid #3ac1b314;
   box-shadow: 0px 24px 80px 0px #00000080;
   border-radius: 16px;
@@ -28,7 +28,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  background: #00000026;
+  background: var(--v-mailbox-avatar-sidebar-bg-color);
   border-right: 1px solid #3ac1b314;
   flex: none;
   overflow-y: auto;
@@ -80,7 +80,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #e8ecee;
+  color: var(--v-mailbox-box-header-text-color);
   font-size: 14px;
   font-weight: 700;
 }
@@ -118,11 +118,11 @@
 }
 
 .mailListItem:hover {
-  background: #253e3e;
+  background: var(--v-mailbox-mail-list-item-hover-bg-color);
 }
 
 .mailListItemActive {
-  background: #1e3232;
+  background: var(--v-mailbox-mail-list-item-active-bg-color);
   border-left-color: #3ac1b3;
   border-radius: 8px;
 }
@@ -134,7 +134,7 @@
 }
 
 .mailListName {
-  color: #e8ecee;
+  color: var(--v-mailbox-mail-list-name-text-color);
   font-size: 13px;
   font-weight: 700;
 }
@@ -146,7 +146,7 @@
 }
 
 .mailListTitle {
-  color: #e8ecee;
+  color: var(--v-mailbox-mail-list-title-text-color);
   font-size: 13px;
   font-weight: 700;
   overflow: hidden;
@@ -169,6 +169,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  background: var(--v-mailbox-detail-column-bg-color);
 }
 
 .detailHeader {
@@ -181,7 +182,7 @@
 }
 
 .detailHeaderTitle {
-  color: #e8ecee;
+  color: var(--v-mailbox-detail-header-title-text-color);
   font-size: 14px;
   font-weight: 700;
 }
@@ -199,7 +200,7 @@
 }
 
 .detailCloseBtn:hover {
-  color: #e8ecee !important;
+  color: var(--v-mailbox-detail-header-title-text-color) !important;
   background: transparent !important;
 }
 
@@ -229,7 +230,7 @@
 }
 
 .detailInfoName {
-  color: #e8ecee;
+  color: var(--v-mailbox-detail-info-name-text-color);
   font-size: 14px;
   font-weight: 700;
   display: flex;
@@ -263,7 +264,7 @@
 
 .detailContent {
   margin-top: 16px;
-  color: #e8ecee;
+  color: var(--v-mailbox-detail-content-text-color);
   font-size: 14px;
   line-height: 1.8;
   flex: 1;

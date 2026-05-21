@@ -275,7 +275,7 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
                     className={styles.emailButton}
                     onClick={onOpenMailbox}
                   >
-                    📧 邮件
+                    邮件
                   </Button>
                 </div>
 
@@ -309,7 +309,9 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
                           <div
                             className={`${styles.subtaskDot} ${statusColorClass}`}
                           />
-                          <span className={styles.subtaskName}>
+                          <span
+                            className={`${styles.subtaskName} ${statusColorClass}`}
+                          >
                             {task.name}
                           </span>
                           <span
@@ -336,32 +338,35 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
                 </div>
 
                 {/* Deliverables */}
-                <div className={styles.deliverableModule}>
-                  <div
-                    className={styles.deliverableHeader}
-                    onClick={() => setDeliverableExpanded((v) => !v)}
-                  >
-                    <span className={styles.deliverableHeaderTitle}>
-                      查看交付物 ({selectedAgent.deliverables.length})
-                    </span>
-                    <span className={styles.deliverableHeaderIcon}>
-                      {deliverableExpanded ? (
-                        <CaretUpOutlined />
-                      ) : (
-                        <CaretDownOutlined />
-                      )}
-                    </span>
-                  </div>
-                  {deliverableExpanded && (
-                    <div className={styles.deliverableList}>
-                      {selectedAgent.deliverables.map((item, idx) => (
-                        <div key={idx} className={styles.deliverableItem}>
-                          <FileOutlined />
-                          <span>{item}</span>
-                        </div>
-                      ))}
+                <div className={styles.detailModule}>
+                  <div className={styles.moduleTitle}>交付物</div>
+                  <div className={styles.deliverableModule}>
+                    <div
+                      className={styles.deliverableHeader}
+                      onClick={() => setDeliverableExpanded((v) => !v)}
+                    >
+                      <span className={styles.deliverableHeaderTitle}>
+                        查看交付物 ({selectedAgent.deliverables.length})
+                      </span>
+                      <span className={styles.deliverableHeaderIcon}>
+                        {deliverableExpanded ? (
+                          <CaretUpOutlined />
+                        ) : (
+                          <CaretDownOutlined />
+                        )}
+                      </span>
                     </div>
-                  )}
+                    {deliverableExpanded && (
+                      <div className={styles.deliverableList}>
+                        {selectedAgent.deliverables.map((item, idx) => (
+                          <div key={idx} className={styles.deliverableItem}>
+                            <FileOutlined />
+                            <span>{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

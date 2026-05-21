@@ -8,10 +8,10 @@
 
 .managerContainer {
   padding: 29px;
-  background: #1a2a2abf;
+  background: var(--v-work-detail-manager-container-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 16px;
-  box-shadow: 0px 4px 24px 0px #00000066;
+  box-shadow: var(--v-work-detail-container-shadow);
 }
 
 .managerHeader {
@@ -22,7 +22,7 @@
 
 .managerName {
   font-size: 18px;
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
 }
 
 .managerPosition {
@@ -43,7 +43,7 @@
   width: 100%;
   padding: 11px 19px;
   border-radius: 10px;
-  background: #1e3232;
+  background: var(--v-work-detail-current-info-bg-color);
   border-left: 3px solid #3ac1b3;
   font-size: 14px;
   color: #8a9a9a;
@@ -62,7 +62,7 @@
 .statModule {
   flex: 1;
   height: 89px;
-  background: #1e3232;
+  background: var(--v-work-detail-current-info-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 10px;
   display: flex;
@@ -73,7 +73,7 @@
 }
 
 .statValue {
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
   font-size: 26px;
   font-weight: 700;
 }
@@ -85,7 +85,7 @@
 
 .taskBoard {
   height: 264px;
-  background: #1e3232;
+  background: var(--v-work-detail-current-info-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 10px;
   margin-top: 20px;
@@ -96,7 +96,7 @@
 }
 
 .boardTitle {
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
   font-size: 14px;
   font-weight: 700;
 }
@@ -183,10 +183,10 @@
 
 .agentDetail {
   padding: 29px;
-  background: #1a2a2abf;
+  background: var(--v-work-detail-manager-container-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 16px;
-  box-shadow: 0px 4px 24px 0px #00000066;
+  box-shadow: var(--v-work-detail-container-shadow);
   flex: 1;
   margin-top: 20px;
   min-height: 0;
@@ -216,7 +216,7 @@
   align-items: center;
   gap: 12px;
   height: 72px;
-  background: #1e3232;
+  background: var(--v-work-detail-current-info-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 10px;
   padding: 0 16px;
@@ -241,7 +241,7 @@
 }
 
 .agentItem:hover {
-  background: #253e3e;
+  background: var(--v-work-detail-agent-item-hover-bg-color);
 }
 
 .agentItem:hover::before {
@@ -261,7 +261,7 @@
 }
 
 .agentName {
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
   font-size: 14px;
   font-weight: 700;
 }
@@ -307,7 +307,7 @@
 .backButton {
   width: 78px !important;
   height: 28px !important;
-  background: #1e3232 !important;
+  background: var(--v-work-detail-back-button-bg-color) !important;
   border: 1px solid #3ac1b314 !important;
   border-radius: 6px !important;
   color: #8a9a9a !important;
@@ -320,8 +320,8 @@
 }
 
 .backButton:hover {
-  color: #e8ecee !important;
-  background: #1e3232 !important;
+  color: var(--v-work-detail-back-button-hover-text-color) !important;
+  background: var(--v-work-detail-back-button-bg-color) !important;
 }
 
 .detailBody {
@@ -334,7 +334,7 @@
 
 .avatarSidebar {
   width: 63px;
-  background: #1e3232;
+  background: var(--v-work-detail-avatar-sidebar-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 10px;
   display: flex;
@@ -379,7 +379,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #1e3232;
+  background: var(--v-work-detail-avatar-sidebar-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 6px;
   flex: none;
@@ -394,7 +394,7 @@
 }
 
 .agentInfoName {
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
   font-size: 14px;
   font-weight: 700;
 }
@@ -405,7 +405,7 @@
   background: #3ac1b3 !important;
   border: none !important;
   border-radius: 10px !important;
-  color: #1a2a2a !important;
+  color: var(--v-work-detail-email-button-text-color) !important;
   font-size: 16px !important;
   padding: 0 !important;
   line-height: 1 !important;
@@ -417,11 +417,11 @@
 
 .emailButton:hover {
   background: #2da89c !important;
-  color: #1a2a2a !important;
+  color: var(--v-work-detail-email-button-text-color) !important;
 }
 
 .detailModule {
-  background: #1e3232;
+  background: var(--v-work-detail-avatar-sidebar-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 6px;
   padding: 16px;
@@ -455,7 +455,7 @@
   align-items: center;
   gap: 10px;
   height: 39px;
-  background: #1a2a2a;
+  background: var(--v-work-detail-deliverable-module-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 6px;
   padding: 0 12px;
@@ -470,7 +470,7 @@
 }
 
 .subtaskName {
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
   font-size: 13px;
   flex: 1;
   min-width: 0;
@@ -508,7 +508,7 @@
 }
 
 .deliverableModule {
-  background: #1a2a2a;
+  background: var(--v-work-detail-deliverable-module-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 6px;
   padding: 12px;
@@ -527,7 +527,7 @@
 }
 
 .deliverableHeaderTitle {
-  color: #e8ecee;
+  color: var(--v-work-detail-manager-title-color);
   font-size: 13px;
 }
 
@@ -546,7 +546,7 @@
 
 .deliverableItem {
   height: 40px;
-  background: #1e3232;
+  background: var(--v-work-detail-avatar-sidebar-bg-color);
   border: 1px solid #3ac1b314;
   border-radius: 6px;
   display: flex;
