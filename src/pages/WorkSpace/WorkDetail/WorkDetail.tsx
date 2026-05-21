@@ -114,7 +114,11 @@ const agents: Agent[] = [
   },
 ];
 
-const WorkDetail = () => {
+interface WorkDetailProps {
+  onOpenMailbox?: () => void;
+}
+
+const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
   const [selectedAgentIndex, setSelectedAgentIndex] = useState<number | null>(
     null,
   );
@@ -266,7 +270,11 @@ const WorkDetail = () => {
                       {selectedAgent.status}
                     </span>
                   </div>
-                  <Button type="text" className={styles.emailButton}>
+                  <Button
+                    type="text"
+                    className={styles.emailButton}
+                    onClick={onOpenMailbox}
+                  >
                     📧 邮件
                   </Button>
                 </div>

@@ -1,0 +1,281 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.dialog {
+  width: 1100px;
+  height: 720px;
+  background: #1a2a2a;
+  border: 1px solid #3ac1b314;
+  box-shadow: 0px 24px 80px 0px #00000080;
+  border-radius: 16px;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ===== Avatar Sidebar ===== */
+
+.avatarSidebar {
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  background: #00000026;
+  border-right: 1px solid #3ac1b314;
+  flex: none;
+  overflow-y: auto;
+}
+
+.avatarItem {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+  border: 2px solid transparent;
+  overflow: hidden;
+}
+
+.avatarItem:hover {
+  opacity: 0.8;
+}
+
+.avatarItemActive {
+  opacity: 1;
+  border-color: #3ac1b3;
+}
+
+/* ===== Mail Box Column (Inbox / Outbox) ===== */
+
+.mailBoxColumn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid #3ac1b314;
+}
+
+.boxHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  flex: none;
+  border-bottom: 1px solid #3ac1b314;
+}
+
+.boxHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #e8ecee;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.boxHeaderLeft :global(.anticon) {
+  font-size: 20px;
+}
+
+.boxCount {
+  width: 22px;
+  height: 22px;
+  background: #3ac1b31f;
+  color: #3ac1b3;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.mailList {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.mailListItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background 0.2s ease;
+}
+
+.mailListItem:hover {
+  background: #253e3e;
+}
+
+.mailListItemActive {
+  background: #1e3232;
+  border-left-color: #3ac1b3;
+  border-radius: 8px;
+}
+
+.mailListTopRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mailListName {
+  color: #e8ecee;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mailListTime {
+  color: #5a6a6a;
+  font-size: 11px;
+  margin-left: auto;
+}
+
+.mailListTitle {
+  color: #e8ecee;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mailListText {
+  color: #8a9a9a;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== Detail Column ===== */
+
+.detailColumn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.detailHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  flex: none;
+  border-bottom: 1px solid #3ac1b314;
+}
+
+.detailHeaderTitle {
+  color: #e8ecee;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.detailCloseBtn {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a9a9a !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.detailCloseBtn:hover {
+  color: #e8ecee !important;
+  background: transparent !important;
+}
+
+.detailBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.detailInfoRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #3ac1b314;
+}
+
+.detailInfoMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detailInfoName {
+  color: #e8ecee;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailInfoTitle {
+  padding: 2px 8px;
+  background: #3ac1b31f;
+  color: #3ac1b3;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+
+.detailInfoSub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #5a6a6a;
+  font-size: 12px;
+}
+
+.detailInfoTime {
+  color: #5a6a6a;
+  font-size: 12px;
+  margin-left: auto;
+  flex: none;
+}
+
+.detailContent {
+  margin-top: 16px;
+  color: #e8ecee;
+  font-size: 14px;
+  line-height: 1.8;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.detailEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #5a6a6a;
+  font-size: 14px;
+}
