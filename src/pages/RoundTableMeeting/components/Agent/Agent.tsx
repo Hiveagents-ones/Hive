@@ -4,6 +4,8 @@ import roundTableFrontEndIcon from "@/assets/roundTable_front_end_icon.png";
 import roundTableQAIcon from "@/assets/roundTable_QA_icon.png";
 import roundTableUiIcon from "@/assets/roundTable_ui_icon.png";
 import roundTableBackendIcon from "@/assets/roundTable_backend_icon.png";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import styles from "./Agent.module.css";
 import type {
   TeamMember,
@@ -14,9 +16,8 @@ import type {
 } from "../../useRoundTableData";
 
 export interface AgentProps {
+  projectId: number | null;
   teamMembers: TeamMember[];
-  thinkings: AgentThinking[];
-  collaborations: AgentCollaboration[];
   liveCollabs: LiveCollab[];
   liveThinkings: LiveThinking[];
 }
@@ -36,11 +37,9 @@ function rolePreset(role: string): { icon: string; color: string } {
   if (r.includes('qa') || r.includes('测试') || r.includes('test')) {
     return { icon: roundTableQAIcon, color: '#7AD0C244' };
   }
-  // fallback: generic
   return { icon: roundTableFrontEndIcon, color: '#A7D9B844' };
 }
 
-// Map backend MemberStatus enum to CN status label shown on card.
 function statusLabel(status: string): { label: string; speaking: boolean } {
   if (status === 'Working') return { label: '发言中', speaking: true };
   if (status === 'Complete') return { label: '已完成', speaking: false };
@@ -48,8 +47,6 @@ function statusLabel(status: string): { label: string; speaking: boolean } {
   return { label: '聆听', speaking: false };
 }
 
-// Classify a collaboration message into 想法/提问/产出/决策 based on msg_type
-// or content heuristic (best-effort, since backend doesn't tag in CN).
 function classify(msgType: string, content: string): '想法' | '提问' | '产出' | '决策' {
   const t = msgType.toLowerCase();
   if (t.includes('question') || content.includes('?') || content.includes('?')) return '提问';
@@ -58,10 +55,225 @@ function classify(msgType: string, content: string): '想法' | '提问' | '产�
   return '想法';
 }
 
+type CardEntry = {
+  type: '想法' | '提问' | '产出' | '决策';
+  content: string;
+  time: string;
+  target?: string;
+  id: string;
+};
+
+/**
+ * Per-agent card with infinite-scrolling thinkings + collaborations.
+ * Extracted into its own component so each agent owns an independent
+ * usePaginatedList instance — react requires stable hook order, which
+ * a loop inside the parent would violate.
+ */
+function AgentCard({
+  member,
+  projectId,
+  liveCollabs,
+  liveThinkings,
+  cardIndex,
+}: {
+  member: TeamMember;
+  projectId: number | null;
+  liveCollabs: LiveCollab[];
+  liveThinkings: LiveThinking[];
+  cardIndex: number;
+}) {
+  const preset = rolePreset(member.role || member.agent?.name || '');
+  const { label: statusLab, speaking } = statusLabel(member.status);
+  const agentName = member.agent?.name || member.role || '未命名';
+  const skills = member.persona || member.agent?.duty || member.role || '通用';
+  const agentNoVal = member.agent?.agentNo || '';
+
+  const thinkings = usePaginatedList<AgentThinking>({
+    endpoint: '/agent-thinkings/',
+    params: {
+      project: projectId ?? undefined,
+      agent: member.agent?.id ?? undefined,
+      ordering: '-created_at',
+    },
+    enabled: projectId != null && member.agent?.id != null,
+  });
+  const collaborations = usePaginatedList<AgentCollaboration>({
+    endpoint: '/agent-collaborations/',
+    params: {
+      project: projectId ?? undefined,
+      agent: member.agent?.id ?? undefined,
+      ordering: '-created_at',
+    },
+    enabled: projectId != null && member.agent?.id != null,
+  });
+
+  const thinkSentinelRef = useInfiniteScroll(
+    thinkings.hasMore && !thinkings.loading,
+    thinkings.loadMore,
+  );
+
+  const latestLiveCollab = [...liveCollabs]
+    .reverse()
+    .find((c) =>
+      agentNoVal
+        ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
+        : c.senderRole === member.role,
+    );
+  const speakingContent = speaking
+    ? latestLiveCollab?.content?.slice(0, 200)
+    : undefined;
+
+  // Merge paginated thinkings + collaborations + transient SSE liveThinkings.
+  // No slice(0, 3) — the full list is scrollable.
+  const entries: CardEntry[] = [];
+  thinkings.items.forEach((t) =>
+    entries.push({
+      id: `t-${t.id}`,
+      type: '想法',
+      content: t.content,
+      time: new Date(t.createdAt).toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    }),
+  );
+  collaborations.items.forEach((c) =>
+    entries.push({
+      id: `c-${c.id}`,
+      type: classify('', c.content),
+      content: c.content,
+      time: new Date(c.createdAt).toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    }),
+  );
+  liveThinkings
+    .filter((lt) => lt.agentName === agentName || lt.agentName === member.role)
+    .forEach((lt, i) =>
+      entries.push({
+        id: `lt-${i}-${lt.ts}`,
+        type: '想法',
+        content: lt.content,
+        time: new Date(lt.ts).toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      }),
+    );
+
+  return (
+    <>
+      {speaking && speakingContent && (
+        <div
+          className={`${styles.speakingOverlay} ${
+            cardIndex % 2 === 0
+              ? styles.speakingOverlayLeft
+              : styles.speakingOverlayRight
+          }`}
+          style={{
+            bottom: `calc(100% - ${Math.floor(cardIndex / 2) * 312 - 8}px)`,
+          }}
+        >
+          {speakingContent}
+        </div>
+      )}
+      <div className={styles.agentItemWrapper}>
+        <div
+          className={`${styles.container} ${
+            speaking ? styles.speaking : ''
+          }`}
+        >
+          <div className={styles.header}>
+            <div className={styles.agentDetail}>
+              <div className={styles.avatarWrapper}>
+                <Avatar
+                  icon={<UserOutlined style={{ color: '#ffffff' }} />}
+                  size={40}
+                  shape="circle"
+                  style={{ background: preset.color }}
+                />
+                {speaking && <div className={styles.onlineDot} />}
+              </div>
+              <div className={styles.agentInfo}>
+                <div className={styles.agentName}>
+                  <span>{agentName}</span>
+                  <img
+                    src={preset.icon}
+                    alt="agent-icon"
+                    className={styles.agentIcon}
+                  />
+                </div>
+                <div className={styles.agentSkills}>{skills}</div>
+              </div>
+            </div>
+            <div className={styles.agentStatus}>{statusLab}</div>
+          </div>
+          <div className={styles.agentContent}>
+            <div className={styles.agentList}>
+              {entries.length === 0 && !thinkings.loading && !collaborations.loading ? (
+                <div
+                  className={styles.agentMessageItem}
+                  style={{ opacity: 0.6 }}
+                >
+                  <div className={styles.agentMessageContent}>
+                    (暂无消息)
+                  </div>
+                </div>
+              ) : (
+                entries.map((item) => {
+                  const typeClass =
+                    item.type === '提问'
+                      ? styles.agentMessageQuestion
+                      : item.type === '产出'
+                        ? styles.agentMessageOutput
+                        : item.type === '决策'
+                          ? styles.agentMessageDecision
+                          : '';
+                  return (
+                    <div
+                      key={item.id}
+                      className={`${styles.agentMessageItem} ${typeClass}`}
+                    >
+                      <div className={styles.agentMessageHeader}>
+                        <div className={styles.agentMessageTypeWrapper}>
+                          <span className={styles.agentMessageType}>
+                            {item.type}
+                          </span>
+                          {item.type === '提问' && item.target && (
+                            <span className={styles.agentMessageTarget}>
+                              → @{item.target}
+                            </span>
+                          )}
+                        </div>
+                        <span className={styles.agentMessageTime}>
+                          {item.time}
+                        </span>
+                      </div>
+                      <div className={styles.agentMessageContent}>
+                        {item.content}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              <div ref={thinkSentinelRef} style={{ height: 1 }} />
+              {(thinkings.loading || collaborations.loading) && (
+                <div style={{ opacity: 0.5, padding: 4, fontSize: 11 }}>
+                  加载中…
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 const Agent = ({
+  projectId,
   teamMembers,
-  thinkings,
-  collaborations,
   liveCollabs,
   liveThinkings,
 }: AgentProps) => {
@@ -75,200 +287,18 @@ const Agent = ({
     );
   }
 
-  // For each team member, compute card data on the fly.
-  type CardEntry = {
-    type: '想法' | '提问' | '产出' | '决策';
-    content: string;
-    time: string;
-    target?: string;
-    id: string;
-  };
-
-  const cardsData = teamMembers.map((m) => {
-    const preset = rolePreset(m.role || m.agent?.name || '');
-    const { label: statusLab, speaking } = statusLabel(m.status);
-    const agentName = m.agent?.name || m.role || '未命名';
-    const skills = m.persona || m.agent?.duty || m.role || '通用';
-    const agentNoVal = m.agent?.agentNo || '';
-
-    // Speaking content: latest liveCollab where senderAgentId matches this agent's agent_no
-    const latestLiveCollab = [...liveCollabs]
-      .reverse()
-      .find((c) =>
-        agentNoVal
-          ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
-          : c.senderRole === m.role,
-      );
-    const speakingContent = speaking
-      ? latestLiveCollab?.content?.slice(0, 200)
-      : undefined;
-
-    // Card message list: combine thinkings (filter by agentId) + collaborations
-    // (filter by agentId) + SSE liveThinkings (filter by agent_name).
-    // Use most recent 3.
-    const entries: CardEntry[] = [];
-
-    thinkings
-      .filter((t) => t.agent === m.agent?.id)
-      .slice(0, 3)
-      .forEach((t) =>
-        entries.push({
-          id: `t-${t.id}`,
-          type: '想法',
-          content: t.content,
-          time: new Date(t.createdAt).toLocaleTimeString(undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        }),
-      );
-
-    collaborations
-      .filter((c) => c.agent === m.agent?.id)
-      .slice(0, 3)
-      .forEach((c) =>
-        entries.push({
-          id: `c-${c.id}`,
-          type: classify('', c.content),
-          content: c.content,
-          time: new Date(c.createdAt).toLocaleTimeString(undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        }),
-      );
-
-    liveThinkings
-      .filter((lt) => lt.agentName === agentName || lt.agentName === m.role)
-      .slice(-2)
-      .forEach((lt, i) =>
-        entries.push({
-          id: `lt-${i}-${lt.ts}`,
-          type: lt.thinkingType === 'planning' ? '想法' : '想法',
-          content: lt.content,
-          time: new Date(lt.ts).toLocaleTimeString(undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        }),
-      );
-
-    return {
-      member: m,
-      preset,
-      statusLab,
-      speaking,
-      speakingContent,
-      agentName,
-      skills,
-      entries: entries.slice(0, 3),
-    };
-  });
-
   return (
     <div className={styles.agentWrapper}>
-      {cardsData.map((card, index) =>
-        card.speaking && card.speakingContent ? (
-          <div
-            key={`speak-${card.member.id}`}
-            className={`${styles.speakingOverlay} ${
-              index % 2 === 0
-                ? styles.speakingOverlayLeft
-                : styles.speakingOverlayRight
-            }`}
-            style={{
-              bottom: `calc(100% - ${Math.floor(index / 2) * 312 - 8}px)`,
-            }}
-          >
-            {card.speakingContent}
-          </div>
-        ) : null,
-      )}
       <div className={styles.agentGrid}>
-        {cardsData.map((card) => (
-          <div key={card.member.id} className={styles.agentItemWrapper}>
-            <div
-              className={`${styles.container} ${
-                card.speaking ? styles.speaking : ''
-              }`}
-            >
-              <div className={styles.header}>
-                <div className={styles.agentDetail}>
-                  <div className={styles.avatarWrapper}>
-                    <Avatar
-                      icon={<UserOutlined style={{ color: '#ffffff' }} />}
-                      size={40}
-                      shape="circle"
-                      style={{ background: card.preset.color }}
-                    />
-                    {card.speaking && <div className={styles.onlineDot} />}
-                  </div>
-                  <div className={styles.agentInfo}>
-                    <div className={styles.agentName}>
-                      <span>{card.agentName}</span>
-                      <img
-                        src={card.preset.icon}
-                        alt="agent-icon"
-                        className={styles.agentIcon}
-                      />
-                    </div>
-                    <div className={styles.agentSkills}>{card.skills}</div>
-                  </div>
-                </div>
-                <div className={styles.agentStatus}>{card.statusLab}</div>
-              </div>
-              <div className={styles.agentContent}>
-                <div className={styles.agentList}>
-                  {card.entries.length === 0 ? (
-                    <div
-                      className={styles.agentMessageItem}
-                      style={{ opacity: 0.6 }}
-                    >
-                      <div className={styles.agentMessageContent}>
-                        (暂无消息)
-                      </div>
-                    </div>
-                  ) : (
-                    card.entries.map((item) => {
-                      const typeClass =
-                        item.type === '提问'
-                          ? styles.agentMessageQuestion
-                          : item.type === '产出'
-                            ? styles.agentMessageOutput
-                            : item.type === '决策'
-                              ? styles.agentMessageDecision
-                              : '';
-                      return (
-                        <div
-                          key={item.id}
-                          className={`${styles.agentMessageItem} ${typeClass}`}
-                        >
-                          <div className={styles.agentMessageHeader}>
-                            <div className={styles.agentMessageTypeWrapper}>
-                              <span className={styles.agentMessageType}>
-                                {item.type}
-                              </span>
-                              {item.type === '提问' && item.target && (
-                                <span className={styles.agentMessageTarget}>
-                                  → @{item.target}
-                                </span>
-                              )}
-                            </div>
-                            <span className={styles.agentMessageTime}>
-                              {item.time}
-                            </span>
-                          </div>
-                          <div className={styles.agentMessageContent}>
-                            {item.content}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+        {teamMembers.map((m, i) => (
+          <AgentCard
+            key={m.id}
+            member={m}
+            projectId={projectId}
+            liveCollabs={liveCollabs}
+            liveThinkings={liveThinkings}
+            cardIndex={i}
+          />
         ))}
       </div>
     </div>

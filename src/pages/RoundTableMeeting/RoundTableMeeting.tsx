@@ -20,7 +20,14 @@ import roundTableEndMeetingBtnIcon from "@/assets/roundTable_end_meeting_btn_ico
 import Manager from "./components/Manager/Manager";
 import Agent from "./components/Agent/Agent";
 import styles from "./RoundTableMeeting.module.css";
-import { useRoundTableData, type AgentTaskItem } from "./useRoundTableData";
+import {
+  useRoundTableData,
+  type AgentTaskItem,
+  type AgentCollaboration,
+  type ProjectDecision,
+} from "./useRoundTableData";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 // Static协作流程 4-stage taxonomy. Status (done/active/pending) is derived
 // at render time from real ExecutionRound.status — these aren't separate
@@ -62,8 +69,33 @@ const RoundTableMeeting = () => {
   const isDarkMode = useDarkModeValue();
   const data = useRoundTableData(roundId);
 
+  // Paginated REST snapshots — each card scrolls independently. Page 1
+  // (20 rows) loads automatically; useInfiniteScroll's sentinel pulls
+  // the next page when it enters the viewport.
+  const projectId = data.round?.project ?? null;
+  const collaborationsList = usePaginatedList<AgentCollaboration>({
+    endpoint: "/agent-collaborations/",
+    params: { project: projectId ?? undefined, ordering: "-created_at" },
+    enabled: projectId != null,
+  });
+  const taskItemsList = usePaginatedList<AgentTaskItem>({
+    endpoint: "/agent-task-items/",
+    params: { project: projectId ?? undefined, ordering: "order" },
+    enabled: projectId != null,
+  });
+  const decisionsList = usePaginatedList<ProjectDecision>({
+    endpoint: "/decisions/",
+    params: { project: projectId ?? undefined },
+    enabled: projectId != null,
+  });
+
+  const feedSentinelRef = useInfiniteScroll(
+    collaborationsList.hasMore && !collaborationsList.loading,
+    collaborationsList.loadMore,
+  );
+
   // Group task items by integer agent FK for O(1) lookup per sidebar agent
-  const tasksByAgent = data.taskItems.reduce<Record<number, AgentTaskItem[]>>(
+  const tasksByAgent = taskItemsList.items.reduce<Record<number, AgentTaskItem[]>>(
     (acc, t) => {
       (acc[t.agent] ||= []).push(t);
       return acc;
@@ -229,17 +261,17 @@ const RoundTableMeeting = () => {
         <div className={styles.body}>
           <div className={styles.bodyContent}>
             {/* Decisions banner: shown when any project decision has been recorded */}
-            {data.decisions.length > 0 && (
+            {decisionsList.items.length > 0 && (
               <div className={styles.decisionBanner}>
-                📌 已固化 {data.decisions.length} 条决策
+                📌 已固化 {decisionsList.items.length} 条决策
               </div>
             )}
-            {/* Message feed: REST collaborations snapshot + SSE live thinking overlay */}
+            {/* Message feed: paginated REST collaborations + SSE live overlay */}
             <div className={styles.feedContainer}>
-              {data.collaborations.length === 0 ? (
+              {collaborationsList.items.length === 0 && !collaborationsList.loading ? (
                 <div className={styles.feedEmpty}>(暂无消息)</div>
               ) : (
-                data.collaborations
+                collaborationsList.items
                   .slice()
                   .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
                   .map((msg) => (
@@ -253,6 +285,12 @@ const RoundTableMeeting = () => {
                       <div className={styles.feedMsgBody}>{msg.content}</div>
                     </div>
                   ))
+              )}
+              <div ref={feedSentinelRef} style={{ height: 1 }} />
+              {collaborationsList.loading && (
+                <div style={{ opacity: 0.5, padding: 4, fontSize: 11 }}>
+                  加载中…
+                </div>
               )}
               {data.liveThinkings.length > 0 && (
                 <div className={styles.thinkingPanel}>
@@ -280,19 +318,18 @@ const RoundTableMeeting = () => {
                 </div>
               ))}
             </div>
-            {/* Manager — props-fed from useRoundTableData */}
+            {/* Manager / Agent each own their paginated REST queries — they
+                only need projectId + transient SSE state to stay in sync. */}
             <div className={styles.managerContainer}>
               <Manager
-                decisions={data.decisions}
-                taskItems={data.taskItems}
+                projectId={projectId}
                 liveCollabs={data.liveCollabs}
               />
             </div>
             <div className={styles.agentConatiner}>
               <Agent
+                projectId={projectId}
                 teamMembers={data.teamMembers}
-                thinkings={data.thinkings}
-                collaborations={data.collaborations}
                 liveCollabs={data.liveCollabs}
                 liveThinkings={data.liveThinkings}
               />
@@ -368,7 +405,7 @@ const RoundTableMeeting = () => {
                   // Merge REST collaborations (integer agent FK) with live
                   // SSE collabs (string id). Latest 4, newest-first.
                   type SpeechEntry = { id: string; role: string; content: string; time: string };
-                  const restEntries: SpeechEntry[] = data.collaborations
+                  const restEntries: SpeechEntry[] = collaborationsList.items
                     .slice()
                     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
                     .slice(0, 4)

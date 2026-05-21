@@ -73,8 +73,13 @@ export interface AgentTaskItem {
 
 export interface ProjectDecision {
   id: number;
-  title: string;
-  status: string;
+  category: string;       // tech_stack | architecture | api_design | dependency | …
+  key: string;            // e.g. "repo:frontend" or "/users"
+  value: string;          // e.g. "React 19" or "GET,POST"
+  description: string;
+  isActive: boolean;
+  roundIndex: number;
+  madeByAgentName: string;
   createdAt: string;
 }
 
