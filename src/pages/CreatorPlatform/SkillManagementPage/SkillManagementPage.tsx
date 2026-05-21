@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Button, Input, Table, Tag, Typography, Card, Popover } from "antd";
+import { Button, Input, Table, Tag, Typography, Card, Popover, message as antdMessage } from "antd";
 import {
   SearchOutlined,
   FilterOutlined,
@@ -11,6 +11,7 @@ import {
   CodeSandboxOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import { getCreatorDashboardStats, listSkills } from "@/api/skill";
 import styles from "./SkillManagementPage.module.css";
 
 const { Text } = Typography;
@@ -55,62 +56,39 @@ const SkillManagementPage: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const statsRes: StatsData = await new Promise((resolve) => {
-        setTimeout(
-          () =>
-            resolve({
-              totalCalls: 54444,
-              totalCallsTrend: "+12%",
-              onlineSkills: 3,
-              promotionCount: 1,
-              totalUsers: 1208,
-              totalUsersTrend: "+5%",
-              totalIncome: 15650,
-              pendingIncome: 1200,
-            }),
-          500,
-        );
+      const [statsData, list] = await Promise.all([
+        getCreatorDashboardStats(),
+        listSkills({ mine: true, withMetrics: true }),
+      ]);
+      // skills 列表
+      const items: SkillItem[] = list.map((sk) => ({
+        key: String(sk.id),
+        name: sk.name,
+        version: `${sk.name} · ${sk.version}`,
+        status: sk.lifecycle === 'promotion' ? 'promotion' : 'online',
+        callCount: sk.metrics?.callCount ?? 0,
+        successRate: sk.metrics?.successRate ?? 0,
+        income: sk.metrics?.creditsEarned ?? 0,
+        isNew: false,
+      }));
+      setSkills(items);
+      // dashboard 卡片
+      setStats({
+        totalCalls: statsData.totalCalls,
+        totalCallsTrend:
+          statsData.totalCallsTrendPct === null ? ''
+            : `${statsData.totalCallsTrendPct > 0 ? '+' : ''}${statsData.totalCallsTrendPct}%`,
+        onlineSkills: statsData.onlineCount,
+        promotionCount: statsData.promotionCount,
+        totalUsers: statsData.totalUsers,
+        totalUsersTrend:
+          statsData.totalUsersTrendPct === null ? ''
+            : `${statsData.totalUsersTrendPct > 0 ? '+' : ''}${statsData.totalUsersTrendPct}%`,
+        totalIncome: statsData.totalIncome,
+        pendingIncome: statsData.pendingIncome,
       });
-      const listRes: SkillItem[] = await new Promise((resolve) => {
-        setTimeout(
-          () =>
-            resolve([
-              {
-                key: "1",
-                name: "高级数据处理节点 (Data Processor Pro)",
-                version: "sk-001 · v1.0.0",
-                status: "promotion",
-                callCount: 142,
-                successRate: 98.5,
-                income: 0,
-                isNew: true,
-              },
-              {
-                key: "2",
-                name: "Python 脚本转译器",
-                version: "sk-002 · v2.1.4",
-                status: "online",
-                callCount: 45902,
-                successRate: 99.8,
-                income: 12450,
-              },
-              {
-                key: "3",
-                name: "研发周报自动聚合",
-                version: "sk-003 · v1.5.0",
-                status: "online",
-                callCount: 8400,
-                successRate: 95.2,
-                income: 3200,
-              },
-            ]),
-          600,
-        );
-      });
-      setStats(statsRes);
-      setSkills(listRes);
     } catch (error) {
-      console.error("数据加载失败:", error);
+      antdMessage.error(`加载失败: ${(error as Error).message}`);
     } finally {
       setLoading(false);
     }
@@ -224,7 +202,7 @@ const SkillManagementPage: React.FC = () => {
             type="primary"
             className={styles.createBtn}
             icon={<PlusOutlined />}
-            onClick={() => navigate("/CreatorPlatform")}
+            onClick={() => navigate("/creatorPlatform")}
           >
             创建新 Skill
           </Button>

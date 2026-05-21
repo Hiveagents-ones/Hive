@@ -41,6 +41,7 @@ import BasicConfigurationAndCode from "@/pages/CreatorPlatform/BasicConfiguratio
 import SkillTest from "@/pages/CreatorPlatform/Test/Test";
 import WorkSpace from "@/pages/WorkSpace/WorkSpace";
 import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter";  //个人中心
+import RoundTableMeeting from "@/pages/RoundTableMeeting/RoundTableMeeting";  // 多智能体协作圆桌(SSE 接收 skill_proposal_ready)
 
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -144,6 +145,8 @@ function AppContent() {
             path="/profileCenter"
             element={<ProfileCenter />}
           />
+          {/* 圆桌协作页(SSE 接收 skill_proposal_ready → 弹 CapabilityPurchaseModal) */}
+          <Route path="/round/:roundId" element={<RoundTableMeeting />} />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}

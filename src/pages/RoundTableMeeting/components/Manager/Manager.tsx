@@ -7,63 +7,28 @@ import {
 import { Avatar } from "antd";
 import roundTableTodoIcon from "@/assets/roundTable_todo_icon.png";
 import styles from "./Manager.module.css";
+import type {
+  ProjectDecision,
+  AgentTaskItem,
+  LiveCollab,
+} from "../../useRoundTableData";
 
-const decisionList = [
-  {
-    id: 1,
-    title: "采用 SSE + agentId 标签的流式协议",
-    des: "D1 · 来自 后端",
-  },
-  {
-    id: 2,
-    title: "深色模式 surface 统一为 #142222",
-    des: "D2 · 来自 设计",
-  },
-  {
-    id: 3,
-    title: "回归测试纳入断线重连场景",
-    des: "D1 · 来自 QA",
-  },
-];
+export interface ManagerProps {
+  decisions: ProjectDecision[];
+  taskItems: AgentTaskItem[];
+  liveCollabs: LiveCollab[];
+}
 
-const conflictList = [
-  {
-    id: 1,
-    titel: "前端期望按 phase 高亮，后端字段尚未冻结",
-    tagList: ["前端", "后端"],
-    status: "voting",
-    voted: 2,
-    total: 4,
-  },
-  {
-    id: 2,
-    titel: "团队正在针对阶段差异性深入讨论",
-    tagList: ["前端", "后端"],
-    status: "resolved",
-  },
-];
+const Manager = ({ decisions, taskItems, liveCollabs }: ManagerProps) => {
+  const latestCollab = liveCollabs.length > 0
+    ? liveCollabs[liveCollabs.length - 1]
+    : null;
+  const headerSummary = latestCollab
+    ? `${latestCollab.senderRole || latestCollab.senderAgentId.slice(0, 14)} · ${latestCollab.content.slice(0, 80)}${latestCollab.content.length > 80 ? '…' : ''}`
+    : "等待协作消息…";
 
-const toDoList = [
-  {
-    id: 1,
-    title: "导出 useStreamingChat hook",
-    position: "前端",
-    date: "今日",
-  },
-  {
-    id: 1,
-    title: "冻结 OpenAPI v0.5",
-    position: "后端",
-    date: "今日",
-  },
-  {
-    id: 1,
-    title: "补齐角色 16px 图标",
-    position: "设计",
-    date: "明日",
-  },
-];
-const Manager = () => {
+  const pendingTodos = taskItems.filter((t) => !t.isChecked).slice(0, 5);
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -84,8 +49,7 @@ const Manager = () => {
             <SoundOutlined
               style={{ color: "#3AC1B3", marginRight: 6, fontSize: 14 }}
             />
-            共享白板实时摘要：后端智能体 · @QA 我把 mock 数据放在
-            fixtures/agents.json，可以直接喂给回放工具。
+            共享白板实时摘要:{headerSummary}
           </div>
         </div>
       </div>
@@ -93,73 +57,77 @@ const Manager = () => {
         <div className={styles.mainItem}>
           <div className={`${styles.mainItemTitle} ${styles.decision}`}>
             <CheckCircleOutlined style={{ fontSize: 12 }} />
-            <span> 已固定决策 · 3</span>
+            <span> 已固定决策 · {decisions.length}</span>
           </div>
           <div className={styles.decisionList}>
-            {decisionList.map((item) => (
-              <div key={item.id} className={styles.decisionItem}>
+            {decisions.length === 0 ? (
+              <div className={styles.decisionItem} style={{ opacity: 0.6 }}>
                 <div className={styles.decisionItemContent}>
-                  <span className={styles.decisionDot}></span>
-                  <span className={styles.decisionTitle}>{item.title}</span>
+                  <span className={styles.decisionTitle}>(暂无决策)</span>
                 </div>
-                <div className={styles.decisionDes}>{item.des}</div>
               </div>
-            ))}
+            ) : (
+              decisions.slice(0, 3).map((item, idx) => (
+                <div key={item.id} className={styles.decisionItem}>
+                  <div className={styles.decisionItemContent}>
+                    <span className={styles.decisionDot}></span>
+                    <span className={styles.decisionTitle}>{item.title}</span>
+                  </div>
+                  <div className={styles.decisionDes}>
+                    D{idx + 1} · {item.status || ''}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
         <div className={styles.mainItem}>
           <div className={`${styles.mainItemTitle} ${styles.conflict}`}>
             <WarningOutlined style={{ fontSize: 12 }} />
-            <span> 冲突待解决 · 1</span>
+            <span> 冲突待解决 · 0</span>
           </div>
           <div className={styles.conflictList}>
-            {conflictList.map((item) =>
-              item.status === "voting" ? (
-                <div key={item.id} className={styles.conflictItemVoting}>
-                  <div className={styles.conflictVotingTitle}>{item.titel}</div>
-                  <div className={styles.conflictVotingFooter}>
-                    <div className={styles.conflictTagList}>
-                      {item.tagList.map((tag) => (
-                        <span key={tag} className={styles.conflictTag}>
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    <div className={styles.conflictVoteStatus}>
-                      投票中 · {item.voted}/{item.total}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div key={item.id} className={styles.conflictItemResolved}>
-                  <div className={styles.conflictResolvedLeft}>
-                    <span className={styles.conflictResolvedDot}></span>
-                    <span className={styles.conflictResolvedTitle}>
-                      {item.titel}
-                    </span>
-                  </div>
-                  <span className={styles.conflictResolvedStatus}>已收敛</span>
-                </div>
-              ),
-            )}
+            {/*
+              Conflict tracking has no backend equivalent in this iteration.
+              Future work: derive from SkillProposal pending count or a
+              dedicated ConflictResolution model.
+            */}
+            <div
+              className={styles.conflictItemResolved}
+              style={{ opacity: 0.6 }}
+            >
+              <div className={styles.conflictResolvedLeft}>
+                <span className={styles.conflictResolvedTitle}>
+                  (冲突追踪尚未接入)
+                </span>
+              </div>
+            </div>
           </div>
         </div>
         <div className={styles.mainItem}>
           <div className={`${styles.mainItemTitle} ${styles.toDo}`}>
             <img src={roundTableTodoIcon} className={styles.todoIcon} />
-            <span> 待办移交 · 3</span>
+            <span> 待办移交 · {pendingTodos.length}</span>
           </div>
           <div className={styles.toDoList}>
-            {toDoList.map((item) => (
-              <div key={item.id + item.title} className={styles.toDoItem}>
-                <div className={styles.toDoBox}></div>
-                <div className={styles.toDoTitle}>{item.title}</div>
-                <div className={styles.toDoMeta}>
-                  <span className={styles.toDoPosition}>{item.position}</span>
-                  <span className={styles.toDoDate}>{item.date}</span>
-                </div>
+            {pendingTodos.length === 0 ? (
+              <div className={styles.toDoItem} style={{ opacity: 0.6 }}>
+                <div className={styles.toDoTitle}>(暂无待办)</div>
               </div>
-            ))}
+            ) : (
+              pendingTodos.map((item) => (
+                <div key={item.id} className={styles.toDoItem}>
+                  <div className={styles.toDoBox}></div>
+                  <div className={styles.toDoTitle}>{item.content}</div>
+                  <div className={styles.toDoMeta}>
+                    <span className={styles.toDoPosition}>
+                      Agent #{item.agent}
+                    </span>
+                    <span className={styles.toDoDate}>{item.category}</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

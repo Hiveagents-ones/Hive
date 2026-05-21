@@ -596,3 +596,144 @@
   width: 14px;
   height: 14px;
 }
+
+/* sidebar agent list — loading / empty state */
+.sidebarLoading {
+  padding: 8px 4px;
+  font-size: 12px;
+  color: #aaa;
+}
+
+/* agent status dot color overrides (status-specific) */
+.agentStatusWorking {
+  background-color: #1890ff !important;
+}
+
+.agentStatusComplete {
+  background-color: #52c41a !important;
+}
+
+.agentStatusError {
+  background-color: #ff4d4f !important;
+}
+
+.agentStatusAwait {
+  background-color: #ccc !important;
+}
+
+/* message feed: REST collaboration snapshot */
+.feedContainer {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  max-height: 240px;
+}
+
+.feedEmpty {
+  color: #888;
+  padding: 24px;
+  text-align: center;
+}
+
+.feedMsg {
+  border-left: 2px solid #1890ff;
+  padding-left: 12px;
+  color: var(--v-round-table-meeting-agent-name-text-color);
+}
+
+.feedMsgHeader {
+  font-size: 12px;
+  color: var(--v-round-table-meeting-logo-subtitle-text-color);
+  display: flex;
+  justify-content: space-between;
+}
+
+.feedMsgBody {
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.feedMsgTime {
+  font-variant-numeric: tabular-nums;
+}
+
+/* SSE live overlay panels — colors use rgba so backdrop blends in both themes */
+.thinkingPanel {
+  background: rgba(255, 215, 0, 0.12);
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  color: var(--v-round-table-meeting-agent-name-text-color);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.thinkingLabel {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.liveCollabPanel {
+  background: rgba(59, 130, 246, 0.10);
+  border-left: 3px solid #3b82f6;
+  color: var(--v-round-table-meeting-agent-name-text-color);
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.liveCollabHeader {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--v-round-table-meeting-logo-subtitle-text-color);
+  margin-bottom: 2px;
+}
+
+.liveCollabBody {
+  line-height: 1.4;
+}
+
+/* agent task items list — rendered under each agent in left sidebar */
+.agentItem {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+
+.agentItemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.agentTaskList {
+  list-style: none;
+  padding: 8px 0 0 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--v-round-table-meeting-agent-name-text-color);
+}
+
+.agentTaskList li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.agentTaskList .taskDone {
+  color: #888;
+  text-decoration: line-through;
+}
+
+/* decisions banner — shown above message feed when decisions > 0 */
+.decisionBanner {
+  background: #f6ffed;
+  color: #389e0d;
+  padding: 6px 12px;
+  border-radius: 4px;
+  margin: 8px 16px;
+  font-size: 13px;
+}
