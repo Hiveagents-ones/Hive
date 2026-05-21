@@ -7,118 +7,49 @@ import {
   FileOutlined,
 } from "@ant-design/icons";
 import styles from "./WorkDetail.module.css";
+import type { WorkSpaceData, WorkAgent } from "../useWorkSpaceData";
 
-const stats = [
-  { value: "4h", label: "已耗时" },
-  { value: "$8", label: "累计费用" },
-  { value: "6h", label: "预计耗时" },
-  { value: "$18", label: "预计费用" },
-];
+const STAT_LABELS = [
+  { key: "elapsed", label: "已耗时" },
+  { key: "cumulativeCost", label: "累计费用" },
+  { key: "estimatedDuration", label: "预计耗时" },
+  { key: "estimatedCost", label: "预计费用" },
+] as const;
 
-const boardItems = [
+const BOARD_ITEMS = [
   {
+    key: "pending",
     label: "即将处理",
-    count: 3,
     icon: "📋",
     iconClass: styles.iconPending,
     cardClass: styles.cardPending,
     countClass: styles.countPending,
   },
   {
+    key: "processing",
     label: "正在处理",
-    count: 2,
     icon: "⚡",
     iconClass: styles.iconProcessing,
     cardClass: styles.cardProcessing,
     countClass: styles.countProcessing,
   },
   {
+    key: "done",
     label: "已经处理",
-    count: 8,
     icon: "✓",
     iconClass: styles.iconDone,
     cardClass: styles.cardDone,
     countClass: styles.countDone,
   },
-];
-
-interface Subtask {
-  name: string;
-  progress: number;
-}
-
-interface Agent {
-  name: string;
-  status: string;
-  statusType: "working" | "waiting" | "done";
-  message: string;
-  currentWork: string;
-  subtasks: Subtask[];
-  skills: string[];
-  deliverables: string[];
-}
-
-const agentTemplates = [
-  {
-    currentWork: "解析用户需求文档，提取关键功能点并生成初步任务列表",
-    subtasks: [
-      { name: "需求分析", progress: 80 },
-      { name: "任务拆分", progress: 100 },
-      { name: "优先级排序", progress: 0 },
-    ],
-    skills: ["需求分析", "任务规划", "文档处理"],
-    deliverables: ["需求分析文档", "任务清单"],
-  },
-  {
-    currentWork: "等待上游任务完成后开始代码实现",
-    subtasks: [
-      { name: "接口设计", progress: 0 },
-      { name: "代码编写", progress: 0 },
-    ],
-    skills: ["前端开发", "React", "TypeScript"],
-    deliverables: ["组件代码", "接口文档"],
-  },
-  {
-    currentWork: "已完成代码审查，所有测试用例通过",
-    subtasks: [
-      { name: "代码审查", progress: 100 },
-      { name: "单元测试", progress: 100 },
-      { name: "集成测试", progress: 100 },
-    ],
-    skills: ["代码审查", "测试", "CI/CD"],
-    deliverables: ["测试报告", "审查记录"],
-  },
-];
-
-const agents: Agent[] = [
-  {
-    name: "Agent-Alpha",
-    status: "工作中",
-    statusType: "working",
-    message: "正在解析需求文档并生成任务列表...",
-    ...agentTemplates[0],
-  },
-  {
-    name: "Agent-Beta",
-    status: "等待中",
-    statusType: "waiting",
-    message: "等待上游任务完成",
-    ...agentTemplates[1],
-  },
-  {
-    name: "Agent-Gamma",
-    status: "已完成",
-    statusType: "done",
-    message: "代码审查已通过，所有测试用例全部通过",
-    ...agentTemplates[2],
-  },
-];
+] as const;
 
 interface WorkDetailProps {
-  onOpenMailbox?: () => void;
+  data: WorkSpaceData;
+  onOpenMailbox?: (agentNo?: string) => void;
 }
 
-const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
+const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
+  const { stats, board, agents, hasRound, loading } = data;
   const [selectedAgentIndex, setSelectedAgentIndex] = useState<number | null>(
     null,
   );
@@ -137,12 +68,15 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
   const sidebarRefs = useRef<(HTMLDivElement | null)[]>([]);
   const agentItemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const selectedAgent =
-    selectedAgentIndex !== null ? agents[selectedAgentIndex] : null;
+  const selectedAgent: WorkAgent | null =
+    selectedAgentIndex !== null && selectedAgentIndex < agents.length
+      ? agents[selectedAgentIndex]
+      : null;
 
   const getStatusClass = (type: string) => {
     if (type === "working") return styles.statusWorking;
     if (type === "waiting") return styles.statusWaiting;
+    if (type === "error") return styles.statusDone;
     return styles.statusDone;
   };
 
@@ -222,6 +156,13 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
     setShowDetailContent(true);
   };
 
+  const workingCount = board.processing;
+  const currentInfo = hasRound
+    ? `当前进展：${workingCount} 个 Agent 正在执行（${board.done} 已完成 / ${board.pending} 待处理）`
+    : loading
+      ? "正在加载..."
+      : "尚未进入执行阶段";
+
   return (
     <div className={styles.workDetailContainer}>
       <div className={styles.managerContainer}>
@@ -233,14 +174,12 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
             <div className={styles.managerPosition}>会议主持</div>
           </div>
         </div>
-        <div className={styles.currentInfo}>
-          当前进展：项目进展顺利，目前有 2 个 Agent 正在执行
-        </div>
+        <div className={styles.currentInfo}>{currentInfo}</div>
         {/* statsGrid  */}
         <div className={styles.statsGrid}>
-          {stats.map((item) => (
+          {STAT_LABELS.map((item) => (
             <div key={item.label} className={styles.statModule}>
-              <span className={styles.statValue}>{item.value}</span>
+              <span className={styles.statValue}>{stats[item.key]}</span>
               <span className={styles.statLabel}>{item.label}</span>
             </div>
           ))}
@@ -249,13 +188,13 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
         <div className={styles.taskBoard}>
           <div className={styles.boardTitle}>任务看板</div>
           <div className={styles.boardGrid}>
-            {boardItems.map((item) => (
+            {BOARD_ITEMS.map((item) => (
               <div
                 key={item.label}
                 className={`${styles.boardCard} ${item.cardClass}`}
               >
                 <span className={`${styles.boardCount} ${item.countClass}`}>
-                  {item.count}
+                  {board[item.key]}
                 </span>
                 <span className={styles.boardCardLabel}>{item.label}</span>
               </div>
@@ -288,7 +227,7 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
               >
                 {agents.map((agent, idx) => (
                   <div
-                    key={idx}
+                    key={agent.id}
                     ref={(el) => {
                       sidebarRefs.current[idx] = el;
                     }}
@@ -310,7 +249,10 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
               {/* Right Content */}
               <div
                 className={styles.detailContent}
-                style={{ visibility: showDetailContent && !isReturning ? "visible" : "hidden" }}
+                style={{
+                  visibility:
+                    showDetailContent && !isReturning ? "visible" : "hidden",
+                }}
               >
                 {/* Agent Info Header */}
                 <div className={styles.agentInfoHeader}>
@@ -323,16 +265,16 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
                     </div>
                     <span
                       className={`${styles.agentStatus} ${getStatusClass(
-                        selectedAgent.statusType,
+                        selectedAgent.status,
                       )}`}
                     >
-                      {selectedAgent.status}
+                      {selectedAgent.statusLabel}
                     </span>
                   </div>
                   <Button
                     type="text"
                     className={styles.emailButton}
-                    onClick={onOpenMailbox}
+                    onClick={() => onOpenMailbox?.(selectedAgent.agentNo)}
                   >
                     邮件
                   </Button>
@@ -350,83 +292,98 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
                 <div className={styles.detailModule}>
                   <div className={styles.moduleTitle}>子任务进度</div>
                   <div className={styles.subtaskList}>
-                    {selectedAgent.subtasks.map((task, idx) => {
-                      const statusText =
-                        task.progress === 100
-                          ? "已完成"
-                          : task.progress > 0
-                            ? "进行中"
-                            : "未开始";
-                      const statusColorClass =
-                        task.progress === 100
-                          ? styles.statusCompleted
-                          : task.progress > 0
-                            ? styles.statusInProgress
-                            : styles.statusNotStarted;
-                      return (
-                        <div key={idx} className={styles.subtaskItem}>
-                          <div
-                            className={`${styles.subtaskDot} ${statusColorClass}`}
-                          />
-                          <span
-                            className={`${styles.subtaskName} ${statusColorClass}`}
-                          >
-                            {task.name}
-                          </span>
-                          <span
-                            className={`${styles.subtaskStatus} ${statusColorClass}`}
-                          >
-                            {statusText}
-                          </span>
-                        </div>
-                      );
-                    })}
+                    {selectedAgent.subtasks.length === 0 ? (
+                      <div style={{ opacity: 0.6, fontSize: 12 }}>
+                        暂无子任务
+                      </div>
+                    ) : (
+                      selectedAgent.subtasks.map((task, idx) => {
+                        const statusText =
+                          task.status === "done"
+                            ? "已完成"
+                            : task.status === "working"
+                              ? "进行中"
+                              : task.status === "error"
+                                ? "出错"
+                                : "未开始";
+                        const statusColorClass =
+                          task.status === "done"
+                            ? styles.statusCompleted
+                            : task.status === "working"
+                              ? styles.statusInProgress
+                              : styles.statusNotStarted;
+                        return (
+                          <div key={idx} className={styles.subtaskItem}>
+                            <div
+                              className={`${styles.subtaskDot} ${statusColorClass}`}
+                            />
+                            <span
+                              className={`${styles.subtaskName} ${statusColorClass}`}
+                            >
+                              {task.name}
+                            </span>
+                            <span
+                              className={`${styles.subtaskStatus} ${statusColorClass}`}
+                            >
+                              {statusText}
+                              {task.progress > 0 && task.progress < 100
+                                ? ` ${task.progress}%`
+                                : ""}
+                            </span>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
 
                 {/* Skills */}
-                <div className={styles.detailModule}>
-                  <div className={styles.moduleTitle}>Skills</div>
-                  <div className={styles.skillList}>
-                    {selectedAgent.skills.map((skill, idx) => (
-                      <span key={idx} className={styles.skillTag}>
-                        {skill}
-                      </span>
-                    ))}
+                {selectedAgent.skills.length > 0 && (
+                  <div className={styles.detailModule}>
+                    <div className={styles.moduleTitle}>Skills</div>
+                    <div className={styles.skillList}>
+                      {selectedAgent.skills.map((skill, idx) => (
+                        <span key={idx} className={styles.skillTag}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Deliverables */}
-                <div className={styles.detailModule}>
-                  <div className={styles.moduleTitle}>交付物</div>
-                  <div className={styles.deliverableModule}>
-                    <div
-                      className={styles.deliverableHeader}
-                      onClick={() => setDeliverableExpanded((v) => !v)}
-                    >
-                      <span className={styles.deliverableHeaderTitle}>
-                        查看交付物 ({selectedAgent.deliverables.length})
-                      </span>
-                      <span className={styles.deliverableHeaderIcon}>
-                        {deliverableExpanded ? (
-                          <CaretUpOutlined />
-                        ) : (
-                          <CaretDownOutlined />
-                        )}
-                      </span>
-                    </div>
-                    {deliverableExpanded && (
-                      <div className={styles.deliverableList}>
-                        {selectedAgent.deliverables.map((item, idx) => (
-                          <div key={idx} className={styles.deliverableItem}>
-                            <FileOutlined />
-                            <span>{item}</span>
-                          </div>
-                        ))}
+                {selectedAgent.deliverables.length > 0 && (
+                  <div className={styles.detailModule}>
+                    <div className={styles.moduleTitle}>交付物</div>
+                    <div className={styles.deliverableModule}>
+                      <div
+                        className={styles.deliverableHeader}
+                        onClick={() => setDeliverableExpanded((v) => !v)}
+                      >
+                        <span className={styles.deliverableHeaderTitle}>
+                          查看交付物 ({selectedAgent.deliverables.length})
+                        </span>
+                        <span className={styles.deliverableHeaderIcon}>
+                          {deliverableExpanded ? (
+                            <CaretUpOutlined />
+                          ) : (
+                            <CaretDownOutlined />
+                          )}
+                        </span>
                       </div>
-                    )}
+                      {deliverableExpanded && (
+                        <div className={styles.deliverableList}>
+                          {selectedAgent.deliverables.map((item, idx) => (
+                            <div key={idx} className={styles.deliverableItem}>
+                              <FileOutlined />
+                              <span>{item}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </>
@@ -434,37 +391,39 @@ const WorkDetail = ({ onOpenMailbox }: WorkDetailProps) => {
           <>
             <div className={styles.agentTitle}>Agent 团队</div>
             <div className={styles.agentList}>
-              {agents.map((agent, idx) => (
-                <div
-                  key={idx}
-                  ref={(el) => {
-                    agentItemRefs.current[idx] = el;
-                  }}
-                  className={styles.agentItem}
-                  onClick={() => handleAgentClick(idx)}
-                >
-                  <Avatar
-                    size={48}
-                    icon={<UserOutlined />}
-                    className={styles.agentAvatar}
-                  />
-                  <div className={styles.agentInfo}>
-                    <span className={styles.agentName}>{agent.name}</span>
-                    <span
-                      className={`${styles.agentStatus} ${
-                        agent.statusType === "working"
-                          ? styles.statusWorking
-                          : agent.statusType === "waiting"
-                            ? styles.statusWaiting
-                            : styles.statusDone
-                      }`}
-                    >
-                      {agent.status}
-                    </span>
-                  </div>
-                  <span className={styles.agentMessage}>{agent.message}</span>
+              {agents.length === 0 ? (
+                <div style={{ padding: 24, opacity: 0.6 }}>
+                  {loading ? "正在加载 agent…" : "暂无 agent"}
                 </div>
-              ))}
+              ) : (
+                agents.map((agent, idx) => (
+                  <div
+                    key={agent.id}
+                    ref={(el) => {
+                      agentItemRefs.current[idx] = el;
+                    }}
+                    className={styles.agentItem}
+                    onClick={() => handleAgentClick(idx)}
+                  >
+                    <Avatar
+                      size={48}
+                      icon={<UserOutlined />}
+                      className={styles.agentAvatar}
+                    />
+                    <div className={styles.agentInfo}>
+                      <span className={styles.agentName}>{agent.name}</span>
+                      <span
+                        className={`${styles.agentStatus} ${getStatusClass(
+                          agent.status,
+                        )}`}
+                      >
+                        {agent.statusLabel}
+                      </span>
+                    </div>
+                    <span className={styles.agentMessage}>{agent.message}</span>
+                  </div>
+                ))
+              )}
             </div>
           </>
         )}

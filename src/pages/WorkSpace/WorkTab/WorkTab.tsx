@@ -1,106 +1,57 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "antd";
 import ProjectFlowChart from "@/components/ProjectMonitoring/ProjectFlowChart";
 import styles from "./WorkTab.module.css";
+import type { WorkSpaceData, WorkAgentStatusType } from "../useWorkSpaceData";
 
 const tabs = [
   { key: "gantt", label: "甘特图" },
   { key: "task", label: "任务" },
 ];
 
-const timeSlots = ["12:00", "14:00", "16:00", "18:00"];
+const STATUS_BAR_COLOR: Record<WorkAgentStatusType, string> = {
+  waiting: "#9E762F",
+  working: "#2973A3",
+  done: "#63BB37",
+  error: "#E15858",
+};
 
-const ganttTasks = [
-  {
-    owner: "Agent-Alpha",
-    name: "需求分析",
-    status: "工作中",
-    statusType: "working" as const,
-    startHour: 12,
-    duration: 2,
-    barColor: "#3AC1B3",
-  },
-  {
-    owner: "Agent-Beta",
-    name: "接口设计",
-    status: "等待中",
-    statusType: "waiting" as const,
-    startHour: 13,
-    duration: 3,
-    barColor: "#E85D8A",
-  },
-  {
-    owner: "Agent-Gamma",
-    name: "代码编写",
-    status: "已完成",
-    statusType: "done" as const,
-    startHour: 14,
-    duration: 2,
-    barColor: "#F0B040",
-  },
-  {
-    owner: "Agent-Alpha",
-    name: "单元测试",
-    status: "工作中",
-    statusType: "working" as const,
-    startHour: 15,
-    duration: 1,
-    barColor: "#3AC1B3",
-  },
-  {
-    owner: "Agent-Beta",
-    name: "集成测试",
-    status: "报错",
-    statusType: "error" as const,
-    startHour: 12,
-    duration: 4,
-    barColor: "#E15858",
-  },
-  {
-    owner: "Agent-Gamma",
-    name: "文档编写",
-    status: "等待中",
-    statusType: "waiting" as const,
-    startHour: 16,
-    duration: 2,
-    barColor: "#9E762F",
-  },
-  {
-    owner: "Agent-Alpha",
-    name: "部署上线",
-    status: "已完成",
-    statusType: "done" as const,
-    startHour: 17,
-    duration: 2,
-    barColor: "#63BB37",
-  },
-  {
-    owner: "Agent-Beta",
-    name: "代码审查",
-    status: "工作中",
-    statusType: "working" as const,
-    startHour: 12.5,
-    duration: 1.5,
-    barColor: "#2973A3",
-  },
-];
+const STATUS_CLASS: Record<WorkAgentStatusType, keyof typeof styles> = {
+  waiting: "statusWaiting" as keyof typeof styles,
+  working: "statusWorking" as keyof typeof styles,
+  done: "statusDone" as keyof typeof styles,
+  error: "statusError" as keyof typeof styles,
+};
 
-const WorkTab = () => {
+interface WorkTabProps {
+  data: WorkSpaceData;
+}
+
+const WorkTab = ({ data }: WorkTabProps) => {
   const [activeTab, setActiveTab] = useState("gantt");
+  const { ganttTasks, loading } = data;
 
-  const getStatusClass = (type: string) => {
-    if (type === "waiting") return styles.statusWaiting;
-    if (type === "working") return styles.statusWorking;
-    if (type === "done") return styles.statusDone;
-    return styles.statusError;
-  };
+  // Compute the visible window from the data itself so the axis stays
+  // honest even if the round starts at 09:00 or 23:30. Falls back to a
+  // 12:00–20:00 slot when there's nothing to plot.
+  const { axisStart, axisEnd, timeSlots } = useMemo(() => {
+    if (ganttTasks.length === 0) {
+      return { axisStart: 12, axisEnd: 20, timeSlots: ["12:00", "14:00", "16:00", "18:00"] };
+    }
+    const starts = ganttTasks.map((t) => t.startHour);
+    const ends = ganttTasks.map((t) => t.startHour + t.duration);
+    const lo = Math.max(0, Math.floor(Math.min(...starts)));
+    const hi = Math.min(24, Math.ceil(Math.max(...ends)));
+    const span = Math.max(2, hi - lo);
+    const step = span / 4;
+    const slots = Array.from({ length: 4 }, (_, i) => {
+      const h = lo + Math.round(step * i);
+      return `${String(h).padStart(2, "0")}:00`;
+    });
+    return { axisStart: lo, axisEnd: hi, timeSlots: slots };
+  }, [ganttTasks]);
 
-  const getStatusColor = (type: string) => {
-    if (type === "waiting") return "#9E762F";
-    if (type === "working") return "#2973A3";
-    if (type === "done") return "#63BB37";
-    return "#E15858";
-  };
+  const axisSpan = Math.max(0.5, axisEnd - axisStart);
 
   return (
     <div className={styles.workTabContainer}>
@@ -133,32 +84,39 @@ const WorkTab = () => {
           <div className={styles.ganttDivider} />
           {/* Body */}
           <div className={styles.ganttBody}>
-            {ganttTasks.map((task, idx) => (
-              <div key={idx} className={styles.ganttRow}>
-                <span className={styles.rowOwner}>{task.owner}</span>
-                <span className={styles.rowTask}>{task.name}</span>
-                <span
-                  className={`${styles.rowStatus} ${getStatusClass(
-                    task.statusType,
-                  )}`}
-                >
-                  {task.status}
-                </span>
-                <div className={styles.ganttRowTimeline}>
-                  <div
-                    className={`${styles.timeBar} ${styles[`timeBar${task.statusType.charAt(0).toUpperCase() + task.statusType.slice(1)}`]}`}
-                    style={{
-                      left: `${((task.startHour - 12) / 8) * 100}%`,
-                      width: `${(task.duration / 8) * 100}%`,
-                      background: getStatusColor(task.statusType),
-                    }}
-                  >
-                    {task.name}
-                    {task.duration}h
-                  </div>
-                </div>
+            {ganttTasks.length === 0 ? (
+              <div style={{ padding: 24, opacity: 0.6 }}>
+                {loading ? "正在加载任务…" : "本轮还没有任务"}
               </div>
-            ))}
+            ) : (
+              ganttTasks.map((task, idx) => {
+                const leftPct = ((task.startHour - axisStart) / axisSpan) * 100;
+                const widthPct = (task.duration / axisSpan) * 100;
+                return (
+                  <div key={idx} className={styles.ganttRow}>
+                    <span className={styles.rowOwner}>{task.ownerName}</span>
+                    <span className={styles.rowTask}>{task.name}</span>
+                    <span
+                      className={`${styles.rowStatus} ${styles[STATUS_CLASS[task.status]] ?? ""}`}
+                    >
+                      {task.statusLabel}
+                    </span>
+                    <div className={styles.ganttRowTimeline}>
+                      <div
+                        className={styles.timeBar}
+                        style={{
+                          left: `${Math.max(0, leftPct)}%`,
+                          width: `${Math.max(2, widthPct)}%`,
+                          background: STATUS_BAR_COLOR[task.status],
+                        }}
+                      >
+                        {task.name}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
             {/* Current time line */}
             <div className={styles.currentTimeLine} />
           </div>

@@ -1,16 +1,21 @@
 import { useState, useEffect, useCallback } from "react";
+import { useParams } from "react-router-dom";
 import WorkDetail from "./WorkDetail/WorkDetail";
 import WorkTab from "./WorkTab/WorkTab";
 import Mailbox from "./Mailbox/Mailbox";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import styles from "./WorkSpace.module.css";
+import { useWorkSpaceData } from "./useWorkSpaceData";
 
 const POKE_SIZE = 80;
 const POKE_MARGIN = 20;
 
 const WorkSpace = () => {
+  const { roundId } = useParams<{ roundId?: string }>();
+  const data = useWorkSpaceData(roundId ?? null);
   const [mailboxOpen, setMailboxOpen] = useState(false);
+  const [mailboxAgentNo, setMailboxAgentNo] = useState<string>("");
   const [pokePosition, setPokePosition] = useState<{ x: number; y: number }>({
     x: window.innerWidth - POKE_SIZE - POKE_MARGIN,
     y: window.innerHeight - POKE_SIZE - POKE_MARGIN,
@@ -83,12 +88,25 @@ const WorkSpace = () => {
   return (
     <div className={styles.container}>
       <div className={styles.workDetail}>
-        <WorkDetail onOpenMailbox={() => setMailboxOpen(true)} />
+        <WorkDetail
+          data={data}
+          onOpenMailbox={(agentNo) => {
+            setMailboxAgentNo(agentNo ?? "");
+            setMailboxOpen(true);
+          }}
+        />
       </div>
       <div className={styles.workTab}>
-        <WorkTab />
+        <WorkTab data={data} />
       </div>
-      <Mailbox open={mailboxOpen} onClose={() => setMailboxOpen(false)} />
+      <Mailbox
+        open={mailboxOpen}
+        onClose={() => setMailboxOpen(false)}
+        agents={data.agents.map((a) => ({ id: a.agentNo, name: a.name }))}
+        inbox={data.mailboxInbox}
+        outbox={data.mailboxOutbox}
+        initialAgentId={mailboxAgentNo}
+      />
 
       {/* 精灵球 */}
       <Poke

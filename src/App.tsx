@@ -141,6 +141,7 @@ function AppContent() {
           />
           <Route path="/skillTest" element={<SkillTest />} />
           <Route path="/workSpace" element={<WorkSpace />} />
+          <Route path="/workSpace/:roundId" element={<WorkSpace />} />
           <Route
             path="/profileCenter"
             element={<ProfileCenter />}

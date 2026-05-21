@@ -26,9 +26,12 @@ export interface AgentThinking {
 export interface AgentCollaboration {
   id: number;
   agent: number;  // FK to Agent.id
+  agentNo: string;
   direction: 'sent' | 'received';
   fromAgentId: number | null;
   toAgentId: number | null;
+  /** Mail subject for WorkSpace Mailbox; backend derives from content head if blank. */
+  title: string;
   content: string;
   createdAt: string;
 }
@@ -92,9 +95,17 @@ export interface TimelineCollab {
 export interface AgentTaskItem {
   id: number;
   agent: number;  // FK to Agent.id
+  agentNo: string;
   category: string;
   content: string;
   isChecked: boolean;
+  /** waiting | working | done | error — precise lifecycle for WorkSpace gantt. */
+  status: 'waiting' | 'working' | 'done' | 'error';
+  /** 0-100 progress; complements ``status`` for the subtask list. */
+  progress: number;
+  /** Estimated / elapsed minutes; null when planner did not specify. */
+  durationMinutes: number | null;
+  startedAt: string | null;
   order: number;
 }
 
@@ -118,6 +129,12 @@ export interface ExecutionRoundLite {
   completedAt: string | null;
   project: number;
   projectName?: string;
+  /** Aggregated stats from backend ExecutionRound — WorkSpace stats cards. */
+  totalTokens?: number;
+  totalCostUsd?: string | number;
+  totalLlmCalls?: number;
+  estimatedDurationMs?: number;
+  estimatedCostUsd?: string | number;
 }
 
 export interface RoundTableData {
