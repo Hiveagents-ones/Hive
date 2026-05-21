@@ -71,6 +71,15 @@
   color: var(--v-agent-speaking-overlay-text-color);
   line-height: 1.4;
   z-index: 10;
+  /* Fade in on mount; the React TTL check unmounts the element so this
+     opacity rule only animates the entry. Removed bubbles disappear
+     naturally when React unmounts them on the next 2s tick. */
+  animation: speaking-bubble-fade 0.3s ease-out;
+}
+
+@keyframes speaking-bubble-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .speakingOverlayLeft {

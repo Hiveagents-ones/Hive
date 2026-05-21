@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Avatar } from "antd";
 import { UserOutlined } from "@ant-design/icons";
 import roundTableFrontEndIcon from "@/assets/roundTable_front_end_icon.png";
@@ -10,6 +11,14 @@ import type {
   LiveThinking,
   TimelineCollab,
 } from "../../useRoundTableData";
+
+/** How long (ms) a speakingOverlay stays visible after the most recent
+ *  collab arrives. After this many milliseconds the bubble fades out so
+ *  the agent card surface isn't permanently obscured during a long round. */
+const SPEAKING_BUBBLE_TTL_MS = 30_000;
+
+/** Re-render cadence for the bubble — checks freshness every 2s. */
+const SPEAKING_TICK_INTERVAL_MS = 2_000;
 
 export interface AgentProps {
   projectId: number | null;
@@ -98,9 +107,27 @@ function AgentCard({
   const latestTimelineCollab = [...myTimelineCollabs].sort((a, b) =>
     a.timestamp < b.timestamp ? 1 : -1,
   )[0];
-  const speakingContent = speaking
-    ? latestTimelineCollab?.content?.slice(0, 200)
-    : undefined;
+
+  // Tick state so the bubble can fade out on its own without needing
+  // any parent re-render. We sample Date.now() every 2s and compare
+  // against the latest collab's timestamp; bubble shows only if the
+  // most recent collab arrived within SPEAKING_BUBBLE_TTL_MS.
+  const [now, setNow] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const handle = setInterval(
+      () => setNow(Date.now()),
+      SPEAKING_TICK_INTERVAL_MS,
+    );
+    return () => clearInterval(handle);
+  }, []);
+
+  const collabAgeMs = latestTimelineCollab
+    ? now - new Date(latestTimelineCollab.timestamp).getTime()
+    : Number.POSITIVE_INFINITY;
+  const speakingContent =
+    speaking && collabAgeMs < SPEAKING_BUBBLE_TTL_MS
+      ? latestTimelineCollab?.content?.slice(0, 200)
+      : undefined;
 
   const entries: CardEntry[] = [];
 
