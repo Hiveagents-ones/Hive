@@ -6,28 +6,62 @@ import {
 } from "@ant-design/icons";
 import { Avatar } from "antd";
 import roundTableTodoIcon from "@/assets/roundTable_todo_icon.png";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import styles from "./Manager.module.css";
 import type {
   ProjectDecision,
   AgentTaskItem,
-  LiveCollab,
+  TimelineCollab,
 } from "../../useRoundTableData";
 
 export interface ManagerProps {
-  decisions: ProjectDecision[];
-  taskItems: AgentTaskItem[];
-  liveCollabs: LiveCollab[];
+  projectId: number | null;
+  /**
+   * Persisted round-table collab (TimelineEvent-backed). Manager card
+   * surfaces the latest R2 / R3-final synthesis in the "共享白板实时摘要"
+   * subtitle. SSE-only liveCollabs are intentionally NOT used here — SSE
+   * evaporates mid-round so the summary must come from the persisted feed.
+   */
+  timelineCollabs: TimelineCollab[];
 }
 
-const Manager = ({ decisions, taskItems, liveCollabs }: ManagerProps) => {
-  const latestCollab = liveCollabs.length > 0
-    ? liveCollabs[liveCollabs.length - 1]
-    : null;
-  const headerSummary = latestCollab
-    ? `${latestCollab.senderRole || latestCollab.senderAgentId.slice(0, 14)} · ${latestCollab.content.slice(0, 80)}${latestCollab.content.length > 80 ? '…' : ''}`
-    : "等待协作消息…";
+const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
+  const decisionsList = usePaginatedList<ProjectDecision>({
+    endpoint: "/decisions/",
+    params: { project: projectId ?? undefined },
+    enabled: projectId != null,
+  });
+  const tasksList = usePaginatedList<AgentTaskItem>({
+    endpoint: "/agent-task-items/",
+    params: {
+      project: projectId ?? undefined,
+      is_checked: false,
+      ordering: "order",
+    },
+    enabled: projectId != null,
+  });
 
-  const pendingTodos = taskItems.filter((t) => !t.isChecked).slice(0, 5);
+  const decisionSentinelRef = useInfiniteScroll(
+    decisionsList.hasMore && !decisionsList.loading,
+    decisionsList.loadMore,
+  );
+  const taskSentinelRef = useInfiniteScroll(
+    tasksList.hasMore && !tasksList.loading,
+    tasksList.loadMore,
+  );
+
+  // Surface the most recent Manager synthesis (R2 / R3-final) from the
+  // persisted timeline. Sorted newest-first by timestamp.
+  const latestManagerTurn = [...timelineCollabs]
+    .filter(
+      (c) =>
+        c.phase === "consensus_r2" || c.phase === "consensus_r3_final",
+    )
+    .sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1))[0];
+  const headerSummary = latestManagerTurn
+    ? `${latestManagerTurn.phase === "consensus_r2" ? "R2 综合" : "R3 决议"} · ${latestManagerTurn.content.slice(0, 80)}${latestManagerTurn.content.length > 80 ? "…" : ""}`
+    : "等待 Manager 综合(R2/R3)…";
 
   return (
     <div className={styles.container}>
@@ -57,27 +91,36 @@ const Manager = ({ decisions, taskItems, liveCollabs }: ManagerProps) => {
         <div className={styles.mainItem}>
           <div className={`${styles.mainItemTitle} ${styles.decision}`}>
             <CheckCircleOutlined style={{ fontSize: 12 }} />
-            <span> 已固定决策 · {decisions.length}</span>
+            <span> 已固定决策 · {decisionsList.items.length}</span>
           </div>
           <div className={styles.decisionList}>
-            {decisions.length === 0 ? (
+            {decisionsList.items.length === 0 && !decisionsList.loading ? (
               <div className={styles.decisionItem} style={{ opacity: 0.6 }}>
                 <div className={styles.decisionItemContent}>
                   <span className={styles.decisionTitle}>(暂无决策)</span>
                 </div>
               </div>
             ) : (
-              decisions.slice(0, 3).map((item, idx) => (
+              decisionsList.items.map((item, idx) => (
                 <div key={item.id} className={styles.decisionItem}>
                   <div className={styles.decisionItemContent}>
                     <span className={styles.decisionDot}></span>
-                    <span className={styles.decisionTitle}>{item.title}</span>
+                    <span className={styles.decisionTitle}>
+                      {item.key}: {item.value}
+                    </span>
                   </div>
                   <div className={styles.decisionDes}>
-                    D{idx + 1} · {item.status || ''}
+                    D{idx + 1} · {item.category}
+                    {item.isActive ? '' : ' · 已替代'}
                   </div>
                 </div>
               ))
+            )}
+            <div ref={decisionSentinelRef} style={{ height: 1 }} />
+            {decisionsList.loading && (
+              <div style={{ opacity: 0.5, padding: 4, fontSize: 11 }}>
+                加载中…
+              </div>
             )}
           </div>
         </div>
@@ -107,15 +150,15 @@ const Manager = ({ decisions, taskItems, liveCollabs }: ManagerProps) => {
         <div className={styles.mainItem}>
           <div className={`${styles.mainItemTitle} ${styles.toDo}`}>
             <img src={roundTableTodoIcon} className={styles.todoIcon} />
-            <span> 待办移交 · {pendingTodos.length}</span>
+            <span> 待办移交 · {tasksList.items.length}</span>
           </div>
           <div className={styles.toDoList}>
-            {pendingTodos.length === 0 ? (
+            {tasksList.items.length === 0 && !tasksList.loading ? (
               <div className={styles.toDoItem} style={{ opacity: 0.6 }}>
                 <div className={styles.toDoTitle}>(暂无待办)</div>
               </div>
             ) : (
-              pendingTodos.map((item) => (
+              tasksList.items.map((item) => (
                 <div key={item.id} className={styles.toDoItem}>
                   <div className={styles.toDoBox}></div>
                   <div className={styles.toDoTitle}>{item.content}</div>
@@ -127,6 +170,12 @@ const Manager = ({ decisions, taskItems, liveCollabs }: ManagerProps) => {
                   </div>
                 </div>
               ))
+            )}
+            <div ref={taskSentinelRef} style={{ height: 1 }} />
+            {tasksList.loading && (
+              <div style={{ opacity: 0.5, padding: 4, fontSize: 11 }}>
+                加载中…
+              </div>
             )}
           </div>
         </div>

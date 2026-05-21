@@ -19,34 +19,119 @@ import roundTableBodySidebarIcon from "@/assets/roundTable_bodySidebar_icon.png"
 import roundTableEndMeetingBtnIcon from "@/assets/roundTable_end_meeting_btn_icon.png";
 import Manager from "./components/Manager/Manager";
 import Agent from "./components/Agent/Agent";
+import type { StageStatus } from "./components/StagePanel/StagePanel";
 import styles from "./RoundTableMeeting.module.css";
-import { useRoundTableData, type AgentTaskItem } from "./useRoundTableData";
+import {
+  useRoundTableData,
+  type AgentTaskItem,
+  type ProjectDecision,
+} from "./useRoundTableData";
+import { usePaginatedList } from "@/hooks/usePaginatedList";
 
-// Static协作流程 4-stage taxonomy. Status (done/active/pending) is derived
-// at render time from real ExecutionRound.status — these aren't separate
-// ExecutionRound rows, they're the conceptual phases of round协作.
-const ROUND_STAGES = [
-  { id: "1", title: "Round 1 · 开放讨论", time: "各抒己见" },
-  { id: "2", title: "Round 2 · 综合", time: "归纳共识" },
-  { id: "3", title: "Round 3 · 冲突解决", time: "投票收敛" },
-  { id: "4", title: "Round 4 · 各自规划", time: "拆分待办" },
+// 5 stages of ``_run_consensus`` in
+// backend/orchestration/container_orchestrator.py.
+//
+// Framework follows persisted artifacts (DB tables), not transient SSE.
+// SSE evaporates mid-round and cannot survive page refresh / historical
+// replay; it is at most a hint for "this stage is currently active".
+//
+//   R1 / R2 — collaboration text  → NOT yet persisted (backend TODO:
+//             补 ingest collaboration_message with phase=consensus_r{1,2})
+//   R3      — final consensus     → ProjectDecision 表
+//   R4      — per-agent subtasks  → AgentTaskItem 表
+//   R5      — cycle removal       → 无独立持久化(纯算法,修改 R4 plan)
+const ROUND_STAGES: Array<{
+  index: 1 | 2 | 3 | 4 | 5;
+  title: string;
+  subtitle: string;
+  inputs: string;
+  outputs: string;
+  source: string;
+}> = [
+  {
+    index: 1,
+    title: "Round 1 · 开放讨论",
+    subtitle: "各抒己见",
+    inputs: "项目总需求 + 各 Agent 负责的需求子集",
+    outputs: "每个 Agent 的 6 议题发言(仓库 / 技术 / 目录 / 接口 / 端口 / 子任务)",
+    source: "TimelineEvent · collaboration_message(phase=consensus_r1)",
+  },
+  {
+    index: 2,
+    title: "Round 2 · Manager 综合",
+    subtitle: "归纳共识 / 识别分歧",
+    inputs: "R1 各 Agent 发言全文",
+    outputs: "consensus 草案 + conflicts[] + questions{}",
+    source: "TimelineEvent · collaboration_message(phase=consensus_r2)",
+  },
+  {
+    index: 3,
+    title: "Round 3 · 冲突解决",
+    subtitle: "投票收敛 + 决策固化",
+    inputs: "R2 冲突 + Manager 问题 → 各 Agent 立场",
+    outputs: "ProjectDecision × N(architecture / api_design / tech_stack / dependency)",
+    source: "ProjectDecision 表 · /api/v1/decisions/",
+  },
+  {
+    index: 4,
+    title: "Round 4 · 各自规划",
+    subtitle: "拆分待办",
+    inputs: "R3 consensus + 各 Agent 工具(lookup_skills / submit_plan)",
+    outputs: "AgentTaskItem × N(每 Agent 的 subtasks + 依赖图)",
+    source: "AgentTaskItem 表 · /api/v1/agent-task-items/",
+  },
+  {
+    index: 5,
+    title: "Round 5 · 环检测",
+    subtitle: "DFS 清除循环依赖",
+    inputs: "R4 所有 Agent 的 _fine_deps[](跨 Agent 任务依赖)",
+    outputs: "去环后的依赖图(in-memory,影响 R4 plan 的 depends_on)",
+    source: "ExecutionRound.metadata.cycle_removal(规划中,暂无持久化)",
+  },
 ];
 
 /**
- * Derive each stage's status from the live ExecutionRound.status.
- * Best-effort mapping (backend has no per-stage state):
- *   - completed/cancelled/failed → all done
- *   - running/executing → stage 3 active, 1+2 done, 4 pending
- *   - pending/queued → stage 1 active
+ * Derive each stage's status from persisted-artifact presence.
+ *
+ * Priority:
+ *   1. round.status === 'completed' | 'cancelled' | 'failed' → 所有 done
+ *   2. 该阶段已有持久化产物 → done
+ *   3. 当前最早无产物的阶段 → active
+ *   4. 其余 → pending
+ *
+ * R1/R2 缺持久化通道,目前只能从 round.status 间接推导(round
+ * 跑到 running 就视为 R1/R2 完成或正在进行);后端补 ingest 之后
+ * 会自动切到精确判定。
  */
-function deriveStageStatus(roundStatus: string | undefined, idx: number): 'done' | 'active' | 'pending' {
-  if (!roundStatus) return idx === 0 ? 'active' : 'pending';
-  const s = roundStatus.toLowerCase();
-  if (s === 'completed' || s === 'cancelled' || s === 'failed') return 'done';
-  if (s === 'running' || s === 'executing') {
-    return idx < 2 ? 'done' : idx === 2 ? 'active' : 'pending';
+function deriveStageStatuses(
+  roundStatus: string | undefined,
+  decisionsCount: number,
+  taskItemsCount: number,
+): StageStatus[] {
+  const s = (roundStatus || "").toLowerCase();
+  const finished = ["completed", "cancelled", "failed"].includes(s);
+  // R5 has no persisted artifact today — tied to round.status only.
+  const r5Done = finished;
+  const hasArtifact = [
+    // R1/R2: 没有持久化,只能跟随 round 状态。round 已开始即视为已发生。
+    s === "running" || s === "executing" || finished || decisionsCount > 0 || taskItemsCount > 0,
+    s === "running" || s === "executing" || finished || decisionsCount > 0 || taskItemsCount > 0,
+    decisionsCount > 0 || finished,
+    taskItemsCount > 0 || finished,
+    r5Done,
+  ];
+  if (finished) return hasArtifact.map(() => "done");
+  const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
+  let activeAssigned = false;
+  for (let i = 0; i < 5; i++) {
+    if (hasArtifact[i]) {
+      result[i] = "done";
+    } else if (!activeAssigned) {
+      result[i] = "active";
+      activeAssigned = true;
+    }
   }
-  return idx === 0 ? 'active' : 'pending';
+  return result;
 }
 
 const RoundTableMeeting = () => {
@@ -62,13 +147,40 @@ const RoundTableMeeting = () => {
   const isDarkMode = useDarkModeValue();
   const data = useRoundTableData(roundId);
 
-  // Group task items by integer agent FK for O(1) lookup per sidebar agent
-  const tasksByAgent = data.taskItems.reduce<Record<number, AgentTaskItem[]>>(
+  // RoundTable page only consumes round-table specific data:
+  //   - ProjectDecision  (R2/R3 manager consensus)
+  //   - AgentTaskItem    (R4 each agent's plan)
+  //   - SSE live events  (R1-R4 in-progress messages from useRoundTableData)
+  // AgentThinking / AgentCollaboration are execution-phase tables and
+  // are intentionally NOT fetched here — they polluted the round-table
+  // view with "Starting task 8/9" and submit_plan JSON dumps.
+  const projectId = data.round?.project ?? null;
+  const taskItemsList = usePaginatedList<AgentTaskItem>({
+    endpoint: "/agent-task-items/",
+    params: { project: projectId ?? undefined, ordering: "order" },
+    enabled: projectId != null,
+  });
+  const decisionsList = usePaginatedList<ProjectDecision>({
+    endpoint: "/decisions/",
+    params: { project: projectId ?? undefined },
+    enabled: projectId != null,
+  });
+
+  // Group task items by integer agent FK for the left sidebar agent list.
+  const tasksByAgent = taskItemsList.items.reduce<Record<number, AgentTaskItem[]>>(
     (acc, t) => {
       (acc[t.agent] ||= []).push(t);
       return acc;
     },
     {},
+  );
+
+  // 5-stage status driven by persisted-artifact presence; used by the
+  // right-side agenda only (Manager / Agent cards keep figma layout).
+  const stageStatuses = deriveStageStatuses(
+    data.round?.status,
+    decisionsList.items.length,
+    taskItemsList.items.length,
   );
 
   // Open purchase modal when hook signals a skill_proposal_ready SSE event.
@@ -228,72 +340,31 @@ const RoundTableMeeting = () => {
         {/* body  */}
         <div className={styles.body}>
           <div className={styles.bodyContent}>
-            {/* Decisions banner: shown when any project decision has been recorded */}
-            {data.decisions.length > 0 && (
+            {decisionsList.items.length > 0 && (
               <div className={styles.decisionBanner}>
-                📌 已固化 {data.decisions.length} 条决策
+                📌 已固化 {decisionsList.items.length} 条决策
               </div>
             )}
-            {/* Message feed: REST collaborations snapshot + SSE live thinking overlay */}
-            <div className={styles.feedContainer}>
-              {data.collaborations.length === 0 ? (
-                <div className={styles.feedEmpty}>(暂无消息)</div>
-              ) : (
-                data.collaborations
-                  .slice()
-                  .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-                  .map((msg) => (
-                    <div key={msg.id} className={styles.feedMsg}>
-                      <div className={styles.feedMsgHeader}>
-                        <span>Agent #{msg.agent}</span>
-                        <span className={styles.feedMsgTime}>
-                          {new Date(msg.createdAt).toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <div className={styles.feedMsgBody}>{msg.content}</div>
-                    </div>
-                  ))
-              )}
-              {data.liveThinkings.length > 0 && (
-                <div className={styles.thinkingPanel}>
-                  <span className={styles.thinkingLabel}>💭 最新思考:</span>
-                  <span>
-                    [{data.liveThinkings[data.liveThinkings.length - 1].agentName}]{' '}
-                    {data.liveThinkings[data.liveThinkings.length - 1].content.slice(0, 120)}
-                    {data.liveThinkings[data.liveThinkings.length - 1].content.length > 120 ? '...' : ''}
-                  </span>
-                </div>
-              )}
-              {data.liveCollabs.slice(-3).map((c, i) => (
-                <div
-                  key={`live-${i}-${c.ts}`}
-                  className={styles.liveCollabPanel}
-                >
-                  <div className={styles.liveCollabHeader}>
-                    <span>{c.senderRole || c.senderAgentId.slice(0, 18)}</span>
-                    <span>{new Date(c.ts).toLocaleTimeString()}</span>
-                  </div>
-                  <div className={styles.liveCollabBody}>
-                    {c.content.slice(0, 180)}
-                    {c.content.length > 180 ? '…' : ''}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* Manager — props-fed from useRoundTableData */}
+            {/* Manager card — figma 原布局保留 · 三列:
+                已固定决策(R3 ProjectDecision)
+                冲突待解决(尚未接入)
+                待办移交(R4 AgentTaskItem)
+                description 摘要现在显示最新 R2/R3-final Manager 综合
+                (来自 TimelineEvent 持久化通道,非 SSE). */}
             <div className={styles.managerContainer}>
               <Manager
-                decisions={data.decisions}
-                taskItems={data.taskItems}
-                liveCollabs={data.liveCollabs}
+                projectId={projectId}
+                timelineCollabs={data.timelineCollabs}
               />
             </div>
+            {/* Agent grid — figma 原布局保留 · 每个 agent 卡内的 entries
+                现在由 timelineCollabs(TimelineEvent 持久化)填充该 agent
+                在 R1/R3 的发言,带 [R1]/[R3] 阶段标签. */}
             <div className={styles.agentConatiner}>
               <Agent
+                projectId={projectId}
                 teamMembers={data.teamMembers}
-                thinkings={data.thinkings}
-                collaborations={data.collaborations}
-                liveCollabs={data.liveCollabs}
+                timelineCollabs={data.timelineCollabs}
                 liveThinkings={data.liveThinkings}
               />
             </div>
@@ -303,7 +374,16 @@ const RoundTableMeeting = () => {
               <div className={styles.bodySidebarHeaderDetail}>
                 <div className={styles.bodySidebarHeaderTitle}>会议议程</div>
                 <div className={styles.bodySidebarHeaderSubtitle}>
-                  共 4 轮 · 第 3 轮进行中
+                  共 5 阶段 ·{" "}
+                  {(() => {
+                    const activeIdx = stageStatuses.findIndex(
+                      (s) => s === "active",
+                    );
+                    if (activeIdx >= 0) return `R${activeIdx + 1} 进行中`;
+                    if (stageStatuses.every((s) => s === "done"))
+                      return "已完成";
+                    return "准备中";
+                  })()}
                 </div>
               </div>
               <img
@@ -314,10 +394,10 @@ const RoundTableMeeting = () => {
             </div>
             <div className={styles.roundTabelList}>
               {ROUND_STAGES.map((stage, idx) => {
-                const status = deriveStageStatus(data.round?.status, idx);
+                const status = stageStatuses[idx];
                 return (
                 <div
-                  key={stage.id}
+                  key={stage.index}
                   className={`${styles.roundTabelItem} ${
                     status === "done"
                       ? styles.roundTabelItemDone
@@ -336,7 +416,7 @@ const RoundTableMeeting = () => {
                             : ""
                       }`}
                     >
-                      {status === "done" ? <CheckOutlined /> : stage.id}
+                      {status === "done" ? <CheckOutlined /> : stage.index}
                     </div>
                     <div
                       className={`${styles.roundTabelItemTitle} ${
@@ -355,7 +435,9 @@ const RoundTableMeeting = () => {
                   </div>
                   <div className={styles.meetingTime}>
                     <ClockCircleOutlined />
-                    <div className={styles.meetingTimeText}>{stage.time}</div>
+                    <div className={styles.meetingTimeText}>
+                      {stage.subtitle}
+                    </div>
                   </div>
                 </div>
                 );
@@ -365,19 +447,12 @@ const RoundTableMeeting = () => {
               <div className={styles.speechTimingTitle}>当前发言时序</div>
               <div className={styles.speechTimingList}>
                 {(() => {
-                  // Merge REST collaborations (integer agent FK) with live
-                  // SSE collabs (string id). Latest 4, newest-first.
+                  // SSE live collaboration messages only. The REST
+                  // AgentCollaboration table is execution-phase data
+                  // and not part of round-table semantics, so the
+                  // sidebar timeline shows just what's flowing right
+                  // now on the execution:<round_id> channel.
                   type SpeechEntry = { id: string; role: string; content: string; time: string };
-                  const restEntries: SpeechEntry[] = data.collaborations
-                    .slice()
-                    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                    .slice(0, 4)
-                    .map(c => ({
-                      id: `rest-${c.id}`,
-                      role: `Agent #${c.agent}`,
-                      content: c.content,
-                      time: new Date(c.createdAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-                    }));
                   const liveEntries: SpeechEntry[] = data.liveCollabs
                     .slice()
                     .reverse()
@@ -388,11 +463,10 @@ const RoundTableMeeting = () => {
                       content: c.content,
                       time: new Date(c.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
                     }));
-                  const merged = [...liveEntries, ...restEntries].slice(0, 4);
-                  if (merged.length === 0) {
+                  if (liveEntries.length === 0) {
                     return <div className={styles.speechTimingItem}>(暂无发言)</div>;
                   }
-                  return merged.map(item => (
+                  return liveEntries.map(item => (
                     <div key={item.id} className={styles.speechTimingItem}>
                       <div className={styles.speechTimingTime}>{item.time}</div>
                       <div className={styles.speechTimingContent}>

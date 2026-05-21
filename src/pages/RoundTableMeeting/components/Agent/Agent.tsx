@@ -7,17 +7,20 @@ import roundTableBackendIcon from "@/assets/roundTable_backend_icon.png";
 import styles from "./Agent.module.css";
 import type {
   TeamMember,
-  AgentThinking,
-  AgentCollaboration,
-  LiveCollab,
   LiveThinking,
+  TimelineCollab,
 } from "../../useRoundTableData";
 
 export interface AgentProps {
+  projectId: number | null;
   teamMembers: TeamMember[];
-  thinkings: AgentThinking[];
-  collaborations: AgentCollaboration[];
-  liveCollabs: LiveCollab[];
+  /**
+   * Persisted round-table collab (TimelineEvent-backed, augmented in
+   * real time by SSE). Cards filter this by sender to render each
+   * agent's R1 / R3 turns. SSE-only liveCollabs is no longer consumed
+   * here — the persisted feed is the source of truth.
+   */
+  timelineCollabs: TimelineCollab[];
   liveThinkings: LiveThinking[];
 }
 
@@ -36,7 +39,6 @@ function rolePreset(role: string): { icon: string; color: string } {
   if (r.includes('qa') || r.includes('测试') || r.includes('test')) {
     return { icon: roundTableQAIcon, color: '#7AD0C244' };
   }
-  // fallback: generic
   return { icon: roundTableFrontEndIcon, color: '#A7D9B844' };
 }
 
@@ -48,21 +50,208 @@ function statusLabel(status: string): { label: string; speaking: boolean } {
   return { label: '聆听', speaking: false };
 }
 
-// Classify a collaboration message into 想法/提问/产出/决策 based on msg_type
-// or content heuristic (best-effort, since backend doesn't tag in CN).
-function classify(msgType: string, content: string): '想法' | '提问' | '产出' | '决策' {
-  const t = msgType.toLowerCase();
-  if (t.includes('question') || content.includes('?') || content.includes('?')) return '提问';
-  if (t.includes('decision') || t.includes('decide')) return '决策';
-  if (t.includes('output') || t.includes('result') || t.includes('artifact')) return '产出';
-  return '想法';
+type CardEntry = {
+  type: '想法' | '提问' | '产出' | '决策';
+  content: string;
+  time: string;
+  id: string;
+};
+
+/**
+ * Per-agent card. RoundTable scope (post-2026-05-21 refactor):
+ *   - REST AgentThinking / AgentCollaboration tables are execution-phase
+ *     data; we deliberately do NOT pull them here.
+ *   - Card entries come from ``timelineCollabs`` (persisted via
+ *     TimelineEvent — survives page refresh / historical replay) plus
+ *     SSE ``liveThinkings``. Each timelineCollab carries a ``phase``
+ *     tag (consensus_r1 / r2 / r3 / r3_final) which we surface as the
+ *     entry's round badge.
+ *   - speakingContent uses the most recent timeline collab matching
+ *     this agent's runtime id or role.
+ */
+function AgentCard({
+  member,
+  timelineCollabs,
+  liveThinkings,
+  cardIndex,
+}: {
+  member: TeamMember;
+  timelineCollabs: TimelineCollab[];
+  liveThinkings: LiveThinking[];
+  cardIndex: number;
+}) {
+  const preset = rolePreset(member.role || member.agent?.name || '');
+  const { label: statusLab, speaking } = statusLabel(member.status);
+  const agentName = member.agent?.name || member.role || '未命名';
+  const skills = member.persona || member.agent?.duty || member.role || '通用';
+  const agentNoVal = member.agent?.agentNo || '';
+
+  // Match a timeline collab to this agent — runtime id contains agentNo,
+  // or sender_role equals the team-member role string.
+  const matchesAgent = (c: TimelineCollab) =>
+    agentNoVal
+      ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
+      : c.senderRole === member.role;
+
+  const myTimelineCollabs = timelineCollabs.filter(matchesAgent);
+
+  const latestTimelineCollab = [...myTimelineCollabs].sort((a, b) =>
+    a.timestamp < b.timestamp ? 1 : -1,
+  )[0];
+  const speakingContent = speaking
+    ? latestTimelineCollab?.content?.slice(0, 200)
+    : undefined;
+
+  const entries: CardEntry[] = [];
+
+  // liveThinkings — SSE-pushed reasoning for this agent (transient).
+  liveThinkings
+    .filter((lt) => lt.agentName === agentName || lt.agentName === member.role)
+    .forEach((lt, i) =>
+      entries.push({
+        id: `lt-${i}-${lt.ts}`,
+        type: '想法',
+        content: lt.content,
+        time: new Date(lt.ts).toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      }),
+    );
+
+  // Persisted round-table collab (R1 / R3 — Manager turns belong on the
+  // Manager card, not here). Sorted chronologically.
+  [...myTimelineCollabs]
+    .sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))
+    .forEach((c) => {
+      const typeLabel: CardEntry['type'] =
+        c.msgType.toLowerCase().includes('question')
+          ? '提问'
+          : c.msgType.toLowerCase().includes('artifact')
+            ? '产出'
+            : c.msgType.toLowerCase().includes('decision')
+              ? '决策'
+              : '想法';
+      const phaseBadge =
+        c.phase === 'consensus_r1'
+          ? '[R1]'
+          : c.phase === 'consensus_r3'
+            ? '[R3]'
+            : c.phase
+              ? `[${c.phase}]`
+              : '';
+      entries.push({
+        id: `tc-${c.id}`,
+        type: typeLabel,
+        content: phaseBadge ? `${phaseBadge} ${c.content}` : c.content,
+        time: new Date(c.timestamp).toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      });
+    });
+
+  return (
+    <>
+      {speaking && speakingContent && (
+        <div
+          className={`${styles.speakingOverlay} ${
+            cardIndex % 2 === 0
+              ? styles.speakingOverlayLeft
+              : styles.speakingOverlayRight
+          }`}
+          style={{
+            bottom: `calc(100% - ${Math.floor(cardIndex / 2) * 312 - 8}px)`,
+          }}
+        >
+          {speakingContent}
+        </div>
+      )}
+      <div className={styles.agentItemWrapper}>
+        <div
+          className={`${styles.container} ${
+            speaking ? styles.speaking : ''
+          }`}
+        >
+          <div className={styles.header}>
+            <div className={styles.agentDetail}>
+              <div className={styles.avatarWrapper}>
+                <Avatar
+                  icon={<UserOutlined style={{ color: '#ffffff' }} />}
+                  size={40}
+                  shape="circle"
+                  style={{ background: preset.color }}
+                />
+                {speaking && <div className={styles.onlineDot} />}
+              </div>
+              <div className={styles.agentInfo}>
+                <div className={styles.agentName}>
+                  <span>{agentName}</span>
+                  <img
+                    src={preset.icon}
+                    alt="agent-icon"
+                    className={styles.agentIcon}
+                  />
+                </div>
+                <div className={styles.agentSkills}>{skills}</div>
+              </div>
+            </div>
+            <div className={styles.agentStatus}>{statusLab}</div>
+          </div>
+          <div className={styles.agentContent}>
+            <div className={styles.agentList}>
+              {entries.length === 0 ? (
+                <div
+                  className={styles.agentMessageItem}
+                  style={{ opacity: 0.6 }}
+                >
+                  <div className={styles.agentMessageContent}>
+                    (本轮暂无发言)
+                  </div>
+                </div>
+              ) : (
+                entries.map((item) => {
+                  const typeClass =
+                    item.type === '提问'
+                      ? styles.agentMessageQuestion
+                      : item.type === '产出'
+                        ? styles.agentMessageOutput
+                        : item.type === '决策'
+                          ? styles.agentMessageDecision
+                          : '';
+                  return (
+                    <div
+                      key={item.id}
+                      className={`${styles.agentMessageItem} ${typeClass}`}
+                    >
+                      <div className={styles.agentMessageHeader}>
+                        <div className={styles.agentMessageTypeWrapper}>
+                          <span className={styles.agentMessageType}>
+                            {item.type}
+                          </span>
+                        </div>
+                        <span className={styles.agentMessageTime}>
+                          {item.time}
+                        </span>
+                      </div>
+                      <div className={styles.agentMessageContent}>
+                        {item.content}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 }
 
 const Agent = ({
   teamMembers,
-  thinkings,
-  collaborations,
-  liveCollabs,
+  timelineCollabs,
   liveThinkings,
 }: AgentProps) => {
   if (teamMembers.length === 0) {
@@ -75,200 +264,17 @@ const Agent = ({
     );
   }
 
-  // For each team member, compute card data on the fly.
-  type CardEntry = {
-    type: '想法' | '提问' | '产出' | '决策';
-    content: string;
-    time: string;
-    target?: string;
-    id: string;
-  };
-
-  const cardsData = teamMembers.map((m) => {
-    const preset = rolePreset(m.role || m.agent?.name || '');
-    const { label: statusLab, speaking } = statusLabel(m.status);
-    const agentName = m.agent?.name || m.role || '未命名';
-    const skills = m.persona || m.agent?.duty || m.role || '通用';
-    const agentNoVal = m.agent?.agentNo || '';
-
-    // Speaking content: latest liveCollab where senderAgentId matches this agent's agent_no
-    const latestLiveCollab = [...liveCollabs]
-      .reverse()
-      .find((c) =>
-        agentNoVal
-          ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
-          : c.senderRole === m.role,
-      );
-    const speakingContent = speaking
-      ? latestLiveCollab?.content?.slice(0, 200)
-      : undefined;
-
-    // Card message list: combine thinkings (filter by agentId) + collaborations
-    // (filter by agentId) + SSE liveThinkings (filter by agent_name).
-    // Use most recent 3.
-    const entries: CardEntry[] = [];
-
-    thinkings
-      .filter((t) => t.agent === m.agent?.id)
-      .slice(0, 3)
-      .forEach((t) =>
-        entries.push({
-          id: `t-${t.id}`,
-          type: '想法',
-          content: t.content,
-          time: new Date(t.createdAt).toLocaleTimeString(undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        }),
-      );
-
-    collaborations
-      .filter((c) => c.agent === m.agent?.id)
-      .slice(0, 3)
-      .forEach((c) =>
-        entries.push({
-          id: `c-${c.id}`,
-          type: classify('', c.content),
-          content: c.content,
-          time: new Date(c.createdAt).toLocaleTimeString(undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        }),
-      );
-
-    liveThinkings
-      .filter((lt) => lt.agentName === agentName || lt.agentName === m.role)
-      .slice(-2)
-      .forEach((lt, i) =>
-        entries.push({
-          id: `lt-${i}-${lt.ts}`,
-          type: lt.thinkingType === 'planning' ? '想法' : '想法',
-          content: lt.content,
-          time: new Date(lt.ts).toLocaleTimeString(undefined, {
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-        }),
-      );
-
-    return {
-      member: m,
-      preset,
-      statusLab,
-      speaking,
-      speakingContent,
-      agentName,
-      skills,
-      entries: entries.slice(0, 3),
-    };
-  });
-
   return (
     <div className={styles.agentWrapper}>
-      {cardsData.map((card, index) =>
-        card.speaking && card.speakingContent ? (
-          <div
-            key={`speak-${card.member.id}`}
-            className={`${styles.speakingOverlay} ${
-              index % 2 === 0
-                ? styles.speakingOverlayLeft
-                : styles.speakingOverlayRight
-            }`}
-            style={{
-              bottom: `calc(100% - ${Math.floor(index / 2) * 312 - 8}px)`,
-            }}
-          >
-            {card.speakingContent}
-          </div>
-        ) : null,
-      )}
       <div className={styles.agentGrid}>
-        {cardsData.map((card) => (
-          <div key={card.member.id} className={styles.agentItemWrapper}>
-            <div
-              className={`${styles.container} ${
-                card.speaking ? styles.speaking : ''
-              }`}
-            >
-              <div className={styles.header}>
-                <div className={styles.agentDetail}>
-                  <div className={styles.avatarWrapper}>
-                    <Avatar
-                      icon={<UserOutlined style={{ color: '#ffffff' }} />}
-                      size={40}
-                      shape="circle"
-                      style={{ background: card.preset.color }}
-                    />
-                    {card.speaking && <div className={styles.onlineDot} />}
-                  </div>
-                  <div className={styles.agentInfo}>
-                    <div className={styles.agentName}>
-                      <span>{card.agentName}</span>
-                      <img
-                        src={card.preset.icon}
-                        alt="agent-icon"
-                        className={styles.agentIcon}
-                      />
-                    </div>
-                    <div className={styles.agentSkills}>{card.skills}</div>
-                  </div>
-                </div>
-                <div className={styles.agentStatus}>{card.statusLab}</div>
-              </div>
-              <div className={styles.agentContent}>
-                <div className={styles.agentList}>
-                  {card.entries.length === 0 ? (
-                    <div
-                      className={styles.agentMessageItem}
-                      style={{ opacity: 0.6 }}
-                    >
-                      <div className={styles.agentMessageContent}>
-                        (暂无消息)
-                      </div>
-                    </div>
-                  ) : (
-                    card.entries.map((item) => {
-                      const typeClass =
-                        item.type === '提问'
-                          ? styles.agentMessageQuestion
-                          : item.type === '产出'
-                            ? styles.agentMessageOutput
-                            : item.type === '决策'
-                              ? styles.agentMessageDecision
-                              : '';
-                      return (
-                        <div
-                          key={item.id}
-                          className={`${styles.agentMessageItem} ${typeClass}`}
-                        >
-                          <div className={styles.agentMessageHeader}>
-                            <div className={styles.agentMessageTypeWrapper}>
-                              <span className={styles.agentMessageType}>
-                                {item.type}
-                              </span>
-                              {item.type === '提问' && item.target && (
-                                <span className={styles.agentMessageTarget}>
-                                  → @{item.target}
-                                </span>
-                              )}
-                            </div>
-                            <span className={styles.agentMessageTime}>
-                              {item.time}
-                            </span>
-                          </div>
-                          <div className={styles.agentMessageContent}>
-                            {item.content}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+        {teamMembers.map((m, i) => (
+          <AgentCard
+            key={m.id}
+            member={m}
+            timelineCollabs={timelineCollabs}
+            liveThinkings={liveThinkings}
+            cardIndex={i}
+          />
         ))}
       </div>
     </div>

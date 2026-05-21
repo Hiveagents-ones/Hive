@@ -62,6 +62,33 @@ export interface LiveCollab {
   ts: string;
 }
 
+/**
+ * Persisted round-table collaboration message — pulled from
+ * ``/api/v1/observability/timeline/?event_type=collaboration_message`` and
+ * augmented in real time by SSE.
+ *
+ * R1 / R2 / R3 通过 ``ContainerOrchestrator._publish_consensus_collab``
+ * 落到 TimelineEvent,metadata 中带 ``phase`` 字段。前端在 timeline endpoint
+ * 拉到的就是这些。已结束的 round 也能完整回放。
+ */
+export interface TimelineCollab {
+  /** TimelineEvent.id (uuid) */
+  id: string;
+  /** Phase tag: consensus_r1 / consensus_r2 / consensus_r3 / consensus_r3_final / "" (execution-phase collab) */
+  phase: string;
+  /** SSE-style msg_type — consensus_round1 / consensus_manager / consensus_round3 / consensus_final / broadcast / ... */
+  msgType: string;
+  /** Logical round index 1..3 for round-table phases; 0 for execution-phase collab */
+  roundIndex: number;
+  /** Sender runtime id ("manager" for Manager LLM turns) */
+  senderAgentId: string;
+  senderRole: string;
+  /** Full content (truncated to 8000 on backend) */
+  content: string;
+  /** TimelineEvent.timestamp — used for ordering and dedup against SSE */
+  timestamp: string;
+}
+
 export interface AgentTaskItem {
   id: number;
   agent: number;  // FK to Agent.id
@@ -73,8 +100,13 @@ export interface AgentTaskItem {
 
 export interface ProjectDecision {
   id: number;
-  title: string;
-  status: string;
+  category: string;       // tech_stack | architecture | api_design | dependency | …
+  key: string;            // e.g. "repo:frontend" or "/users"
+  value: string;          // e.g. "React 19" or "GET,POST"
+  description: string;
+  isActive: boolean;
+  roundIndex: number;
+  madeByAgentName: string;
   createdAt: string;
 }
 
@@ -101,6 +133,13 @@ export interface RoundTableData {
   liveThinkings: LiveThinking[];
   /** SSE live stream: transient collaboration message events (capped at 50) */
   liveCollabs: LiveCollab[];
+  /**
+   * Persisted round-table collaborations from
+   * ``/api/v1/observability/timeline/?event_type=collaboration_message``.
+   * Survives page refresh / historical replay; primary data source for
+   * R1 / R2 / R3 stage content. SSE merely augments it in real time.
+   */
+  timelineCollabs: TimelineCollab[];
   /**
    * Monotonic counter incremented each time a `skill_proposal_ready` SSE
    * event arrives. Component watches this and opens the purchase modal on change.
@@ -139,6 +178,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
   // SSE live stream state — separate from REST snapshot (type mismatch: SSE uses string ids)
   const [liveThinkings, setLiveThinkings] = useState<LiveThinking[]>([]);
   const [liveCollabs, setLiveCollabs] = useState<LiveCollab[]>([]);
+  const [timelineCollabs, setTimelineCollabs] = useState<TimelineCollab[]>([]);
   const [skillProposalReadyAt, setSkillProposalReadyAt] = useState<number | null>(null);
 
   const fetchAll = async () => {
@@ -159,8 +199,10 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
         throw new Error('round has no project');
       }
 
-      // Step 2: parallel fan-out to all 5 project-scoped endpoints
-      const [tm, th, co, ti, dc] = await Promise.all([
+      // Step 2: parallel fan-out — REST snapshots + TimelineEvent collab
+      // history (the latter is the new persisted R1/R2/R3 round-table data,
+      // dual-written by ContainerOrchestrator._publish_consensus_collab).
+      const [tm, th, co, ti, dc, tl] = await Promise.all([
         apiClient.get(`/team-members/?project=${projectId}`),
         apiClient.get(`/agent-thinkings/?project=${projectId}`),
         apiClient.get(
@@ -168,6 +210,9 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
         ),
         apiClient.get(`/agent-task-items/?project=${projectId}`),
         apiClient.get(`/decisions/?project=${projectId}`),
+        apiClient.get(
+          `/observability/timeline/?event_type=collaboration_message&agentscope_project_id=${projectId}&page_size=200`,
+        ),
       ]);
 
       // Handle both paginated { results: [...] } and bare array responses
@@ -178,6 +223,30 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
       );
       setTaskItems(keysToCamelCase<AgentTaskItem[]>(ti.data.results ?? ti.data));
       setDecisions(keysToCamelCase<ProjectDecision[]>(dc.data.results ?? dc.data));
+
+      // Translate TimelineEvent rows → TimelineCollab. The serializer
+      // returns raw snake_case shapes, so we map fields manually instead
+      // of going through keysToCamelCase (metadata is JSONB).
+      type TLRaw = {
+        id: string;
+        timestamp: string;
+        metadata?: Record<string, unknown>;
+      };
+      const tlRows: TLRaw[] = tl.data.results ?? tl.data ?? [];
+      const tlCollabs: TimelineCollab[] = tlRows.map((row) => {
+        const md = row.metadata || {};
+        return {
+          id: row.id,
+          phase: (md.phase as string) || "",
+          msgType: (md.msg_type as string) || "",
+          roundIndex: Number(md.round_index || 0),
+          senderAgentId: (md.sender_agent_id as string) || "",
+          senderRole: (md.sender_role as string) || "",
+          content: (md.content as string) || "",
+          timestamp: row.timestamp,
+        };
+      });
+      setTimelineCollabs(tlCollabs);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -212,6 +281,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
               };
               setLiveThinkings((prev) => [...prev.slice(-49), entry]);
             } else if (eventType === 'collaboration_message') {
+              const nowIso = new Date().toISOString();
               const entry: LiveCollab = {
                 senderAgentId: (msg.sender_agent_id as string) || '',
                 senderRole: (msg.sender_role as string) || '',
@@ -219,9 +289,56 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                 content: (msg.content as string) || '',
                 targetAgentId: (msg.target_agent_id as string) || null,
                 targetRole: (msg.target_role as string) || null,
-                ts: new Date().toISOString(),
+                ts: nowIso,
               };
               setLiveCollabs((prev) => [...prev.slice(-49), entry]);
+              // Also augment the persisted-timeline list in real time so
+              // figma 布局 (Manager / Agent 卡) doesn't have to wait for the
+              // next refetch to reflect new R1/R2/R3 turns. Derive the
+              // phase tag from msg_type — backend writes the same mapping.
+              const inferPhase = (mt: string): string => {
+                switch (mt) {
+                  case 'consensus_round1':
+                    return 'consensus_r1';
+                  case 'consensus_manager':
+                    return 'consensus_r2';
+                  case 'consensus_round3':
+                    return 'consensus_r3';
+                  case 'consensus_final':
+                    return 'consensus_r3_final';
+                  default:
+                    return '';
+                }
+              };
+              const tlEntry: TimelineCollab = {
+                // ``live-<ts>-<sender>`` so it does not collide with
+                // server-issued UUIDs; refetch later replaces these with
+                // canonical rows.
+                id: `live-${nowIso}-${entry.senderAgentId}`,
+                phase: inferPhase(entry.msgType),
+                msgType: entry.msgType,
+                roundIndex: (() => {
+                  switch (entry.msgType) {
+                    case 'consensus_round1':
+                      return 1;
+                    case 'consensus_manager':
+                      return 2;
+                    case 'consensus_round3':
+                    case 'consensus_final':
+                      return 3;
+                    default:
+                      return 0;
+                  }
+                })(),
+                senderAgentId: entry.senderAgentId,
+                senderRole: entry.senderRole,
+                content: entry.content,
+                timestamp: nowIso,
+              };
+              setTimelineCollabs((prev) => {
+                if (prev.some((c) => c.id === tlEntry.id)) return prev;
+                return [tlEntry, ...prev];
+              });
             } else if (eventType === 'task_board_updated') {
               // Re-fetch task-items when board changes
               setRound((currentRound) => {
@@ -274,6 +391,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     decisions,
     liveThinkings,
     liveCollabs,
+    timelineCollabs,
     skillProposalReadyAt,
     refresh: fetchAll,
   };
