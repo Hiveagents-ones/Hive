@@ -7,14 +7,20 @@ import roundTableBackendIcon from "@/assets/roundTable_backend_icon.png";
 import styles from "./Agent.module.css";
 import type {
   TeamMember,
-  LiveCollab,
   LiveThinking,
+  TimelineCollab,
 } from "../../useRoundTableData";
 
 export interface AgentProps {
   projectId: number | null;
   teamMembers: TeamMember[];
-  liveCollabs: LiveCollab[];
+  /**
+   * Persisted round-table collab (TimelineEvent-backed, augmented in
+   * real time by SSE). Cards filter this by sender to render each
+   * agent's R1 / R3 turns. SSE-only liveCollabs is no longer consumed
+   * here — the persisted feed is the source of truth.
+   */
+  timelineCollabs: TimelineCollab[];
   liveThinkings: LiveThinking[];
 }
 
@@ -55,21 +61,22 @@ type CardEntry = {
  * Per-agent card. RoundTable scope (post-2026-05-21 refactor):
  *   - REST AgentThinking / AgentCollaboration tables are execution-phase
  *     data; we deliberately do NOT pull them here.
- *   - Card entries come purely from the SSE live channel:
- *     ``liveThinkings`` (agent_thinking events) +
- *     ``liveCollabs`` (collaboration_message events from the round-table
- *     consensus phase).
- *   - speakingContent likewise uses the most recent live collab matching
- *     this agent's ``agentNo``.
+ *   - Card entries come from ``timelineCollabs`` (persisted via
+ *     TimelineEvent — survives page refresh / historical replay) plus
+ *     SSE ``liveThinkings``. Each timelineCollab carries a ``phase``
+ *     tag (consensus_r1 / r2 / r3 / r3_final) which we surface as the
+ *     entry's round badge.
+ *   - speakingContent uses the most recent timeline collab matching
+ *     this agent's runtime id or role.
  */
 function AgentCard({
   member,
-  liveCollabs,
+  timelineCollabs,
   liveThinkings,
   cardIndex,
 }: {
   member: TeamMember;
-  liveCollabs: LiveCollab[];
+  timelineCollabs: TimelineCollab[];
   liveThinkings: LiveThinking[];
   cardIndex: number;
 }) {
@@ -79,20 +86,25 @@ function AgentCard({
   const skills = member.persona || member.agent?.duty || member.role || '通用';
   const agentNoVal = member.agent?.agentNo || '';
 
-  const latestLiveCollab = [...liveCollabs]
-    .reverse()
-    .find((c) =>
-      agentNoVal
-        ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
-        : c.senderRole === member.role,
-    );
+  // Match a timeline collab to this agent — runtime id contains agentNo,
+  // or sender_role equals the team-member role string.
+  const matchesAgent = (c: TimelineCollab) =>
+    agentNoVal
+      ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
+      : c.senderRole === member.role;
+
+  const myTimelineCollabs = timelineCollabs.filter(matchesAgent);
+
+  const latestTimelineCollab = [...myTimelineCollabs].sort((a, b) =>
+    a.timestamp < b.timestamp ? 1 : -1,
+  )[0];
   const speakingContent = speaking
-    ? latestLiveCollab?.content?.slice(0, 200)
+    ? latestTimelineCollab?.content?.slice(0, 200)
     : undefined;
 
   const entries: CardEntry[] = [];
 
-  // liveThinkings — SSE-pushed reasoning for this agent during R1-R4.
+  // liveThinkings — SSE-pushed reasoning for this agent (transient).
   liveThinkings
     .filter((lt) => lt.agentName === agentName || lt.agentName === member.role)
     .forEach((lt, i) =>
@@ -107,15 +119,11 @@ function AgentCard({
       }),
     );
 
-  // liveCollabs from this sender — agent's contribution to the round-table
-  // discussion (broadcast / question / answer / artifact-share).
-  liveCollabs
-    .filter((c) =>
-      agentNoVal
-        ? c.senderAgentId === agentNoVal || c.senderAgentId.includes(agentNoVal)
-        : c.senderRole === member.role,
-    )
-    .forEach((c, i) => {
+  // Persisted round-table collab (R1 / R3 — Manager turns belong on the
+  // Manager card, not here). Sorted chronologically.
+  [...myTimelineCollabs]
+    .sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))
+    .forEach((c) => {
       const typeLabel: CardEntry['type'] =
         c.msgType.toLowerCase().includes('question')
           ? '提问'
@@ -124,11 +132,19 @@ function AgentCard({
             : c.msgType.toLowerCase().includes('decision')
               ? '决策'
               : '想法';
+      const phaseBadge =
+        c.phase === 'consensus_r1'
+          ? '[R1]'
+          : c.phase === 'consensus_r3'
+            ? '[R3]'
+            : c.phase
+              ? `[${c.phase}]`
+              : '';
       entries.push({
-        id: `lc-${i}-${c.ts}`,
+        id: `tc-${c.id}`,
         type: typeLabel,
-        content: c.content,
-        time: new Date(c.ts).toLocaleTimeString(undefined, {
+        content: phaseBadge ? `${phaseBadge} ${c.content}` : c.content,
+        time: new Date(c.timestamp).toLocaleTimeString(undefined, {
           hour: '2-digit',
           minute: '2-digit',
         }),
@@ -235,7 +251,7 @@ function AgentCard({
 
 const Agent = ({
   teamMembers,
-  liveCollabs,
+  timelineCollabs,
   liveThinkings,
 }: AgentProps) => {
   if (teamMembers.length === 0) {
@@ -255,7 +271,7 @@ const Agent = ({
           <AgentCard
             key={m.id}
             member={m}
-            liveCollabs={liveCollabs}
+            timelineCollabs={timelineCollabs}
             liveThinkings={liveThinkings}
             cardIndex={i}
           />

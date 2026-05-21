@@ -345,24 +345,26 @@ const RoundTableMeeting = () => {
                 📌 已固化 {decisionsList.items.length} 条决策
               </div>
             )}
-            {/* Manager card — figma 设计稿原布局保留 ·
-                三列分别对应:已固定决策 (R3 ProjectDecision)
-                / 冲突待解决 (尚未接入)
-                / 待办移交 (R4 AgentTaskItem). */}
+            {/* Manager card — figma 原布局保留 · 三列:
+                已固定决策(R3 ProjectDecision)
+                冲突待解决(尚未接入)
+                待办移交(R4 AgentTaskItem)
+                description 摘要现在显示最新 R2/R3-final Manager 综合
+                (来自 TimelineEvent 持久化通道,非 SSE). */}
             <div className={styles.managerContainer}>
               <Manager
                 projectId={projectId}
-                liveCollabs={data.liveCollabs}
+                timelineCollabs={data.timelineCollabs}
               />
             </div>
-            {/* Agent grid — figma 原布局保留 · 每个 agent 卡内未来由
-                AgentCollaboration 持久化表填充 R1/R2/R3/R4 各阶段发言
-                (后端补 ingest 后切换);当前空时显示 "(本轮暂无发言)". */}
+            {/* Agent grid — figma 原布局保留 · 每个 agent 卡内的 entries
+                现在由 timelineCollabs(TimelineEvent 持久化)填充该 agent
+                在 R1/R3 的发言,带 [R1]/[R3] 阶段标签. */}
             <div className={styles.agentConatiner}>
               <Agent
                 projectId={projectId}
                 teamMembers={data.teamMembers}
-                liveCollabs={data.liveCollabs}
+                timelineCollabs={data.timelineCollabs}
                 liveThinkings={data.liveThinkings}
               />
             </div>

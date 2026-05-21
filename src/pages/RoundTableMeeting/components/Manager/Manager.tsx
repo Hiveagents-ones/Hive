@@ -12,15 +12,21 @@ import styles from "./Manager.module.css";
 import type {
   ProjectDecision,
   AgentTaskItem,
-  LiveCollab,
+  TimelineCollab,
 } from "../../useRoundTableData";
 
 export interface ManagerProps {
   projectId: number | null;
-  liveCollabs: LiveCollab[];
+  /**
+   * Persisted round-table collab (TimelineEvent-backed). Manager card
+   * surfaces the latest R2 / R3-final synthesis in the "共享白板实时摘要"
+   * subtitle. SSE-only liveCollabs are intentionally NOT used here — SSE
+   * evaporates mid-round so the summary must come from the persisted feed.
+   */
+  timelineCollabs: TimelineCollab[];
 }
 
-const Manager = ({ projectId, liveCollabs }: ManagerProps) => {
+const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
   const decisionsList = usePaginatedList<ProjectDecision>({
     endpoint: "/decisions/",
     params: { project: projectId ?? undefined },
@@ -45,12 +51,17 @@ const Manager = ({ projectId, liveCollabs }: ManagerProps) => {
     tasksList.loadMore,
   );
 
-  const latestCollab = liveCollabs.length > 0
-    ? liveCollabs[liveCollabs.length - 1]
-    : null;
-  const headerSummary = latestCollab
-    ? `${latestCollab.senderRole || latestCollab.senderAgentId.slice(0, 14)} · ${latestCollab.content.slice(0, 80)}${latestCollab.content.length > 80 ? '…' : ''}`
-    : "等待协作消息…";
+  // Surface the most recent Manager synthesis (R2 / R3-final) from the
+  // persisted timeline. Sorted newest-first by timestamp.
+  const latestManagerTurn = [...timelineCollabs]
+    .filter(
+      (c) =>
+        c.phase === "consensus_r2" || c.phase === "consensus_r3_final",
+    )
+    .sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1))[0];
+  const headerSummary = latestManagerTurn
+    ? `${latestManagerTurn.phase === "consensus_r2" ? "R2 综合" : "R3 决议"} · ${latestManagerTurn.content.slice(0, 80)}${latestManagerTurn.content.length > 80 ? "…" : ""}`
+    : "等待 Manager 综合(R2/R3)…";
 
   return (
     <div className={styles.container}>
