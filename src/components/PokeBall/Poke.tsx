@@ -42,26 +42,28 @@ const Poke: React.FC<PokeProps> = ({
     }
   }
 
-  // 初始位置设置（当没有 initialPosition 时）
+  // 初始位置设置
   useEffect(() => {
     const updatePosition = () => {
       if (!ballRef.current) return;
 
       const rect = ballRef.current.getBoundingClientRect();
 
+      setIsImmediate(true);
       if (!initialPosition) {
-        setIsImmediate(true);
         setPosition({
           x: 20,
           y: window.innerHeight - rect.height - 20,
         });
-
-        const timer = setTimeout(() => {
-          setIsImmediate(false);
-        }, 50);
-
-        return () => clearTimeout(timer);
+      } else {
+        setPosition(initialPosition);
       }
+
+      const timer = setTimeout(() => {
+        setIsImmediate(false);
+      }, 50);
+
+      return () => clearTimeout(timer);
     };
 
     const timer = setTimeout(updatePosition, 100);

@@ -1,0 +1,223 @@
+.workTabContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 249px;
+  height: 51px;
+  padding: 4px;
+  background: var(--v-work-tab-switch-bg-color);
+  border: 1px solid #3ac1b314;
+  border-radius: 16px;
+  box-sizing: border-box;
+  flex: none;
+}
+
+.switchItem {
+  flex: 1;
+  height: 100%;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  color: #5a6a6a !important;
+  background: transparent !important;
+  border: none !important;
+  line-height: 1 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.switchItem:hover {
+  color: #8a9a9a !important;
+  background: transparent !important;
+}
+
+.switchItemActive {
+  background: #3ac1b3 !important;
+  color: var(--v-work-tab-switch-item-active-text-color) !important;
+  box-shadow: 0px 2px 12px 0px #3ac1b340;
+}
+
+.switchItemActive:hover {
+  background: #3ac1b3 !important;
+  color: var(--v-work-tab-switch-item-active-text-color) !important;
+}
+
+/* ===== Gantt ===== */
+
+.gantt {
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+  background: var(--v-work-tab-container-bg-color);
+  border: 1px solid #3ac1b333;
+  border-radius: 16px;
+  box-shadow: var(--v-work-tab-container-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 24px;
+}
+
+.ganttHeader {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  padding-bottom: 12px;
+  flex: none;
+}
+
+.ganttHeader span {
+  color: #5a6a6a;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.ganttDivider {
+  height: 1px;
+  background: #3ac1b314;
+  flex: none;
+}
+
+.ganttBody {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  min-height: 0;
+}
+
+.ganttRow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  height: 48px;
+  border-bottom: 1px solid #3ac1b30d;
+  flex: none;
+}
+
+.ganttRow > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.rowOwner {
+  color: #8a9a9a;
+  font-size: 12px;
+}
+
+.rowTask {
+  color: var(--v-work-tab-row-task-text-color);
+  font-size: 14px;
+}
+
+.rowStatus {
+  font-size: 14px;
+}
+
+.statusWaiting {
+  color: #9e762f;
+}
+
+.statusWorking {
+  color: #2973a3;
+}
+
+.statusDone {
+  color: #63bb37;
+}
+
+.statusError {
+  color: #e15858;
+}
+
+.ganttRowTimeline {
+  grid-column: 4 / 8;
+  position: relative;
+  height: 100%;
+}
+
+.timeBar {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  color: #ffffff;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 0 8px;
+  min-width: fit-content;
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.3s ease;
+}
+
+.timeBarWaiting:hover {
+  box-shadow: 0 0 12px 0 #9e762f99;
+}
+
+.timeBarWorking:hover {
+  box-shadow: 0 0 12px 0 #2973a399;
+}
+
+.timeBarDone:hover {
+  box-shadow: 0 0 12px 0 #63bb3799;
+}
+
+.timeBarError:hover {
+  box-shadow: 0 0 12px 0 #e1585899;
+}
+
+.currentTimeLine {
+  position: absolute;
+  top: 8px;
+  left: calc(100% * 4.5 / 7);
+  width: 3px;
+  height: 80%;
+  background: var(--v-work-tab-current-time-line-bg-color);
+  clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%);
+  pointer-events: none;
+}
+
+/* ===== Task Module ===== */
+
+.taskModule {
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+  background: var(--v-work-tab-container-bg-color);
+  border: 1px solid #3ac1b333;
+  border-radius: 16px;
+  box-shadow: var(--v-work-tab-container-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px;
+}
+
+.taskModule :global(.flowchart-root) {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.taskModule :global(.flowchart-container) {
+  flex: 1 !important;
+  height: auto !important;
+}

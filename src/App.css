@@ -650,6 +650,55 @@
   --v-creator-platform-loader-bg-color: #f4ffff;
   /* loadingTitle */
   --v-creator-platform-loading-title-text-color: #4ea19b;
+  /* ========================================
+ *  WorkDetail页面
+ * ======================================== */
+  /* managerContainer */
+  --v-work-detail-manager-container-bg-color: #f4ffff;
+  /* managerName */
+  --v-work-detail-manager-title-color: #3ac1b3;
+  --v-work-detail-current-info-bg-color: #d9f5f5;
+  --v-work-detail-avatar-sidebar-bg-color: #d9f5f5;
+  --v-work-detail-deliverable-module-bg-color: #f4ffff;
+  --v-work-detail-back-button-bg-color: #d9f5f5;
+  --v-work-detail-email-button-text-color: #ffffff;
+  --v-work-detail-agent-item-hover-bg-color: #c0e8e8;
+  --v-work-detail-back-button-hover-text-color: #1a2a2a;
+  --v-work-detail-container-shadow: 0px 4px 24px 0px rgba(0, 0, 0, 0.1);
+  /* ========================================
+ *  WorkTab页面
+ * ======================================== */
+  /* switch */
+  --v-work-tab-switch-bg-color: #f4ffff;
+  /* switchItemActive */
+  --v-work-tab-switch-item-active-text-color: #ffffff;
+  --v-work-tab-container-bg-color: #f4ffff;
+  /* rowTask */
+  --v-work-tab-row-task-text-color: #5a6a6a;
+  --v-work-tab-current-time-line-bg-color: linear-gradient(
+    180deg,
+    #38c9c9 0%,
+    #f4ffff 100%
+  );
+  --v-work-tab-container-shadow: 0px 8px 40px 0px rgba(0, 0, 0, 0.15);
+  /* ========================================
+ *  Mailbox页面
+ * ======================================== */
+  /* dialog */
+  --v-mailbox-dialog-bg-color: #f4ffff;
+  --v-mailbox-avatar-sidebar-bg-color: #d9f5f5;
+  /* boxHeaderLeft */
+  --v-mailbox-box-header-text-color: #3ac1b3;
+  --v-mailbox-mail-list-name-text-color: #206161;
+  /* mailListTitle */
+  --v-mailbox-mail-list-title-text-color: #206161;
+  --v-mailbox-detail-header-title-text-color: #588d8d;
+  /* detailInfoName */
+  --v-mailbox-detail-info-name-text-color: #206161;
+  --v-mailbox-detail-content-text-color: #8a9a9a;
+  --v-mailbox-mail-list-item-active-bg-color: #d9f5f5;
+  --v-mailbox-mail-list-item-hover-bg-color: #c0e8e8;
+  --v-mailbox-detail-column-bg-color: #f4ffff;
 }
 
 [data-theme="dark"],
@@ -1190,4 +1239,58 @@
   /* loader */
   --v-creator-platform-loader-bg-color: #162424;
   --v-creator-platform-loading-title-text-color: #e4f1f0;
+  /* ========================================
+ *  WorkDetail页面
+ * ======================================== */
+  /* managerContainer */
+  --v-work-detail-manager-container-bg-color: #1a2a2abf;
+  --v-work-detail-manager-title-color: #e8ecee;
+  /* currentInfo */
+  --v-work-detail-current-info-bg-color: #1e3232;
+  /* avatarSidebar */
+  --v-work-detail-avatar-sidebar-bg-color: #1e3232;
+  /* deliverableModule */
+  --v-work-detail-deliverable-module-bg-color: #1a2a2a;
+  /* backButton */
+  --v-work-detail-back-button-bg-color: #1e3232;
+  --v-work-detail-email-button-text-color: #1a2a2a;
+  --v-work-detail-agent-item-hover-bg-color: #253e3e;
+  --v-work-detail-back-button-hover-text-color: #e8ecee;
+  --v-work-detail-container-shadow: 0px 4px 24px 0px #00000066;
+  /* ========================================
+ *  WorkTab页面
+ * ======================================== */
+  /* switch */
+  --v-work-tab-switch-bg-color: #1a2a2a;
+  --v-work-tab-switch-item-active-text-color: #121e1e;
+  /* gantt */
+  --v-work-tab-container-bg-color: #1a2a2abf;
+  --v-work-tab-row-task-text-color: #e8ecee;
+  /* currentTimeLine */
+  --v-work-tab-current-time-line-bg-color: linear-gradient(
+    180deg,
+    #14c9c9 0%,
+    #162424 100%
+  );
+  --v-work-tab-container-shadow: 0px 8px 40px 0px #00000080;
+  /* ========================================
+ *  Mailbox页面
+ * ======================================== */
+  /* dialog */
+  --v-mailbox-dialog-bg-color: #1a2a2a;
+  /* avatarSidebar */
+  --v-mailbox-avatar-sidebar-bg-color: #00000026;
+  --v-mailbox-box-header-text-color: #e8ecee;
+  /* mailListName */
+  --v-mailbox-mail-list-name-text-color: #e8ecee;
+  /* mailListTitle */
+  --v-mailbox-mail-list-title-text-color: #e8ecee;
+  /* detailHeaderTitle */
+  --v-mailbox-detail-header-title-text-color: #e8ecee;
+  --v-mailbox-detail-info-name-text-color: #e8ecee;
+  /* detailContent */
+  --v-mailbox-detail-content-text-color: #e8ecee;
+  --v-mailbox-mail-list-item-active-bg-color: #1e3232;
+  --v-mailbox-mail-list-item-hover-bg-color: #253e3e;
+  --v-mailbox-detail-column-bg-color: #00000014;
 }
