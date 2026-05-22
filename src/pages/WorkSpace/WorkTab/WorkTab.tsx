@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "antd";
 import ProjectFlowChart from "@/components/ProjectMonitoring/ProjectFlowChart";
+import type { TeamMember as ApiTeamMember } from "@/api";
 import styles from "./WorkTab.module.css";
 import type {
   WorkSpaceData,
@@ -330,7 +331,19 @@ const WorkTab = ({ data }: WorkTabProps) => {
 
       {activeTab === "task" && (
         <div className={styles.taskModule}>
-          <ProjectFlowChart hideBg />
+          <ProjectFlowChart
+            hideBg
+            tasksOnly
+            roundId={data.roundId ?? undefined}
+            topologyData={data.topologyData}
+            teamMembers={
+              // Runtime payload is the same DRF serializer that supplies
+              // ApiTeamMember in Monitoring; useRoundTableData's local
+              // interface is just narrower. Cast to satisfy the structural
+              // typecheck without copying every field through.
+              data.teamMembersRaw as unknown as ApiTeamMember[]
+            }
+          />
         </div>
       )}
     </div>

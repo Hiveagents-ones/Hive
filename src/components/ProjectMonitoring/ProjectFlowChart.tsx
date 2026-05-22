@@ -81,10 +81,27 @@ interface StageCell {
   getTargetCellId?: () => string;
 }
 
-/** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点 */
+/** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点。
+ *  ``tasksOnly`` 模式下完全不补占位 — 仅渲染真实的 TaskBoard 数据，
+ *  没有数据时返回空 pipeline。 */
 function ensureCompleteTopology(
   data: TopologyResponse | null,
+  tasksOnly = false,
 ): TopologyResponse {
+  if (tasksOnly) {
+    if (!data) {
+      return {
+        execution_round_id: "",
+        round_number: 0,
+        max_rounds: 3,
+        status: "waiting",
+        pipeline: [],
+        edges: [],
+        progress: { completed_nodes: 0, total_nodes: 0, percent: 0 },
+      };
+    }
+    return data;
+  }
   if (!data) {
     // 完全没有数据时，返回全骨架
     const pipeline = FIXED_STAGES.map((s) => ({
@@ -321,6 +338,10 @@ interface ProjectFlowChartProps {
   roundResult?: RoundCompletedEvent | null;
   /** 是否隐藏默认背景色（用于嵌套在其他有背景色的容器中） */
   hideBg?: boolean;
+  /** 仅渲染 Project TaskBoard + Agent TaskBoard 与连边；不渲染 env/plan/
+   *  accept/deliver 占位骨架与底部 StepBar。用于 WorkSpace 任务 tab 等
+   *  只关心任务对应关系的视图。 */
+  tasksOnly?: boolean;
 }
 
 // ─── 常量 ───────────────────────────────────────────────────────────
@@ -439,7 +460,11 @@ function truncateLabel(text: string, maxLen = 18): string {
 }
 
 // ─── 核心：将 API 数据转换为 X6 节点和边（双行二部图布局）──────────
-function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]) {
+function buildX6NodesAndEdges(
+  data: TopologyResponse,
+  teamMembers?: TeamMember[],
+  tasksOnly = false,
+) {
   const nodes: Record<string, unknown>[] = [];
   const edges: Record<string, unknown>[] = [];
 
@@ -500,9 +525,9 @@ function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]
 
   // ── 紧凑里程碑行（env + plan） ──
   let yOffset = 0;
-  const preStages = data.pipeline.filter(
-    (s) => s.id === "env" || s.id === "plan",
-  );
+  const preStages = tasksOnly
+    ? []
+    : data.pipeline.filter((s) => s.id === "env" || s.id === "plan");
   if (preStages.length > 0) {
     const compactTotalW = preStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
     let cx = CANVAS_CENTER_X - compactTotalW / 2;
@@ -789,9 +814,9 @@ function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]
 
   // ── 紧凑里程碑行（accept + deliver） ──
   const postY = subRowContentY + maxGroupH + STAGE_GAP;
-  const postStages = data.pipeline.filter(
-    (s) => s.id === "accept" || s.id === "deliver",
-  );
+  const postStages = tasksOnly
+    ? []
+    : data.pipeline.filter((s) => s.id === "accept" || s.id === "deliver");
   if (postStages.length > 0) {
     const compactTotalW = postStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
     let cx = CANVAS_CENTER_X - compactTotalW / 2;
@@ -972,6 +997,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   onOpenAgentDrawer,
   roundResult,
   hideBg = false,
+  tasksOnly = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
@@ -1006,10 +1032,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
 
   // 优先用 SSE 推送的 topologyData，否则使用 REST 获取的
   const rawTopologyData = propsTopologyData || localTopologyData;
-  // 确保所有必经阶段（env/plan/exec/accept/deliver）始终可见
+  // 确保所有必经阶段（env/plan/exec/accept/deliver）始终可见;
+  // tasksOnly 模式跳过补齐，只展示真实任务节点。
   const topologyData = useMemo(
-    () => ensureCompleteTopology(rawTopologyData),
-    [rawTopologyData],
+    () => ensureCompleteTopology(rawTopologyData, tasksOnly),
+    [rawTopologyData, tasksOnly],
   );
 
   // REST fallback：SSE 没有推送 topology_init 时，主动调 API
@@ -1330,7 +1357,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
       });
 
-      const { nodes, edges } = buildX6NodesAndEdges(topologyData, teamMembers);
+      const { nodes, edges } = buildX6NodesAndEdges(
+        topologyData,
+        teamMembers,
+        tasksOnly,
+      );
       graph.addNodes(nodes);
       graph.addEdges(edges);
       renderedTopologyIdRef.current = currentId;
@@ -1460,7 +1491,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         });
       }
     }
-  }, [topologyData]);
+  }, [topologyData, tasksOnly]);
 
   // ─── 展开/收起枝丫 ───────────────────────────────────────────────
   useEffect(() => {
@@ -1890,8 +1921,15 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         )}
       </div>
 
-      {/* 底部步骤条 */}
-      <StepBar steps={steps} isFullscreen={false} currentStep={currentStep} hideBg={hideBg} />
+      {/* 底部步骤条 — tasksOnly 模式下不渲染（只展示任务关系图）。 */}
+      {!tasksOnly && (
+        <StepBar
+          steps={steps}
+          isFullscreen={false}
+          currentStep={currentStep}
+          hideBg={hideBg}
+        />
+      )}
 
       {/* 调试信息 */}
       {import.meta.env.DEV && rawTopologyData && (
