@@ -165,7 +165,7 @@ const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
 
   return (
     <div className={styles.workDetailContainer}>
-      <div className={styles.managerContainer}>
+      <div className={`${styles.managerContainer} workspace-manager`}>
         {/* header  */}
         <div className={styles.managerHeader}>
           <Avatar size={51} icon={<UserOutlined />} />
@@ -203,7 +203,7 @@ const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
         </div>
       </div>
       {/* agent  detail  */}
-      <div className={styles.agentDetail}>
+      <div className={`${styles.agentDetail} workspace-agent`}>
         {selectedAgent ? (
           <>
             {/* Detail Header */}
@@ -392,7 +392,7 @@ const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
             <div className={styles.agentTitle}>Agent 团队</div>
             <div className={styles.agentList}>
               {agents.length === 0 ? (
-                <div style={{ padding: 24, opacity: 0.6 }}>
+                <div style={{ padding: 24, color: "#8a9a9a" }}>
                   {loading ? "正在加载 agent…" : "暂无 agent"}
                 </div>
               ) : (

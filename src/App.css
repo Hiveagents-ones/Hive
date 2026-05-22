@@ -665,6 +665,8 @@
   --v-work-detail-agent-item-hover-bg-color: #c0e8e8;
   --v-work-detail-back-button-hover-text-color: #1a2a2a;
   --v-work-detail-container-shadow: 0px 4px 24px 0px rgba(0, 0, 0, 0.1);
+  --v-work-module-shadow:
+    0 32px 16px -16px rgba(0, 0, 0, 0.22);
   /* ========================================
  *  WorkTab页面
  * ======================================== */
@@ -1257,6 +1259,8 @@
   --v-work-detail-agent-item-hover-bg-color: #253e3e;
   --v-work-detail-back-button-hover-text-color: #e8ecee;
   --v-work-detail-container-shadow: 0px 4px 24px 0px #00000066;
+  --v-work-module-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
   /* ========================================
  *  WorkTab页面
  * ======================================== */

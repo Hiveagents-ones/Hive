@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "antd";
 import ProjectFlowChart from "@/components/ProjectMonitoring/ProjectFlowChart";
+import type { TeamMember as ApiTeamMember } from "@/api";
 import styles from "./WorkTab.module.css";
 import type {
   WorkSpaceData,
@@ -8,23 +8,11 @@ import type {
   WorkGanttTask,
 } from "../useWorkSpaceData";
 
-const tabs = [
-  { key: "gantt", label: "甘特图" },
-  { key: "task", label: "任务" },
-];
-
 const STATUS_BAR_COLOR: Record<WorkAgentStatusType, string> = {
   waiting: "#9E762F",
   working: "#2973A3",
   done: "#63BB37",
   error: "#E15858",
-};
-
-const STATUS_CLASS: Record<WorkAgentStatusType, string> = {
-  waiting: styles.statusWaiting ?? "",
-  working: styles.statusWorking ?? "",
-  done: styles.statusDone ?? "",
-  error: styles.statusError ?? "",
 };
 
 const MIN_PX_PER_MIN = 1;
@@ -304,41 +292,73 @@ interface WorkTabProps {
 }
 
 const WorkTab = ({ data }: WorkTabProps) => {
-  const [activeTab, setActiveTab] = useState("gantt");
+  const ganttRef = useRef<HTMLDivElement>(null);
+  const taskRef = useRef<HTMLDivElement>(null);
   const { ganttTasks, loading } = data;
+
+  // Mirror left-column block heights onto the right-column blocks so the
+  // gantt aligns with WorkDetail.managerContainer and the task graph
+  // aligns with WorkDetail.agentDetail. Left side is the source of truth
+  // because its content (manager card / agent list) decides each block's
+  // natural height.
+  useEffect(() => {
+    const manager = document.querySelector(".workspace-manager");
+    const agent = document.querySelector(".workspace-agent");
+    const ganttEl = ganttRef.current;
+    const taskEl = taskRef.current;
+    if (!manager || !agent || !ganttEl || !taskEl) return;
+
+    // 同步设置一次高度，避免子组件在 ResizeObserver 异步回调前拿到 0 尺寸
+    const managerH = manager.getBoundingClientRect().height;
+    const agentH = agent.getBoundingClientRect().height;
+    ganttEl.style.height = `${managerH}px`;
+    taskEl.style.height = `${agentH}px`;
+
+    const ro = new ResizeObserver(() => {
+      const mH = manager.getBoundingClientRect().height;
+      const aH = agent.getBoundingClientRect().height;
+      ganttEl.style.height = `${mH}px`;
+      taskEl.style.height = `${aH}px`;
+    });
+
+    ro.observe(manager);
+    ro.observe(agent);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div className={styles.workTabContainer}>
-      <div className={styles.switch}>
-        {tabs.map((tab) => (
-          <Button
-            key={tab.key}
-            type="text"
-            className={`${styles.switchItem} ${
-              activeTab === tab.key ? styles.switchItemActive : ""
-            }`}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-          </Button>
-        ))}
+      {/* 甘特图 */}
+      <div className={styles.gantt} ref={ganttRef}>
+        <div className={styles.moduleTitle}>
+          <span className={styles.titleLine} />
+          <span>时间线</span>
+        </div>
+        <GanttCanvas tasks={ganttTasks} loading={loading} />
       </div>
 
-      {activeTab === "gantt" && (
-        <GanttCanvas tasks={ganttTasks} loading={loading} />
-      )}
-
-      {activeTab === "task" && (
-        <div className={styles.taskModule}>
-          <ProjectFlowChart hideBg />
+      {/* 任务图 */}
+      <div className={styles.taskModule} ref={taskRef}>
+        <div className={styles.moduleTitle}>
+          <span className={styles.titleLine} />
+          <span>任务图</span>
         </div>
-      )}
+        <ProjectFlowChart
+          hideBg
+          tasksOnly
+          roundId={data.roundId ?? undefined}
+          topologyData={data.topologyData}
+          teamMembers={
+            // Runtime payload is the same DRF serializer that supplies
+            // ApiTeamMember in Monitoring; useRoundTableData's local
+            // interface is just narrower. Cast to satisfy the structural
+            // typecheck without copying every field through.
+            data.teamMembersRaw as unknown as ApiTeamMember[]
+          }
+        />
+      </div>
     </div>
   );
 };
-
-// Re-export the unused status class map to silence "declared but not used"
-// warnings — it ships alongside the component for future row-class theming.
-void STATUS_CLASS;
 
 export default WorkTab;

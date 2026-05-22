@@ -22,6 +22,7 @@ import {
   type AgentCollaboration,
   type TeamMember,
 } from "../RoundTableMeeting/useRoundTableData";
+import type { TopologyResponse } from "@/api/execution";
 
 export type WorkAgentStatusType = "working" | "waiting" | "done" | "error";
 
@@ -98,6 +99,11 @@ export interface WorkSpaceData {
   /** Per-agent_no inbox / outbox maps. */
   mailboxInbox: Record<string, WorkMailItem[]>;
   mailboxOutbox: Record<string, WorkMailItem[]>;
+  /** Pass-through for downstream views (e.g. WorkTab → ProjectFlowChart)
+   *  that need the original execution context, not the WorkSpace projections. */
+  roundId: string | null;
+  teamMembersRaw: TeamMember[];
+  topologyData: TopologyResponse | null;
   refresh: () => Promise<void>;
 }
 
@@ -338,6 +344,9 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     ganttTasks,
     mailboxInbox,
     mailboxOutbox,
+    roundId,
+    teamMembersRaw: rt.teamMembers,
+    topologyData: rt.topologyData,
     refresh: rt.refresh,
   };
 }

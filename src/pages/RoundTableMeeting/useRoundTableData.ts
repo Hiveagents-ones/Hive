@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import apiClient from '@/api/client';
 import { keysToCamelCase } from '@/api/utils';
 import { getRealtimeClient, makeChannel, subscribeToChannel } from '@/api/realtime';
+import type {
+  TopologyResponse,
+  TopologyUpdateEvent,
+  TopologyNode,
+} from '@/api/execution';
 
 export interface TeamMember {
   id: number;
@@ -164,6 +169,13 @@ export interface RoundTableData {
    * Null before the first event.
    */
   skillProposalReadyAt: number | null;
+  /**
+   * Latest execution topology snapshot — populated from SSE
+   * ``topology_init`` and incrementally patched by ``topology_update``.
+   * Null until the first event arrives. Consumers that need a guaranteed
+   * value (e.g. ``ProjectFlowChart``) keep their own REST fallback.
+   */
+  topologyData: TopologyResponse | null;
   refresh: () => Promise<void>;
 }
 
@@ -198,6 +210,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
   const [liveCollabs, setLiveCollabs] = useState<LiveCollab[]>([]);
   const [timelineCollabs, setTimelineCollabs] = useState<TimelineCollab[]>([]);
   const [skillProposalReadyAt, setSkillProposalReadyAt] = useState<number | null>(null);
+  const [topologyData, setTopologyData] = useState<TopologyResponse | null>(null);
 
   const fetchAll = async () => {
     if (!roundId) {
@@ -387,6 +400,37 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                   ),
                 )
                 .catch(() => {});
+            } else if (eventType === 'topology_init') {
+              // Snapshot — full graph replacement.
+              setTopologyData(msg as unknown as TopologyResponse);
+            } else if (eventType === 'topology_update') {
+              // Incremental patch — same shape as useExecutionStream's
+              // handler so behavior stays consistent between Monitoring
+              // and WorkSpace consumers.
+              const evt = msg as unknown as TopologyUpdateEvent;
+              setTopologyData((prev) => {
+                if (!prev) return prev;
+                const updated: TopologyResponse = {
+                  ...prev,
+                  pipeline: prev.pipeline.map((stage) => ({
+                    ...stage,
+                    nodes: stage.nodes.map((n) => ({ ...n })),
+                  })),
+                  edges: prev.edges,
+                };
+                for (const update of evt.updates || []) {
+                  for (const stage of updated.pipeline) {
+                    const node = stage.nodes.find((n) => n.id === update.node_id);
+                    if (node) {
+                      node.status = update.status as TopologyNode['status'];
+                      if (update.started_at) node.started_at = update.started_at;
+                      if (update.completed_at) node.completed_at = update.completed_at;
+                    }
+                  }
+                }
+                if (evt.progress) updated.progress = evt.progress;
+                return updated;
+              });
             } else if (
               eventType === 'skill_proposal_ready' ||
               (msg.event as string) === 'skill_proposal_ready'
@@ -447,6 +491,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     liveCollabs,
     timelineCollabs,
     skillProposalReadyAt,
+    topologyData,
     refresh: fetchAll,
   };
 }
