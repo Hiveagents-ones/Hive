@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import apiClient from '@/api/client';
 import { keysToCamelCase } from '@/api/utils';
 import { getRealtimeClient, makeChannel, subscribeToChannel } from '@/api/realtime';
@@ -106,6 +106,7 @@ export interface AgentTaskItem {
   /** Estimated / elapsed minutes; null when planner did not specify. */
   durationMinutes: number | null;
   startedAt: string | null;
+  completedAt: string | null;
   order: number;
 }
 
@@ -276,10 +277,17 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId]);
 
+  // Track whether the next ``subscribed`` event is the initial one (where
+  // ``fetchAll()`` from the REST-snapshot effect already ran) or a
+  // re-subscription after a Centrifugo reconnect (where we need to catch
+  // up on events that fired during the gap).
+  const firstSubscribedRef = useRef(true);
+
   // SSE subscription — independent of REST snapshot, non-fatal on failure
   useEffect(() => {
     if (!roundId) return;
     let cleanup: (() => void) | undefined;
+    firstSubscribedRef.current = true;
     (async () => {
       try {
         const client = await getRealtimeClient();
@@ -387,6 +395,19 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
               setSkillProposalReadyAt(Date.now());
             }
           },
+          (_recovered: boolean) => {
+            // Fires on every ``subscribed`` event, including reconnects.
+            // Centrifugo's ``recovered`` flag is unreliable when the
+            // server namespace has no history buffer, so we treat ANY
+            // re-subscription after the first as "fully refetch the
+            // snapshot" — that catches up on lifecycle artifacts that
+            // fired during the disconnect window.
+            if (firstSubscribedRef.current) {
+              firstSubscribedRef.current = false;
+              return;
+            }
+            fetchAll();
+          },
         );
         cleanup = () => sub?.cleanup?.();
       } catch {
@@ -394,6 +415,22 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
       }
     })();
     return () => cleanup?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundId]);
+
+  // Page-visibility refetch — when the user switches back to the tab
+  // after a while, the SSE socket may have been suspended by the browser
+  // and reconnected silently. Refetch on visibility-restore so the
+  // snapshot catches up regardless of whether centrifugo recovered events.
+  useEffect(() => {
+    if (!roundId) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchAll();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId]);
 
