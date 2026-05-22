@@ -1,0 +1,161 @@
+
+.title {
+  color: var(--color-brand-primary-active) !important;
+  margin-bottom: 4px;
+  font-family: "Space Grotesk";
+  font-size: 27px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: 0.5px;
+}
+
+.desc {
+  display: block;
+  margin-bottom: 20px;
+  color: var(--color-brand-primary-active) !important;
+  font-family: "Space Grotesk";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-top: 10px;
+  margin-left: 5px;
+}
+.onesAi {
+  color: #9ba8a8;
+  font-family: "Space Grotesk";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 22.4px; /* 160% */
+}
+.uidTime {
+  color: #5A6A6A;
+  font-family: "JetBrains Mono";
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: 1px;
+}
+.card {
+ background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid color-mix(in srgb,  var(--color-nav-item-bg-active) 60%, transparent) !important;
+  border-radius: 8px;
+  padding: 20px;
+  min-height: 600px;
+  box-shadow: 0px 8px 15px 0px #0000001a;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.meta {
+  flex: 1;
+}
+
+.name {
+  font-size: 22px;
+  color: var(--color-brand-primary-active) !important;
+  font-weight: 500;
+}
+
+.badge {
+  color: #fff;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.label {
+  color: #5d7a78;
+  margin-bottom: 4px;
+  display: block;
+}
+.item{
+  /* width: 80%; */
+  margin: 0 70px;
+}
+.indResume{
+  margin-right: 20px;
+}
+.input {
+  /* width: auto; */
+  height: 44px;
+  border: 1px solid color-mix(in srgb,  var(--color-nav-item-bg-active) 40%, transparent) !important;
+  border-radius: 4px;
+  padding: 6px 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  background-color: rgba(19, 194, 194, 0.1) !important;
+}
+.input,
+.textarea {
+  border: 1px solid color-mix(in srgb,  var(--color-nav-item-bg-active) 40%, transparent) !important;
+  background-color: rgba(19, 194, 194, 0.05) !important;
+  color: var(--color-brand-primary-active);
+}
+
+/* 👇 新增：左右两栏布局样式 */
+.formRow {
+  display: flex;
+  gap: 32px;
+  margin-top: 8px;
+  padding: 20px;
+}
+.formLeft {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.formRight {
+  flex: 1;
+}
+.avatarContainer {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  cursor: pointer;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid transparent;
+  transition: all 0.3s ease;
+  text-align: center;
+ 
+}
+
+.avatarContainer:hover {
+  border-color: #1890ff;
+}
+
+.avatarOverlay {
+  position: absolute;
+  top: 50px;
+  left: 48px;
+  width: 20px;
+  height: 20px;
+  background: var(--color-brand-primary-lightest);
+  display: flex;
+  border: 1px solid var(--color-nav-item-bg-active);
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease;
+  border-radius: 50%;
+   z-index: 1;
+}
+.divider {
+  width: 100%;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--color-nav-item-bg-active) 40%, transparent) !important;
+  margin-top: 35px;
+}
