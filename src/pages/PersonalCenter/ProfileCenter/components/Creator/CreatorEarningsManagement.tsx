@@ -61,7 +61,7 @@ const CreatorEarningsManagement: React.FC = () => {
         </div>
         <div className={styles.formItem}>
           <div className={styles.formLabel}>收款账号</div>
-          <Input placeholder="4321 3000 XXXX XXXX" className={styles.input} />
+          <Input placeholder="请输入收款账号" className={styles.input} />
         </div>
         <Button type="primary" className={styles.saveBtn}>
           保存设置

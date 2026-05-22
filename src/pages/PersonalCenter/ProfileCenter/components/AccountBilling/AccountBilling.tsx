@@ -184,7 +184,7 @@ export const AccountBilling: React.FC = () => {
             <div className={styles.formItem}>
               <Text className={styles.formLab}>发票抬头</Text>
               <Input
-                defaultValue="上海乙岁科技有限公司"
+                placeholder="请输入发票抬头"
                 className={styles.formInput}
               />
             </div>
@@ -192,7 +192,7 @@ export const AccountBilling: React.FC = () => {
             <div className={styles.formItem}>
               <Text className={styles.formLab}>纳税人识别号</Text>
               <Input
-                defaultValue="91310115MAEB2UMG6U"
+                placeholder="请输入纳税人识别号"
                 className={styles.formInput}
               />
             </div>
@@ -200,7 +200,7 @@ export const AccountBilling: React.FC = () => {
             <div className={styles.formItem}>
               <Text className={styles.formLab}>发票金额</Text>
               <Input
-                defaultValue="50000"
+                placeholder="请输入发票金额"
                 className={styles.formInput}
                 onInput={handleAmountInput}
               />
@@ -209,7 +209,7 @@ export const AccountBilling: React.FC = () => {
             <div className={styles.formItem}>
               <Text className={styles.formLab}>邮箱</Text>
               <Input
-                defaultValue="p11820236@qq.com"
+                placeholder="请输入邮箱"
                 className={styles.formInput}
                 onInput={handleEmailInput}
               />

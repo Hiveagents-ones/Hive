@@ -104,7 +104,7 @@ export const HelpCenter: React.FC = () => {
             <Text type="secondary" className={styles.feedSub}>
               反馈类型
             </Text>
-            <Input placeholder="开发票开错金额了" className={styles.feedInp} />
+            <Input placeholder="请输入反馈类型" className={styles.feedInp} />
           </div>
           <div className={styles.feedItem}>
             <Text type="secondary" className={styles.feedSub}>
@@ -112,7 +112,7 @@ export const HelpCenter: React.FC = () => {
             </Text>
             <Input.TextArea
               rows={6}
-              placeholder="开发票开错金额了开发票开错金额了开发票开错金额了开发票开错金额了"
+              placeholder="请输入详细描述"
               className={styles.feedText}
             />
           </div>

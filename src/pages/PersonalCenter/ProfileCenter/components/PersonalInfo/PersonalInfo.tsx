@@ -195,13 +195,13 @@ const PersonalInfo = () => {
           <div className={styles.formLeft}>
             <div className={styles.item}>
               <Text className={styles.label}>昵称</Text>
-              <Input defaultValue="MEIKO" className={styles.input} />
+              <Input placeholder="请输入昵称" className={styles.input} />
             </div>
 
             <div className={styles.item}>
               <Text className={styles.label}>手机号</Text>
               <Input
-                defaultValue="18721750957"
+                placeholder="请输入手机号"
                 className={styles.input}
                 onInput={handlePhoneInput}
                 maxLength={11}
@@ -211,7 +211,7 @@ const PersonalInfo = () => {
             <div className={styles.item}>
               <Text className={styles.label}>邮箱</Text>
               <Input
-                defaultValue="p11820236@live.ac.uk"
+                placeholder="请输入邮箱"
                 className={styles.input}
                 onInput={handleEmailInput}
               />
