@@ -33,11 +33,17 @@ const WorkTab = ({ data }: WorkTabProps) => {
     const taskEl = taskRef.current;
     if (!manager || !agent || !ganttEl || !taskEl) return;
 
+    // 同步设置一次高度，避免子组件在 ResizeObserver 异步回调前拿到 0 尺寸
+    const managerH = manager.getBoundingClientRect().height;
+    const agentH = agent.getBoundingClientRect().height;
+    ganttEl.style.height = `${managerH}px`;
+    taskEl.style.height = `${agentH}px`;
+
     const ro = new ResizeObserver(() => {
-      const managerH = manager.getBoundingClientRect().height;
-      const agentH = agent.getBoundingClientRect().height;
-      ganttEl.style.height = `${managerH}px`;
-      taskEl.style.height = `${agentH}px`;
+      const mH = manager.getBoundingClientRect().height;
+      const aH = agent.getBoundingClientRect().height;
+      ganttEl.style.height = `${mH}px`;
+      taskEl.style.height = `${aH}px`;
     });
 
     ro.observe(manager);
