@@ -14,10 +14,20 @@ import styles from "./Settings.module.css";
 
 const { Text } = Typography;
 
+// 语言状态到显示文本的映射
+const LANG_MAP: Record<string, string> = {
+  zh: "简体中文",
+  en: "English",
+  ru: "Русский"
+};
+
 export const Settings: React.FC = () => {
   const [lang, setLang] = useState("zh");
   const [theme, setTheme] = useState("light");
   const [pwdModalVisible, setPwdModalVisible] = useState(false);
+
+  // 当前语言的显示文本
+  const currentLangText = LANG_MAP[lang] || "简体中文";
 
   return (
     <div className={styles.setWrap}>
@@ -129,7 +139,8 @@ export const Settings: React.FC = () => {
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>语言</Text>
-              <div className={styles.itemDetail}>当前：简体中文</div>
+              {/* ✅ 这里的文本会随 lang 状态自动更新 */}
+              <div className={styles.itemDetail}>当前：{currentLangText}</div>
             </div>
             <Select
               value={lang}

@@ -131,7 +131,6 @@
   display: block;
   color: var(--color-brand-secondary);
   font-size: 12px;
-  /* margin-bottom: 8px; */
 }
 .statCol {
   display: flex;
@@ -305,12 +304,9 @@
   color: #3ac1b3;
 }
 
-/* 已回复内容 */
 .replyBlock {
-  /* background-color: rgba(58, 193, 179, 0.05); */
   border-left: 2px solid var(--color-nav-item-bg-active);
   padding: 0 12px;
-  /* border-radius: 8px; */
   margin-left: 52px;
   margin-top: 20px;
 }
@@ -621,7 +617,6 @@
 .scrollableContent::-webkit-scrollbar-track {
   background-color: transparent;
 }
-/* ====================== 我的 Skill 头部样式 ====================== */
 .skillPageHeader {
   display: flex;
   justify-content: space-between;
@@ -665,12 +660,12 @@
   height: 44px;
 }
 
-/* ====================== Skill 卡片样式 ====================== */
 .skillGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   margin-bottom: 24px;
+  align-items: start; 
 }
 
 .skillHeader {
