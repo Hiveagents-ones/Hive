@@ -52,20 +52,44 @@
   color: var(--v-work-tab-switch-item-active-text-color) !important;
 }
 
+.moduleTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #24a4a4;
+  font-size: 20px;
+  font-weight: 700;
+  flex: none;
+  margin-bottom: 12px;
+}
+
+.titleLine {
+  width: 4px;
+  height: 20px;
+  background: #3ac1b3;
+  border-radius: 2px;
+  flex: none;
+}
+
+.taskModule .moduleTitle {
+  margin-top: 16px;
+}
+
 /* ===== Gantt ===== */
 
 .gantt {
-  flex: 1;
+  flex: none;
   min-height: 0;
-  margin-top: 16px;
+  margin-top: 0;
   background: var(--v-work-tab-container-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 16px;
-  box-shadow: var(--v-work-tab-container-shadow);
+  box-shadow: var(--v-work-module-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding: 16px 24px;
+  box-sizing: border-box;
 }
 
 .ganttHeader {
@@ -198,17 +222,18 @@
 /* ===== Task Module ===== */
 
 .taskModule {
-  flex: 1;
+  flex: none;
   min-height: 0;
-  margin-top: 16px;
+  margin-top: 20px;
   background: var(--v-work-tab-container-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 16px;
-  box-shadow: var(--v-work-tab-container-shadow);
+  box-shadow: var(--v-work-module-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: 0 20px;
+  box-sizing: border-box;
 }
 
 .taskModule :global(.flowchart-root) {

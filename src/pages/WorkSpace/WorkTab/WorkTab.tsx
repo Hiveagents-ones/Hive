@@ -1,13 +1,7 @@
-import { useMemo, useState } from "react";
-import { Button } from "antd";
+import { useMemo, useRef, useEffect } from "react";
 import ProjectFlowChart from "@/components/ProjectMonitoring/ProjectFlowChart";
 import styles from "./WorkTab.module.css";
 import type { WorkSpaceData, WorkAgentStatusType } from "../useWorkSpaceData";
-
-const tabs = [
-  { key: "gantt", label: "甘特图" },
-  { key: "task", label: "任务" },
-];
 
 const STATUS_BAR_COLOR: Record<WorkAgentStatusType, string> = {
   waiting: "#9E762F",
@@ -28,8 +22,28 @@ interface WorkTabProps {
 }
 
 const WorkTab = ({ data }: WorkTabProps) => {
-  const [activeTab, setActiveTab] = useState("gantt");
+  const ganttRef = useRef<HTMLDivElement>(null);
+  const taskRef = useRef<HTMLDivElement>(null);
   const { ganttTasks, loading } = data;
+
+  useEffect(() => {
+    const manager = document.querySelector(".workspace-manager");
+    const agent = document.querySelector(".workspace-agent");
+    const ganttEl = ganttRef.current;
+    const taskEl = taskRef.current;
+    if (!manager || !agent || !ganttEl || !taskEl) return;
+
+    const ro = new ResizeObserver(() => {
+      const managerH = manager.getBoundingClientRect().height;
+      const agentH = agent.getBoundingClientRect().height;
+      ganttEl.style.height = `${managerH}px`;
+      taskEl.style.height = `${agentH}px`;
+    });
+
+    ro.observe(manager);
+    ro.observe(agent);
+    return () => ro.disconnect();
+  }, []);
 
   // Compute the visible window from the data itself so the axis stays
   // honest even if the round starts at 09:00 or 23:30. Falls back to a
@@ -55,79 +69,70 @@ const WorkTab = ({ data }: WorkTabProps) => {
 
   return (
     <div className={styles.workTabContainer}>
-      <div className={styles.switch}>
-        {tabs.map((tab) => (
-          <Button
-            key={tab.key}
-            type="text"
-            className={`${styles.switchItem} ${
-              activeTab === tab.key ? styles.switchItemActive : ""
-            }`}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </div>
-
-      {activeTab === "gantt" && (
-        <div className={styles.gantt}>
-          {/* Header */}
-          <div className={styles.ganttHeader}>
-            <span>负责人</span>
-            <span>任务</span>
-            <span>状态</span>
-            {timeSlots.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </div>
-          <div className={styles.ganttDivider} />
-          {/* Body */}
-          <div className={styles.ganttBody}>
-            {ganttTasks.length === 0 ? (
-              <div style={{ padding: 24, opacity: 0.6 }}>
-                {loading ? "正在加载任务…" : "本轮还没有任务"}
-              </div>
-            ) : (
-              ganttTasks.map((task, idx) => {
-                const leftPct = ((task.startHour - axisStart) / axisSpan) * 100;
-                const widthPct = (task.duration / axisSpan) * 100;
-                return (
-                  <div key={idx} className={styles.ganttRow}>
-                    <span className={styles.rowOwner}>{task.ownerName}</span>
-                    <span className={styles.rowTask}>{task.name}</span>
-                    <span
-                      className={`${styles.rowStatus} ${styles[STATUS_CLASS[task.status]] ?? ""}`}
+      {/* 甘特图 */}
+      <div className={styles.gantt} ref={ganttRef}>
+        <div className={styles.moduleTitle}>
+          <span className={styles.titleLine} />
+          <span>时间线</span>
+        </div>
+        {/* Header */}
+        <div className={styles.ganttHeader}>
+          <span>负责人</span>
+          <span>任务</span>
+          <span>状态</span>
+          {timeSlots.map((t) => (
+            <span key={t}>{t}</span>
+          ))}
+        </div>
+        <div className={styles.ganttDivider} />
+        {/* Body */}
+        <div className={styles.ganttBody}>
+          {ganttTasks.length === 0 ? (
+            <div style={{ padding: 24, color: "#8a9a9a" }}>
+              {loading ? "正在加载任务…" : "本轮还没有任务"}
+            </div>
+          ) : (
+            ganttTasks.map((task, idx) => {
+              const leftPct = ((task.startHour - axisStart) / axisSpan) * 100;
+              const widthPct = (task.duration / axisSpan) * 100;
+              return (
+                <div key={idx} className={styles.ganttRow}>
+                  <span className={styles.rowOwner}>{task.ownerName}</span>
+                  <span className={styles.rowTask}>{task.name}</span>
+                  <span
+                    className={`${styles.rowStatus} ${styles[STATUS_CLASS[task.status]] ?? ""}`}
+                  >
+                    {task.statusLabel}
+                  </span>
+                  <div className={styles.ganttRowTimeline}>
+                    <div
+                      className={styles.timeBar}
+                      style={{
+                        left: `${Math.max(0, leftPct)}%`,
+                        width: `${Math.max(2, widthPct)}%`,
+                        background: STATUS_BAR_COLOR[task.status],
+                      }}
                     >
-                      {task.statusLabel}
-                    </span>
-                    <div className={styles.ganttRowTimeline}>
-                      <div
-                        className={styles.timeBar}
-                        style={{
-                          left: `${Math.max(0, leftPct)}%`,
-                          width: `${Math.max(2, widthPct)}%`,
-                          background: STATUS_BAR_COLOR[task.status],
-                        }}
-                      >
-                        {task.name}
-                      </div>
+                      {task.name}
                     </div>
                   </div>
-                );
-              })
-            )}
-            {/* Current time line */}
-            <div className={styles.currentTimeLine} />
-          </div>
+                </div>
+              );
+            })
+          )}
+          {/* Current time line */}
+          <div className={styles.currentTimeLine} />
         </div>
-      )}
+      </div>
 
-      {activeTab === "task" && (
-        <div className={styles.taskModule}>
-          <ProjectFlowChart hideBg />
+      {/* 任务模块 */}
+      <div className={styles.taskModule} ref={taskRef}>
+        <div className={styles.moduleTitle}>
+          <span className={styles.titleLine} />
+          <span>任务图</span>
         </div>
-      )}
+        <ProjectFlowChart hideBg />
+      </div>
     </div>
   );
 };
