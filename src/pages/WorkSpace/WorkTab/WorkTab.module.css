@@ -7,61 +7,56 @@
   overflow: hidden;
 }
 
-.switch {
+/* ===== Module title (shared by both blocks) ===== */
+
+.moduleTitle {
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: 249px;
-  height: 51px;
-  padding: 4px;
-  background: var(--v-work-tab-switch-bg-color);
-  border: 1px solid #3ac1b314;
-  border-radius: 16px;
-  box-sizing: border-box;
+  gap: 8px;
+  color: #24a4a4;
+  font-size: 20px;
+  font-weight: 700;
+  flex: none;
+  margin-bottom: 12px;
+}
+
+.titleLine {
+  width: 4px;
+  height: 20px;
+  background: #3ac1b3;
+  border-radius: 2px;
   flex: none;
 }
 
-.switchItem {
-  flex: 1;
-  height: 100%;
-  padding: 0 !important;
-  border-radius: 10px !important;
-  font-size: 12px !important;
-  color: #5a6a6a !important;
-  background: transparent !important;
-  border: none !important;
-  line-height: 1 !important;
+.taskModule .moduleTitle {
+  margin-top: 16px;
+}
+
+/* ===== Gantt (absolute-time canvas) =====
+ *
+ * Outer ``.gantt`` is the bordered card that mirrors the height of
+ * WorkDetail's manager card (set by JS via ResizeObserver). Inside it
+ * sits ``.moduleTitle`` and the gantt canvas (``.ganttWrapper`` /
+ * ``.ganttEmpty``), the latter consumes all remaining vertical space.
+ */
+
+.gantt {
+  flex: none;
+  min-height: 0;
+  background: var(--v-work-tab-container-bg-color);
+  border: 1px solid #3ac1b333;
+  border-radius: 16px;
+  box-shadow: var(--v-work-module-shadow);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 24px;
+  box-sizing: border-box;
 }
-
-.switchItem:hover {
-  color: #8a9a9a !important;
-  background: transparent !important;
-}
-
-.switchItemActive {
-  background: #3ac1b3 !important;
-  color: var(--v-work-tab-switch-item-active-text-color) !important;
-  box-shadow: 0px 2px 12px 0px #3ac1b340;
-}
-
-.switchItemActive:hover {
-  background: #3ac1b3 !important;
-  color: var(--v-work-tab-switch-item-active-text-color) !important;
-}
-
-/* ===== Gantt (absolute-time version) ===== */
 
 .ganttWrapper {
   flex: 1;
   min-height: 0;
-  margin-top: 16px;
-  background: var(--v-work-tab-container-bg-color);
-  border: 1px solid #3ac1b333;
-  border-radius: 16px;
-  box-shadow: var(--v-work-tab-container-shadow);
   display: flex;
   overflow: hidden;
   /* Each row has its own height; total fits in this container. */
@@ -70,11 +65,6 @@
 .ganttEmpty {
   flex: 1;
   min-height: 0;
-  margin-top: 16px;
-  background: var(--v-work-tab-container-bg-color);
-  border: 1px solid #3ac1b333;
-  border-radius: 16px;
-  box-shadow: var(--v-work-tab-container-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,45 +234,33 @@
   border-radius: 3px;
 }
 
-.statusWaiting {
-  color: #9e762f;
-}
-
-.statusWorking {
-  color: #2973a3;
-}
-
-.statusDone {
-  color: #63bb37;
-}
-
-.statusError {
-  color: #e15858;
-}
-
 /* ===== Task Module ===== */
 
 .taskModule {
-  flex: 1;
+  flex: none;
   min-height: 0;
-  margin-top: 16px;
+  margin-top: 20px;
   background: var(--v-work-tab-container-bg-color);
   border: 1px solid #3ac1b333;
   border-radius: 16px;
-  box-shadow: var(--v-work-tab-container-shadow);
+  box-shadow: var(--v-work-module-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: 0 20px;
+  box-sizing: border-box;
 }
 
 .taskModule :global(.flowchart-root) {
-  height: 100% !important;
+  flex: 1 !important;
+  min-height: 0 !important;
   display: flex !important;
   flex-direction: column !important;
+  height: 100% !important;
 }
 
 .taskModule :global(.flowchart-container) {
   flex: 1 !important;
-  height: auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
 }

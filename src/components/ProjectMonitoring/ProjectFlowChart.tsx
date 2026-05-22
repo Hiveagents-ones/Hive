@@ -959,33 +959,20 @@ const StepBar: React.FC<{
   );
 };
 
-// ───让流程图居中显示 ───────────────────────────────────
-const centerGraphInContainer = (graph: Graph, container: HTMLElement) => {
+// ─── 让流程图居中显示 ───────────────────────────────────
+const centerGraphInContainer = (
+  graph: Graph,
+  container: HTMLElement,
+  options?: { maxScale?: number },
+) => {
   if (!graph || !container) return;
-
-  // 1. 重置缩放比例到合适范围
+  // 先重置缩放为 1，否则 zoomToFit 会基于当前 scale 计算，导致结果错误
+  graph.zoomTo(1);
   graph.zoomToFit({
-    padding: 40, // 容器内边距
-    maxScale: 1, // 最大缩放比例（非全屏时不放大超过1）
-    minScale: 0.3, // 最小缩放比例
+    padding: 40,
+    maxScale: options?.maxScale ?? 1,
+    minScale: 0.3,
   });
-
-  // 2. 计算容器中心并让图表居中
-  const containerRect = container.getBoundingClientRect();
-  const graphRect = graph.getContentBBox(); // 获取图表内容的包围盒
-
-  // 计算居中偏移量
-  const centerX =
-    containerRect.width / 2 - (graphRect.x + graphRect.width / 2) + 200;
-  const centerY =
-    containerRect.height / 2 - (graphRect.y + graphRect.height / 2) + 200;
-
-  // 应用平移使图表居中
-  graph.translate(centerX, centerY);
-
-  // 3. 确保画布滚动到容器中心（处理容器滚动条）
-  container.scrollTop = (container.scrollHeight - container.clientHeight) / 2;
-  container.scrollLeft = (container.scrollWidth - container.clientWidth) / 2;
 };
 
 // ─── 主组件 ────────────────────────────────────────────────────────
@@ -1247,32 +1234,6 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         document.documentElement.style.overflow = "";
       }
 
-      setTimeout(() => {
-        if (graphRef.current && containerRef.current) {
-          const graph = graphRef.current;
-          const container = containerRef.current;
-
-          if (isCurrentlyFullscreen) {
-            // 进入全屏：适配全屏尺寸
-            const width = document.documentElement.clientWidth;
-            const height = document.documentElement.clientHeight;
-            graph.resize(width, height);
-            graph.zoomToFit({
-              padding: 40,
-              maxScale: 1.2,
-              minScale: 0.3,
-            });
-          } else {
-            // 退出全屏：恢复容器尺寸并居中图表
-            const width = container.clientWidth;
-            const height = container.clientHeight;
-
-            graph.resize(width, height);
-            // 退出全屏后强制让图表居中
-            centerGraphInContainer(graph, container);
-          }
-        }
-      }, 150);
     };
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
@@ -1293,6 +1254,74 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       document.documentElement.style.overflow = "";
     };
   }, []);
+
+  // 监听容器尺寸变化，在容器获得有效尺寸后自动 resize 并居中
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const container = containerRef.current;
+
+    const ro = new ResizeObserver((entries) => {
+      const { width, height } = entries[0].contentRect;
+      const graph = graphRef.current;
+      if (!graph || width === 0 || height === 0) return;
+      graph.resize(width, height);
+      container.style.width = "100%";
+      container.style.height = "100%";
+      centerGraphInContainer(graph, container);
+    });
+
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, []);
+
+  // 全屏状态变化后 resize 并居中：轮询等待容器尺寸稳定后再执行
+  useEffect(() => {
+    if (!graphRef.current || !containerRef.current) return;
+    const graph = graphRef.current;
+    const container = containerRef.current;
+
+    let lastW = -1;
+    let lastH = -1;
+    let stableFrames = 0;
+    let rafId = 0;
+
+    const check = () => {
+      const w = isFullscreen
+        ? document.documentElement.clientWidth
+        : container.clientWidth;
+      const h = isFullscreen
+        ? document.documentElement.clientHeight
+        : container.clientHeight;
+
+      if (w === lastW && h === lastH && w > 0 && h > 0) {
+        stableFrames++;
+        if (stableFrames >= 3) {
+          graph.resize(w, h);
+          container.style.width = "100%";
+          container.style.height = "100%";
+          centerGraphInContainer(graph, container, {
+            maxScale: isFullscreen ? 1.2 : 1,
+          });
+          return;
+        }
+      } else {
+        stableFrames = 0;
+        lastW = w;
+        lastH = h;
+      }
+
+      rafId = requestAnimationFrame(check);
+    };
+
+    const timer = setTimeout(() => {
+      rafId = requestAnimationFrame(check);
+    }, 100);
+
+    return () => {
+      clearTimeout(timer);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isFullscreen]);
 
   // 组件卸载时销毁 Graph 实例
   useEffect(() => {
@@ -1333,10 +1362,13 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         graphRef.current = null;
       }
 
+      const container = containerRef.current;
+      const initW = Math.max(container.clientWidth, 1);
+      const initH = Math.max(container.clientHeight, 1);
       const graph = new Graph({
-        container: containerRef.current,
-        width: containerRef.current.clientWidth,
-        height: containerRef.current.clientHeight,
+        container,
+        width: initW,
+        height: initH,
         panning: true,
         mousewheel: true,
         interacting: () => ({ nodeMovable: false }),
@@ -1367,10 +1399,19 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       renderedTopologyIdRef.current = currentId;
       renderedFingerprintRef.current = fingerprint;
 
-      // 首次渲染后居中图表
+      // 首次渲染后延迟 resize 并居中：给 React shape 节点和容器布局充足时间
       setTimeout(() => {
-        centerGraphInContainer(graph, containerRef.current!);
-      }, 100);
+        const container = containerRef.current;
+        if (!container) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          graph.resize(w, h);
+          container.style.width = "100%";
+          container.style.height = "100%";
+          centerGraphInContainer(graph, container);
+        }
+      }, 300);
     } else if (graphRef.current) {
       const graph = graphRef.current;
       const execStage = topologyData.pipeline.find((s) => s.id === "exec");
