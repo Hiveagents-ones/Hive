@@ -14,7 +14,6 @@ import styles from "./Settings.module.css";
 
 const { Text } = Typography;
 
-// 语言状态到显示文本的映射
 const LANG_MAP: Record<string, string> = {
   zh: "简体中文",
   en: "English",
@@ -139,7 +138,6 @@ export const Settings: React.FC = () => {
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>语言</Text>
-              {/* ✅ 这里的文本会随 lang 状态自动更新 */}
               <div className={styles.itemDetail}>当前：{currentLangText}</div>
             </div>
             <Select

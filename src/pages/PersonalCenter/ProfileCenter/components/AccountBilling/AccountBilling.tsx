@@ -83,7 +83,10 @@ export const AccountBilling: React.FC = () => {
 
   // 邮箱：只允许字母、数字、@、.、-、_
   const handleEmailInput = (e: React.FormEvent<HTMLInputElement>) => {
-    e.currentTarget.value = e.currentTarget.value.replace(/[^a-zA-Z0-9@.\-_]/g, "");
+    e.currentTarget.value = e.currentTarget.value.replace(
+      /[^a-zA-Z0-9@.\-_]/g,
+      "",
+    );
   };
 
   return (
@@ -194,7 +197,6 @@ export const AccountBilling: React.FC = () => {
               />
             </div>
 
-            {/* 发票金额：只允许数字 */}
             <div className={styles.formItem}>
               <Text className={styles.formLab}>发票金额</Text>
               <Input
@@ -204,7 +206,6 @@ export const AccountBilling: React.FC = () => {
               />
             </div>
 
-            {/* 邮箱：严格过滤 */}
             <div className={styles.formItem}>
               <Text className={styles.formLab}>邮箱</Text>
               <Input

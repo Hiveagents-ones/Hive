@@ -106,7 +106,6 @@
   color: var(--color-brand-primary-active);
 }
 
-/* 👇 新增：左右两栏布局样式 */
 .formRow {
   display: flex;
   gap: 32px;
