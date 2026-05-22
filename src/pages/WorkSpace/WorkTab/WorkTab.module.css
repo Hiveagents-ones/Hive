@@ -52,9 +52,9 @@
   color: var(--v-work-tab-switch-item-active-text-color) !important;
 }
 
-/* ===== Gantt ===== */
+/* ===== Gantt (absolute-time version) ===== */
 
-.gantt {
+.ganttWrapper {
   flex: 1;
   min-height: 0;
   margin-top: 16px;
@@ -63,69 +63,185 @@
   border-radius: 16px;
   box-shadow: var(--v-work-tab-container-shadow);
   display: flex;
-  flex-direction: column;
   overflow: hidden;
-  padding: 16px 24px;
+  /* Each row has its own height; total fits in this container. */
 }
 
-.ganttHeader {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+.ganttEmpty {
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+  background: var(--v-work-tab-container-bg-color);
+  border: 1px solid #3ac1b333;
+  border-radius: 16px;
+  box-shadow: var(--v-work-tab-container-shadow);
+  display: flex;
   align-items: center;
-  padding-bottom: 12px;
+  justify-content: center;
+  color: #8a9a9a;
+  font-size: 13px;
+}
+
+.ganttLabelCol {
+  flex: none;
+  border-right: 1px solid #3ac1b333;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+}
+
+.ganttLabelHeaderRow {
+  display: flex;
+  border-bottom: 1px solid #3ac1b314;
   flex: none;
 }
 
-.ganttHeader span {
+.ganttLabelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  font-size: 11px;
   color: #5a6a6a;
+  border-right: 1px solid #3ac1b314;
+  box-sizing: border-box;
+}
+
+.ganttLabelHeader:last-child {
+  border-right: none;
+}
+
+.ganttLabelBody {
+  position: relative;
+  flex: none;
+}
+
+.ganttOwnerCell {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
   font-size: 12px;
+  color: #5a6a6a;
+  border-right: 1px solid #3ac1b314;
+  border-bottom: 1px solid #3ac1b30d;
+  box-sizing: border-box;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: center;
+  background: var(--v-work-tab-container-bg-color);
 }
 
-.ganttDivider {
-  height: 1px;
-  background: #3ac1b314;
-  flex: none;
+.ganttTaskCell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--v-work-tab-row-task-text-color);
+  border-bottom: 1px solid #3ac1b30d;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ganttBody {
+.ganttScroll {
   flex: 1;
-  overflow-y: auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Native scrollbar at the bottom — gives the user direct control of
+     the time window without needing extra controls. */
+}
+
+.ganttCanvas {
   position: relative;
-  min-height: 0;
+}
+
+.ganttRuler {
+  position: relative;
+  border-bottom: 1px solid #3ac1b314;
+}
+
+.ganttTick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.ganttTickLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: #3ac1b322;
+}
+
+.ganttTickLabel {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: 10px;
+  color: #8a9a9a;
+  white-space: nowrap;
 }
 
 .ganttRow {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid #3ac1b308;
+}
+
+.ganttBar {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 18px;
+  border-radius: 4px;
+  display: flex;
   align-items: center;
-  height: 48px;
-  border-bottom: 1px solid #3ac1b30d;
-  flex: none;
-}
-
-.ganttRow > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #ffffff;
+  font-size: 10px;
   white-space: nowrap;
-  text-align: center;
+  padding: 0 6px;
+  overflow: hidden;
+  cursor: default;
+  transition: box-shadow 0.2s ease;
 }
 
-.rowOwner {
-  color: #8a9a9a;
-  font-size: 12px;
+.ganttBar:hover {
+  box-shadow: 0 0 8px 0 rgba(58, 193, 179, 0.4);
 }
 
-.rowTask {
-  color: var(--v-work-tab-row-task-text-color);
-  font-size: 14px;
+.ganttBarLabel {
+  pointer-events: none;
+  opacity: 0.85;
 }
 
-.rowStatus {
-  font-size: 14px;
+.ganttNowLine {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  background: #e15858;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ganttNowLabel {
+  position: absolute;
+  top: -2px;
+  left: 4px;
+  font-size: 10px;
+  color: #e15858;
+  background: var(--v-work-tab-container-bg-color);
+  padding: 0 4px;
+  white-space: nowrap;
+  border-radius: 3px;
 }
 
 .statusWaiting {
@@ -142,57 +258,6 @@
 
 .statusError {
   color: #e15858;
-}
-
-.ganttRowTimeline {
-  grid-column: 4 / 8;
-  position: relative;
-  height: 100%;
-}
-
-.timeBar {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 28px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  color: #ffffff;
-  font-size: 12px;
-  white-space: nowrap;
-  padding: 0 8px;
-  min-width: fit-content;
-  overflow: hidden;
-  cursor: pointer;
-  transition: box-shadow 0.3s ease;
-}
-
-.timeBarWaiting:hover {
-  box-shadow: 0 0 12px 0 #9e762f99;
-}
-
-.timeBarWorking:hover {
-  box-shadow: 0 0 12px 0 #2973a399;
-}
-
-.timeBarDone:hover {
-  box-shadow: 0 0 12px 0 #63bb3799;
-}
-
-.timeBarError:hover {
-  box-shadow: 0 0 12px 0 #e1585899;
-}
-
-.currentTimeLine {
-  position: absolute;
-  top: 8px;
-  left: calc(100% * 4.5 / 7);
-  width: 3px;
-  height: 80%;
-  background: var(--v-work-tab-current-time-line-bg-color);
-  clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%);
-  pointer-events: none;
 }
 
 /* ===== Task Module ===== */

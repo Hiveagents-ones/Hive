@@ -106,6 +106,7 @@ export interface AgentTaskItem {
   /** Estimated / elapsed minutes; null when planner did not specify. */
   durationMinutes: number | null;
   startedAt: string | null;
+  completedAt: string | null;
   order: number;
 }
 

@@ -65,15 +65,18 @@ export interface WorkAgent {
 }
 
 export interface WorkGanttTask {
+  /** Stable id for React key; derived from agent_no + content hash. */
+  id: string;
   ownerAgentNo: string;
   ownerName: string;
   name: string;
   status: WorkAgentStatusType;
   statusLabel: string;
-  /** Hour of day (decimal) — derived from started_at; for sortable rendering. */
-  startHour: number;
-  /** Duration in hours; 0.5 minimum so the bar is always visible. */
-  duration: number;
+  /** Epoch-ms the task transitioned into ``working``. Never null —
+   *  callers should filter pending/waiting tasks before this point. */
+  startedAtMs: number;
+  /** Epoch-ms when the task finished. Null while still ``working``. */
+  completedAtMs: number | null;
 }
 
 export interface WorkMailItem {
@@ -241,34 +244,41 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
   }, [rt.teamMembers, rt.taskItems, rt.thinkings]);
 
   // --- Gantt ------------------------------------------------------------
+  // Per product spec: only tasks that have *actually started* show up
+  // on the gantt — pending/waiting tasks neither display nor reserve a
+  // row, so the chart stays clean while work ramps up.
   const ganttTasks: WorkGanttTask[] = useMemo(() => {
     const memberByNo = new Map(
       rt.teamMembers.map((m) => [m.agent?.agentNo || "", m]),
     );
     return rt.taskItems
-      .filter((t) => (t.content || "").trim())
+      .filter((t) => (t.content || "").trim() && t.startedAt)
       .map((t) => {
         const status = taskItemStatus(t);
         const owner = memberByNo.get(t.agentNo);
-        const start = t.startedAt ? new Date(t.startedAt) : null;
-        const startHour = start
-          ? start.getHours() + start.getMinutes() / 60
-          : 0;
-        const durationHours =
-          t.durationMinutes != null
-            ? Math.max(0.5, t.durationMinutes / 60)
-            : status === "done"
-              ? 1
-              : 0.5;
+        const startedAtMs = new Date(t.startedAt as string).getTime();
+        const completedAtMs = t.completedAt
+          ? new Date(t.completedAt).getTime()
+          : null;
         return {
+          id: `${t.agentNo}-${t.id}`,
           ownerAgentNo: t.agentNo,
           ownerName: owner?.agent?.name || owner?.role || t.agentNo || "未知",
-          name: t.content.slice(0, 30),
+          name: t.content.slice(0, 60),
           status,
           statusLabel: STATUS_LABELS[status],
-          startHour,
-          duration: durationHours,
+          startedAtMs,
+          completedAtMs,
         };
+      })
+      // Group by owner first (so the gantt's "负责人" column can span
+      // the agent's task block), and within each owner sort by start
+      // time. Owner order is determined by their earliest started task.
+      .sort((a, b) => {
+        if (a.ownerAgentNo !== b.ownerAgentNo) {
+          return a.ownerAgentNo.localeCompare(b.ownerAgentNo);
+        }
+        return a.startedAtMs - b.startedAtMs;
       });
   }, [rt.taskItems, rt.teamMembers]);
 
