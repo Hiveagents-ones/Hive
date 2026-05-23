@@ -38,6 +38,8 @@ export interface AgentCollaboration {
   /** Mail subject for WorkSpace Mailbox; backend derives from content head if blank. */
   title: string;
   content: string;
+  /** 1 = 首轮, 2+ = 增量轮。 */
+  innerRoundNumber: number;
   createdAt: string;
 }
 
@@ -95,6 +97,8 @@ export interface TimelineCollab {
   content: string;
   /** TimelineEvent.timestamp — used for ordering and dedup against SSE */
   timestamp: string;
+  /** Inner round (1 = 首轮; 2+ = 增量轮)从 metadata 拷贝。 */
+  innerRoundNumber: number;
 }
 
 export interface AgentTaskItem {
@@ -116,6 +120,9 @@ export interface AgentTaskItem {
   startedAt: string | null;
   completedAt: string | null;
   order: number;
+  /** 1 = 首轮, 2+ = 增量轮 / fix round。前端按这个分组让 V2 RoundTable
+   *  sidebar 区分轮次,WorkSpace 默认只显示 max inner_round 的数据。 */
+  innerRoundNumber: number;
 }
 
 export interface ProjectDecision {
@@ -138,6 +145,9 @@ export interface ExecutionProgressLite {
   currentAgent?: string;
   currentTask?: string;
   progressPercent?: number;
+  /** Latest inner round the orchestrator entered. 1 = 首轮; bumps to
+   *  2+ when fix-round retries kick in. */
+  currentInnerRound?: number;
 }
 
 export interface ExecutionRoundLite {
@@ -154,6 +164,9 @@ export interface ExecutionRoundLite {
   totalLlmCalls?: number;
   estimatedDurationMs?: number;
   estimatedCostUsd?: string | number;
+  /** Outer round's inner-round counters (consensus retry mechanics). */
+  currentInnerRound?: number;
+  totalInnerRounds?: number;
   /** Nested ExecutionProgress (serialized in snake_case). Authoritative
    *  source for current pipeline stage; preferred over deriving from
    *  artifact presence. */
@@ -311,6 +324,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
           senderRole: (md.sender_role as string) || "",
           content: (md.content as string) || "",
           timestamp: row.timestamp,
+          innerRoundNumber: Number(md.inner_round_number || 1),
         };
       });
       setTimelineCollabs(tlCollabs);
@@ -408,6 +422,11 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                 senderRole: entry.senderRole,
                 content: entry.content,
                 timestamp: nowIso,
+                // SSE message carries inner_round_number in payload when
+                // emitted via ContainerOrchestrator._publish_consensus_collab.
+                innerRoundNumber: Number(
+                  (msg.inner_round_number as number) || 1,
+                ),
               };
               setTimelineCollabs((prev) => {
                 if (prev.some((c) => c.id === tlEntry.id)) return prev;

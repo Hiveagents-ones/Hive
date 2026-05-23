@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Input, Button, Popover, Badge, Avatar as AvataAnt } from "antd";
 import {
@@ -7,7 +7,6 @@ import {
   SendOutlined,
   ClockCircleOutlined,
   CheckOutlined,
-  UserOutlined,
 } from "@ant-design/icons";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { CapabilityPurchaseModal } from "@/components/CapabilityPurchaseModal";
@@ -227,13 +226,37 @@ const RoundTableMeeting = () => {
     enabled: projectId != null,
   });
 
-  // Group task items by integer agent FK for the left sidebar agent list.
-  const tasksByAgent = taskItemsList.items.reduce<Record<number, AgentTaskItem[]>>(
-    (acc, t) => {
-      (acc[t.agent] ||= []).push(t);
-      return acc;
-    },
-    {},
+  // ── Inner round selection ───────────────────────────────────────
+  // 单个 round_id 可以有多个内部轮次(首轮 + N 个增量修复轮)。
+  // sidebar 列出已经观察到的所有轮次,默认选最新一轮。
+  const latestInnerRound = Math.max(
+    1,
+    data.round?.progress?.currentInnerRound ?? 1,
+    data.round?.totalInnerRounds ?? 0,
+    ...taskItemsList.items.map((t) => t.innerRoundNumber || 1),
+    ...data.collaborations.map((c) => c.innerRoundNumber || 1),
+    ...data.timelineCollabs.map(() => 1), // timeline collabs 没有字段,保持 1
+  );
+  const [selectedInnerRound, setSelectedInnerRound] = useState<number>(
+    latestInnerRound,
+  );
+  // 跟随最新轮自动跳转:当 latestInnerRound 增加(orchestrator 进了新轮)
+  // 且用户还没主动切到旧轮时,自动切到新轮。
+  const prevLatestRef = useRef(latestInnerRound);
+  useEffect(() => {
+    if (latestInnerRound > prevLatestRef.current) {
+      // 只在用户视图还停在原本"最新"轮时跟随;手动切到旧轮的不打扰
+      if (selectedInnerRound === prevLatestRef.current) {
+        setSelectedInnerRound(latestInnerRound);
+      }
+      prevLatestRef.current = latestInnerRound;
+    }
+  }, [latestInnerRound, selectedInnerRound]);
+
+  // 按 selectedInnerRound 过滤 task items(sidebar 之前的 agent
+  // grouping 已经被轮次列表取代,这里仅留过滤后的列表供其他派生使用)。
+  const filteredTaskItems = taskItemsList.items.filter(
+    (t) => (t.innerRoundNumber || 1) === selectedInnerRound,
   );
 
   // 5-stage status driven by ExecutionProgress.current_phase (backend
@@ -244,7 +267,7 @@ const RoundTableMeeting = () => {
     data.round?.status,
     data.round?.progress?.currentPhase,
     decisionsList.items.length,
-    taskItemsList.items.length,
+    filteredTaskItems.length,
   );
 
   // Open purchase modal when hook signals a skill_proposal_ready SSE event.
@@ -281,62 +304,76 @@ const RoundTableMeeting = () => {
           </div>
         </div>
         <div className={styles.sidebarBody}>
-          <div className={styles.sideTitle}>正在协作</div>
+          <div className={styles.sideTitle}>轮次</div>
           <div className={styles.agentList}>
             {data.loading ? (
               <div className={styles.sidebarLoading}>加载中…</div>
             ) : data.error ? (
               <div className={styles.sidebarLoading}>{data.error}</div>
-            ) : data.teamMembers.length === 0 ? (
-              <div className={styles.sidebarLoading}>未分配 agent</div>
             ) : (
-              data.teamMembers.map((m) => {
-                const displayName = m.agent?.name || m.role || "未命名";
-                const statusClass =
-                  m.status === "Working"
-                    ? styles.agentStatusWorking
-                    : m.status === "Complete"
-                      ? styles.agentStatusComplete
-                      : m.status === "Error"
-                        ? styles.agentStatusError
-                        : styles.agentStatusAwait;
-                const agentTasks = m.agent?.id != null ? (tasksByAgent[m.agent.id] ?? []) : [];
-                return (
-                  <div key={m.id} className={styles.agentItem}>
-                    <div className={styles.agentItemRow}>
-                      <div className={styles.agentBody}>
-                        <AvataAnt
-                          icon={
-                            <UserOutlined
-                              style={{
-                                color:
-                                  "var(--v-round-table-meeting-agent-name-text-color)",
-                              }}
-                            />
-                          }
-                          size={24}
-                          shape="square"
-                          style={{
-                            background: "#a7d9b822",
-                          }}
-                        />
-                        <div className={styles.agentName}>{displayName}</div>
+              Array.from({ length: latestInnerRound }, (_, i) => i + 1).map(
+                (rn) => {
+                  const isFirst = rn === 1;
+                  const isLatest = rn === latestInnerRound;
+                  const roundStatus = data.round?.status?.toLowerCase() || "";
+                  const isTerminal = ["completed", "failed", "cancelled"].includes(
+                    roundStatus,
+                  );
+                  // 该轮的状态:
+                  //   < latest → 已完成(后续还有轮次,自然意味着此轮没通过验收)
+                  //   == latest && round running → 进行中
+                  //   == latest && round terminal → 跟 round.status 一致
+                  let label = "已完成";
+                  let dotClass = styles.agentStatusComplete ?? "";
+                  if (isLatest && !isTerminal) {
+                    label = "进行中";
+                    dotClass = styles.agentStatusWorking ?? "";
+                  } else if (isLatest && roundStatus === "failed") {
+                    label = "失败";
+                    dotClass = styles.agentStatusError ?? "";
+                  } else if (isLatest && roundStatus === "cancelled") {
+                    label = "已取消";
+                    dotClass = styles.agentStatusAwait ?? "";
+                  }
+                  const typeLabel = isFirst ? "首轮" : `增量轮 ${rn - 1}`;
+                  const isSelected = rn === selectedInnerRound;
+                  return (
+                    <div
+                      key={rn}
+                      className={styles.agentItem}
+                      style={{
+                        cursor: "pointer",
+                        background: isSelected
+                          ? "rgba(58, 193, 179, 0.10)"
+                          : undefined,
+                        borderLeft: isSelected
+                          ? "3px solid #3ac1b3"
+                          : "3px solid transparent",
+                        paddingLeft: "8px",
+                      }}
+                      onClick={() => setSelectedInnerRound(rn)}
+                    >
+                      <div className={styles.agentItemRow}>
+                        <div className={styles.agentBody}>
+                          <div
+                            className={styles.agentName}
+                            style={{ fontWeight: isSelected ? 600 : 400 }}
+                          >
+                            第 {rn} 轮 · {typeLabel}
+                          </div>
+                        </div>
+                        <div className={`${styles.agentStatus} ${dotClass}`}></div>
                       </div>
-                      <div className={`${styles.agentStatus} ${statusClass}`}></div>
-                    </div>
-                    {agentTasks.length > 0 && (
                       <ul className={styles.agentTaskList}>
-                        {agentTasks.slice(0, 5).map((t) => (
-                          <li key={t.id} className={t.isChecked ? styles.taskDone : ''}>
-                            <span>{t.isChecked ? '✓' : '○'}</span>
-                            <span>{t.content}</span>
-                          </li>
-                        ))}
+                        <li style={{ color: "#8a9a9a", fontSize: 12 }}>
+                          <span>·</span>
+                          <span>{label}</span>
+                        </li>
                       </ul>
-                    )}
-                  </div>
-                );
-              })
+                    </div>
+                  );
+                },
+              )
             )}
           </div>
         </div>

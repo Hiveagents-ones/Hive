@@ -253,6 +253,34 @@ function deriveCollabTitle(c: AgentCollaboration): string {
 export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
   const rt = useRoundTableData(roundId);
 
+  // WorkSpace always scopes to the latest inner round — the gantt /
+  // task graph show what the agents are doing *now*, not the history
+  // of past failed rounds (that view lives in V2 RoundTable's sidebar).
+  const latestInnerRound = useMemo(() => {
+    const fromRound = Math.max(
+      rt.round?.progress?.currentInnerRound ?? 1,
+      rt.round?.totalInnerRounds ?? 0,
+    );
+    const fromItems = rt.taskItems.reduce(
+      (acc, t) => Math.max(acc, t.innerRoundNumber || 1),
+      1,
+    );
+    return Math.max(1, fromRound, fromItems);
+  }, [rt.round, rt.taskItems]);
+
+  const taskItems = useMemo(
+    () => rt.taskItems.filter(
+      (t) => (t.innerRoundNumber || 1) === latestInnerRound,
+    ),
+    [rt.taskItems, latestInnerRound],
+  );
+  const collaborations = useMemo(
+    () => rt.collaborations.filter(
+      (c) => (c.innerRoundNumber || 1) === latestInnerRound,
+    ),
+    [rt.collaborations, latestInnerRound],
+  );
+
   // --- Stats ------------------------------------------------------------
   const stats: WorkSpaceStats = useMemo(() => {
     const startedAt = rt.round?.startedAt
@@ -278,7 +306,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     let pending = 0;
     let processing = 0;
     let done = 0;
-    for (const t of rt.taskItems) {
+    for (const t of taskItems) {
       switch (taskItemStatus(t)) {
         case "working":
           processing += 1;
@@ -291,12 +319,12 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       }
     }
     return { pending, processing, done };
-  }, [rt.taskItems]);
+  }, [taskItems]);
 
   // --- Agents -----------------------------------------------------------
   const agents: WorkAgent[] = useMemo(() => {
     const tasksByAgentNo = new Map<string, AgentTaskItem[]>();
-    for (const t of rt.taskItems) {
+    for (const t of taskItems) {
       const key = t.agentNo || "";
       if (!key) continue;
       const arr = tasksByAgentNo.get(key) ?? [];
@@ -341,7 +369,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
         deliverables: [],
       };
     });
-  }, [rt.teamMembers, rt.taskItems, rt.thinkings]);
+  }, [rt.teamMembers, taskItems, rt.thinkings]);
 
   // --- Gantt ------------------------------------------------------------
   // Per product spec: only tasks that have *actually started* show up
@@ -351,7 +379,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     const memberByNo = new Map(
       rt.teamMembers.map((m) => [m.agent?.agentNo || "", m]),
     );
-    return rt.taskItems
+    return taskItems
       .filter((t) => (t.content || "").trim() && t.startedAt)
       .map((t) => {
         const status = taskItemStatus(t);
@@ -380,7 +408,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
         }
         return a.startedAtMs - b.startedAtMs;
       });
-  }, [rt.taskItems, rt.teamMembers]);
+  }, [taskItems, rt.teamMembers]);
 
   // --- Mailbox ----------------------------------------------------------
   const { mailboxInbox, mailboxOutbox } = useMemo(() => {
@@ -394,7 +422,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     );
     const inbox: Record<string, WorkMailItem[]> = {};
     const outbox: Record<string, WorkMailItem[]> = {};
-    for (const c of rt.collaborations) {
+    for (const c of collaborations) {
       const owner = memberByNo.get(c.agentNo);
       if (!owner) continue;
       const counterpartyId =
@@ -426,7 +454,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       }
     }
     return { mailboxInbox: inbox, mailboxOutbox: outbox };
-  }, [rt.collaborations, rt.teamMembers]);
+  }, [collaborations, rt.teamMembers]);
 
   // --- Task graph topology --------------------------------------------
   // Prefer the real backend topology when its exec stage actually has
@@ -439,8 +467,8 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       !!real &&
       (real.pipeline.find((s) => s.id === "exec")?.nodes.length ?? 0) > 0;
     if (realHasExec) return real;
-    return deriveTopologyFromTaskItems(rt.taskItems, rt.teamMembers);
-  }, [rt.topologyData, rt.taskItems, rt.teamMembers]);
+    return deriveTopologyFromTaskItems(taskItems, rt.teamMembers);
+  }, [rt.topologyData, taskItems, rt.teamMembers]);
 
   return {
     loading: rt.loading,
