@@ -103,30 +103,84 @@ const ROUND_STAGES: Array<{
  * 跑到 running 就视为 R1/R2 完成或正在进行);后端补 ingest 之后
  * 会自动切到精确判定。
  */
+/** Map ContainerOrchestrator's ``on_progress(phase=...)`` tags onto the
+ *  5-stage agenda (R1–R5). Anything past R5 (executing/accepting/merging
+ *  /uploading/...) lands on index 5 → all 5 stages render as done while
+ *  the round is in execution. */
+const PHASE_TO_STAGE_IDX: Record<string, number> = {
+  consensus_r1: 0,
+  consensus_r2: 1,
+  consensus_r3: 2,
+  consensus_r4: 3,
+  consensus_r5: 4,
+  consensus_r5_5: 4,
+  // Post-consensus phases: all 5 stages done, none active.
+  executing: 5,
+  planning: 5,
+  launching: 5,
+  acceptance: 5,
+  accepting: 5,
+  merging: 5,
+  uploading: 5,
+  fix_round: 5,
+  retrying: 5,
+  self_test: 5,
+  preview_keepalive: 5,
+  regression_detected: 5,
+  requirement_change: 5,
+  completed: 5,
+  failed: 5,
+  // Pre-consensus
+  init: -1,
+  round_start: -1,
+  initializing: -1,
+  queued: -1,
+  ecs_starting: -1,
+  ecs_started: -1,
+};
+
 function deriveStageStatuses(
   roundStatus: string | undefined,
+  currentPhase: string | undefined,
   decisionsCount: number,
   taskItemsCount: number,
 ): StageStatus[] {
   const s = (roundStatus || "").toLowerCase();
   const finished = ["completed", "cancelled", "failed"].includes(s);
-  // R5 has no persisted artifact today — tied to round.status only.
-  const r5Done = finished;
+  if (finished) {
+    return ["done", "done", "done", "done", "done"];
+  }
+  // Primary path: persisted ``ExecutionProgress.current_phase``.
+  // Container dual-writes this at every consensus / execution phase
+  // transition. We map it to the active stage index directly — no
+  // need to triangulate from decisions / taskItems presence.
+  const phase = (currentPhase || "").toLowerCase();
+  const mappedIdx = PHASE_TO_STAGE_IDX[phase];
+  if (mappedIdx !== undefined) {
+    const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
+    if (mappedIdx >= 5) {
+      return ["done", "done", "done", "done", "done"];
+    }
+    if (mappedIdx < 0) {
+      return result;
+    }
+    for (let i = 0; i < mappedIdx; i++) result[i] = "done";
+    result[mappedIdx] = "active";
+    return result;
+  }
+  // Fallback for legacy rounds without persisted phase: derive from
+  // artifact presence with back-propagation (R1→R5 is linear; later
+  // artifact implies all earlier stages done).
   const hasArtifact = [
-    // R1/R2: 没有持久化,只能跟随 round 状态。round 已开始即视为已发生。
-    s === "running" || s === "executing" || finished || decisionsCount > 0 || taskItemsCount > 0,
-    s === "running" || s === "executing" || finished || decisionsCount > 0 || taskItemsCount > 0,
-    decisionsCount > 0 || finished,
-    taskItemsCount > 0 || finished,
-    r5Done,
+    s === "running" || s === "executing" || decisionsCount > 0 || taskItemsCount > 0,
+    s === "running" || s === "executing" || decisionsCount > 0 || taskItemsCount > 0,
+    decisionsCount > 0,
+    taskItemsCount > 0,
+    false,
   ];
-  // 反向推进:后阶段有产物意味着前阶段必然已完成(R1→R5 是线性管线)。
-  // 这条规则补 R3 没显式 decision 产出时被误判 active 的情况 — 很多
-  // round 不进入冲突解决就直接进 R4 plan,decisions 表本来就空。
   for (let i = hasArtifact.length - 2; i >= 0; i--) {
     if (hasArtifact[i + 1]) hasArtifact[i] = true;
   }
-  if (finished) return hasArtifact.map(() => "done");
   const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
   let activeAssigned = false;
   for (let i = 0; i < 5; i++) {
@@ -181,10 +235,13 @@ const RoundTableMeeting = () => {
     {},
   );
 
-  // 5-stage status driven by persisted-artifact presence; used by the
-  // right-side agenda only (Manager / Agent cards keep figma layout).
+  // 5-stage status driven by ExecutionProgress.current_phase (backend
+  // dual-writes at every phase transition from ContainerOrchestrator).
+  // Artifact-presence derivation is kept as a fallback for legacy rounds
+  // that pre-date the dual-write hook.
   const stageStatuses = deriveStageStatuses(
     data.round?.status,
+    data.round?.progress?.currentPhase,
     decisionsList.items.length,
     taskItemsList.items.length,
   );
