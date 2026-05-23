@@ -101,6 +101,9 @@ export interface AgentTaskItem {
   id: number;
   agent: number;  // FK to Agent.id
   agentNo: string;
+  /** Sidecar's stable upsert key (``<agent_id>/<subtask_id>``). Empty
+   *  for older rows pre-task_uid migration. */
+  taskUid: string;
   category: string;
   content: string;
   isChecked: boolean;

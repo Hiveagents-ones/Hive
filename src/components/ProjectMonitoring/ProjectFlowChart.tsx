@@ -675,7 +675,12 @@ function buildX6NodesAndEdges(
   const agentGroups: Record<string, TopologyNode[]> = {};
   const agentOrder: string[] = [];
   for (const node of subtaskNodes) {
-    if (!node.parent_reqs?.length) continue;
+    // Skip nodes without parent_reqs (e.g. ``scaffold``) when the graph
+    // also renders Project TaskBoard — otherwise an orphan node breaks
+    // the bipartite layout. In tasksOnly mode there is no Project
+    // TaskBoard row, so every exec node belongs in some Agent group,
+    // regardless of whether it has requirement links.
+    if (!tasksOnly && !node.parent_reqs?.length) continue;
     const key = resolveAgentName(node.agent_name || "_unassigned");
     if (!agentGroups[key]) {
       agentGroups[key] = [];
