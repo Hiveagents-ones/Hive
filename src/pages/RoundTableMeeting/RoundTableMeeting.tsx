@@ -120,6 +120,12 @@ function deriveStageStatuses(
     taskItemsCount > 0 || finished,
     r5Done,
   ];
+  // 反向推进:后阶段有产物意味着前阶段必然已完成(R1→R5 是线性管线)。
+  // 这条规则补 R3 没显式 decision 产出时被误判 active 的情况 — 很多
+  // round 不进入冲突解决就直接进 R4 plan,decisions 表本来就空。
+  for (let i = hasArtifact.length - 2; i >= 0; i--) {
+    if (hasArtifact[i + 1]) hasArtifact[i] = true;
+  }
   if (finished) return hasArtifact.map(() => "done");
   const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
   let activeAssigned = false;
