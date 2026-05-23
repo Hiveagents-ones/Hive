@@ -11,6 +11,7 @@ import {
 } from "@ant-design/icons";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { CapabilityPurchaseModal } from "@/components/CapabilityPurchaseModal";
+import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
 import { useNotifications } from "@/hooks/useNotifications";
 import logoNight from "@/assets/logo-night.png";
 import logoDay from "@/assets/logo-day.png";
@@ -359,9 +360,9 @@ const RoundTableMeeting = () => {
                 </div>
               </div>
             </div>
-            <div className={styles.headerTab}>
-              <div className={styles.tabItem}>会话</div>
-            </div>
+            {roundId && (
+              <RoundContextTabs roundId={roundId} active="meeting" />
+            )}
           </div>
           <div className={styles.headerRight}>
             <div className={styles.typeSwitch}>
