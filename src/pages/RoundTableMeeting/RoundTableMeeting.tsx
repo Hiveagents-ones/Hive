@@ -27,6 +27,7 @@ import {
   type ProjectDecision,
 } from "./useRoundTableData";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { AcceptanceDrawer } from "./components/AcceptanceDrawer/AcceptanceDrawer";
 
 // 5 stages of ``_run_consensus`` in
 // backend/orchestration/container_orchestrator.py.
@@ -269,6 +270,25 @@ const RoundTableMeeting = () => {
     decisionsList.items.length,
     filteredTaskItems.length,
   );
+
+  // ── AcceptanceDrawer 状态 ──────────────────────────────────────────
+  const [drawerOpenOverride, setDrawerOpenOverride] = useState<boolean | null>(null);
+
+  const currentPhase = (data.round?.progress?.currentPhase || "").toLowerCase();
+  const inAcceptingPhase = currentPhase === "accepting" || currentPhase === "acceptance";
+  const drawerOpen =
+    drawerOpenOverride !== null ? drawerOpenOverride : inAcceptingPhase;
+
+  // 当 orchestrator 进入新一轮 consensus_r1 时自动收起 drawer；
+  // 当重新进入 accepting 阶段时重置 override，恢复自动展开行为。
+  useEffect(() => {
+    if (currentPhase === "consensus_r1") {
+      setDrawerOpenOverride(false);
+    } else if (currentPhase === "accepting" && drawerOpenOverride !== null) {
+      setDrawerOpenOverride(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPhase]);
 
   // Open purchase modal when hook signals a skill_proposal_ready SSE event.
   // The actual SSE subscription lives in useRoundTableData to avoid duplicate channel.
@@ -630,6 +650,15 @@ const RoundTableMeeting = () => {
           setPurchaseModalVisible(false);
         }}
       />
+      {roundId && (
+        <AcceptanceDrawer
+          key={`${roundId}-${latestInnerRound}`}
+          roundId={roundId}
+          innerRound={latestInnerRound}
+          open={drawerOpen}
+          onToggle={() => setDrawerOpenOverride(!drawerOpen)}
+        />
+      )}
     </div>
   );
 };
