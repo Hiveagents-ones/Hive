@@ -152,7 +152,7 @@ async function runSequence(
       message: "正在连接实时通道...",
     }));
 
-    navigate(`/monitoring?roundId=${roundId}&projectId=${projectId}`);
+    navigate(`/workSpace/${roundId}`);
 
     // Phase D (ready) is triggered externally by MonitoringPage when isConnected becomes true
     return { executionRoundId: roundId };
