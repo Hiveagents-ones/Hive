@@ -1,6 +1,11 @@
 import React from "react";
 import styles from "./AcceptanceDrawer.module.css";
 import { useAcceptanceData } from "./useAcceptanceData";
+import { ActPrep } from "./acts/ActPrep";
+import { ActParallel } from "./acts/ActParallel";
+import { ActUX } from "./acts/ActUX";
+import { ActScoring } from "./acts/ActScoring";
+import { ActReport } from "./acts/ActReport";
 
 interface Props {
   roundId: string;
@@ -48,8 +53,31 @@ export const AcceptanceDrawer: React.FC<Props> = ({
         ))}
       </div>
       <div className={styles.body}>
-        {/* Placeholder: ActX components rendered here in Phase F */}
-        当前幕 {state.currentAct}
+        {state.currentAct === 1 && <ActPrep prepEvents={state.prepEvents} />}
+        {state.currentAct === 2 && (
+          <ActParallel codeStream={state.codeStream} apiStream={state.apiStream} />
+        )}
+        {state.currentAct === 3 && (
+          <ActUX
+            uxStream={state.uxStream}
+            uxScreenshots={state.uxScreenshots}
+            currentTool={state.currentTool}
+          />
+        )}
+        {state.currentAct === 4 && (
+          <ActScoring
+            scoringStream={state.scoringStream}
+            finalScore={state.finalScore}
+            perRequirement={state.perRequirement}
+          />
+        )}
+        {state.currentAct === 5 && state.finalScore !== null && state.status !== "running" && (
+          <ActReport
+            finalScore={state.finalScore}
+            status={state.status as "passed" | "failed" | "error"}
+            roundId={roundId}
+          />
+        )}
       </div>
     </div>
   );
