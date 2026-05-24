@@ -775,6 +775,7 @@ export async function getArtifactDownloadUrl(
 export async function listArtifacts(params?: {
   round?: string;
   type?: string;
+  file_path_prefix?: string;
 }): Promise<ExecutionArtifactListItem[]> {
   const response = await apiClient.get<ExecutionArtifactListItem[]>(
     '/execution/artifacts/',
