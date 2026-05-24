@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import { fetchAcceptanceEvents } from "@/api/acceptance";
-import type { AcceptanceState, ActIndex, SSEEvent } from "./types";
+import type { AcceptanceState, SSEEvent } from "./types";
 import { phaseToAct, advanceAct } from "./phaseMap";
 
 const INITIAL: AcceptanceState = {
@@ -74,10 +74,6 @@ function appendCapped(prev: string, delta: string, cap = 2000): string {
   const combined = prev + delta;
   return combined.length > cap ? combined.slice(combined.length - cap) : combined;
 }
-
-// ActIndex is used as the type of currentAct in AcceptanceState
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-type _ActIndexUsed = ActIndex;
 
 export function useAcceptanceData(
   roundId: string,
