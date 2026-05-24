@@ -101,11 +101,13 @@ export interface ExecutionOptions {
 
 export interface ExecutionStartRequest {
   requirement: string;
-  maxRounds?: number;
+  // Field names must match backend DRF serializer (snake_case).
+  // Other frontend types stay camelCase — this is the API boundary.
+  max_rounds?: number;
   parallel?: boolean;
-  prMode?: boolean;
-  skipValidation?: boolean;
-  editMode?: boolean;
+  pr_mode?: boolean;
+  skip_validation?: boolean;
+  edit_mode?: boolean;
 }
 
 export interface ExecutionStartResponse {

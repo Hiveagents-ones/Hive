@@ -129,11 +129,11 @@ async function runSequence(
 
     const execResult = await executionApi.startExecution(projectId, {
       requirement: requirementText,
-      maxRounds: 3,
+      max_rounds: 3,
       parallel: true,
-      prMode: true,
-      skipValidation: false,
-      editMode: false,
+      pr_mode: true,
+      skip_validation: false,
+      edit_mode: false,
     });
 
     const roundId =
