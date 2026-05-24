@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import { fetchAcceptanceEvents } from "@/api/acceptance";
+import { getRealtimeClient, subscribeToChannel, makeChannel } from "@/api/realtime";
 import type { AcceptanceState, SSEEvent } from "./types";
 import { phaseToAct, advanceAct } from "./phaseMap";
 
@@ -98,6 +99,37 @@ export function useAcceptanceData(
     })();
     return () => {
       mountedRef.current = false;
+    };
+  }, [roundId, innerRound]);
+
+  useEffect(() => {
+    if (!roundId) return;
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const client = await getRealtimeClient();
+        if (cancelled) return;
+        const channel = makeChannel("execution", roundId);
+        const sub = subscribeToChannel(client, channel, (msg) => {
+          const evt = msg as unknown as SSEEvent;
+          if (evt?.data?.node_id !== "accept-main") return;
+          if (
+            typeof evt.data.inner_round_number === "number"
+            && evt.data.inner_round_number !== innerRound
+          ) return;
+          dispatch({ type: "ingest", events: [evt] });
+        });
+        cleanup = sub.cleanup;
+      } catch (err) {
+        console.warn("[AcceptanceDrawer] SSE subscribe failed", err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (cleanup) cleanup();
     };
   }, [roundId, innerRound]);
 

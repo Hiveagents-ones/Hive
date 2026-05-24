@@ -8,11 +8,12 @@ vi.mock("@/api/acceptance", () => ({
 
 vi.mock("@/api/realtime", () => ({
   getRealtimeClient: vi.fn().mockResolvedValue({}),
-  subscribeToChannel: vi.fn().mockReturnValue(() => {}),
+  subscribeToChannel: vi.fn().mockReturnValue({ cleanup: () => {}, ready: Promise.resolve() }),
   makeChannel: vi.fn((ns, id) => `staging.${ns}:${id}`),
 }));
 
 import { fetchAcceptanceEvents } from "@/api/acceptance";
+import { subscribeToChannel } from "@/api/realtime";
 
 describe("useAcceptanceData backfill", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -46,5 +47,54 @@ describe("useAcceptanceData backfill", () => {
     );
     const { result } = renderHook(() => useAcceptanceData("rid-1", 1));
     expect(result.current.backfillReady).toBe(false);
+  });
+});
+
+describe("useAcceptanceData SSE", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("subscribes to execution channel and routes acceptance events", async () => {
+    (fetchAcceptanceEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    let pushEvent: ((msg: Record<string, unknown>) => void) | null = null;
+    (subscribeToChannel as ReturnType<typeof vi.fn>).mockImplementation(
+      (_client, _channel, handler) => {
+        pushEvent = handler;
+        return { cleanup: () => {}, ready: Promise.resolve() };
+      },
+    );
+
+    const { result } = renderHook(() => useAcceptanceData("rid-1", 1));
+    await waitFor(() => expect(result.current.backfillReady).toBe(true));
+    expect(pushEvent).not.toBeNull();
+
+    pushEvent!({
+      type: "agent_thinking_delta",
+      data: { node_id: "accept-main", phase: "acceptance_ux", delta: "hello" },
+    });
+    await waitFor(() => expect(result.current.uxStream).toContain("hello"));
+    expect(result.current.currentAct).toBe(3);
+  });
+
+  it("ignores events with node_id != accept-main", async () => {
+    (fetchAcceptanceEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    let pushEvent: ((msg: Record<string, unknown>) => void) | null = null;
+    (subscribeToChannel as ReturnType<typeof vi.fn>).mockImplementation(
+      (_client, _channel, handler) => {
+        pushEvent = handler;
+        return { cleanup: () => {}, ready: Promise.resolve() };
+      },
+    );
+
+    const { result } = renderHook(() => useAcceptanceData("rid-1", 1));
+    await waitFor(() => expect(result.current.backfillReady).toBe(true));
+
+    pushEvent!({
+      type: "agent_thinking_delta",
+      data: { node_id: "agent-1", phase: "consensus_r1", delta: "ignore-me" },
+    });
+    // give react time to potentially update
+    await new Promise((r) => setTimeout(r, 50));
+    expect(result.current.uxStream).toBe("");
+    expect(result.current.codeStream).toBe("");
   });
 });
