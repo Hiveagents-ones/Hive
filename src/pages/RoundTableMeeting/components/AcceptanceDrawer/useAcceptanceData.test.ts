@@ -98,3 +98,16 @@ describe("useAcceptanceData SSE", () => {
     expect(result.current.codeStream).toBe("");
   });
 });
+
+describe("useAcceptanceData errors", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("sets backfillReady=true and backfillError=true even when REST fails", async () => {
+    (fetchAcceptanceEvents as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("500")
+    );
+    const { result } = renderHook(() => useAcceptanceData("rid-1", 1));
+    await waitFor(() => expect(result.current.backfillReady).toBe(true));
+    expect(result.current.backfillError).toBe(true);
+  });
+});

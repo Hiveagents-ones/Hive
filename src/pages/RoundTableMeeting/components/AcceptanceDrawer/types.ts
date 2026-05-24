@@ -33,6 +33,7 @@ export interface AcceptanceState {
   reportS3Key: string | null;
   status: "running" | "passed" | "failed" | "error";
   backfillReady: boolean;
+  backfillError: boolean;
   reconnecting: boolean;
 }
 

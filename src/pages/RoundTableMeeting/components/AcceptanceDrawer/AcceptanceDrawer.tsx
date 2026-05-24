@@ -52,6 +52,17 @@ export const AcceptanceDrawer: React.FC<Props> = ({
           />
         ))}
       </div>
+      {state.backfillError && (
+        <div
+          style={{
+            background: "#92400e", color: "#fef3c7",
+            padding: "6px 24px", fontSize: 12, textAlign: "center",
+          }}
+          data-testid="backfill-error-banner"
+        >
+          ⚠️ 历史无法加载,仅显示新事件
+        </div>
+      )}
       <div className={styles.body}>
         {state.currentAct === 1 && <ActPrep prepEvents={state.prepEvents} />}
         {state.currentAct === 2 && (

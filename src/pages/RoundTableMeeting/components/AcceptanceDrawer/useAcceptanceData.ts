@@ -18,16 +18,19 @@ const INITIAL: AcceptanceState = {
   reportS3Key: null,
   status: "running",
   backfillReady: false,
+  backfillError: false,
   reconnecting: false,
 };
 
 type Action =
   | { type: "ingest"; events: SSEEvent[] }
   | { type: "backfillReady" }
+  | { type: "backfillError" }
   | { type: "reset" };
 
 function reducer(state: AcceptanceState, action: Action): AcceptanceState {
   if (action.type === "reset") return INITIAL;
+  if (action.type === "backfillError") return { ...state, backfillError: true, backfillReady: true };
   if (action.type === "backfillReady") return { ...state, backfillReady: true };
 
   let next = state;
@@ -93,6 +96,7 @@ export function useAcceptanceData(
         dispatch({ type: "ingest", events });
       } catch (err) {
         console.warn("[AcceptanceDrawer] backfill failed", err);
+        if (mountedRef.current) dispatch({ type: "backfillError" });
       } finally {
         if (mountedRef.current) dispatch({ type: "backfillReady" });
       }
