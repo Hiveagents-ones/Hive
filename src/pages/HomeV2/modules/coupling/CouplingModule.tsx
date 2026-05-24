@@ -79,7 +79,7 @@ export default function CouplingModule() {
   const showWarning = tier === "B";
 
   // P-E: 确认开始 → useLaunchSequence (replaces V1 navigate('/teamFormTree')).
-  // /teamFormTree 路由已在 P-F 删除,改走 launch.run + navigate('/monitoring').
+  // /teamFormTree 路由已在 P-F 删除,改走 launch.run + navigate('/workSpace/{roundId}').
   const handleConfirm = async () => {
     // C 级:复杂度过高,弹 modal 警告 (优先于余额 — 修需求比充值更值)
     if (tier === "C") {

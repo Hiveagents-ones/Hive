@@ -387,7 +387,7 @@ export function OverviewHistory() {
     // Navigate based on project phase — all use URL params for refresh safety
     switch (project.phase) {
       case "working":
-        navigate(`/monitoring/${projectId}`);
+        navigate(`/workSpace/project/${projectId}`);
         break;
       case "delivery":
         navigate(`/delivery?projectId=${projectId}`);
@@ -400,7 +400,7 @@ export function OverviewHistory() {
         navigate(`/?projectId=${projectId}`);
         break;
       default:
-        navigate(`/monitoring/${projectId}`);
+        navigate(`/workSpace/project/${projectId}`);
     }
   };
   // 更换头像

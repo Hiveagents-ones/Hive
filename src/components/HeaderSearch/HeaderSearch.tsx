@@ -54,7 +54,7 @@ export function HeaderSearch(_props: HeaderSearchProps) {
     [userInfo],
   );
 
-  const isMonitoringPage = location.pathname === "/monitoring";
+  const isMonitoringPage = location.pathname.startsWith("/workSpace");
 
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);

@@ -13,7 +13,6 @@ import {
   HeaderDock,
 } from "./components";
 import {
-  MonitoringPage,
   OverviewHistory,
   StartUsingPage,
   CommunityPage,
@@ -40,6 +39,7 @@ import SkillManagementPage from "@/pages/CreatorPlatform/SkillManagementPage/Ski
 import BasicConfigurationAndCode from "@/pages/CreatorPlatform/BasicConfigurationAndCode/BasicConfigurationAndCode";
 import SkillTest from "@/pages/CreatorPlatform/Test/Test";
 import WorkSpace from "@/pages/WorkSpace/WorkSpace";
+import WorkSpaceProjectResolver from "@/pages/WorkSpace/WorkSpaceProjectResolver";
 import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter";  //个人中心
 import RoundTableMeeting from "@/pages/RoundTableMeeting/RoundTableMeeting";  // 多智能体协作圆桌(SSE 接收 skill_proposal_ready)
 
@@ -108,8 +108,7 @@ function AppContent() {
           <Route path="/login" element={<StartUsingPage />} /> {/* 首页Ones */}
           {/* <Route path="/login1" element={<LoginPage />} /> */}
           {/* 登录页 */}
-          <Route path="/monitoring" element={<MonitoringPage />} />
-          <Route path="/monitoring/:projectId" element={<MonitoringPage />} />
+          {/* V1 /monitoring routes removed — superseded by V2 /workSpace */}
           <Route
             path="/admin/rounds/:roundId/metrics"
             element={<RoundMetrics />}
@@ -142,6 +141,10 @@ function AppContent() {
           <Route path="/skillTest" element={<SkillTest />} />
           <Route path="/workSpace" element={<WorkSpace />} />
           <Route path="/workSpace/:roundId" element={<WorkSpace />} />
+          <Route
+            path="/workSpace/project/:projectId"
+            element={<WorkSpaceProjectResolver />}
+          />
           <Route
             path="/profileCenter"
             element={<ProfileCenter />}
