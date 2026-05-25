@@ -185,6 +185,18 @@ export function subscribeToChannel(
     );
   }
 
+  // Guard against React StrictMode double-mount or rapid re-mount: if a
+  // previous Subscription for this channel hasn't been cleaned up yet,
+  // remove it first to avoid Centrifuge "already exists" error.
+  const existing = centrifuge.getSubscription(channel);
+  if (existing) {
+    try {
+      existing.unsubscribe();
+    } catch {
+      // ignore — existing may already be unsubscribed
+    }
+    centrifuge.removeSubscription(existing);
+  }
   const sub = centrifuge.newSubscription(channel, {
     recoverable: true,
   });
