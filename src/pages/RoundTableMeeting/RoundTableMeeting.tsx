@@ -300,9 +300,18 @@ const RoundTableMeeting = () => {
   const [drawerOpenOverride, setDrawerOpenOverride] = useState<boolean | null>(null);
 
   const currentPhase = (data.round?.progress?.currentPhase || "").toLowerCase();
+  const roundFinalStatus = (data.round?.status || "").toLowerCase();
   const inAcceptingPhase = currentPhase === "accepting" || currentPhase === "acceptance";
+  // Keep the drawer open once the round has finished so users can
+  // review the final score / per-requirement breakdown. Without this
+  // the drawer collapsed the moment the orchestrator moved past
+  // acceptance into preview_keepalive / completed and the user lost
+  // the Act 5 ActReport card immediately after it appeared.
+  const isFinalState = roundFinalStatus === "completed" || roundFinalStatus === "failed";
   const drawerOpen =
-    drawerOpenOverride !== null ? drawerOpenOverride : inAcceptingPhase;
+    drawerOpenOverride !== null
+      ? drawerOpenOverride
+      : (inAcceptingPhase || isFinalState);
 
   // 当 orchestrator 进入新一轮 consensus_r1 时自动收起 drawer；
   // 当重新进入 accepting 阶段时重置 override，恢复自动展开行为。
