@@ -71,7 +71,7 @@ function deriveTopologyFromTaskItems(
     members.map((m) => [m.agent?.agentNo || "", m]),
   );
   const execNodes: TopologyNode[] = items
-    .filter((t) => (t.content || "").trim())
+    .filter((t) => (t.content || "").trim() && !isPlanCritiqueTask(t))
     .map((t) => {
       const owner = memberByNo.get(t.agentNo);
       // ``taskUid`` is sidecar's stable ``<agent_id>/<subtask_id>`` —
@@ -243,6 +243,23 @@ function taskItemStatus(t: AgentTaskItem): WorkAgentStatusType {
   return "waiting";
 }
 
+/** True if this task is a fix-round plan-critique adversarial invocation.
+ *
+ * ClaudeRunner spawns planner(蓝队) / critic(红队) board tasks inside an
+ * agent's own taskboard during fix_round; they show up as AgentTaskItem
+ * rows with content starting "[PLAN_CRITIQUE_REQUIRED]" or "你是...红队
+ * critic...". They are internal mechanics, not user-visible subtasks, and
+ * pollute the WorkSpace gantt / counts if displayed.
+ */
+function isPlanCritiqueTask(t: AgentTaskItem): boolean {
+  const c = (t.content || "").trim();
+  if (c.startsWith("[PLAN_CRITIQUE_REQUIRED]")) return true;
+  if (c.includes("fix-round plan 对抗系统")) return true;
+  if (c.includes("红队 critic") || c.includes("蓝队")) return true;
+  if ((t.taskUid || "").includes("/plan-critique")) return true;
+  return false;
+}
+
 /** Make a stable, human-friendly short title from the collab body. */
 function deriveCollabTitle(c: AgentCollaboration): string {
   if (c.title) return c.title;
@@ -316,6 +333,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     let processing = 0;
     let done = 0;
     for (const t of taskItems) {
+      if (isPlanCritiqueTask(t)) continue;
       switch (taskItemStatus(t)) {
         case "working":
           processing += 1;
@@ -336,6 +354,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     for (const t of taskItems) {
       const key = t.agentNo || "";
       if (!key) continue;
+      if (isPlanCritiqueTask(t)) continue;
       const arr = tasksByAgentNo.get(key) ?? [];
       arr.push(t);
       tasksByAgentNo.set(key, arr);
@@ -389,7 +408,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       rt.teamMembers.map((m) => [m.agent?.agentNo || "", m]),
     );
     return taskItems
-      .filter((t) => (t.content || "").trim() && t.startedAt)
+      .filter((t) => (t.content || "").trim() && t.startedAt && !isPlanCritiqueTask(t))
       .map((t) => {
         const status = taskItemStatus(t);
         const owner = memberByNo.get(t.agentNo);
