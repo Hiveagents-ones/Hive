@@ -467,6 +467,10 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                   if (!prev) return prev;
                   return {
                     ...prev,
+                    currentInnerRound:
+                      typeof msg.inner_round_number === "number"
+                        ? (msg.inner_round_number as number)
+                        : prev.currentInnerRound,
                     progress: {
                       ...(prev.progress ?? { currentPhase: "" }),
                       currentPhase: nextPhase,

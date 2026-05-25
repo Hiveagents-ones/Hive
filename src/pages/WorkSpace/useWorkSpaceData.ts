@@ -15,7 +15,7 @@
  * Plus the same SSE live channel ``execution:<round_id>`` that RoundTable
  * subscribes to, so progress flows in real time without a manual refresh.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useRoundTableData,
   type AgentTaskItem,
@@ -253,6 +253,15 @@ function deriveCollabTitle(c: AgentCollaboration): string {
 export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
   const rt = useRoundTableData(roundId);
 
+  // Tick every 60s so the "elapsed" useMemo re-evaluates Date.now()
+  // while the round is still running (without this, Date.now() gets
+  // cached by useMemo until rt.round changes).
+  const [tickMs, setTickMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setTickMs(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
   // WorkSpace always scopes to the latest inner round — the gantt /
   // task graph show what the agents are doing *now*, not the history
   // of past failed rounds (that view lives in V2 RoundTable's sidebar).
@@ -288,7 +297,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       : null;
     const endedAt = rt.round?.completedAt
       ? new Date(rt.round.completedAt).getTime()
-      : Date.now();
+      : tickMs;
     const elapsedMin =
       startedAt != null ? Math.max(0, (endedAt - startedAt) / 60_000) : 0;
     return {
@@ -299,7 +308,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
         : "—",
       estimatedCost: formatUsd(rt.round?.estimatedCostUsd),
     };
-  }, [rt.round]);
+  }, [rt.round, tickMs]);
 
   // --- Board counts -----------------------------------------------------
   const board: WorkBoardCounts = useMemo(() => {
