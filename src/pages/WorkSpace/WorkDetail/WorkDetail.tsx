@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Avatar, Button } from "antd";
 import {
   UserOutlined,
@@ -8,6 +9,7 @@ import {
 } from "@ant-design/icons";
 import styles from "./WorkDetail.module.css";
 import type { WorkSpaceData, WorkAgent } from "../useWorkSpaceData";
+import { phaseLabel, isTerminalPhase } from "@/utils/phaseLabel";
 
 const STAT_LABELS = [
   { key: "elapsed", label: "已耗时" },
@@ -49,7 +51,12 @@ interface WorkDetailProps {
 }
 
 const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
-  const { stats, board, agents, hasRound, loading } = data;
+  const { stats, board, agents, hasRound, loading, currentPhase, roundStatus, roundId } = data;
+  const navigate = useNavigate();
+  const phaseText = phaseLabel(currentPhase);
+  const showDeliveryButton = !!roundId && (
+    isTerminalPhase(currentPhase) || roundStatus === "completed"
+  );
   const [selectedAgentIndex, setSelectedAgentIndex] = useState<number | null>(
     null,
   );
@@ -157,11 +164,14 @@ const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
   };
 
   const workingCount = board.processing;
-  const currentInfo = hasRound
-    ? `当前进展：${workingCount} 个 Agent 正在执行（${board.done} 已完成 / ${board.pending} 待处理）`
+  const baseProgress = hasRound
+    ? `${workingCount} 个 Agent 正在执行（${board.done} 已完成 / ${board.pending} 待处理）`
     : loading
       ? "正在加载..."
       : "尚未进入执行阶段";
+  const currentInfo = hasRound && phaseText
+    ? `${phaseText} · ${baseProgress}`
+    : `当前进展：${baseProgress}`;
 
   return (
     <div className={styles.workDetailContainer}>
@@ -173,6 +183,16 @@ const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
             <div className={styles.managerName}>Manager</div>
             <div className={styles.managerPosition}>会议主持</div>
           </div>
+          {showDeliveryButton && (
+            <Button
+              type="primary"
+              size="small"
+              style={{ marginLeft: "auto" }}
+              onClick={() => navigate(`/delivery?executionRoundId=${roundId}`)}
+            >
+              前往交付
+            </Button>
+          )}
         </div>
         <div className={styles.currentInfo}>{currentInfo}</div>
         {/* statsGrid  */}

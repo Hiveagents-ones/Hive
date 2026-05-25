@@ -178,6 +178,13 @@ export interface WorkSpaceData {
   loading: boolean;
   error: string | null;
   hasRound: boolean;
+  /** Round.status: pending / running / completed / failed / cancelled. */
+  roundStatus: string | null;
+  /** ExecutionProgress.current_phase (dual-written by ContainerOrchestrator
+   *  on every phase transition; SSE ``execution_progress`` events patch
+   *  this in real time). Used by WorkDetail header to label the current
+   *  execution sub-stage (e.g. ``acceptance_ux`` → "UX 验收"). */
+  currentPhase: string | null;
   stats: WorkSpaceStats;
   board: WorkBoardCounts;
   agents: WorkAgent[];
@@ -515,6 +522,8 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     loading: rt.loading,
     error: rt.error,
     hasRound: rt.round != null,
+    roundStatus: rt.round?.status ?? null,
+    currentPhase: rt.round?.progress?.currentPhase ?? null,
     stats,
     board,
     agents,

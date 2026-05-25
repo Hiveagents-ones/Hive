@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { phaseLabel, isTerminalPhase } from "@/utils/phaseLabel";
 import { Input, Button, Popover, Badge, Avatar as AvataAnt } from "antd";
 import {
   BellOutlined,
@@ -112,30 +113,53 @@ const PHASE_TO_STAGE_IDX: Record<string, number> = {
   consensus_r1: 0,
   consensus_r2: 1,
   consensus_r3: 2,
+  consensus_r3_final: 2,
   consensus_r4: 3,
   consensus_r5: 4,
   consensus_r5_5: 4,
   // Post-consensus phases: all 5 stages done, none active.
   executing: 5,
+  working: 5,
   planning: 5,
   launching: 5,
   acceptance: 5,
   accepting: 5,
+  acceptance_prep: 5,
+  "acceptance-prep": 5,
+  "acceptance-prep-retry": 5,
+  acceptance_code: 5,
+  acceptance_api: 5,
+  acceptance_ux: 5,
+  acceptance_scoring: 5,
+  acceptance_done: 5,
+  acceptance_error: 5,
   merging: 5,
   uploading: 5,
   fix_round: 5,
+  "plan-critique": 5,
   retrying: 5,
   self_test: 5,
+  "self-test": 5,
+  "self-test-retry": 5,
+  "code-validation": 5,
+  "ux-validation": 5,
+  "api-validation": 5,
+  "cross-diagnosis": 5,
+  "verify-fallback": 5,
   preview_keepalive: 5,
   regression_detected: 5,
   requirement_change: 5,
+  delivery: 5,
   completed: 5,
   failed: 5,
+  cancelled: 5,
   // Pre-consensus
   init: -1,
   round_start: -1,
   initializing: -1,
   queued: -1,
+  pending: -1,
+  preparing: -1,
   ecs_starting: -1,
   ecs_started: -1,
 };
@@ -205,6 +229,7 @@ const RoundTableMeeting = () => {
   const { roundId: routeRoundId } = useParams<{ roundId: string }>();
   const [searchParams] = useSearchParams();
   const roundId = routeRoundId || searchParams.get("roundId");
+  const navigate = useNavigate();
   const isDarkMode = useDarkModeValue();
   const data = useRoundTableData(roundId);
 
@@ -410,12 +435,25 @@ const RoundTableMeeting = () => {
                 <div className={styles.headerTitle}>#智能协作</div>
                 <div className={styles.headerSubtitle}>
                   第 {latestInnerRound} 轮 · {data.round?.status ?? '准备中'}
+                  {phaseLabel(currentPhase) && (
+                    <> · <span style={{ color: '#1677ff' }}>{phaseLabel(currentPhase)}</span></>
+                  )}
                   {' · '}
                   {data.teamMembers.filter(m => m.status === 'Working').length}
                   /
                   {data.teamMembers.length} 位智能体在线
                 </div>
               </div>
+              {isTerminalPhase(currentPhase) && roundId && (
+                <Button
+                  type="primary"
+                  size="small"
+                  style={{ marginLeft: 12 }}
+                  onClick={() => navigate(`/delivery?executionRoundId=${roundId}`)}
+                >
+                  前往交付
+                </Button>
+              )}
             </div>
             {roundId && (
               <RoundContextTabs roundId={roundId} active="meeting" />
