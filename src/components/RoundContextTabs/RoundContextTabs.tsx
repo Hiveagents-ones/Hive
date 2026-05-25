@@ -35,9 +35,7 @@ const TABS: TabDef[] = [
   {
     key: "desk",
     label: "办公桌",
-    path: () => "#",
-    disabled: true,
-    tooltip: "敬请期待 — 用于查看验收报告等需要决策/留存的内容",
+    path: (id) => `/desk/${id}`,
   },
 ];
 

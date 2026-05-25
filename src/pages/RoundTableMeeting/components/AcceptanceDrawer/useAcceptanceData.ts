@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from "react";
 import { fetchAcceptanceEvents } from "@/api/acceptance";
 import { getRealtimeClient, subscribeToChannel, makeChannel } from "@/api/realtime";
-import type { AcceptanceState, SSEEvent } from "./types";
+import type { AcceptanceState, SSEEvent, PerReq } from "./types";
 import { phaseToAct, advanceAct } from "./phaseMap";
 
 const INITIAL: AcceptanceState = {
@@ -70,6 +70,39 @@ function applyEvent(state: AcceptanceState, evt: SSEEvent): AcceptanceState {
       ts: Number(evt.data.ts || Date.now() / 1000),
     };
     next.uxScreenshots = [...state.uxScreenshots, shot].slice(-5);
+  } else if (evt.type === "acceptance_completed") {
+    // Structured acceptance result published by _acceptance.py after the
+    // final on_agent_status — carries the score, per-requirement
+    // breakdown, status, and report S3 key that the AcceptanceDrawer
+    // Act 4 / Act 5 need to render. AcceptanceEventsView backfills this
+    // event too (filtered by node_id == "accept-main") so reconnects
+    // see the same final state.
+    if (typeof evt.data.score === "number") {
+      next.finalScore = evt.data.score;
+    }
+    if (Array.isArray(evt.data.per_requirement)) {
+      next.perRequirement = evt.data.per_requirement as PerReq[];
+    }
+    const incomingStatus = evt.data.status;
+    if (
+      incomingStatus === "passed"
+      || incomingStatus === "failed"
+      || incomingStatus === "error"
+    ) {
+      next.status = incomingStatus;
+    } else if (incomingStatus === "partial") {
+      // ``partial`` is a backend nuance (some requirements failed but
+      // score still above threshold). UI treats it as passed for the
+      // header color/icon but the per-requirement table shows the
+      // individual failures.
+      next.status = "passed";
+    }
+    if (typeof evt.data.report_s3_key === "string" && evt.data.report_s3_key) {
+      next.reportS3Key = evt.data.report_s3_key;
+    }
+    // Once we have the structured result, advance to Act 5 so ActReport
+    // renders even if the prior phase tag did not bump candidateAct.
+    next.currentAct = 5;
   }
   return next;
 }
