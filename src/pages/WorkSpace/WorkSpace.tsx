@@ -5,6 +5,7 @@ import WorkTab from "./WorkTab/WorkTab";
 import Mailbox from "./Mailbox/Mailbox";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
+import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
 import styles from "./WorkSpace.module.css";
 import { useWorkSpaceData } from "./useWorkSpaceData";
 
@@ -87,17 +88,24 @@ const WorkSpace = () => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.workDetail}>
-        <WorkDetail
-          data={data}
-          onOpenMailbox={(agentNo) => {
-            setMailboxAgentNo(agentNo ?? "");
-            setMailboxOpen(true);
-          }}
-        />
-      </div>
-      <div className={styles.workTab}>
-        <WorkTab data={data} />
+      {roundId && (
+        <div className={styles.topBar}>
+          <RoundContextTabs roundId={roundId} active="office" />
+        </div>
+      )}
+      <div className={styles.body}>
+        <div className={styles.workDetail}>
+          <WorkDetail
+            data={data}
+            onOpenMailbox={(agentNo) => {
+              setMailboxAgentNo(agentNo ?? "");
+              setMailboxOpen(true);
+            }}
+          />
+        </div>
+        <div className={styles.workTab}>
+          <WorkTab data={data} />
+        </div>
       </div>
       <Mailbox
         open={mailboxOpen}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Input, Button, Popover, Badge, Avatar as AvataAnt } from "antd";
 import {
@@ -7,10 +7,10 @@ import {
   SendOutlined,
   ClockCircleOutlined,
   CheckOutlined,
-  UserOutlined,
 } from "@ant-design/icons";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { CapabilityPurchaseModal } from "@/components/CapabilityPurchaseModal";
+import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
 import { useNotifications } from "@/hooks/useNotifications";
 import logoNight from "@/assets/logo-night.png";
 import logoDay from "@/assets/logo-day.png";
@@ -27,6 +27,7 @@ import {
   type ProjectDecision,
 } from "./useRoundTableData";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
+import { AcceptanceDrawer } from "./components/AcceptanceDrawer/AcceptanceDrawer";
 
 // 5 stages of ``_run_consensus`` in
 // backend/orchestration/container_orchestrator.py.
@@ -103,24 +104,84 @@ const ROUND_STAGES: Array<{
  * 跑到 running 就视为 R1/R2 完成或正在进行);后端补 ingest 之后
  * 会自动切到精确判定。
  */
+/** Map ContainerOrchestrator's ``on_progress(phase=...)`` tags onto the
+ *  5-stage agenda (R1–R5). Anything past R5 (executing/accepting/merging
+ *  /uploading/...) lands on index 5 → all 5 stages render as done while
+ *  the round is in execution. */
+const PHASE_TO_STAGE_IDX: Record<string, number> = {
+  consensus_r1: 0,
+  consensus_r2: 1,
+  consensus_r3: 2,
+  consensus_r4: 3,
+  consensus_r5: 4,
+  consensus_r5_5: 4,
+  // Post-consensus phases: all 5 stages done, none active.
+  executing: 5,
+  planning: 5,
+  launching: 5,
+  acceptance: 5,
+  accepting: 5,
+  merging: 5,
+  uploading: 5,
+  fix_round: 5,
+  retrying: 5,
+  self_test: 5,
+  preview_keepalive: 5,
+  regression_detected: 5,
+  requirement_change: 5,
+  completed: 5,
+  failed: 5,
+  // Pre-consensus
+  init: -1,
+  round_start: -1,
+  initializing: -1,
+  queued: -1,
+  ecs_starting: -1,
+  ecs_started: -1,
+};
+
 function deriveStageStatuses(
   roundStatus: string | undefined,
+  currentPhase: string | undefined,
   decisionsCount: number,
   taskItemsCount: number,
 ): StageStatus[] {
   const s = (roundStatus || "").toLowerCase();
   const finished = ["completed", "cancelled", "failed"].includes(s);
-  // R5 has no persisted artifact today — tied to round.status only.
-  const r5Done = finished;
+  if (finished) {
+    return ["done", "done", "done", "done", "done"];
+  }
+  // Primary path: persisted ``ExecutionProgress.current_phase``.
+  // Container dual-writes this at every consensus / execution phase
+  // transition. We map it to the active stage index directly — no
+  // need to triangulate from decisions / taskItems presence.
+  const phase = (currentPhase || "").toLowerCase();
+  const mappedIdx = PHASE_TO_STAGE_IDX[phase];
+  if (mappedIdx !== undefined) {
+    const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
+    if (mappedIdx >= 5) {
+      return ["done", "done", "done", "done", "done"];
+    }
+    if (mappedIdx < 0) {
+      return result;
+    }
+    for (let i = 0; i < mappedIdx; i++) result[i] = "done";
+    result[mappedIdx] = "active";
+    return result;
+  }
+  // Fallback for legacy rounds without persisted phase: derive from
+  // artifact presence with back-propagation (R1→R5 is linear; later
+  // artifact implies all earlier stages done).
   const hasArtifact = [
-    // R1/R2: 没有持久化,只能跟随 round 状态。round 已开始即视为已发生。
-    s === "running" || s === "executing" || finished || decisionsCount > 0 || taskItemsCount > 0,
-    s === "running" || s === "executing" || finished || decisionsCount > 0 || taskItemsCount > 0,
-    decisionsCount > 0 || finished,
-    taskItemsCount > 0 || finished,
-    r5Done,
+    s === "running" || s === "executing" || decisionsCount > 0 || taskItemsCount > 0,
+    s === "running" || s === "executing" || decisionsCount > 0 || taskItemsCount > 0,
+    decisionsCount > 0,
+    taskItemsCount > 0,
+    false,
   ];
-  if (finished) return hasArtifact.map(() => "done");
+  for (let i = hasArtifact.length - 2; i >= 0; i--) {
+    if (hasArtifact[i + 1]) hasArtifact[i] = true;
+  }
   const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
   let activeAssigned = false;
   for (let i = 0; i < 5; i++) {
@@ -166,22 +227,68 @@ const RoundTableMeeting = () => {
     enabled: projectId != null,
   });
 
-  // Group task items by integer agent FK for the left sidebar agent list.
-  const tasksByAgent = taskItemsList.items.reduce<Record<number, AgentTaskItem[]>>(
-    (acc, t) => {
-      (acc[t.agent] ||= []).push(t);
-      return acc;
-    },
-    {},
+  // ── Inner round selection ───────────────────────────────────────
+  // 单个 round_id 可以有多个内部轮次(首轮 + N 个增量修复轮)。
+  // sidebar 列出已经观察到的所有轮次,默认选最新一轮。
+  const latestInnerRound = Math.max(
+    1,
+    data.round?.progress?.currentInnerRound ?? 1,
+    data.round?.totalInnerRounds ?? 0,
+    ...taskItemsList.items.map((t) => t.innerRoundNumber || 1),
+    ...data.collaborations.map((c) => c.innerRoundNumber || 1),
+    ...data.timelineCollabs.map(() => 1), // timeline collabs 没有字段,保持 1
+  );
+  const [selectedInnerRound, setSelectedInnerRound] = useState<number>(
+    latestInnerRound,
+  );
+  // 跟随最新轮自动跳转:当 latestInnerRound 增加(orchestrator 进了新轮)
+  // 且用户还没主动切到旧轮时,自动切到新轮。
+  const prevLatestRef = useRef(latestInnerRound);
+  useEffect(() => {
+    if (latestInnerRound > prevLatestRef.current) {
+      // 只在用户视图还停在原本"最新"轮时跟随;手动切到旧轮的不打扰
+      if (selectedInnerRound === prevLatestRef.current) {
+        setSelectedInnerRound(latestInnerRound);
+      }
+      prevLatestRef.current = latestInnerRound;
+    }
+  }, [latestInnerRound, selectedInnerRound]);
+
+  // 按 selectedInnerRound 过滤 task items(sidebar 之前的 agent
+  // grouping 已经被轮次列表取代,这里仅留过滤后的列表供其他派生使用)。
+  const filteredTaskItems = taskItemsList.items.filter(
+    (t) => (t.innerRoundNumber || 1) === selectedInnerRound,
   );
 
-  // 5-stage status driven by persisted-artifact presence; used by the
-  // right-side agenda only (Manager / Agent cards keep figma layout).
+  // 5-stage status driven by ExecutionProgress.current_phase (backend
+  // dual-writes at every phase transition from ContainerOrchestrator).
+  // Artifact-presence derivation is kept as a fallback for legacy rounds
+  // that pre-date the dual-write hook.
   const stageStatuses = deriveStageStatuses(
     data.round?.status,
+    data.round?.progress?.currentPhase,
     decisionsList.items.length,
-    taskItemsList.items.length,
+    filteredTaskItems.length,
   );
+
+  // ── AcceptanceDrawer 状态 ──────────────────────────────────────────
+  const [drawerOpenOverride, setDrawerOpenOverride] = useState<boolean | null>(null);
+
+  const currentPhase = (data.round?.progress?.currentPhase || "").toLowerCase();
+  const inAcceptingPhase = currentPhase === "accepting" || currentPhase === "acceptance";
+  const drawerOpen =
+    drawerOpenOverride !== null ? drawerOpenOverride : inAcceptingPhase;
+
+  // 当 orchestrator 进入新一轮 consensus_r1 时自动收起 drawer；
+  // 当重新进入 accepting 阶段时重置 override，恢复自动展开行为。
+  useEffect(() => {
+    if (currentPhase === "consensus_r1") {
+      setDrawerOpenOverride(false);
+    } else if (currentPhase === "accepting" && drawerOpenOverride !== null) {
+      setDrawerOpenOverride(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPhase]);
 
   // Open purchase modal when hook signals a skill_proposal_ready SSE event.
   // The actual SSE subscription lives in useRoundTableData to avoid duplicate channel.
@@ -217,62 +324,76 @@ const RoundTableMeeting = () => {
           </div>
         </div>
         <div className={styles.sidebarBody}>
-          <div className={styles.sideTitle}>正在协作</div>
+          <div className={styles.sideTitle}>轮次</div>
           <div className={styles.agentList}>
             {data.loading ? (
               <div className={styles.sidebarLoading}>加载中…</div>
             ) : data.error ? (
               <div className={styles.sidebarLoading}>{data.error}</div>
-            ) : data.teamMembers.length === 0 ? (
-              <div className={styles.sidebarLoading}>未分配 agent</div>
             ) : (
-              data.teamMembers.map((m) => {
-                const displayName = m.agent?.name || m.role || "未命名";
-                const statusClass =
-                  m.status === "Working"
-                    ? styles.agentStatusWorking
-                    : m.status === "Complete"
-                      ? styles.agentStatusComplete
-                      : m.status === "Error"
-                        ? styles.agentStatusError
-                        : styles.agentStatusAwait;
-                const agentTasks = m.agent?.id != null ? (tasksByAgent[m.agent.id] ?? []) : [];
-                return (
-                  <div key={m.id} className={styles.agentItem}>
-                    <div className={styles.agentItemRow}>
-                      <div className={styles.agentBody}>
-                        <AvataAnt
-                          icon={
-                            <UserOutlined
-                              style={{
-                                color:
-                                  "var(--v-round-table-meeting-agent-name-text-color)",
-                              }}
-                            />
-                          }
-                          size={24}
-                          shape="square"
-                          style={{
-                            background: "#a7d9b822",
-                          }}
-                        />
-                        <div className={styles.agentName}>{displayName}</div>
+              Array.from({ length: latestInnerRound }, (_, i) => i + 1).map(
+                (rn) => {
+                  const isFirst = rn === 1;
+                  const isLatest = rn === latestInnerRound;
+                  const roundStatus = data.round?.status?.toLowerCase() || "";
+                  const isTerminal = ["completed", "failed", "cancelled"].includes(
+                    roundStatus,
+                  );
+                  // 该轮的状态:
+                  //   < latest → 已完成(后续还有轮次,自然意味着此轮没通过验收)
+                  //   == latest && round running → 进行中
+                  //   == latest && round terminal → 跟 round.status 一致
+                  let label = "已完成";
+                  let dotClass = styles.agentStatusComplete ?? "";
+                  if (isLatest && !isTerminal) {
+                    label = "进行中";
+                    dotClass = styles.agentStatusWorking ?? "";
+                  } else if (isLatest && roundStatus === "failed") {
+                    label = "失败";
+                    dotClass = styles.agentStatusError ?? "";
+                  } else if (isLatest && roundStatus === "cancelled") {
+                    label = "已取消";
+                    dotClass = styles.agentStatusAwait ?? "";
+                  }
+                  const typeLabel = isFirst ? "首轮" : `增量轮 ${rn - 1}`;
+                  const isSelected = rn === selectedInnerRound;
+                  return (
+                    <div
+                      key={rn}
+                      className={styles.agentItem}
+                      style={{
+                        cursor: "pointer",
+                        background: isSelected
+                          ? "rgba(58, 193, 179, 0.10)"
+                          : undefined,
+                        borderLeft: isSelected
+                          ? "3px solid #3ac1b3"
+                          : "3px solid transparent",
+                        paddingLeft: "8px",
+                      }}
+                      onClick={() => setSelectedInnerRound(rn)}
+                    >
+                      <div className={styles.agentItemRow}>
+                        <div className={styles.agentBody}>
+                          <div
+                            className={styles.agentName}
+                            style={{ fontWeight: isSelected ? 600 : 400 }}
+                          >
+                            第 {rn} 轮 · {typeLabel}
+                          </div>
+                        </div>
+                        <div className={`${styles.agentStatus} ${dotClass}`}></div>
                       </div>
-                      <div className={`${styles.agentStatus} ${statusClass}`}></div>
-                    </div>
-                    {agentTasks.length > 0 && (
                       <ul className={styles.agentTaskList}>
-                        {agentTasks.slice(0, 5).map((t) => (
-                          <li key={t.id} className={t.isChecked ? styles.taskDone : ''}>
-                            <span>{t.isChecked ? '✓' : '○'}</span>
-                            <span>{t.content}</span>
-                          </li>
-                        ))}
+                        <li style={{ color: "#8a9a9a", fontSize: 12 }}>
+                          <span>·</span>
+                          <span>{label}</span>
+                        </li>
                       </ul>
-                    )}
-                  </div>
-                );
-              })
+                    </div>
+                  );
+                },
+              )
             )}
           </div>
         </div>
@@ -296,9 +417,9 @@ const RoundTableMeeting = () => {
                 </div>
               </div>
             </div>
-            <div className={styles.headerTab}>
-              <div className={styles.tabItem}>会话</div>
-            </div>
+            {roundId && (
+              <RoundContextTabs roundId={roundId} active="meeting" />
+            )}
           </div>
           <div className={styles.headerRight}>
             <div className={styles.typeSwitch}>
@@ -529,6 +650,15 @@ const RoundTableMeeting = () => {
           setPurchaseModalVisible(false);
         }}
       />
+      {roundId && (
+        <AcceptanceDrawer
+          key={`${roundId}-${latestInnerRound}`}
+          roundId={roundId}
+          innerRound={latestInnerRound}
+          open={drawerOpen}
+          onToggle={() => setDrawerOpenOverride(!drawerOpen)}
+        />
+      )}
     </div>
   );
 };

@@ -83,9 +83,7 @@ async function runSequence(
           message: "已有执行中的任务，正在连接...",
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
-        navigate(
-          `/monitoring?roundId=${existingRound.id}&projectId=${projectId}`,
-        );
+        navigate(`/workSpace/${existingRound.id}`);
         return { executionRoundId: existingRound.id };
       }
     } catch {
@@ -131,11 +129,11 @@ async function runSequence(
 
     const execResult = await executionApi.startExecution(projectId, {
       requirement: requirementText,
-      maxRounds: 3,
+      max_rounds: 3,
       parallel: true,
-      prMode: true,
-      skipValidation: false,
-      editMode: false,
+      pr_mode: true,
+      skip_validation: false,
+      edit_mode: false,
     });
 
     const roundId =
@@ -152,9 +150,9 @@ async function runSequence(
       message: "正在连接实时通道...",
     }));
 
-    navigate(`/monitoring?roundId=${roundId}&projectId=${projectId}`);
+    navigate(`/workSpace/${roundId}`);
 
-    // Phase D (ready) is triggered externally by MonitoringPage when isConnected becomes true
+    // Phase D (ready) is triggered externally by WorkSpace when isConnected becomes true
     return { executionRoundId: roundId };
   } catch (err: unknown) {
     // Handle 409 Conflict or 429 Too Many Requests: execution already running
@@ -188,9 +186,7 @@ async function runSequence(
           message: "已有执行中的任务，正在连接...",
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
-        navigate(
-          `/monitoring?roundId=${existingRoundId}&projectId=${projectId}`,
-        );
+        navigate(`/workSpace/${existingRoundId}`);
         return { executionRoundId: existingRoundId };
       }
 

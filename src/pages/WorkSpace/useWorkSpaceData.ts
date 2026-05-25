@@ -22,7 +22,93 @@ import {
   type AgentCollaboration,
   type TeamMember,
 } from "../RoundTableMeeting/useRoundTableData";
-import type { TopologyResponse } from "@/api/execution";
+import type { TopologyResponse, TopologyNode } from "@/api/execution";
+
+/** AgentTaskItem.status → topology node status (ProjectFlowChart 用的取值)。 */
+const TASK_TO_TOPOLOGY_STATUS: Record<
+  AgentTaskItem["status"],
+  TopologyNode["status"]
+> = {
+  waiting: "waiting",
+  working: "running",
+  done: "completed",
+  error: "failed",
+};
+
+/**
+ * Derive a minimal TopologyResponse from the AgentTaskItem snapshot so the
+ * 任务图 has data even when backend ``task_graph_state`` is empty (which is
+ * the norm for rounds executed by the new ContainerOrchestrator — it writes
+ * to AgentTaskItem but not to ExecutionRound.task_graph_state).
+ *
+ * Coverage: ALL task items (not just started ones). The gantt has a narrower
+ * filter (startedAt != null); here we want the full plan so waiting tasks
+ * are visible as Agent TaskBoard nodes.
+ *
+ * Limitation: AgentTaskItem has no ``parent_reqs`` field, so the resulting
+ * topology only feeds Agent TaskBoard. Project TaskBoard (top row) stays
+ * empty — ProjectFlowChart already skips that row gracefully when
+ * ``requirements`` and ``parent_reqs`` are both empty.
+ *
+ * Args:
+ *   items (`AgentTaskItem[]`):
+ *     Snapshot of the round's task items.
+ *   members (`TeamMember[]`):
+ *     Used to resolve ``agent_no`` → display name so the Agent group
+ *     header reads "通用工程师" instead of "Agent-665-1-...".
+ *
+ * Returns:
+ *   `TopologyResponse | null`:
+ *     Null when there are no usable items. Otherwise a pipeline whose
+ *     ``exec`` stage contains one node per task.
+ */
+function deriveTopologyFromTaskItems(
+  items: AgentTaskItem[],
+  members: TeamMember[],
+): TopologyResponse | null {
+  if (!items.length) return null;
+  const memberByNo = new Map(
+    members.map((m) => [m.agent?.agentNo || "", m]),
+  );
+  const execNodes: TopologyNode[] = items
+    .filter((t) => (t.content || "").trim())
+    .map((t) => {
+      const owner = memberByNo.get(t.agentNo);
+      // ``taskUid`` is sidecar's stable ``<agent_id>/<subtask_id>`` —
+      // safest x6 cell id. Fallback to a synthetic id when the column
+      // is blank (older rows pre-task_uid migration).
+      const id = t.taskUid || `task-${t.id}`;
+      return {
+        id,
+        label: t.content.slice(0, 80),
+        status: TASK_TO_TOPOLOGY_STATUS[t.status] ?? "waiting",
+        agent_name: owner?.agent?.name || t.agentNo || "未分配",
+        started_at: t.startedAt ?? undefined,
+        completed_at: t.completedAt ?? undefined,
+        parent_reqs: [],
+      } as TopologyNode;
+    });
+  if (!execNodes.length) return null;
+  const done = execNodes.filter((n) =>
+    ["completed", "merged", "skipped"].includes(n.status),
+  ).length;
+  return {
+    execution_round_id: "",
+    round_number: 0,
+    max_rounds: 0,
+    status: "running",
+    pipeline: [{ id: "exec", label: "执行", nodes: execNodes }],
+    edges: [],
+    progress: {
+      completed_nodes: done,
+      total_nodes: execNodes.length,
+      percent:
+        execNodes.length === 0
+          ? 0
+          : Math.round((done / execNodes.length) * 100),
+    },
+  };
+}
 
 export type WorkAgentStatusType = "working" | "waiting" | "done" | "error";
 
@@ -104,6 +190,14 @@ export interface WorkSpaceData {
   roundId: string | null;
   teamMembersRaw: TeamMember[];
   topologyData: TopologyResponse | null;
+  /**
+   * Topology specifically for the 任务图 module. Prefers the real
+   * SSE/REST topology when it carries exec nodes, otherwise falls back
+   * to AgentTaskItem-derived data so the graph is non-empty for rounds
+   * whose backend ``task_graph_state`` was never populated (most new
+   * ContainerOrchestrator rounds today).
+   */
+  taskGraphTopology: TopologyResponse | null;
   refresh: () => Promise<void>;
 }
 
@@ -159,6 +253,34 @@ function deriveCollabTitle(c: AgentCollaboration): string {
 export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
   const rt = useRoundTableData(roundId);
 
+  // WorkSpace always scopes to the latest inner round — the gantt /
+  // task graph show what the agents are doing *now*, not the history
+  // of past failed rounds (that view lives in V2 RoundTable's sidebar).
+  const latestInnerRound = useMemo(() => {
+    const fromRound = Math.max(
+      rt.round?.progress?.currentInnerRound ?? 1,
+      rt.round?.totalInnerRounds ?? 0,
+    );
+    const fromItems = rt.taskItems.reduce(
+      (acc, t) => Math.max(acc, t.innerRoundNumber || 1),
+      1,
+    );
+    return Math.max(1, fromRound, fromItems);
+  }, [rt.round, rt.taskItems]);
+
+  const taskItems = useMemo(
+    () => rt.taskItems.filter(
+      (t) => (t.innerRoundNumber || 1) === latestInnerRound,
+    ),
+    [rt.taskItems, latestInnerRound],
+  );
+  const collaborations = useMemo(
+    () => rt.collaborations.filter(
+      (c) => (c.innerRoundNumber || 1) === latestInnerRound,
+    ),
+    [rt.collaborations, latestInnerRound],
+  );
+
   // --- Stats ------------------------------------------------------------
   const stats: WorkSpaceStats = useMemo(() => {
     const startedAt = rt.round?.startedAt
@@ -184,7 +306,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     let pending = 0;
     let processing = 0;
     let done = 0;
-    for (const t of rt.taskItems) {
+    for (const t of taskItems) {
       switch (taskItemStatus(t)) {
         case "working":
           processing += 1;
@@ -197,12 +319,12 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       }
     }
     return { pending, processing, done };
-  }, [rt.taskItems]);
+  }, [taskItems]);
 
   // --- Agents -----------------------------------------------------------
   const agents: WorkAgent[] = useMemo(() => {
     const tasksByAgentNo = new Map<string, AgentTaskItem[]>();
-    for (const t of rt.taskItems) {
+    for (const t of taskItems) {
       const key = t.agentNo || "";
       if (!key) continue;
       const arr = tasksByAgentNo.get(key) ?? [];
@@ -247,7 +369,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
         deliverables: [],
       };
     });
-  }, [rt.teamMembers, rt.taskItems, rt.thinkings]);
+  }, [rt.teamMembers, taskItems, rt.thinkings]);
 
   // --- Gantt ------------------------------------------------------------
   // Per product spec: only tasks that have *actually started* show up
@@ -257,7 +379,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     const memberByNo = new Map(
       rt.teamMembers.map((m) => [m.agent?.agentNo || "", m]),
     );
-    return rt.taskItems
+    return taskItems
       .filter((t) => (t.content || "").trim() && t.startedAt)
       .map((t) => {
         const status = taskItemStatus(t);
@@ -286,7 +408,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
         }
         return a.startedAtMs - b.startedAtMs;
       });
-  }, [rt.taskItems, rt.teamMembers]);
+  }, [taskItems, rt.teamMembers]);
 
   // --- Mailbox ----------------------------------------------------------
   const { mailboxInbox, mailboxOutbox } = useMemo(() => {
@@ -300,7 +422,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     );
     const inbox: Record<string, WorkMailItem[]> = {};
     const outbox: Record<string, WorkMailItem[]> = {};
-    for (const c of rt.collaborations) {
+    for (const c of collaborations) {
       const owner = memberByNo.get(c.agentNo);
       if (!owner) continue;
       const counterpartyId =
@@ -332,7 +454,21 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       }
     }
     return { mailboxInbox: inbox, mailboxOutbox: outbox };
-  }, [rt.collaborations, rt.teamMembers]);
+  }, [collaborations, rt.teamMembers]);
+
+  // --- Task graph topology --------------------------------------------
+  // Prefer the real backend topology when its exec stage actually has
+  // nodes; otherwise fall back to AgentTaskItem-derived data so the
+  // module is not empty for rounds whose task_graph_state was never
+  // populated.
+  const taskGraphTopology: TopologyResponse | null = useMemo(() => {
+    const real = rt.topologyData;
+    const realHasExec =
+      !!real &&
+      (real.pipeline.find((s) => s.id === "exec")?.nodes.length ?? 0) > 0;
+    if (realHasExec) return real;
+    return deriveTopologyFromTaskItems(taskItems, rt.teamMembers);
+  }, [rt.topologyData, taskItems, rt.teamMembers]);
 
   return {
     loading: rt.loading,
@@ -347,6 +483,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     roundId,
     teamMembersRaw: rt.teamMembers,
     topologyData: rt.topologyData,
+    taskGraphTopology,
     refresh: rt.refresh,
   };
 }

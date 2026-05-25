@@ -38,6 +38,8 @@ export interface AgentCollaboration {
   /** Mail subject for WorkSpace Mailbox; backend derives from content head if blank. */
   title: string;
   content: string;
+  /** 1 = 首轮, 2+ = 增量轮。 */
+  innerRoundNumber: number;
   createdAt: string;
 }
 
@@ -95,12 +97,17 @@ export interface TimelineCollab {
   content: string;
   /** TimelineEvent.timestamp — used for ordering and dedup against SSE */
   timestamp: string;
+  /** Inner round (1 = 首轮; 2+ = 增量轮)从 metadata 拷贝。 */
+  innerRoundNumber: number;
 }
 
 export interface AgentTaskItem {
   id: number;
   agent: number;  // FK to Agent.id
   agentNo: string;
+  /** Sidecar's stable upsert key (``<agent_id>/<subtask_id>``). Empty
+   *  for older rows pre-task_uid migration. */
+  taskUid: string;
   category: string;
   content: string;
   isChecked: boolean;
@@ -113,6 +120,9 @@ export interface AgentTaskItem {
   startedAt: string | null;
   completedAt: string | null;
   order: number;
+  /** 1 = 首轮, 2+ = 增量轮 / fix round。前端按这个分组让 V2 RoundTable
+   *  sidebar 区分轮次,WorkSpace 默认只显示 max inner_round 的数据。 */
+  innerRoundNumber: number;
 }
 
 export interface ProjectDecision {
@@ -125,6 +135,19 @@ export interface ProjectDecision {
   roundIndex: number;
   madeByAgentName: string;
   createdAt: string;
+}
+
+export interface ExecutionProgressLite {
+  // ``keysToCamelCase`` runs on the round detail response, so these
+  // arrive in camelCase even though the Django serializer emits
+  // snake_case on the wire.
+  currentPhase: string;
+  currentAgent?: string;
+  currentTask?: string;
+  progressPercent?: number;
+  /** Latest inner round the orchestrator entered. 1 = 首轮; bumps to
+   *  2+ when fix-round retries kick in. */
+  currentInnerRound?: number;
 }
 
 export interface ExecutionRoundLite {
@@ -141,6 +164,13 @@ export interface ExecutionRoundLite {
   totalLlmCalls?: number;
   estimatedDurationMs?: number;
   estimatedCostUsd?: string | number;
+  /** Outer round's inner-round counters (consensus retry mechanics). */
+  currentInnerRound?: number;
+  totalInnerRounds?: number;
+  /** Nested ExecutionProgress (serialized in snake_case). Authoritative
+   *  source for current pipeline stage; preferred over deriving from
+   *  artifact presence. */
+  progress?: ExecutionProgressLite | null;
 }
 
 export interface RoundTableData {
@@ -233,7 +263,10 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
       // Step 2: parallel fan-out — REST snapshots + TimelineEvent collab
       // history (the latter is the new persisted R1/R2/R3 round-table data,
       // dual-written by ContainerOrchestrator._publish_consensus_collab).
-      const [tm, th, co, ti, dc, tl] = await Promise.all([
+      // The topology REST call is included so consumers (WorkSpace 任务图)
+      // have a complete graph before any SSE event arrives; later SSE
+      // ``topology_init`` / ``topology_update`` events overwrite this.
+      const [tm, th, co, ti, dc, tl, topo] = await Promise.all([
         apiClient.get(`/team-members/?project=${projectId}`),
         apiClient.get(`/agent-thinkings/?project=${projectId}`),
         apiClient.get(
@@ -244,6 +277,9 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
         apiClient.get(
           `/observability/timeline/?event_type=collaboration_message&agentscope_project_id=${projectId}&page_size=200`,
         ),
+        apiClient
+          .get(`/execution/rounds/${roundId}/topology/`)
+          .catch(() => null),
       ]);
 
       // Handle both paginated { results: [...] } and bare array responses
@@ -254,6 +290,19 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
       );
       setTaskItems(keysToCamelCase<AgentTaskItem[]>(ti.data.results ?? ti.data));
       setDecisions(keysToCamelCase<ProjectDecision[]>(dc.data.results ?? dc.data));
+      // ``topo.data`` is already in the wire format the consumer expects;
+      // do not run keysToCamelCase — the topology snake_case keys
+      // (``execution_round_id``, ``parent_reqs``, ``started_at``) are
+      // load-bearing for ProjectFlowChart's bipartite graph builder.
+      if (
+        topo &&
+        topo.data &&
+        Array.isArray(topo.data.pipeline) &&
+        (topo.data.pipeline.find((s: { id: string }) => s.id === 'exec')
+          ?.nodes?.length ?? 0) > 0
+      ) {
+        setTopologyData(topo.data as TopologyResponse);
+      }
 
       // Translate TimelineEvent rows → TimelineCollab. The serializer
       // returns raw snake_case shapes, so we map fields manually instead
@@ -275,6 +324,7 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
           senderRole: (md.sender_role as string) || "",
           content: (md.content as string) || "",
           timestamp: row.timestamp,
+          innerRoundNumber: Number(md.inner_round_number || 1),
         };
       });
       setTimelineCollabs(tlCollabs);
@@ -372,6 +422,11 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                 senderRole: entry.senderRole,
                 content: entry.content,
                 timestamp: nowIso,
+                // SSE message carries inner_round_number in payload when
+                // emitted via ContainerOrchestrator._publish_consensus_collab.
+                innerRoundNumber: Number(
+                  (msg.inner_round_number as number) || 1,
+                ),
               };
               setTimelineCollabs((prev) => {
                 if (prev.some((c) => c.id === tlEntry.id)) return prev;
@@ -400,6 +455,35 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                   ),
                 )
                 .catch(() => {});
+            } else if (eventType === 'execution_progress') {
+              // Backend dual-writes the phase to ExecutionProgress, but the
+              // REST snapshot is only re-fetched on round_completed.
+              // Patch the in-memory ``round.progress`` so the V2 RoundTable
+              // stage indicator updates as soon as orchestrator advances
+              // (R1 → R2 → ... → executing → accepting → ...).
+              const nextPhase = (msg.phase as string) || "";
+              if (nextPhase) {
+                setRound((prev) => {
+                  if (!prev) return prev;
+                  return {
+                    ...prev,
+                    progress: {
+                      ...(prev.progress ?? { currentPhase: "" }),
+                      currentPhase: nextPhase,
+                      currentAgent:
+                        (msg.current_agent as string) ||
+                        prev.progress?.currentAgent,
+                      currentTask:
+                        (msg.message as string) ||
+                        prev.progress?.currentTask,
+                      progressPercent:
+                        typeof msg.progress_percent === "number"
+                          ? (msg.progress_percent as number)
+                          : prev.progress?.progressPercent,
+                    },
+                  };
+                });
+              }
             } else if (eventType === 'topology_init') {
               // Snapshot — full graph replacement.
               setTopologyData(msg as unknown as TopologyResponse);

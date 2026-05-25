@@ -347,7 +347,9 @@ const WorkTab = ({ data }: WorkTabProps) => {
           hideBg
           tasksOnly
           roundId={data.roundId ?? undefined}
-          topologyData={data.topologyData}
+          // 优先 SSE 真实 topology;为空时 useWorkSpaceData 会回退到
+          // AgentTaskItem 派生数据,保证模块不空。
+          topologyData={data.taskGraphTopology}
           teamMembers={
             // Runtime payload is the same DRF serializer that supplies
             // ApiTeamMember in Monitoring; useRoundTableData's local

@@ -256,7 +256,7 @@ export const TwoLevelSidebar: React.FC = () => {
         case "已取消":
           // 跳转到监控页
           if (item.projectId) {
-            navigate(`/monitoring/${item.projectId}`);
+            navigate(`/workSpace/project/${item.projectId}`);
           }
           break;
       }
