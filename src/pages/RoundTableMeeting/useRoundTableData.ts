@@ -272,7 +272,13 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
         apiClient.get(
           `/agent-collaborations/?project=${projectId}&ordering=-created_at&page_size=50`,
         ),
-        apiClient.get(`/agent-task-items/?project=${projectId}`),
+        apiClient.get(
+          // Default DRF page_size (~20) silently drops user-visible tasks
+          // when fix_round generates many adversarial plan-critique board
+          // rows. Pull a wide window so the gantt / board / agent
+          // subtasks see all inner-round task items.
+          `/agent-task-items/?project=${projectId}&page_size=500`,
+        ),
         apiClient.get(`/decisions/?project=${projectId}`),
         apiClient.get(
           `/observability/timeline/?event_type=collaboration_message&agentscope_project_id=${projectId}&page_size=200`,
@@ -437,7 +443,9 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
               setRound((currentRound) => {
                 if (currentRound?.project) {
                   apiClient
-                    .get(`/agent-task-items/?project=${currentRound.project}`)
+                    .get(
+                      `/agent-task-items/?project=${currentRound.project}&page_size=500`,
+                    )
                     .then((r) =>
                       setTaskItems(keysToCamelCase(r.data.results ?? r.data)),
                     )

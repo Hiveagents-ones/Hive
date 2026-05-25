@@ -71,7 +71,7 @@ function deriveTopologyFromTaskItems(
     members.map((m) => [m.agent?.agentNo || "", m]),
   );
   const execNodes: TopologyNode[] = items
-    .filter((t) => (t.content || "").trim())
+    .filter((t) => (t.content || "").trim() && !isPlanCritiqueTask(t))
     .map((t) => {
       const owner = memberByNo.get(t.agentNo);
       // ``taskUid`` is sidecar's stable ``<agent_id>/<subtask_id>`` —
@@ -243,6 +243,27 @@ function taskItemStatus(t: AgentTaskItem): WorkAgentStatusType {
   return "waiting";
 }
 
+/** True if this task is a fix-round plan-critique adversarial invocation.
+ *
+ * ClaudeRunner spawns planner(蓝队) / critic(红队) board tasks inside an
+ * agent's own taskboard during fix_round; they show up as AgentTaskItem
+ * rows with content starting "[PLAN_CRITIQUE_REQUIRED]" or "你是...红队
+ * critic...". They are internal mechanics, not user-visible subtasks, and
+ * pollute the WorkSpace gantt / counts if displayed.
+ */
+function isPlanCritiqueTask(t: AgentTaskItem): boolean {
+  const c = (t.content || "").trim();
+  // PLAN_CRITIQUE_REQUIRED / _PASSED / _FORCE_PASS — all variants of the
+  // adversarial loop's board entries (the planner prompt, the critic
+  // prompt, and the critic-approved 'execute this plan' instruction).
+  if (c.startsWith("[PLAN_CRITIQUE_")) return true;
+  if (c.includes("fix-round plan 对抗系统")) return true;
+  if (c.includes("红队 critic") || c.includes("蓝队")) return true;
+  if (c.includes("对抗循环 cap 耗尽")) return true;
+  if ((t.taskUid || "").includes("/plan-critique")) return true;
+  return false;
+}
+
 /** Make a stable, human-friendly short title from the collab body. */
 function deriveCollabTitle(c: AgentCollaboration): string {
   if (c.title) return c.title;
@@ -278,9 +299,18 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
   }, [rt.round, rt.taskItems]);
 
   const taskItems = useMemo(
-    () => rt.taskItems.filter(
-      (t) => (t.innerRoundNumber || 1) === latestInnerRound,
-    ),
+    () => {
+      const inRound = rt.taskItems.filter(
+        (t) => (t.innerRoundNumber || 1) === latestInnerRound,
+      );
+      // If the selected inner round produced no user-visible work (i.e.
+      // fix_round populated only adversarial plan-critique board entries
+      // and no real subtasks), fall back to all inner rounds so the
+      // operator still sees the actual user-level tasks (typically in
+      // inner_round=1) instead of an empty gantt.
+      const userVisible = inRound.filter((t) => !isPlanCritiqueTask(t));
+      return userVisible.length > 0 ? inRound : rt.taskItems;
+    },
     [rt.taskItems, latestInnerRound],
   );
   const collaborations = useMemo(
@@ -316,6 +346,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     let processing = 0;
     let done = 0;
     for (const t of taskItems) {
+      if (isPlanCritiqueTask(t)) continue;
       switch (taskItemStatus(t)) {
         case "working":
           processing += 1;
@@ -336,6 +367,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     for (const t of taskItems) {
       const key = t.agentNo || "";
       if (!key) continue;
+      if (isPlanCritiqueTask(t)) continue;
       const arr = tasksByAgentNo.get(key) ?? [];
       arr.push(t);
       tasksByAgentNo.set(key, arr);
@@ -389,7 +421,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       rt.teamMembers.map((m) => [m.agent?.agentNo || "", m]),
     );
     return taskItems
-      .filter((t) => (t.content || "").trim() && t.startedAt)
+      .filter((t) => (t.content || "").trim() && t.startedAt && !isPlanCritiqueTask(t))
       .map((t) => {
         const status = taskItemStatus(t);
         const owner = memberByNo.get(t.agentNo);
