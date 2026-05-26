@@ -1,0 +1,143 @@
+/* 主体内容 */
+.modalBody {
+  text-align: center;
+  padding: 24px 0;
+}
+
+/* 标题 */
+.modalTitle {
+  font-size: 22px;
+  margin-bottom: 8px;
+  color: var(--color-brand-primary-active) !important;
+}
+
+/* 描述 */
+.modalDesc {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--color-brand-primary-active) 60%, transparent);
+  margin-bottom: 24px;
+}
+
+/* 收益卡片 */
+.containerCard {
+  background: rgba(58, 193, 179, 0.1);
+  border: 1px solid
+    color-mix(in srgb, var(--color-nav-item-bg-active) 30%, transparent);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.containerLeft {
+  text-align: left;
+}
+
+.incomeLabel {
+  font-size: 12px;
+  color: #aaa;
+  margin-bottom: 4px;
+}
+
+.incomeValue {
+  font-size: 28px;
+  color: #3ac1b3;
+  font-weight: bold;
+}
+
+.incomeTip {
+  font-size: 10px;
+  color: #888;
+}
+
+/* 图表柱子 */
+.chartContainer {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 40px;
+}
+
+.chartBar {
+  width: 6px;
+  border-radius: 2px;
+}
+
+.chartBarEmpty {
+  height: 4px;
+  background: rgba(58, 193, 179, 0.3);
+}
+
+.chartBarActive {
+  background: #3ac1b3;
+}
+
+/* 特权网格 */
+.privilegeGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.privilegeItem {
+  background: rgba(58, 193, 179, 0.05);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.privilegeIcon {
+  font-size: 20px;
+  line-height: 1;
+  margin-top: 2px;
+  background: rgba(58, 193, 179, 0.1);
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.privilegeTitle {
+  font-size: 15px;
+  color: var(--color-brand-primary-active);
+}
+.privilegeContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.privilegeDesc {
+  font-size: 12px;
+  color: #aaa;
+  line-height: 1.4;
+}
+
+/* 按钮 */
+.createButton {
+  background: linear-gradient(90deg, #f4e5b1, #3ac1b3, #87e8de);
+  border: none;
+  border-radius: 20px;
+  padding: 0 32px;
+  height: 40px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+/* 底部提示 */
+.bottomTip {
+  font-size: 11px;
+  text-underline-offset: 3px;
+  color: color-mix(in srgb, var(--color-brand-primary-active) 60%, transparent);
+  text-decoration: underline;
+  margin-top: 12px;
+}
+
+/* 关闭图标 */
+.closeIcon {
+  color: #fff;
+}

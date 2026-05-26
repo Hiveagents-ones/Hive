@@ -17,7 +17,7 @@ import HelpCenter from "./components/HelpCenter/HelpCenter";
 import CreatorDataOverview from "./components/Creator/CreatorDataOverview";
 import CreatorMySkill from "./components/Creator/CreatorMySkill";
 import CreatorEarningsManagement from "./components/Creator/CreatorEarningsManagement";
-
+import CreatorWelcomeModal from "./components/CreatorWelcomeModal/CreatorWelcomeModal";
 import logoDay from "../../../../src/assets/logo-day.png";
 import styles from "./ProfileCenter.module.css";
 
@@ -28,21 +28,24 @@ const ProfileCenter: React.FC = () => {
   const [activeKey, setActiveKey] = useState<string>("info");
   const location = useLocation();
   const navigate = useNavigate();
+  const [hasAnySkill] = useState<boolean>(false);
+  const [showCreatorModal, setShowCreatorModal] = useState(false);
   const activeTab = location.state?.activeTab;
 
   useEffect(() => {
     if (activeTab) {
       console.log("跳转定位到模块：", activeTab);
 
-      const tabMap: Record<string, { role: "user" | "creator"; key: string }> = {
-        personalInfo: { role: "user", key: "info" },
-        accountBilling: { role: "user", key: "account" },
-        settings: { role: "user", key: "settings" },
-        helpCenter: { role: "user", key: "help" },
-        creatorData: { role: "creator", key: "overview" },
-        creatorSkill: { role: "creator", key: "skills" },
-        creatorEarnings: { role: "creator", key: "earnings" },
-      };
+      const tabMap: Record<string, { role: "user" | "creator"; key: string }> =
+        {
+          personalInfo: { role: "user", key: "info" },
+          accountBilling: { role: "user", key: "account" },
+          settings: { role: "user", key: "settings" },
+          helpCenter: { role: "user", key: "help" },
+          creatorData: { role: "creator", key: "overview" },
+          creatorSkill: { role: "creator", key: "skills" },
+          creatorEarnings: { role: "creator", key: "earnings" },
+        };
 
       const target = tabMap[activeTab];
       if (target) {
@@ -53,7 +56,12 @@ const ProfileCenter: React.FC = () => {
       navigate(".", { replace: true, state: {} });
     }
   }, [activeTab, navigate]);
-
+  useEffect(() => {
+    const creatorTabs = ["overview", "skills", "earnings"];
+    if (role === "creator" && creatorTabs.includes(activeKey) && !hasAnySkill) {
+      setShowCreatorModal(true);
+    }
+  }, [role, activeKey, hasAnySkill]);
   const handleTabChange = (key: string) => {
     setActiveKey(key);
   };
@@ -186,6 +194,10 @@ const ProfileCenter: React.FC = () => {
       </div>
 
       <Content className={styles.content} />
+      <CreatorWelcomeModal
+        visible={showCreatorModal}
+        onCancel={() => setShowCreatorModal(false)}
+      />
     </Layout>
   );
 };
