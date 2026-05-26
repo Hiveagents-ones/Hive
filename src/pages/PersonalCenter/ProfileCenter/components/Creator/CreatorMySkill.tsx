@@ -177,7 +177,11 @@ export const CreatorMySkill: React.FC = () => {
           <div className={styles.skillTitle}>我的 Skill</div>
           <div className={styles.skillDesc}>管理你创建的 Skill</div>
         </div>
-        <Button type="primary" className={styles.createSkillBtn}  onClick={() => navigate("/creatorPlatform")}>
+        <Button
+          type="primary"
+          className={styles.createSkillBtn}
+          onClick={() => navigate("/creatorPlatform")}
+        >
           + 创建新的 Skill
         </Button>
       </div>
@@ -295,7 +299,7 @@ export const CreatorMySkill: React.FC = () => {
           <div className={styles.reviewsTitle}>用户评价</div>
           {reviews.map((review) => (
             <div key={review.id} className={styles.reviewItem}>
-              {/* 1. 用户评论（头像+昵称+内容+日期） */}
+              {/*  用户评论 */}
               <div className={styles.reviewHeader}>
                 <Avatar className={styles.reviewAvatar} size={40}>
                   {review.user[0]}
@@ -310,7 +314,7 @@ export const CreatorMySkill: React.FC = () => {
                 </div>
               </div>
 
-              {/* 2. 回复按钮（精准放在黄色圈住的位置：评论下方、回复块上方） */}
+              {/* 回复按钮 */}
               <div
                 className={styles.replyBtn}
                 onClick={() => setReplyingTo(review.id)}
@@ -318,7 +322,7 @@ export const CreatorMySkill: React.FC = () => {
                 回复
               </div>
 
-              {/* 3. 已回复内容 */}
+              {/* 已回复内容 */}
               {review.replies.map((reply, idx) => (
                 <div key={idx} className={styles.replyBlock}>
                   <div className={styles.replyHeader}>
@@ -329,7 +333,7 @@ export const CreatorMySkill: React.FC = () => {
                 </div>
               ))}
 
-              {/* 4. 回复输入框 */}
+              {/* 回复输入框 */}
               {replyingTo === review.id && (
                 <div className={styles.replyInputWrap}>
                   <Input.TextArea

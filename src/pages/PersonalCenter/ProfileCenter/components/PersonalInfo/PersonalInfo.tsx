@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { Card, Avatar, Input, Typography, message } from "antd";
-import type {  QuotaInfo } from "@/api";
+import type { QuotaInfo } from "@/api";
 import badgeFree from "../../../../../assets/history-img1.webp";
 import badgePro from "../../../../../assets/history-img2.webp";
 import badgeSupporter from "../../../../../assets/history-img3.webp";
@@ -10,6 +10,7 @@ import styles from "./PersonalInfo.module.css";
 
 // 个人信息
 const { Text } = Typography;
+
 function formatRemaining(iso: string): string {
   const end = new Date(iso);
   const now = new Date();
@@ -28,11 +29,14 @@ function formatRemaining(iso: string): string {
     .replace(/\//g, "-");
   return `剩 ${diffDays} 天（到期 ${dateStr}）`;
 }
+
 const PersonalInfo = () => {
   const [avatarSrc, setAvatarSrc] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [quotaInfo,] = useState<QuotaInfo | null>(null);
+  const [quotaInfo] = useState<QuotaInfo | null>(null);
+  const emailReg = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  const [messageApi] = message.useMessage();
   // 处理头像上传
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
@@ -73,10 +77,24 @@ const PersonalInfo = () => {
     reader.readAsDataURL(file);
   };
 
-  // 模拟从后端获取头像URL的函数
   const getDefaultAvatar = () => {
-    // 这里可以替换为你的默认头像URL
     return "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png";
+  };
+
+  // 手机号：只允许数字，最多11位
+  const handlePhoneInput = (e: React.FormEvent<HTMLInputElement>) => {
+    const target = e.currentTarget;
+    // 只保留数字，且最多11位
+    target.value = target.value.replace(/\D/g, "").slice(0, 11);
+  };
+
+  // 邮箱：只允许字母、数字、@、.、-、_，禁止所有中文、表情和特殊符号
+  const handleEmailInput = (e: React.FormEvent<HTMLInputElement>) => {
+    const target = e.currentTarget;
+    if (!emailReg.test(target.value.replace(/[^a-zA-Z0-9@.\-_]/g, ""))) {
+      messageApi.warning("请输入正确的邮箱地址");
+      return;
+    }
   };
 
   return (
@@ -97,7 +115,12 @@ const PersonalInfo = () => {
               className={styles.avatar}
             />
             <div className={styles.avatarOverlay}>
-              <EditOutlined style={{ color: "var(--color-brand-primary-active)", fontSize: "14px" }} />
+              <EditOutlined
+                style={{
+                  color: "var(--color-brand-primary-active)",
+                  fontSize: "14px",
+                }}
+              />
             </div>
             <input
               type="file"
@@ -167,23 +190,30 @@ const PersonalInfo = () => {
           </div>
         </div>
 
-        {/* 左右布局开始 */}
         <div className={styles.formRow}>
           {/* 左侧：昵称、手机号、邮箱 */}
           <div className={styles.formLeft}>
             <div className={styles.item}>
               <Text className={styles.label}>昵称</Text>
-              <Input defaultValue="MEIKO" className={styles.input} />
+              <Input placeholder="请输入昵称" className={styles.input} />
             </div>
+
             <div className={styles.item}>
               <Text className={styles.label}>手机号</Text>
-              <Input defaultValue="18721750957" className={styles.input} />
+              <Input
+                placeholder="请输入手机号"
+                className={styles.input}
+                onInput={handlePhoneInput}
+                maxLength={11}
+              />
             </div>
+
             <div className={styles.item}>
               <Text className={styles.label}>邮箱</Text>
               <Input
-                defaultValue="p11820236@live.ac.uk"
+                placeholder="请输入邮箱"
                 className={styles.input}
+                onInput={handleEmailInput}
               />
             </div>
           </div>

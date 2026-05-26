@@ -1,4 +1,3 @@
-
 .title {
   color: var(--color-brand-primary-active) !important;
   margin-bottom: 4px;
@@ -31,7 +30,7 @@
   line-height: 22.4px; /* 160% */
 }
 .uidTime {
-  color: #5A6A6A;
+  color: #5a6a6a;
   font-family: "JetBrains Mono";
   font-size: 12px;
   font-style: normal;
@@ -40,8 +39,9 @@
   letter-spacing: 1px;
 }
 .card {
- background-color: var(--color-brand-primary-lightest) !important;
-  border: 1px solid color-mix(in srgb,  var(--color-nav-item-bg-active) 60%, transparent) !important;
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid
+    color-mix(in srgb, var(--color-nav-item-bg-active) 60%, transparent) !important;
   border-radius: 8px;
   padding: 20px;
   min-height: 600px;
@@ -80,32 +80,32 @@
   margin-bottom: 4px;
   display: block;
 }
-.item{
+.item {
   /* width: 80%; */
   margin: 0 70px;
 }
-.indResume{
+.indResume {
   margin-right: 20px;
 }
 .input {
-  /* width: auto; */
   height: 44px;
-  border: 1px solid color-mix(in srgb,  var(--color-nav-item-bg-active) 40%, transparent) !important;
   border-radius: 4px;
   padding: 6px 15px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  background-color: rgba(19, 194, 194, 0.1) !important;
 }
 .input,
 .textarea {
-  border: 1px solid color-mix(in srgb,  var(--color-nav-item-bg-active) 40%, transparent) !important;
-  background-color: rgba(19, 194, 194, 0.05) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--color-scrollbar-track) 60%,
+    transparent
+  ) !important;
+  border: 1px solid var(--color-nav-item-bg-active);
   color: var(--color-brand-primary-active);
 }
 
-/* 👇 新增：左右两栏布局样式 */
 .formRow {
   display: flex;
   gap: 32px;
@@ -131,7 +131,6 @@
   border: 3px solid transparent;
   transition: all 0.3s ease;
   text-align: center;
- 
 }
 
 .avatarContainer:hover {
@@ -151,11 +150,15 @@
   justify-content: center;
   transition: opacity 0.3s ease;
   border-radius: 50%;
-   z-index: 1;
+  z-index: 1;
 }
 .divider {
   width: 100%;
   height: 1px;
-  background-color: color-mix(in srgb, var(--color-nav-item-bg-active) 40%, transparent) !important;
+  background-color: color-mix(
+    in srgb,
+    var(--color-nav-item-bg-active) 40%,
+    transparent
+  ) !important;
   margin-top: 35px;
 }
