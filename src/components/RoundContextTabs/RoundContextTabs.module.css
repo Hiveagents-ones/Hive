@@ -3,8 +3,9 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  background: var(--v-round-table-meeting-type-switch-bg-color, #f1f5f4);
-  border: 1px solid var(--v-round-table-meeting-type-switch-border-color, #e3eae7);
+  /* background: var(--v-round-table-meeting-type-switch-bg-color, #f1f5f4); */
+  /* border: 1px solid
+    var(--v-round-table-meeting-type-switch-border-color, #e3eae7); */
   border-radius: 12px;
   box-sizing: border-box;
 }
@@ -16,7 +17,9 @@
   color: #5a6a6a;
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .tab:hover {
@@ -25,9 +28,10 @@
 }
 
 .tabActive {
-  background: #3ac1b3;
-  color: #ffffff;
-  box-shadow: 0px 2px 8px 0px rgba(58, 193, 179, 0.25);
+  /* background: #3ac1b3; */
+  background-color: var(--v-round-table-meeting-tab-item-active-bg-color);
+  color: var(--v-round-table-meeting-tab-item-active-text-color);
+  /* box-shadow: 0px 2px 8px 0px rgba(58, 193, 179, 0.25); */
 }
 
 .tabActive:hover {

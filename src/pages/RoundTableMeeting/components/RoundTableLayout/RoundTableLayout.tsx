@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { phaseLabel, isTerminalPhase } from "@/utils/phaseLabel";
 import { Button, Popover, Badge, Avatar as AvataAnt } from "antd";
@@ -18,34 +18,9 @@ import {
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import { AcceptanceDrawer } from "../AcceptanceDrawer/AcceptanceDrawer";
 import type { StageStatus } from "../StagePanel/StagePanel";
+import { RoundTableLayoutContext, type RoundTableLayoutContextValue } from "./context";
+import { toChineseNum } from "./utils";
 import styles from "./RoundTableLayout.module.css";
-
-export interface RoundTableLayoutContextValue {
-  data: ReturnType<typeof useRoundTableData>;
-  projectId: number | null;
-  taskItemsList: ReturnType<typeof usePaginatedList<AgentTaskItem>>;
-  decisionsList: ReturnType<typeof usePaginatedList<ProjectDecision>>;
-  latestInnerRound: number;
-  selectedInnerRound: number;
-  setSelectedInnerRound: (n: number) => void;
-  stageStatuses: StageStatus[];
-  filteredTaskItems: AgentTaskItem[];
-  currentPhase: string;
-  roundId: string | null | undefined;
-  drawerOpen: boolean;
-  setDrawerOpenOverride: (v: boolean | null) => void;
-  setPurchaseModalVisible: (v: boolean) => void;
-}
-
-const RoundTableLayoutContext = createContext<RoundTableLayoutContextValue | null>(null);
-
-export const useRoundTableLayout = () => {
-  const ctx = useContext(RoundTableLayoutContext);
-  if (!ctx) {
-    throw new Error("useRoundTableLayout must be used within RoundTableLayout");
-  }
-  return ctx;
-};
 
 const PHASE_TO_STAGE_IDX: Record<string, number> = {
   consensus_r1: 0,
@@ -114,7 +89,13 @@ function deriveStageStatuses(
   const phase = (currentPhase || "").toLowerCase();
   const mappedIdx = PHASE_TO_STAGE_IDX[phase];
   if (mappedIdx !== undefined) {
-    const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
+    const result: StageStatus[] = [
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+      "pending",
+    ];
     if (mappedIdx >= 5) {
       return ["done", "done", "done", "done", "done"];
     }
@@ -126,8 +107,14 @@ function deriveStageStatuses(
     return result;
   }
   const hasArtifact = [
-    s === "running" || s === "executing" || decisionsCount > 0 || taskItemsCount > 0,
-    s === "running" || s === "executing" || decisionsCount > 0 || taskItemsCount > 0,
+    s === "running" ||
+      s === "executing" ||
+      decisionsCount > 0 ||
+      taskItemsCount > 0,
+    s === "running" ||
+      s === "executing" ||
+      decisionsCount > 0 ||
+      taskItemsCount > 0,
     decisionsCount > 0,
     taskItemsCount > 0,
     false,
@@ -135,7 +122,13 @@ function deriveStageStatuses(
   for (let i = hasArtifact.length - 2; i >= 0; i--) {
     if (hasArtifact[i + 1]) hasArtifact[i] = true;
   }
-  const result: StageStatus[] = ["pending", "pending", "pending", "pending", "pending"];
+  const result: StageStatus[] = [
+    "pending",
+    "pending",
+    "pending",
+    "pending",
+    "pending",
+  ];
   let activeAssigned = false;
   for (let i = 0; i < 5; i++) {
     if (hasArtifact[i]) {
@@ -153,9 +146,13 @@ interface RoundTableLayoutProps {
   activeTab: "meeting" | "office" | "desk";
 }
 
-export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps) => {
+export const RoundTableLayout = ({
+  children,
+  activeTab,
+}: RoundTableLayoutProps) => {
   const [notifOpen, setNotifOpen] = useState<boolean>(false);
-  const [purchaseModalVisible, setPurchaseModalVisible] = useState<boolean>(false);
+  const [purchaseModalVisible, setPurchaseModalVisible] =
+    useState<boolean>(false);
 
   const { roundId: routeRoundId } = useParams<{ roundId: string }>();
   const [searchParams] = useSearchParams();
@@ -184,7 +181,8 @@ export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps)
     ...data.collaborations.map((c) => c.innerRoundNumber || 1),
     ...data.timelineCollabs.map(() => 1),
   );
-  const [selectedInnerRound, setSelectedInnerRound] = useState<number>(latestInnerRound);
+  const [selectedInnerRound, setSelectedInnerRound] =
+    useState<number>(latestInnerRound);
   const prevLatestRef = useRef(latestInnerRound);
   useEffect(() => {
     if (latestInnerRound > prevLatestRef.current) {
@@ -206,15 +204,19 @@ export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps)
     filteredTaskItems.length,
   );
 
-  const [drawerOpenOverride, setDrawerOpenOverride] = useState<boolean | null>(null);
+  const [drawerOpenOverride, setDrawerOpenOverride] = useState<boolean | null>(
+    null,
+  );
   const currentPhase = (data.round?.progress?.currentPhase || "").toLowerCase();
   const roundFinalStatus = (data.round?.status || "").toLowerCase();
-  const inAcceptingPhase = currentPhase === "accepting" || currentPhase === "acceptance";
-  const isFinalState = roundFinalStatus === "completed" || roundFinalStatus === "failed";
+  const inAcceptingPhase =
+    currentPhase === "accepting" || currentPhase === "acceptance";
+  const isFinalState =
+    roundFinalStatus === "completed" || roundFinalStatus === "failed";
   const drawerOpen =
     drawerOpenOverride !== null
       ? drawerOpenOverride
-      : (inAcceptingPhase || isFinalState);
+      : inAcceptingPhase || isFinalState;
 
   useEffect(() => {
     if (currentPhase === "consensus_r1") {
@@ -276,7 +278,7 @@ export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps)
             </div>
           </div>
           <div className={styles.sidebarBody}>
-            <div className={styles.sideTitle}>轮次</div>
+            <div className={styles.sideTitle}>召开的会议</div>
             <div className={styles.agentList}>
               {data.loading ? (
                 <div className={styles.sidebarLoading}>加载中…</div>
@@ -288,56 +290,52 @@ export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps)
                     const isFirst = rn === 1;
                     const isLatest = rn === latestInnerRound;
                     const roundStatus = data.round?.status?.toLowerCase() || "";
-                    const isTerminal = ["completed", "failed", "cancelled"].includes(
-                      roundStatus,
-                    );
+                    const isTerminal = [
+                      "completed",
+                      "failed",
+                      "cancelled",
+                    ].includes(roundStatus);
                     let label = "已完成";
-                    let dotClass = styles.agentStatusComplete ?? "";
                     if (isLatest && !isTerminal) {
                       label = "进行中";
-                      dotClass = styles.agentStatusWorking ?? "";
                     } else if (isLatest && roundStatus === "failed") {
                       label = "失败";
-                      dotClass = styles.agentStatusError ?? "";
                     } else if (isLatest && roundStatus === "cancelled") {
                       label = "已取消";
-                      dotClass = styles.agentStatusAwait ?? "";
                     }
-                    const typeLabel = isFirst ? "首轮" : `增量轮 ${rn - 1}`;
+                    const typeLabel = isFirst
+                      ? "首轮"
+                      : `增量轮 ${toChineseNum(rn - 1)}`;
                     const isSelected = rn === selectedInnerRound;
                     return (
                       <div
                         key={rn}
-                        className={styles.agentItem}
-                        style={{
-                          cursor: "pointer",
-                          background: isSelected
-                            ? "rgba(58, 193, 179, 0.10)"
-                            : undefined,
-                          borderLeft: isSelected
-                            ? "3px solid #3ac1b3"
-                            : "3px solid transparent",
-                          paddingLeft: "8px",
-                        }}
+                        className={`${styles.agentItem} ${
+                          isSelected ? styles.agentItemActive : ""
+                        }`}
                         onClick={() => setSelectedInnerRound(rn)}
                       >
-                        <div className={styles.agentItemRow}>
-                          <div className={styles.agentBody}>
-                            <div
-                              className={styles.agentName}
-                              style={{ fontWeight: isSelected ? 600 : 400 }}
-                            >
-                              第 {rn} 轮 · {typeLabel}
-                            </div>
+                        <div className={styles.agentItemTop}>
+                          <div
+                            className={`${styles.agentItemNum} ${
+                              isSelected ? styles.agentItemNumActive : ""
+                            }`}
+                          >
+                            {rn}
                           </div>
-                          <div className={`${styles.agentStatus} ${dotClass}`}></div>
+                          <div
+                            className={`${styles.agentItemTitle} ${
+                              isSelected ? styles.agentItemTitleActive : ""
+                            }`}
+                          >
+                            第{toChineseNum(rn)}轮 · {typeLabel}
+                          </div>
+                          {/* {isSelected && <div className={styles.activeDot} />} */}
                         </div>
-                        <ul className={styles.agentTaskList}>
-                          <li style={{ color: "#8a9a9a", fontSize: 12 }}>
-                            <span>·</span>
-                            <span>{label}</span>
-                          </li>
-                        </ul>
+                        <div className={styles.agentItemStatus}>
+                          {/* <span>·</span> */}
+                          <span>{label}</span>
+                        </div>
                       </div>
                     );
                   },
@@ -358,14 +356,22 @@ export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps)
                 <div className={styles.headerTitleText}>
                   <div className={styles.headerTitle}>#智能协作</div>
                   <div className={styles.headerSubtitle}>
-                    第 {latestInnerRound} 轮 · {data.round?.status ?? '准备中'}
+                    第 {latestInnerRound} 轮 · {data.round?.status ?? "准备中"}
                     {phaseLabel(currentPhase) && (
-                      <> · <span style={{ color: '#1677ff' }}>{phaseLabel(currentPhase)}</span></>
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span style={{ color: "#1677ff" }}>
+                          {phaseLabel(currentPhase)}
+                        </span>
+                      </>
                     )}
-                    {' · '}
-                    {data.teamMembers.filter(m => m.status === 'Working').length}
-                    /
-                    {data.teamMembers.length} 位智能体在线
+                    {" · "}
+                    {
+                      data.teamMembers.filter((m) => m.status === "Working")
+                        .length
+                    }
+                    /{data.teamMembers.length} 位智能体在线
                   </div>
                 </div>
                 {isTerminalPhase(currentPhase) && roundId && (
@@ -373,7 +379,9 @@ export const RoundTableLayout = ({ children, activeTab }: RoundTableLayoutProps)
                     type="primary"
                     size="small"
                     style={{ marginLeft: 12 }}
-                    onClick={() => navigate(`/delivery?executionRoundId=${roundId}`)}
+                    onClick={() =>
+                      navigate(`/delivery?executionRoundId=${roundId}`)
+                    }
                   >
                     前往交付
                   </Button>

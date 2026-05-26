@@ -6,6 +6,7 @@ import Mailbox from "./Mailbox/Mailbox";
 import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
+import { RoundTableLayout } from "../RoundTableMeeting/components/RoundTableLayout/RoundTableLayout";
 import styles from "./WorkSpace.module.css";
 import { useWorkSpaceData } from "./useWorkSpaceData";
 
@@ -86,13 +87,8 @@ const WorkSpace = () => {
     setPokeVisible(true);
   }, []);
 
-  return (
-    <div className={styles.container}>
-      {roundId && (
-        <div className={styles.topBar}>
-          <RoundContextTabs roundId={roundId} active="office" />
-        </div>
-      )}
+  const bodyContent = (
+    <>
       <div className={styles.body}>
         <div className={styles.workDetail}>
           <WorkDetail
@@ -134,6 +130,25 @@ const WorkSpace = () => {
         pokePosition={pokePosition}
         draggable={true}
       />
+    </>
+  );
+
+  if (roundId) {
+    return (
+      <RoundTableLayout activeTab="office">
+        <div className={styles.page}>
+          {bodyContent}
+        </div>
+      </RoundTableLayout>
+    );
+  }
+
+  return (
+    <div className={styles.container}>
+      <div className={styles.topBar}>
+        <RoundContextTabs roundId={roundId} active="office" />
+      </div>
+      {bodyContent}
     </div>
   );
 };

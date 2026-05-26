@@ -230,7 +230,7 @@ function AgentCard({
               {entries.length === 0 ? (
                 <div
                   className={styles.agentMessageItem}
-                  style={{ opacity: 0.6 }}
+                  style={{ opacity: 0.6, color: '#8a9a9a' }}
                 >
                   <div className={styles.agentMessageContent}>
                     (本轮暂无发言)
@@ -285,7 +285,7 @@ const Agent = ({
     return (
       <div className={styles.agentWrapper}>
         <div className={styles.agentGrid}>
-          <div style={{ padding: 24, opacity: 0.6 }}>(未分配 agent)</div>
+          <div style={{ padding: 24, opacity: 0.6, color: '#8a9a9a' }}>(未分配 agent)</div>
         </div>
       </div>
     );

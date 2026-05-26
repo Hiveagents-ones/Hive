@@ -95,7 +95,7 @@ const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
           </div>
           <div className={styles.decisionList}>
             {decisionsList.items.length === 0 && !decisionsList.loading ? (
-              <div className={styles.decisionItem} style={{ opacity: 0.6 }}>
+              <div className={styles.decisionItem} style={{ opacity: 0.6, color: '#8a9a9a' }}>
                 <div className={styles.decisionItemContent}>
                   <span className={styles.decisionTitle}>(暂无决策)</span>
                 </div>
@@ -154,7 +154,7 @@ const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
           </div>
           <div className={styles.toDoList}>
             {tasksList.items.length === 0 && !tasksList.loading ? (
-              <div className={styles.toDoItem} style={{ opacity: 0.6 }}>
+              <div className={styles.toDoItem} style={{ opacity: 0.6, color: '#8a9a9a' }}>
                 <div className={styles.toDoTitle}>(暂无待办)</div>
               </div>
             ) : (
