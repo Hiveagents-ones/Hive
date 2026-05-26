@@ -10,10 +10,8 @@ import roundTableEndMeetingBtnIcon from "@/assets/roundTable_end_meeting_btn_ico
 import Manager from "./components/Manager/Manager";
 import Agent from "./components/Agent/Agent";
 import styles from "./RoundTableMeeting.module.css";
-import {
-  RoundTableLayout,
-  useRoundTableLayout,
-} from "./components/RoundTableLayout/RoundTableLayout";
+import { RoundTableLayout } from "./components/RoundTableLayout/RoundTableLayout";
+import { useRoundTableLayout } from "./components/RoundTableLayout/context";
 
 const ROUND_STAGES: Array<{
   index: 1 | 2 | 3 | 4 | 5;
@@ -149,7 +147,7 @@ const MeetingBody = () => {
                   time: new Date(c.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
                 }));
               if (liveEntries.length === 0) {
-                return <div className={styles.speechTimingItem}>(暂无发言)</div>;
+                return <div className={styles.speechTimingItem} style={{ color: '#8a9a9a' }}>(暂无发言)</div>;
               }
               return liveEntries.map(item => (
                 <div key={item.id} className={styles.speechTimingItem}>

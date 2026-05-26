@@ -22,9 +22,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(
+  width: 38px;
+  height: 38px;
+  /* background: linear-gradient(
     135deg,
     #3ac1b3 0%,
     #39bdaf 7.69%,
@@ -40,14 +40,14 @@
     #2d9286 84.62%,
     #2c8e82 92.31%,
     #2b8a7e 100%
-  );
+  ); */
   border-radius: 10px;
-  box-shadow: 0px 0px 18px 0px #3ac1b359;
+  /* box-shadow: 0px 0px 18px 0px #3ac1b359; */
 }
 
 .logo {
-  width: 27px;
-  height: 27px;
+  width: 38px;
+  height: 38px;
 }
 
 .logoTitle {
@@ -76,32 +76,69 @@
   margin-top: 20px;
 }
 
+/* 会议 item 样式 — 与会议议程 .roundTabelItem 保持一致 */
 .agentItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  padding: 13px;
+  background: var(--v-round-table-meeting-round-tabel-item-bg-color);
+  border-radius: 10px;
+  border: 1px solid var(--v-round-table-meeting-round-tabel-item-border-color);
+  margin-bottom: 8px;
+  cursor: pointer;
 }
 
-.agentItem:not(:last-child) {
-  margin-bottom: 10px;
+.agentItemActive {
+  border: 1px solid #3ac1b3;
+  box-shadow: var(--v-round-table-meeting-round-tabel-item-active-box-shadow-color);
 }
 
-.agentBody {
+.agentItemTop {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--v-round-table-meeting-round-tabel-item-top-text-color);
 }
 
-.agentName {
+.agentItemNum {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--v-round-table-meeting-round-tabel-item-num-bg-color);
+  font-size: 10px;
+  text-align: center;
+  line-height: 20px;
+  flex-shrink: 0;
+}
+
+.agentItemNumActive {
+  background: #3ac1b3 !important;
+  color: var(--v-round-table-meeting-round-tabel-item-num-active-text-color);
+}
+
+.agentItemTitle {
   font-size: 16px;
-  color: var(--v-round-table-meeting-agent-name-text-color);
 }
 
-.agentStatus {
+.agentItemTitleActive {
+  color: #3ac1b3;
+}
+
+.activeDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background-color: #3ac1b3;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.agentItemStatus {
+  display: flex;
+  align-items: center;
+  padding-left: 28px;
+  color: var(--v-round-table-meeting-meeting-time-text-color);
+  font-size: 11px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .main {
@@ -229,29 +266,4 @@
 
 .agentStatusAwait {
   background-color: #ccc !important;
-}
-
-.agentItem {
-  flex-direction: column;
-  align-items: stretch !important;
-}
-
-.agentItemRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.agentTaskList {
-  list-style: none;
-  padding: 8px 0 0 0;
-  margin: 0;
-  font-size: 12px;
-  color: var(--v-round-table-meeting-agent-name-text-color);
-}
-
-.agentTaskList li {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
 }
