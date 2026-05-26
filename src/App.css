@@ -665,8 +665,7 @@
   --v-work-detail-agent-item-hover-bg-color: #c0e8e8;
   --v-work-detail-back-button-hover-text-color: #1a2a2a;
   --v-work-detail-container-shadow: 0px 4px 24px 0px rgba(0, 0, 0, 0.1);
-  --v-work-module-shadow:
-    0 32px 16px -16px rgba(0, 0, 0, 0.22);
+  --v-work-module-shadow: 0 32px 16px -16px rgba(0, 0, 0, 0.22);
   /* ========================================
  *  WorkTab页面
  * ======================================== */
@@ -701,6 +700,13 @@
   --v-mailbox-mail-list-item-active-bg-color: #d9f5f5;
   --v-mailbox-mail-list-item-hover-bg-color: #c0e8e8;
   --v-mailbox-detail-column-bg-color: #f4ffff;
+  /* ========================================
+ *  roundTableMeeting delivery desk页面
+ * ======================================== */
+  --v-round-table-meeting-delivery-desk-tab-bg-color: #f4f7f6;
+  --v-round-table-meeting-delivery-desk-tab-active-bg-color: #eff9f9;
+  /* reportBody */
+  --v-round-table-meeting-delivery-desk-report-body-bg-color: #eff9f9;
 }
 
 [data-theme="dark"],
@@ -1297,4 +1303,8 @@
   --v-mailbox-mail-list-item-active-bg-color: #1e3232;
   --v-mailbox-mail-list-item-hover-bg-color: #253e3e;
   --v-mailbox-detail-column-bg-color: #00000014;
+  --v-round-table-meeting-delivery-desk-tab-bg-color: #162424;
+  /* tabActive */
+  --v-round-table-meeting-delivery-desk-tab-active-bg-color: #121e1e;
+  --v-round-table-meeting-delivery-desk-report-body-bg-color: #121e1e;
 }
