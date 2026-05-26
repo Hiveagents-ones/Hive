@@ -222,7 +222,9 @@
 .body {
   display: flex;
   width: 100%;
-  height: calc(100% - 79px - 56px);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .bodyContent {
@@ -458,9 +460,6 @@
 }
 
 .footer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
   width: 100%;
   height: 79px;
   border-top: 1px solid var(--v-round-table-meeting-border-color);
@@ -468,6 +467,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 20px;
+  flex-shrink: 0;
 }
 
 .reminder {

@@ -8,6 +8,17 @@
   overflow: hidden;
 }
 
+.page {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
 .topBar {
   display: flex;
   align-items: center;
