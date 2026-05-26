@@ -779,11 +779,21 @@ export async function listArtifacts(params?: {
   type?: string;
   file_path_prefix?: string;
 }): Promise<ExecutionArtifactListItem[]> {
-  const response = await apiClient.get<ExecutionArtifactListItem[]>(
-    '/execution/artifacts/',
-    { params }
-  );
-  return response.data;
+  // ExecutionArtifactViewSet uses DRF's default PageNumberPagination, so
+  // the response body is {count, next, previous, results: [...]}. The
+  // previous bare-array assumption caused Desk to crash with
+  // "list.map is not a function" when it tried to iterate. Page size
+  // is widened so a round with several inner-round acceptance reports
+  // (or other prefix-filtered artifacts) is not silently truncated.
+  const response = await apiClient.get<
+    ExecutionArtifactListItem[]
+    | { results?: ExecutionArtifactListItem[] }
+  >('/execution/artifacts/', { params: { page_size: 100, ...params } });
+  const data = response.data as
+    | ExecutionArtifactListItem[]
+    | { results?: ExecutionArtifactListItem[] };
+  if (Array.isArray(data)) return data;
+  return data.results ?? [];
 }
 
 /**
