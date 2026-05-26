@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Layout, Tabs } from "antd";
 import {
   UserOutlined,
@@ -9,6 +9,7 @@ import {
   AppstoreOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
+import { useLocation, useNavigate } from "react-router-dom";
 import PersonalInfo from "./components/PersonalInfo/PersonalInfo";
 import AccountBilling from "./components/AccountBilling/AccountBilling";
 import Settings from "./components/Settings/Settings";
@@ -16,7 +17,7 @@ import HelpCenter from "./components/HelpCenter/HelpCenter";
 import CreatorDataOverview from "./components/Creator/CreatorDataOverview";
 import CreatorMySkill from "./components/Creator/CreatorMySkill";
 import CreatorEarningsManagement from "./components/Creator/CreatorEarningsManagement";
-
+import CreatorWelcomeModal from "./components/CreatorWelcomeModal/CreatorWelcomeModal";
 import logoDay from "../../../../src/assets/logo-day.png";
 import styles from "./ProfileCenter.module.css";
 
@@ -24,6 +25,46 @@ const { Content } = Layout;
 
 const ProfileCenter: React.FC = () => {
   const [role, setRole] = useState<"user" | "creator">("user");
+  const [activeKey, setActiveKey] = useState<string>("info");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [hasAnySkill] = useState<boolean>(false);
+  const [showCreatorModal, setShowCreatorModal] = useState(false);
+  const activeTab = location.state?.activeTab;
+
+  useEffect(() => {
+    if (activeTab) {
+      console.log("跳转定位到模块：", activeTab);
+
+      const tabMap: Record<string, { role: "user" | "creator"; key: string }> =
+        {
+          personalInfo: { role: "user", key: "info" },
+          accountBilling: { role: "user", key: "account" },
+          settings: { role: "user", key: "settings" },
+          helpCenter: { role: "user", key: "help" },
+          creatorData: { role: "creator", key: "overview" },
+          creatorSkill: { role: "creator", key: "skills" },
+          creatorEarnings: { role: "creator", key: "earnings" },
+        };
+
+      const target = tabMap[activeTab];
+      if (target) {
+        setRole(target.role);
+        setActiveKey(target.key);
+      }
+
+      navigate(".", { replace: true, state: {} });
+    }
+  }, [activeTab, navigate]);
+  useEffect(() => {
+    const creatorTabs = ["overview", "skills", "earnings"];
+    if (role === "creator" && creatorTabs.includes(activeKey) && !hasAnySkill) {
+      setShowCreatorModal(true);
+    }
+  }, [role, activeKey, hasAnySkill]);
+  const handleTabChange = (key: string) => {
+    setActiveKey(key);
+  };
 
   const userItems = [
     {
@@ -103,53 +144,60 @@ const ProfileCenter: React.FC = () => {
 
   return (
     <Layout className={styles.layout}>
-      {/* 顶部所有内容固定 */}
       <div className={styles.fixedHeader}>
-        {/* Logo */}
         <div className={styles.onesLogo}>
           <img src={logoDay} alt="logo" />
           <span>ONES</span>
         </div>
 
-        {/* 角色切换 */}
         <div className={styles.roleHeader}>
           <div className={styles.roleTabs}>
             <span
               className={`${styles.role} ${role === "user" ? styles.active : ""}`}
-              onClick={() => setRole("user")}
+              onClick={() => {
+                setRole("user");
+                setActiveKey("info");
+              }}
             >
               用户
             </span>
             <span
               className={`${styles.role} ${role === "creator" ? styles.active : ""}`}
-              onClick={() => setRole("creator")}
+              onClick={() => {
+                setRole("creator");
+                setActiveKey("overview");
+              }}
             >
               创作者
             </span>
           </div>
         </div>
 
-        {/* Tab 导航 */}
         <div className={styles.tabHeader}>
           {role === "user" && (
             <Tabs
               items={userItems}
-              defaultActiveKey="info"
+              activeKey={activeKey}
+              onChange={handleTabChange}
               className={styles.tabs}
             />
           )}
           {role === "creator" && (
             <Tabs
               items={creatorItems}
-              defaultActiveKey="overview"
+              activeKey={activeKey}
+              onChange={handleTabChange}
               className={styles.tabs}
             />
           )}
         </div>
       </div>
 
-      {/* 内容区域（只有这里是可滚动的） */}
       <Content className={styles.content} />
+      <CreatorWelcomeModal
+        visible={showCreatorModal}
+        onCancel={() => setShowCreatorModal(false)}
+      />
     </Layout>
   );
 };

@@ -96,7 +96,6 @@ export const HelpCenter: React.FC = () => {
           <span className={styles.sectionLabel}>SUPPORT</span>
         </div>
 
-        {/* 问题反馈 */}
         <Card className={styles.feedbackCard}>
           <Text strong className={styles.feedTit}>
             问题反馈
@@ -105,7 +104,7 @@ export const HelpCenter: React.FC = () => {
             <Text type="secondary" className={styles.feedSub}>
               反馈类型
             </Text>
-            <Input placeholder="开发票开错金额了" className={styles.feedInp} />
+            <Input placeholder="请输入反馈类型" className={styles.feedInp} />
           </div>
           <div className={styles.feedItem}>
             <Text type="secondary" className={styles.feedSub}>
@@ -113,7 +112,7 @@ export const HelpCenter: React.FC = () => {
             </Text>
             <Input.TextArea
               rows={6}
-              placeholder="开发票开错金额了开发票开错金额了开发票开错金额了开发票开错金额了"
+              placeholder="请输入详细描述"
               className={styles.feedText}
             />
           </div>
@@ -122,7 +121,6 @@ export const HelpCenter: React.FC = () => {
           </div>
         </Card>
 
-        {/* 服务入口 - 已优化为居中显示 */}
         <div className={styles.serviceRow}>
           <Card className={styles.serviceCard}>
             <div className={styles.serviceCardContent}>

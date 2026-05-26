@@ -244,7 +244,6 @@ export const CreatorDataOverview: React.FC = () => {
                 ))}
               </div>
             </div>
-
             {/* 图例 */}
             <div className={styles.legend}>
               <span>Less</span>

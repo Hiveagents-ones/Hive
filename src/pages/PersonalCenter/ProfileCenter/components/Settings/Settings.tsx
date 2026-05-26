@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   Switch,
@@ -14,10 +14,43 @@ import styles from "./Settings.module.css";
 
 const { Text } = Typography;
 
+const LANG_MAP: Record<string, string> = {
+  zh: "简体中文",
+  en: "English",
+  ru: "Русский"
+};
+
+// 全局切换主题
+const applyTheme = (theme: "light" | "dark" | "system") => {
+  const root = document.documentElement;
+  root.classList.remove("theme-light", "theme-dark");
+  if (theme === "system") {
+    // 跟随系统
+    const isSystemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.classList.add(isSystemDark ? "theme-dark" : "theme-light");
+  } else {
+    root.classList.add(`theme-${theme}`);
+  }
+  localStorage.setItem("app-theme", theme);
+};
+
 export const Settings: React.FC = () => {
   const [lang, setLang] = useState("zh");
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState<"light" | "dark" | "system">(() => {
+    return (localStorage.getItem("app-theme") as any) || "light";
+  });
   const [pwdModalVisible, setPwdModalVisible] = useState(false);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const currentLangText = LANG_MAP[lang] || "简体中文";
+
+  // 切换主题
+  const handleThemeChange = (newTheme: "light" | "dark" | "system") => {
+    setTheme(newTheme);
+  };
 
   return (
     <div className={styles.setWrap}>
@@ -129,7 +162,7 @@ export const Settings: React.FC = () => {
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>语言</Text>
-              <div className={styles.itemDetail}>当前：简体中文</div>
+              <div className={styles.itemDetail}>当前：{currentLangText}</div>
             </div>
             <Select
               value={lang}
@@ -150,7 +183,7 @@ export const Settings: React.FC = () => {
               {/* 浅色主题 */}
               <div
                 className={`${styles.themeCard} ${theme === "light" ? styles.themeCardActive : ""}`}
-                onClick={() => setTheme("light")}
+                onClick={() => handleThemeChange("light")}
               >
                 <div className={styles.themePreview}>
                   <div className={styles.themePreviewLightBg}>
@@ -167,7 +200,7 @@ export const Settings: React.FC = () => {
               {/* 黑暗主题 */}
               <div
                 className={`${styles.themeCard} ${theme === "dark" ? styles.themeCardActive : ""}`}
-                onClick={() => setTheme("dark")}
+                onClick={() => handleThemeChange("dark")}
               >
                 <div className={styles.themePreview}>
                   <div className={styles.themePreviewDarkBg}>
@@ -184,7 +217,7 @@ export const Settings: React.FC = () => {
               {/* 系统主题 */}
               <div
                 className={`${styles.themeCard} ${theme === "system" ? styles.themeCardActive : ""}`}
-                onClick={() => setTheme("system")}
+                onClick={() => handleThemeChange("system")}
               >
                 <div className={styles.themePreview}>
                   <div className={styles.themePreviewSystemLeft}>
