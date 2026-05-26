@@ -28,7 +28,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./App.css";
 import type { PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
-import Desk from "./pages/Desk/Desk";
+import DeliveryPage from "./pages/RoundTableMeeting/components/Delivery/DeliveryPage";
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
 import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
@@ -41,8 +41,8 @@ import BasicConfigurationAndCode from "@/pages/CreatorPlatform/BasicConfiguratio
 import SkillTest from "@/pages/CreatorPlatform/Test/Test";
 import WorkSpace from "@/pages/WorkSpace/WorkSpace";
 import WorkSpaceProjectResolver from "@/pages/WorkSpace/WorkSpaceProjectResolver";
-import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter";  //个人中心
-import RoundTableMeeting from "@/pages/RoundTableMeeting/RoundTableMeeting";  // 多智能体协作圆桌(SSE 接收 skill_proposal_ready)
+import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter"; //个人中心
+import RoundTableMeeting from "@/pages/RoundTableMeeting/RoundTableMeeting"; // 多智能体协作圆桌(SSE 接收 skill_proposal_ready)
 
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -146,14 +146,11 @@ function AppContent() {
             path="/workSpace/project/:projectId"
             element={<WorkSpaceProjectResolver />}
           />
-          <Route
-            path="/profileCenter"
-            element={<ProfileCenter />}
-          />
+          <Route path="/profileCenter" element={<ProfileCenter />} />
           {/* 圆桌协作页(SSE 接收 skill_proposal_ready → 弹 CapabilityPurchaseModal) */}
           <Route path="/round/:roundId" element={<RoundTableMeeting />} />
           {/* 办公桌:每一轮共识/执行后的验收报告归档 */}
-          <Route path="/desk/:roundId" element={<Desk />} />
+          <Route path="/desk/:roundId" element={<DeliveryPage />} />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}
