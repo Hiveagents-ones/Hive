@@ -9,8 +9,10 @@ import {
   Progress,
   message,
   Modal,
+  Avatar,
 } from "antd";
 import type { InputRef } from "antd";
+import { PricingModal } from "../../components";
 import {
   EllipsisOutlined,
   SearchOutlined,
@@ -21,10 +23,19 @@ import {
   FormOutlined,
   CloseOutlined,
   EnterOutlined,
+  UserOutlined,
+  CreditCardOutlined,
+  SettingOutlined,
+  QuestionCircleOutlined,
+  BarChartOutlined,
+  AppstoreOutlined,
+  WalletOutlined,
+  LogoutOutlined,
 } from "@ant-design/icons";
 import { useNavigate, useLocation } from "react-router-dom";
 import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
+import { RainbowButton } from "@/components";
 import { conversationApi, projectApi } from "../../api";
 import type { ConversationListItem, ProjectListItem } from "../../api/types";
 import "./TwoLevelSidebar.css";
@@ -104,6 +115,22 @@ export const TwoLevelSidebar: React.FC = () => {
   const projectMapRef = useRef<Map<number, ProjectListItem>>(new Map());
   const convToProjectMapRef = useRef<Map<number, ProjectListItem>>(new Map());
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // 用户中心菜单状态
+  const [userMenuVisible, setUserMenuVisible] = useState(false);
+  const [upgradeModalVisible, setUpgradeModalVisible] = useState(false);
+
+  // 模拟用户数据
+  const userInfo = {
+    username: "用户的用户名123123",
+    avatar:
+      "https://zos.alipayobjects.com/rmsportal/jkjgkEfvpUPVyRjUImniVslZfWPnJuuZ.png",
+    plan: "免费版",
+    quotaUsed: 761,
+    quotaTotal: 3000,
+    quotaRemaining: 2239,
+    planExpireDate: "2026/9/23",
+  };
 
   // 将 conversation + project 数据聚合为 ConversationItem
   const toConversationItem = useCallback(
@@ -219,7 +246,15 @@ export const TwoLevelSidebar: React.FC = () => {
     }
   }, [searchModalVisible]);
 
-  // 过滤对话列表（置顶项优先展示）
+  //  用户中心菜单点击事件处理
+  const handleUserMenuClick = (key: string) => {
+    setUserMenuVisible(false); // 关闭菜单
+    setDrawerVisible(false); // 关闭侧边栏
+
+    // 跳转到个人中心并定位到对应模块
+    navigate("/ProfileCenter", { state: { activeTab: key } });
+  };
+
   // 后端已按 -is_pinned, -pinned_at, -created_at 排序，前端只做搜索过滤
   const filteredList = conversationList.filter((item) =>
     item.title.toLowerCase().includes(searchValue.toLowerCase()),
@@ -391,9 +426,8 @@ export const TwoLevelSidebar: React.FC = () => {
       content={actionMenu(item)}
       trigger="click"
       placement="bottomLeft"
-      //  classNames={{ root: "dark-menu-popover" }}
       overlayClassName="dark-menu-popover"
-      arrow={false} // 去掉箭头
+      arrow={false}
       open={popoverVisible === item.id}
       onOpenChange={(visible) => {
         if (visible) {
@@ -422,9 +456,7 @@ export const TwoLevelSidebar: React.FC = () => {
   // 根据 phase 推导阶段进度
   const getPhaseProgress = (item: ConversationItem): number => {
     if (!item.projectId) return 0;
-    // 优先使用真实进度（如果后端已填充）
     if (item.progress > 0) return item.progress;
-    // 否则按阶段推导
     switch (item.projectPhase) {
       case "conversation":
         return 10;
@@ -578,7 +610,6 @@ export const TwoLevelSidebar: React.FC = () => {
           </List.Item>
         </div>
 
-        {/* 悬浮时展开的卡片（JS 控制 max-height） */}
         <div className="detail-card-wrapper">
           <DetailCard item={item} />
         </div>
@@ -647,8 +678,195 @@ export const TwoLevelSidebar: React.FC = () => {
     );
   };
 
+  // ✅ 用户中心菜单组件
+  const UserCenterMenu = () => (
+    <div style={{ width: 240, padding: "8px 0" }}>
+      <div
+        style={{ fontSize: "14px", color: "#A1A1A1", padding: "0 16px 8px" }}
+      >
+        用户中心
+      </div>
+      <Menu
+        mode="inline"
+        onClick={({ key }) => handleUserMenuClick(key)}
+        style={{ border: "none" }}
+        items={[
+          {
+            key: "personalInfo",
+            icon: (
+              <UserOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "个人信息",
+          },
+          {
+            key: "accountBilling",
+            icon: (
+              <CreditCardOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "账户与账单",
+          },
+          {
+            key: "settings",
+            icon: (
+              <SettingOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "偏好设置",
+          },
+          {
+            key: "helpCenter",
+            icon: (
+              <QuestionCircleOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "帮助中心",
+          },
+        ]}
+      />
+
+      <div
+        style={{ fontSize: "14px", color: "#A1A1A1", padding: "12px 16px 8px" }}
+      >
+        创作者中心
+      </div>
+      <Menu
+        mode="inline"
+        onClick={({ key }) => handleUserMenuClick(key)}
+        style={{ border: "none" }}
+        items={[
+          {
+            key: "creatorData",
+            icon: (
+              <BarChartOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "数据概览",
+          },
+          {
+            key: "creatorSkill",
+            icon: (
+              <AppstoreOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "我的skill",
+          },
+          {
+            key: "creatorEarnings",
+            icon: (
+              <WalletOutlined
+                style={{ color: "var(--color-brand-primary-active)" }}
+              />
+            ),
+            label: "收益管理",
+          },
+        ]}
+      />
+
+      {/* 升级卡片 */}
+      <div style={{ padding: "16px" }}>
+        <div
+          style={{
+            background:
+              "color-mix(in srgb, var(--color-brand-primary-lighter) 30%, transparent)",
+            borderRadius: "12px",
+            padding: "12px",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  color: "#7FABAB",
+                  fontWeight: "bold",
+                  fontSize: "18px",
+                }}
+              >
+                COH03
+              </div>
+              <div style={{ fontSize: "12px", color: "#888" }}>
+                {userInfo.planExpireDate} 到期
+              </div>
+            </div>
+            <RainbowButton
+              style={{
+                boxShadow: "0 0 10px rgba(58, 193, 179, 0.3)",
+                fontSize: "13px",
+                height: "32px",
+              }}
+              onClick={() => setUpgradeModalVisible(true)}
+            >
+              升级
+            </RainbowButton>
+          </div>
+          <div style={{ marginTop: "12px" }}>
+            <Progress
+              percent={(userInfo.quotaUsed / userInfo.quotaTotal) * 100}
+              showInfo={false}
+              strokeColor="#3ac1b3"
+              trailColor="var(--v-creator-platform-bot-bubble-bg-color);"
+            />
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "12px",
+                color: "#888",
+                marginTop: "4px",
+              }}
+            >
+              <span
+                style={{
+                  color: "var(--color-brand-primary-active) !important",
+                }}
+              >
+                {userInfo.quotaUsed} / {userInfo.quotaTotal}
+              </span>
+              <span>剩余 {userInfo.quotaRemaining}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 退出登录 */}
+      <div className="divider" />
+      <div style={{ padding: "0 16px" }}>
+        <Button
+          type="text"
+          icon={<LogoutOutlined />}
+          style={{ color: "#6F6F6F" }}
+          onClick={() => {
+            setUserMenuVisible(false);
+            localStorage.clear();
+            sessionStorage.clear();
+            navigate("/login");
+            message.success("已退出登录");
+          }}
+        >
+          退出登录
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="conversation-drawer">
+      {upgradeModalVisible && (
+        <PricingModal handleShowModal={() => setUpgradeModalVisible(false)} />
+      )}
       <Button
         className="conversation-button"
         type="text"
@@ -694,6 +912,8 @@ export const TwoLevelSidebar: React.FC = () => {
             overflow: "hidden",
             padding: "24px",
             height: "100%",
+            display: "flex",
+            flexDirection: "column",
           },
         }}
         style={{
@@ -769,6 +989,49 @@ export const TwoLevelSidebar: React.FC = () => {
                 transition: "all 0.2s ease",
               }}
             />
+          </div>
+
+          {/* 底部用户模块 */}
+          <div
+            style={{
+              flexShrink: 0,
+              paddingTop: "16px",
+            }}
+          >
+            <div className="divider" />
+            <Popover
+              content={<UserCenterMenu />}
+              trigger="click"
+              placement="topRight"
+              open={userMenuVisible}
+              onOpenChange={setUserMenuVisible}
+              overlayClassName="dark-menu-popover"
+              arrow={false}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  cursor: "pointer",
+                  padding: "8px",
+                }}
+              >
+                <Avatar src={userInfo.avatar} size={40} />
+                <div>
+                  <div
+                    style={{
+                      color: "var(--color-text-heading)",
+                    }}
+                  >
+                    {userInfo.username}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#A1A1A1" }}>
+                    {userInfo.plan}
+                  </div>
+                </div>
+              </div>
+            </Popover>
           </div>
         </div>
       </Drawer>
