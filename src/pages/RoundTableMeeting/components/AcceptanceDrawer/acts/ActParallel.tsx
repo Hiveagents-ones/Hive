@@ -1,23 +1,85 @@
 import React from "react";
 import { TypewriterStream } from "../shared/TypewriterStream";
+import styles from "./ActParallel.module.css";
 
 interface Props {
   codeStream: string;
   apiStream: string;
 }
 
+const MOCK_CODE = `import { useState, useEffect } from "react";
+import { fetchProject } from "@/api/project";
+
+export const useProjectData = (id: string) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchProject(id)
+      .then((res) => setData(res.data))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  return { data, loading };
+};`;
+
+const MOCK_API = `{
+  "status": 200,
+  "data": {
+    "projectId": "proj-8821",
+    "name": "Hive RoundTable",
+    "phase": "acceptance",
+    "agents": [
+      { "id": "fe-01", "role": "frontend", "status": "working" },
+      { "id": "be-01", "role": "backend", "status": "complete" }
+    ],
+    "decisions": 4,
+    "taskItems": 12
+  },
+  "timestamp": "2026-05-26T08:32:17Z"
+}`;
+
+function formatSize(text: string): string {
+  const bytes = new TextEncoder().encode(text).length;
+  if (bytes === 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
 export const ActParallel: React.FC<Props> = ({ codeStream, apiStream }) => {
+  const codeText = codeStream || MOCK_CODE;
+  const apiText = apiStream || MOCK_API;
+
   return (
-    <div>
-      <h3 style={{ color: "#60a5fa", margin: "0 0 16px" }}>⚔️ 双线作战 · Code &amp; API</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-        <div style={{ background: "#1e293b", borderRadius: 8, padding: 14 }}>
-          <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>📋 代码审查</div>
-          <TypewriterStream text={codeStream} placeholder="等待代码审查启动..." />
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <span className={styles.actBadge}>ACT2</span>
+        <span className={styles.actTitle}>双线作战 · Code &amp; API</span>
+      </div>
+      <div className={styles.grid}>
+        <div className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div className={styles.panelHeaderLeft}>
+              <div className={`${styles.iconBox} ${styles.iconCode}`}>{"{}"}</div>
+              <span className={styles.panelTitle}>代码审查</span>
+            </div>
+          </div>
+          <div className={styles.panelBody}>
+            <TypewriterStream text={codeText} placeholder="等待代码审查启动..." />
+          </div>
         </div>
-        <div style={{ background: "#1e293b", borderRadius: 8, padding: 14 }}>
-          <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>🔌 API 测试</div>
-          <TypewriterStream text={apiStream} placeholder="等待 API 测试启动..." />
+
+        <div className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <div className={styles.panelHeaderLeft}>
+              <div className={`${styles.iconBox} ${styles.iconApi}`}>⚡</div>
+              <span className={styles.panelTitle}>API测试</span>
+            </div>
+            <span className={styles.sizeTag}>{formatSize(apiText)}</span>
+          </div>
+          <div className={styles.panelBody}>
+            <TypewriterStream text={apiText} placeholder="等待 API 测试启动..." />
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,112 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.actBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #3ac1b3;
+  color: #121e1e;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.actTitle {
+  color: #3ac1b3;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.score {
+  font-size: 120px;
+  font-weight: 700;
+  color: #3ac1b3;
+  line-height: 1;
+  font-family: "SF Mono", Menlo, monospace;
+}
+
+.grade {
+  font-size: 20px;
+  color: #3ac1b3;
+  font-weight: 600;
+}
+
+.tag {
+  background: #3ac1b31a;
+  border: 1px solid #3ac1b340;
+  border-radius: 6px;
+  padding: 4px 16px;
+  font-size: 13px;
+  color: #3ac1b3;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.tagFail {
+  background: #ff5a5a1a;
+  border-color: #ff5a5a40;
+  color: #ff5a5a;
+}
+
+.tagList {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dimTag {
+  background: #3ac1b31a;
+  border: 1px solid #3ac1b340;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #3ac1b3;
+  font-weight: 600;
+}
+
+.dimTagFail {
+  background: #ff5a5a1a;
+  border-color: #ff5a5a40;
+  color: #ff5a5a;
+}
+
+.reportBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #121e1e;
+  font-size: 15px;
+  background: #3ac1b3;
+  border-radius: 14px;
+  padding: 12px 28px;
+  text-decoration: none;
+  margin-top: 8px;
+  transition: opacity 200ms ease;
+}
+
+.reportBtn:hover {
+  opacity: 0.85;
+}

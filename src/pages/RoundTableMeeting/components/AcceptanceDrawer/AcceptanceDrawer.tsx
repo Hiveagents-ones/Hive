@@ -1,4 +1,5 @@
 import React from "react";
+import { DownOutlined } from "@ant-design/icons";
 import styles from "./AcceptanceDrawer.module.css";
 import { useAcceptanceData } from "./useAcceptanceData";
 import { ActPrep } from "./acts/ActPrep";
@@ -12,6 +13,7 @@ interface Props {
   innerRound: number;
   open: boolean;
   onToggle?: () => void;
+  embedded?: boolean;
 }
 
 export const AcceptanceDrawer: React.FC<Props> = ({
@@ -19,6 +21,7 @@ export const AcceptanceDrawer: React.FC<Props> = ({
   innerRound,
   open,
   onToggle,
+  embedded,
 }) => {
   const state = useAcceptanceData(roundId, innerRound);
   if (!open) return null;
@@ -26,7 +29,7 @@ export const AcceptanceDrawer: React.FC<Props> = ({
   return (
     <div
       data-testid="acceptance-drawer"
-      className={styles.drawer}
+      className={`${styles.drawer} ${embedded ? styles.drawerEmbedded : ""}`}
     >
       <div
         className={styles.pullTab}
@@ -34,23 +37,35 @@ export const AcceptanceDrawer: React.FC<Props> = ({
         role="button"
         tabIndex={0}
       >
-        ⬇ 验收进行中
+        <DownOutlined />
       </div>
-      <div className={styles.progress} data-testid="acceptance-progress-dots">
-        {[1, 2, 3, 4, 5].map((idx) => (
-          <span
-            key={idx}
-            data-testid={`progress-dot-${idx}`}
-            style={{
-              display: "inline-block",
-              width: 28, height: 6, marginRight: 4, borderRadius: 3,
-              background:
-                idx < state.currentAct ? "#4ade80"
-                : idx === state.currentAct ? "#60a5fa"
-                : "#334155",
-            }}
-          />
-        ))}
+      <div className={styles.progress} data-testid="acceptance-progress">
+        {[
+          "开幕 · 准备",
+          "双线作战",
+          "UX真人秀",
+          "合议庭评分",
+          "闭幕 · 报告",
+        ].map((label, idx) => {
+          const step = idx + 1;
+          const done = step < state.currentAct;
+          const active = step === state.currentAct;
+          const dotColor = done ? "#3bc1b3" : active ? "#4A9EFF" : "#84aaaa";
+          const textColor = done ? "#3bc1b3" : active ? "#4A9EFF" : "#84aaaa";
+          return (
+            <div
+              key={step}
+              className={styles.progressItem}
+              data-testid={`progress-step-${step}`}
+            >
+              <span
+                className={styles.progressDot}
+                style={{ backgroundColor: dotColor }}
+              />
+              <span style={{ color: textColor }}>{label}</span>
+            </div>
+          );
+        })}
       </div>
       {state.backfillError && (
         <div

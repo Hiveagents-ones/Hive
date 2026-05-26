@@ -32,7 +32,7 @@ describe("AcceptanceDrawer", () => {
   it("renders pull-tab and progress dots when open=true", () => {
     render(<AcceptanceDrawer roundId="rid-1" innerRound={1} open={true} />);
     expect(screen.getByTestId("acceptance-drawer")).toBeTruthy();
-    expect(screen.getByTestId("acceptance-progress-dots")).toBeTruthy();
+    expect(screen.getByTestId("acceptance-progress")).toBeTruthy();
     expect(screen.getByText(/验收进行中/)).toBeTruthy();
   });
 });

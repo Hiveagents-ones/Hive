@@ -431,6 +431,16 @@ export const RoundTableLayout = ({
 
           {/* content */}
           {children}
+          {roundId && (
+            <AcceptanceDrawer
+              key={`${roundId}-${latestInnerRound}`}
+              roundId={roundId}
+              innerRound={latestInnerRound}
+              open={drawerOpen}
+              onToggle={() => setDrawerOpenOverride(!drawerOpen)}
+              embedded
+            />
+          )}
         </div>
       </div>
 
@@ -442,15 +452,6 @@ export const RoundTableLayout = ({
           setPurchaseModalVisible(false);
         }}
       />
-      {roundId && (
-        <AcceptanceDrawer
-          key={`${roundId}-${latestInnerRound}`}
-          roundId={roundId}
-          innerRound={latestInnerRound}
-          open={drawerOpen}
-          onToggle={() => setDrawerOpenOverride(!drawerOpen)}
-        />
-      )}
     </RoundTableLayoutContext.Provider>
   );
 };
