@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { DownOutlined } from "@ant-design/icons";
+import { DownOutlined, UpOutlined } from "@ant-design/icons";
 import styles from "./AcceptanceDrawer.module.css";
 import { useAcceptanceData } from "./useAcceptanceData";
 import { ActPrep } from "./acts/ActPrep";
@@ -48,7 +48,7 @@ export const AcceptanceDrawer: React.FC<Props> = ({
         role="button"
         tabIndex={0}
       >
-        <DownOutlined />
+        {open ? <DownOutlined /> : <UpOutlined />}
       </div>
       {open && (
         <div
