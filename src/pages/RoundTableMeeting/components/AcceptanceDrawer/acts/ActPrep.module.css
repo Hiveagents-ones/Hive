@@ -13,8 +13,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #3ac1b3;
-  color: #121e1e;
+  background: var(--v-acceptance-drawer-main-color);
+  color: var(--v-acceptance-drawer-actprep-act-badge-text-color);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
@@ -22,7 +22,7 @@
 }
 
 .actTitle {
-  color: #3ac1b3;
+  color: var(--v-acceptance-drawer-main-color);
   font-size: 22px;
   font-weight: 600;
 }
@@ -43,7 +43,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #1a2e2e;
+  background: var(--v-acceptance-drawer-actprep-prep-item-bg-color);
   border: 1px solid #3ac1b31a;
   border-radius: 12px;
   padding: 12px 14px;
@@ -98,6 +98,8 @@
   color: #5a7a7a;
   font-weight: 500;
   text-decoration: line-through;
+  text-decoration-color: var(--v-acceptance-drawer-main-color);
+  text-decoration-thickness: 2px;
 }
 
 @keyframes spin {

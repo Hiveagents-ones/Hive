@@ -707,6 +707,53 @@
   --v-round-table-meeting-delivery-desk-tab-active-bg-color: #eff9f9;
   /* reportBody */
   --v-round-table-meeting-delivery-desk-report-body-bg-color: #eff9f9;
+  /* ========================================
+ *  AcceptanceDrawer页面
+ * ======================================== */
+  --v-acceptance-drawer-main-color: #14c9c9;
+  /* drawer */
+  --v-acceptance-drawer-border-color: #c6ccd3;
+  /* pullTab */
+  --v-acceptance-drawer-pull-tab-bg-color: #f6fefe;
+  --v-acceptance-drawer-pull-tab-drop-shadow: rgba(255, 255, 255, 0.5);
+  /* ========================================
+ *  AcceptanceDrawer actprep页面
+ * ======================================== */
+  --v-acceptance-drawer-actprep-act-badge-text-color: #ffffff;
+  /* PrepItem */
+  --v-acceptance-drawer-actprep-prep-item-bg-color: #eff9f9;
+  /* doneIcon */
+  --v-acceptance-drawer-actprep-done-icon-text-color: #ffffff;
+  /* ========================================
+ *  AcceptanceDrawer actparallel页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actparallel-panel-bg-color: #eff9f9;
+  /* panelTitle */
+  --v-acceptance-drawer-actparallel-panel-title-text-color: #3ac1b3;
+  /* ========================================
+ *  AcceptanceDrawer actux页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actux-panel-bg-color: #eff9f9;
+  /* screenshotBox */
+  --v-acceptance-drawer-actux-screenshot-box-bg-color: #ffffff;
+  /* ========================================
+ *  AcceptanceDrawer actscoring页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actscoring-panel-bg-color: #eff9f9;
+  --v-acceptance-drawer-actscoring-overview-stat-num-text-color: #3ac1b3;
+  /* overviewTitle */
+  --v-acceptance-drawer-actscoring-overview-title-text-color: #41afaf;
+  --v-acceptance-drawer-actscoring-module-title-text-color: #3ac1b3;
+  /* metricValue */
+  --v-acceptance-drawer-actscoring-metric-value-text-color: #3ac1b3;
+  /* ========================================
+ *  AcceptanceDrawer actreport页面
+ * ======================================== */
+  /* reportBtn */
+  --v-acceptance-drawer-actreport-report-btn-text-color: #ffffff;
 }
 
 [data-theme="dark"],
@@ -1303,8 +1350,56 @@
   --v-mailbox-mail-list-item-active-bg-color: #1e3232;
   --v-mailbox-mail-list-item-hover-bg-color: #253e3e;
   --v-mailbox-detail-column-bg-color: #00000014;
+  /* ========================================
+ *  roundTableMeeting delivery desk页面
+ * ======================================== */
   --v-round-table-meeting-delivery-desk-tab-bg-color: #162424;
   /* tabActive */
   --v-round-table-meeting-delivery-desk-tab-active-bg-color: #121e1e;
   --v-round-table-meeting-delivery-desk-report-body-bg-color: #121e1e;
+  /* ========================================
+ *  AcceptanceDrawer页面
+ * ======================================== */
+  /* drawer */
+  --v-acceptance-drawer-main-color: #3ac1b3;
+  --v-acceptance-drawer-border-color: #1b413d;
+  --v-acceptance-drawer-pull-tab-bg-color: #072b28;
+  /* drop-shadow */
+  --v-acceptance-drawer-pull-tab-drop-shadow: rgba(0, 0, 0, 0.5);
+  /* ========================================
+ *  AcceptanceDrawer actprep页面
+ * ======================================== */
+  /* actBadge */
+  --v-acceptance-drawer-actprep-act-badge-text-color: #121e1e;
+  /* PrepItem */
+  --v-acceptance-drawer-actprep-prep-item-bg-color: #1a2e2e;
+  --v-acceptance-drawer-actprep-done-icon-text-color: #121e1e;
+  /* ========================================
+ *  AcceptanceDrawer actparallel页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actparallel-panel-bg-color: #1a2e2e;
+  --v-acceptance-drawer-actparallel-panel-title-text-color: #e8f0f0;
+  /* ========================================
+ *  AcceptanceDrawer actux页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actux-panel-bg-color: #1a2e2e;
+  --v-acceptance-drawer-actux-screenshot-box-bg-color: #121e1e;
+  /* ========================================
+ *  AcceptanceDrawer actscoring页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actscoring-panel-bg-color: #1a2e2e;
+  /* overviewStatNum */
+  --v-acceptance-drawer-actscoring-overview-stat-num-text-color: #e8f0f0;
+  --v-acceptance-drawer-actscoring-overview-title-text-color: #8aa8a8;
+  /* moduleTitle */
+  --v-acceptance-drawer-actscoring-module-title-text-color: #e8f0f0;
+  --v-acceptance-drawer-actscoring-metric-value-text-color: #e8f0f0;
+  /* ========================================
+ *  AcceptanceDrawer actreport页面
+ * ======================================== */
+  /* reportBtn */
+  --v-acceptance-drawer-actreport-report-btn-text-color: #121e1e;
 }

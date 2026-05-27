@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FileTextOutlined } from "@ant-design/icons";
 import styles from "./ActReport.module.css";
 
@@ -7,6 +7,7 @@ interface Props {
   finalScore: number;
   status: "passed" | "failed" | "error";
   roundId: string;
+  onToggle?: () => void;
 }
 
 const MOCK_TAGS = [
@@ -16,7 +17,17 @@ const MOCK_TAGS = [
   { label: "边界", result: "FAIL" as const },
 ];
 
-export const ActReport: React.FC<Props> = ({ finalScore, status }) => {
+export const ActReport: React.FC<Props> = ({ finalScore, status, roundId, onToggle }) => {
+  const navigate = useNavigate();
+
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onToggle?.();
+    setTimeout(() => {
+      navigate(`/desk/${roundId}`);
+    }, 300);
+  };
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -36,9 +47,9 @@ export const ActReport: React.FC<Props> = ({ finalScore, status }) => {
             </span>
           ))}
         </div>
-        <Link to="/" className={styles.reportBtn}>
+        <Link to={`/desk/${roundId}`} className={styles.reportBtn} onClick={handleClick}>
           <FileTextOutlined />
-          查看完成报告
+          查看完整报告
         </Link>
       </div>
     </div>

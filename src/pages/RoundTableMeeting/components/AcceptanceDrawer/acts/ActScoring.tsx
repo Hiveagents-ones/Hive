@@ -175,7 +175,9 @@ export const ActScoring: React.FC<Props> = ({
                       trailColor="#3ac1b30f"
                       className={styles.overviewProgress}
                     />
-                    <span className={styles.overviewModuleScore}>
+                    <span
+                      className={`${styles.overviewModuleScore} ${isPass ? styles.overviewModuleScorePass : styles.overviewModuleScoreFail}`}
+                    >
                       {m.score}
                     </span>
                   </div>

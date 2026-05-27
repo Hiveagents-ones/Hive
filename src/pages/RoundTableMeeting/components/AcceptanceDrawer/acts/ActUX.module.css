@@ -16,8 +16,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #3ac1b3;
-  color: #121e1e;
+  background: var(--v-acceptance-drawer-main-color);
+  color: var(--v-acceptance-drawer-actprep-act-badge-text-color);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
@@ -25,7 +25,7 @@
 }
 
 .actTitle {
-  color: #3ac1b3;
+  color: var(--v-acceptance-drawer-main-color);
   font-size: 22px;
   font-weight: 600;
 }
@@ -39,7 +39,7 @@
 }
 
 .panel {
-  background: #1a2e2e;
+  background: var(--v-acceptance-drawer-actux-panel-bg-color);
   border: 1px solid #3ac1b31a;
   border-radius: 14px;
   padding: 16px;
@@ -57,7 +57,7 @@
 .screenshotBox {
   flex: 1;
   min-height: 0;
-  background: #121e1e;
+  background: var(--v-acceptance-drawer-actux-screenshot-box-bg-color);
   border: 1px solid #3ac1b31a;
   border-radius: 10px;
   display: flex;

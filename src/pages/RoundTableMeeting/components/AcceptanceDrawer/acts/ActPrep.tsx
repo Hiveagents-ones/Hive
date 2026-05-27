@@ -26,7 +26,13 @@ const PrepItem: React.FC<{
       <div className={styles.itemLeft}>
         {ok ? (
           <div className={styles.doneIcon}>
-            <CheckOutlined style={{ fontSize: 13, color: "#121e1e" }} />
+            <CheckOutlined
+              style={{
+                fontSize: 13,
+                color:
+                  "var(--v-acceptance-drawer-actprep-done-icon-text-color)",
+              }}
+            />
           </div>
         ) : (
           <div className={styles.loadingIcon} />

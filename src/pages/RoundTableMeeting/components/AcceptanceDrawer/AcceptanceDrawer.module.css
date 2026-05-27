@@ -13,9 +13,9 @@
   background-blend-mode: saturation;
   backdrop-filter: blur(16px) saturate(140%);
   color: #e2e8f0;
-  border: 1px solid #1b413d;
+  border: 1px solid var(--v-acceptance-drawer-border-color);
   border-bottom: none;
-  /* box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.45); */
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.45);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -24,14 +24,10 @@
   border-top-right-radius: 20px;
 }
 
-.drawerClosed {
-  transform: translateY(100%);
-}
-
 .drawerEmbedded {
   position: absolute;
   left: 0;
-  right: 0;
+  right: 10px;
   top: 76px;
   bottom: 0;
   height: auto;
@@ -39,28 +35,46 @@
 }
 
 .pullTab {
-  position: absolute;
-  top: -40px;
+  position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  background: #072b28;
+  bottom: calc(90vh - 40px);
+  background: var(--v-acceptance-drawer-pull-tab-bg-color);
   backdrop-filter: blur(16px) saturate(140%);
-  color: #ffffff;
+  color: #9da2a2;
   width: 120px;
   height: 40px;
   /* padding: 4px 24px; */
   clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
-  /* filter: drop-shadow(0 -1px 0 rgba(58, 193, 179, 0.45))
-    drop-shadow(-1px 0 0 rgba(58, 193, 179, 0.45))
-    drop-shadow(1px 0 0 rgba(58, 193, 179, 0.45)); */
   font-size: 24px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
   text-align: center;
   line-height: 40px;
-  border: 1px solid #1b413d;
-  border-bottom: none;
+  filter: drop-shadow(0 -1px 0 var(--v-acceptance-drawer-border-color))
+    drop-shadow(-1px 0 0 var(--v-acceptance-drawer-border-color))
+    drop-shadow(1px 0 0 var(--v-acceptance-drawer-border-color))
+    drop-shadow(0 -4px 10px var(--v-acceptance-drawer-pull-tab-drop-shadow));
+  transition: bottom 240ms ease, top 240ms ease;
+  z-index: 101;
+}
+
+.pullTabClosed {
+  bottom: -20px;
+}
+
+.pullTabEmbedded {
+  position: fixed;
+  left: calc(50% + 46px);
+  transform: none;
+  top: 36px;
+  bottom: auto;
+}
+
+.pullTabEmbedded.pullTabClosed {
+  top: calc(100vh - 20px);
+  bottom: auto;
 }
 
 .progress {
@@ -68,7 +82,7 @@
   align-items: center;
   justify-content: center;
   gap: 24px;
-  padding: 18px 24px 10px;
+  padding: 60px 24px 0px;
 }
 
 .progressItem {
@@ -89,5 +103,5 @@
 .body {
   flex: 1;
   overflow: auto;
-  padding: 80px 10% 24px;
+  padding: 80px 10% 40px;
 }
