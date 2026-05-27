@@ -3,7 +3,7 @@
   line-height: 1.55;
   font-family: "Fira Code", "SF Mono", Menlo, monospace;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--v-acceptance-drawer-actparallel-code-text-color);
 }
 .cursor {
   display: inline-block;
@@ -11,5 +11,12 @@
   color: #3ac1b3;
   animation: blink 1s steps(2, start) infinite;
 }
-.placeholder { color: #64748b; font-style: italic; }
-@keyframes blink { to { visibility: hidden; } }
+.placeholder {
+  color: #64748b;
+  font-style: italic;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}

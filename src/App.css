@@ -731,6 +731,7 @@
   --v-acceptance-drawer-actparallel-panel-bg-color: #eff9f9;
   /* panelTitle */
   --v-acceptance-drawer-actparallel-panel-title-text-color: #3ac1b3;
+  --v-acceptance-drawer-actparallel-code-text-color: #5a7a7a;
   /* ========================================
  *  AcceptanceDrawer actux页面
  * ======================================== */
@@ -1380,6 +1381,7 @@
   /* panel */
   --v-acceptance-drawer-actparallel-panel-bg-color: #1a2e2e;
   --v-acceptance-drawer-actparallel-panel-title-text-color: #e8f0f0;
+  --v-acceptance-drawer-actparallel-code-text-color: #cbd5e1;
   /* ========================================
  *  AcceptanceDrawer actux页面
  * ======================================== */
