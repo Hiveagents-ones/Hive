@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { TypewriterStream } from "../shared/TypewriterStream";
 import styles from "./ActParallel.module.css";
 
 interface Props {
   codeStream: string;
   apiStream: string;
+  onComplete?: () => void;
 }
 
 const MOCK_CODE = `import { useState, useEffect } from "react";
@@ -46,9 +47,36 @@ function formatSize(text: string): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-export const ActParallel: React.FC<Props> = ({ codeStream, apiStream }) => {
-  const codeText = codeStream || MOCK_CODE;
-  const apiText = apiStream || MOCK_API;
+export const ActParallel: React.FC<Props> = ({ codeStream, apiStream, onComplete }) => {
+  const codeText = codeStream?.trim() || MOCK_CODE;
+  const apiText = apiStream?.trim() || MOCK_API;
+
+  const codeDoneRef = useRef(false);
+  const apiDoneRef = useRef(false);
+  const [bothDone, setBothDone] = useState(false);
+
+  const handleCodeDone = useCallback(() => {
+    if (!codeDoneRef.current) {
+      codeDoneRef.current = true;
+      if (apiDoneRef.current) setBothDone(true);
+    }
+  }, []);
+
+  const handleApiDone = useCallback(() => {
+    if (!apiDoneRef.current) {
+      apiDoneRef.current = true;
+      if (codeDoneRef.current) setBothDone(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (bothDone) {
+      const timer = setTimeout(() => {
+        onComplete?.();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [bothDone, onComplete]);
 
   return (
     <div className={styles.container}>
@@ -65,7 +93,12 @@ export const ActParallel: React.FC<Props> = ({ codeStream, apiStream }) => {
             </div>
           </div>
           <div className={styles.panelBody}>
-            <TypewriterStream text={codeText} placeholder="等待代码审查启动..." />
+            <TypewriterStream
+              key="code"
+              text={codeText}
+              placeholder="等待代码审查启动..."
+              onComplete={handleCodeDone}
+            />
           </div>
         </div>
 
@@ -78,7 +111,12 @@ export const ActParallel: React.FC<Props> = ({ codeStream, apiStream }) => {
             <span className={styles.sizeTag}>{formatSize(apiText)}</span>
           </div>
           <div className={styles.panelBody}>
-            <TypewriterStream text={apiText} placeholder="等待 API 测试启动..." />
+            <TypewriterStream
+              key="api"
+              text={apiText}
+              placeholder="等待 API 测试启动..."
+              onComplete={handleApiDone}
+            />
           </div>
         </div>
       </div>

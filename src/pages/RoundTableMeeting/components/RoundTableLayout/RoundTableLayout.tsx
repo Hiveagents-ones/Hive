@@ -434,7 +434,7 @@ export const RoundTableLayout = ({
 
           {/* content */}
           {children}
-          {roundId && (
+          {roundId && activeTab === "meeting" && (
             <AcceptanceDrawer
               key={`${roundId}-${latestInnerRound}`}
               roundId={roundId}

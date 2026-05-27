@@ -5,63 +5,87 @@ interface Props {
   text: string;
   placeholder?: string;
   animated?: boolean;
+  onComplete?: () => void;
 }
 
 export const TypewriterStream: React.FC<Props> = ({
   text,
   placeholder,
   animated = true,
+  onComplete,
 }) => {
   const [displayed, setDisplayed] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const prevTextRef = useRef(text);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  const displayedRef = useRef(displayed);
 
   useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
+    displayedRef.current = displayed;
+  }, [displayed]);
+
+  useEffect(() => {
+    // 清理旧 timer
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
     if (!animated) {
       setDisplayed(text);
       setIsTyping(false);
       return;
     }
 
-    if (text === prevTextRef.current) return;
-
-    const prev = prevTextRef.current;
-    prevTextRef.current = text;
-
-    // If text shrank or changed dramatically, restart animation
-    if (!text.startsWith(prev) || text.length < prev.length) {
+    if (!text) {
       setDisplayed("");
-      setIsTyping(true);
-      let i = 0;
-      const timer = setInterval(() => {
-        i += 1;
-        if (i >= text.length) {
-          clearInterval(timer);
-          setDisplayed(text);
-          setIsTyping(false);
-        } else {
-          setDisplayed(text.slice(0, i));
-        }
-      }, 18);
-      return () => clearInterval(timer);
+      setIsTyping(false);
+      return;
     }
 
-    // Append new chars one by one
-    if (text.length > prev.length) {
-      setIsTyping(true);
-      let i = prev.length;
-      const timer = setInterval(() => {
-        i += 1;
-        if (i >= text.length) {
-          clearInterval(timer);
-          setDisplayed(text);
-          setIsTyping(false);
-        } else {
-          setDisplayed(text.slice(0, i));
-        }
-      }, 18);
-      return () => clearInterval(timer);
+    const current = displayedRef.current;
+
+    // 如果当前已经完整显示且与 text 相同，无需动画
+    if (current === text) {
+      setIsTyping(false);
+      return;
     }
+
+    // 判断是追加还是重启
+    const isAppend = text.startsWith(current) && current.length > 0;
+    const startIndex = isAppend ? current.length : 0;
+
+    if (!isAppend) {
+      setDisplayed("");
+    }
+    setIsTyping(true);
+
+    let i = startIndex;
+    timerRef.current = setInterval(() => {
+      i += 1;
+      if (i >= text.length) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        setDisplayed(text);
+        setIsTyping(false);
+        onCompleteRef.current?.();
+      } else {
+        setDisplayed(text.slice(0, i));
+      }
+    }, 18);
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
   }, [text, animated]);
 
   const showCursor = isTyping || !displayed;

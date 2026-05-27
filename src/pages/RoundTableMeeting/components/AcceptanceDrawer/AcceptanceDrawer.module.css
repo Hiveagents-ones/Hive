@@ -1,9 +1,30 @@
-.drawer {
+.wrapper {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 100;
+  transform: translateY(0);
+  transition: transform 240ms ease;
+}
+
+.wrapperClosed {
+  transform: translateY(calc(100% + 20px));
+}
+
+.wrapperEmbedded {
+  position: absolute;
+  left: 0;
+  right: 10px;
+  top: 76px;
+  bottom: 0;
+  height: auto;
+}
+
+.drawer {
+  position: relative;
   height: 90vh;
+  overflow: hidden;
   background-blend-mode: darken;
   background: linear-gradient(
     360deg,
@@ -16,10 +37,8 @@
   border: 1px solid var(--v-acceptance-drawer-border-color);
   border-bottom: none;
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.45);
-  z-index: 100;
   display: flex;
   flex-direction: column;
-  transition: transform 240ms ease;
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
 }
@@ -27,18 +46,18 @@
 .drawerEmbedded {
   position: absolute;
   left: 0;
-  right: 10px;
-  top: 76px;
+  right: 0;
+  top: 0;
   bottom: 0;
   height: auto;
   z-index: 10;
 }
 
 .pullTab {
-  position: fixed;
+  position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(90vh - 40px);
+  top: -40px;
   background: var(--v-acceptance-drawer-pull-tab-bg-color);
   backdrop-filter: blur(16px) saturate(140%);
   color: #9da2a2;
@@ -56,24 +75,14 @@
     drop-shadow(-1px 0 0 var(--v-acceptance-drawer-border-color))
     drop-shadow(1px 0 0 var(--v-acceptance-drawer-border-color))
     drop-shadow(0 -4px 10px var(--v-acceptance-drawer-pull-tab-drop-shadow));
-  transition: bottom 240ms ease, top 240ms ease;
   z-index: 101;
 }
 
-.pullTabClosed {
-  bottom: -20px;
-}
-
 .pullTabEmbedded {
-  position: fixed;
-  left: calc(50% + 46px);
-  transform: none;
-  top: 36px;
-  bottom: auto;
-}
-
-.pullTabEmbedded.pullTabClosed {
-  top: calc(100vh - 20px);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -40px;
   bottom: auto;
 }
 

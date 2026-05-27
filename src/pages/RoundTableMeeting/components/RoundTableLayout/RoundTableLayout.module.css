@@ -2,6 +2,7 @@
   display: flex;
   width: 100vw;
   height: 100vh;
+  overflow: hidden;
 }
 
 .sidebarContent {
@@ -88,7 +89,9 @@
 
 .agentItemActive {
   border: 1px solid #3ac1b3;
-  box-shadow: var(--v-round-table-meeting-round-tabel-item-active-box-shadow-color);
+  box-shadow: var(
+    --v-round-table-meeting-round-tabel-item-active-box-shadow-color
+  );
 }
 
 .agentItemTop {

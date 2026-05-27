@@ -17,7 +17,12 @@ const MOCK_TAGS = [
   { label: "边界", result: "FAIL" as const },
 ];
 
-export const ActReport: React.FC<Props> = ({ finalScore, status, roundId, onToggle }) => {
+export const ActReport: React.FC<Props> = ({
+  finalScore,
+  status,
+  roundId,
+  onToggle,
+}) => {
   const navigate = useNavigate();
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -47,7 +52,11 @@ export const ActReport: React.FC<Props> = ({ finalScore, status, roundId, onTogg
             </span>
           ))}
         </div>
-        <Link to={`/desk/${roundId}`} className={styles.reportBtn} onClick={handleClick}>
+        <Link
+          to={`/desk/${roundId}`}
+          className={styles.reportBtn}
+          onClick={handleClick}
+        >
           <FileTextOutlined />
           查看完整报告
         </Link>

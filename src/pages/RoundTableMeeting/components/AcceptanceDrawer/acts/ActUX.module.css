@@ -141,10 +141,18 @@
 .thinkContent {
   font-size: 14px;
   color: #8aa8a8;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.4;
+  transition: opacity 0.3s ease;
+}
+
+.thinkFadeIn {
+  opacity: 1;
+}
+
+.thinkFadeOut {
+  opacity: 0;
 }
 
 .tracePanel {
