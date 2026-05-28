@@ -7,7 +7,6 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* 弹框遮罩层 */
 .pricing-modal-overlay {
   position: fixed;
   top: 0;
@@ -35,13 +34,12 @@
   }
 }
 
-/* 弹框主体 */
 .pricing-modal {
   width: 100%;
   height: 100vh;
   background: #0a0a0f;
   border-radius: 20px;
-  padding: 4vh 32px 2vh;
+  padding: 2vh 32px;
   position: relative;
   color: #888;
   border: none;
@@ -51,18 +49,16 @@
 }
 
 .linear-gradient {
-  width: 80%; /* 和你的设计宽度匹配 */
+  width: 80%;
   height: 1px;
-  /* 核心：从透明过渡到深色再过渡到透明 */
   background: linear-gradient(
     to right,
     transparent,
-    rgba(255,255,255,0.2),
+    rgba(255, 255, 255, 0.2),
     transparent
   );
-  margin: 24px auto; /* 上下间距 + 水平居中 */
+  margin: 24px auto;
 }
-/* 关闭按钮 */
 .modal-close {
   position: absolute;
   top: 20px;
@@ -76,8 +72,7 @@
   color: #e0e0e0;
 }
 
-/* 顶部标题 */
-.modal-header {
+.pay-header {
   text-align: center;
   margin-bottom: 1vh;
   flex-shrink: 0;
@@ -101,37 +96,36 @@
   width: 16px;
   margin-top: 5px;
 }
-.modal-header h2 {
-  font-family: 'Merriweather', serif;
+.pay-header h2 {
+  font-family: "Merriweather", serif;
   font-size: 32px;
   margin: 0 0 8px 0;
   color: #e0e0e0;
   font-weight: 900;
   letter-spacing: 4px;
 }
-.modal-header p {
+.pay-header p {
   font-size: 14px;
   color: #666;
   margin: 0;
 }
 
-/* 主体布局 */
 .modal-body {
   display: flex;
   gap: 20px;
   flex: 1;
   min-height: 0;
+  margin-top: 10px;
 }
 .modal-body.multiCard {
   justify-content: center;
 }
 .modal-body.singleCardWithPanel {
   width: 90%;
-  margin: 0 auto; /* 水平居中核心 */
-  box-sizing: border-box; /* 可选：防止宽度包含内边距导致溢出 */
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
-/* 卡片 wrapper（返回按钮 + 卡片容器） */
 .card-wrapper {
   display: flex;
   flex-direction: column;
@@ -144,7 +138,6 @@
   max-width: 440px;
 }
 
-/* 返回按钮 */
 .back-to-plans {
   display: flex;
   align-items: center;
@@ -161,11 +154,15 @@
   color: #e0e0e0;
 }
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateX(-10px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
-
-/* 卡片容器 */
 .card-container {
   display: flex;
   flex-wrap: nowrap;
@@ -238,8 +235,10 @@
   opacity: 0.05;
   background: repeating-linear-gradient(
     90deg,
-    transparent, transparent 1px,
-    rgba(255,255,255,0.4) 1px, rgba(255,255,255,0.4) 2px
+    transparent,
+    transparent 1px,
+    rgba(255, 255, 255, 0.4) 1px,
+    rgba(255, 255, 255, 0.4) 2px
   );
   z-index: 1;
 }
@@ -308,105 +307,222 @@
 /* ═══ ЖЕЛЕЗО (铁/free) ═══ */
 .plan-card--free {
   border: 1px solid #555;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .plan-card--free:hover {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-.plan-card--free .plan-title { color: #9ca3af; }
-.plan-card--free .plan-subtitle { color: #6b7280; }
-.plan-card--free .plan-price { color: #9ca3af; }
-.plan-card--free .plan-price span { color: #6b7280; }
-.plan-card--free .plan-description { color: #6b7280; }
-.plan-card--free .plan-card__corner { border-color: rgba(255,255,255,0.06); }
-.plan-card--free .plan-card__rivet { background: #555; border-color: #666; }
-.plan-card--free .plan-card__line { background: #555; }
-.plan-card--free .plan-card__stripes span { background: #555; }
-.plan-card--free .feat-icon { color: #6b7280; }
-.plan-card--free .plan-button { opacity: 0.5; }
+.plan-card--free .plan-title {
+  color: #9ca3af;
+}
+.plan-card--free .plan-subtitle {
+  color: #6b7280;
+}
+.plan-card--free .plan-price {
+  color: #9ca3af;
+}
+.plan-card--free .plan-price span {
+  color: #6b7280;
+}
+.plan-card--free .plan-description {
+  color: #6b7280;
+}
+.plan-card--free .plan-card__corner {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.plan-card--free .plan-card__rivet {
+  background: #555;
+  border-color: #666;
+}
+.plan-card--free .plan-card__line {
+  background: #555;
+}
+.plan-card--free .plan-card__stripes span {
+  background: #555;
+}
+.plan-card--free .feat-icon {
+  color: #6b7280;
+}
+.plan-card--free .plan-button {
+  opacity: 0.5;
+}
 
 /* ═══ СТАЛЬ (钢/pro) ═══ */
 .plan-card--pro {
   border: 1px solid #4a5d73;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .plan-card--pro:hover {
-  box-shadow: 0 8px 24px rgba(100,130,170,0.25), inset 0 1px 0 rgba(255,255,255,0.1);
+  box-shadow:
+    0 8px 24px rgba(100, 130, 170, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
-.plan-card--pro .plan-title { color: #e2e8f0; }
-.plan-card--pro .plan-subtitle { color: #a0aec0; }
-.plan-card--pro .plan-price { color: #e2e8f0; }
-.plan-card--pro .plan-price span { color: #a0aec0; }
-.plan-card--pro .plan-description { color: #a0aec0; }
-.plan-card--pro .plan-card__corner { border-color: rgba(255,255,255,0.15); }
-.plan-card--pro .plan-card__rivet { background: #4a5d73; border-color: #6b8099; }
-.plan-card--pro .plan-card__line { background: #4a5d73; }
-.plan-card--pro .plan-card__stripes span { background: #4a5d73; }
-.plan-card--pro .feat-icon { color: #a0aec0; }
+.plan-card--pro .plan-title {
+  color: #e2e8f0;
+}
+.plan-card--pro .plan-subtitle {
+  color: #a0aec0;
+}
+.plan-card--pro .plan-price {
+  color: #e2e8f0;
+}
+.plan-card--pro .plan-price span {
+  color: #a0aec0;
+}
+.plan-card--pro .plan-description {
+  color: #a0aec0;
+}
+.plan-card--pro .plan-card__corner {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.plan-card--pro .plan-card__rivet {
+  background: #4a5d73;
+  border-color: #6b8099;
+}
+.plan-card--pro .plan-card__line {
+  background: #4a5d73;
+}
+.plan-card--pro .plan-card__stripes span {
+  background: #4a5d73;
+}
+.plan-card--pro .feat-icon {
+  color: #a0aec0;
+}
 
 /* ═══ СОЮЗ (支持者/supporter) ═══ */
 .plan-card--supporter {
   border: 1px solid #8b733c;
-  box-shadow: 0 2px 12px rgba(139,115,60,0.3), inset 0 1px 0 rgba(255,215,0,0.1);
+  box-shadow:
+    0 2px 12px rgba(139, 115, 60, 0.3),
+    inset 0 1px 0 rgba(255, 215, 0, 0.1);
 }
 .plan-card--supporter:hover {
-  box-shadow: 0 8px 24px rgba(201,168,76,0.35), inset 0 1px 0 rgba(255,215,0,0.15);
+  box-shadow:
+    0 8px 24px rgba(201, 168, 76, 0.35),
+    inset 0 1px 0 rgba(255, 215, 0, 0.15);
 }
-.plan-card--supporter .plan-title { color: #e8d5a3; }
-.plan-card--supporter .plan-subtitle { color: #c9a84c; }
-.plan-card--supporter .plan-price { color: #e8d5a3; }
-.plan-card--supporter .plan-price span { color: #c9a84c; }
-.plan-card--supporter .plan-description { color: #c9a84c; }
-.plan-card--supporter .plan-card__corner { border-color: rgba(201,168,76,0.2); }
-.plan-card--supporter .plan-card__rivet { background: #8b733c; border-color: #c9a84c; }
-.plan-card--supporter .plan-card__line { background: #8b733c; }
-.plan-card--supporter .plan-card__stripes span { background: #8b733c; }
-.plan-card--supporter .feat-icon { color: #c9a84c; }
-.plan-card--supporter .feat-exclusive { color: #e8d5a3; }
-.plan-card--supporter .feat-exclusive .feat-icon { color: #e8d5a3; }
+.plan-card--supporter .plan-title {
+  color: #e8d5a3;
+}
+.plan-card--supporter .plan-subtitle {
+  color: #c9a84c;
+}
+.plan-card--supporter .plan-price {
+  color: #e8d5a3;
+}
+.plan-card--supporter .plan-price span {
+  color: #c9a84c;
+}
+.plan-card--supporter .plan-description {
+  color: #c9a84c;
+}
+.plan-card--supporter .plan-card__corner {
+  border-color: rgba(201, 168, 76, 0.2);
+}
+.plan-card--supporter .plan-card__rivet {
+  background: #8b733c;
+  border-color: #c9a84c;
+}
+.plan-card--supporter .plan-card__line {
+  background: #8b733c;
+}
+.plan-card--supporter .plan-card__stripes span {
+  background: #8b733c;
+}
+.plan-card--supporter .feat-icon {
+  color: #c9a84c;
+}
+.plan-card--supporter .feat-exclusive {
+  color: #e8d5a3;
+}
+.plan-card--supporter .feat-exclusive .feat-icon {
+  color: #e8d5a3;
+}
 .plan-card--supporter .plan-button {
-  border-color: rgba(201,168,76,0.4) !important;
+  border-color: rgba(201, 168, 76, 0.4) !important;
   color: #e8d5a3 !important;
 }
 .plan-card--supporter .plan-button:hover {
-  background: rgba(201,168,76,0.15) !important;
+  background: rgba(201, 168, 76, 0.15) !important;
 }
 
 /* ═══ ТИТАН (钛/max) ═══ */
 .plan-card--max {
   border: 1px solid #3a5068;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(100,160,255,0.08);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(100, 160, 255, 0.08);
 }
 .plan-card--max:hover {
-  box-shadow: 0 8px 24px rgba(50,100,180,0.3), inset 0 1px 0 rgba(100,160,255,0.12);
+  box-shadow:
+    0 8px 24px rgba(50, 100, 180, 0.3),
+    inset 0 1px 0 rgba(100, 160, 255, 0.12);
 }
-.plan-card--max .plan-title { color: #7eb8ff; }
-.plan-card--max .plan-subtitle { color: #4a6fa5; }
-.plan-card--max .plan-price { color: #a0c8ff; }
-.plan-card--max .plan-price span { color: #4a6fa5; }
-.plan-card--max .plan-description { color: #4a6fa5; }
-.plan-card--max .plan-card__corner { border-color: rgba(100,160,255,0.12); }
-.plan-card--max .plan-card__rivet { background: #3a5068; border-color: #4a6fa5; }
-.plan-card--max .plan-card__line { background: #3a5068; }
-.plan-card--max .plan-card__stripes span { background: #3a5068; }
-.plan-card--max .feat-icon { color: #4a6fa5; }
+.plan-card--max .plan-title {
+  color: #7eb8ff;
+}
+.plan-card--max .plan-subtitle {
+  color: #4a6fa5;
+}
+.plan-card--max .plan-price {
+  color: #a0c8ff;
+}
+.plan-card--max .plan-price span {
+  color: #4a6fa5;
+}
+.plan-card--max .plan-description {
+  color: #4a6fa5;
+}
+.plan-card--max .plan-card__corner {
+  border-color: rgba(100, 160, 255, 0.12);
+}
+.plan-card--max .plan-card__rivet {
+  background: #3a5068;
+  border-color: #4a6fa5;
+}
+.plan-card--max .plan-card__line {
+  background: #3a5068;
+}
+.plan-card--max .plan-card__stripes span {
+  background: #3a5068;
+}
+.plan-card--max .feat-icon {
+  color: #4a6fa5;
+}
 .plan-card--max .plan-button {
-  border-color: rgba(100,160,255,0.3) !important;
+  border-color: rgba(100, 160, 255, 0.3) !important;
   color: #a0c8ff !important;
 }
 .plan-card--max .plan-button:hover {
-  background: rgba(100,160,255,0.1) !important;
+  background: rgba(100, 160, 255, 0.1) !important;
 }
 
 /* ═══ 积分充值 (prepaid) ═══ */
 .plan-card--prepaid {
   border: 1px solid #444;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
-.plan-card--prepaid .plan-card__corner { border-color: rgba(255,255,255,0.08); }
-.plan-card--prepaid .plan-card__rivet { background: #444; border-color: #555; }
-.plan-card--prepaid .plan-card__line { background: #444; }
-.plan-card--prepaid .plan-card__stripes span { background: #444; }
+.plan-card--prepaid .plan-card__corner {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.plan-card--prepaid .plan-card__rivet {
+  background: #444;
+  border-color: #555;
+}
+.plan-card--prepaid .plan-card__line {
+  background: #444;
+}
+.plan-card--prepaid .plan-card__stripes span {
+  background: #444;
+}
 
 .recommended-card-content {
   justify-content: space-between;
@@ -420,7 +536,7 @@
   position: absolute;
   top: 12px;
   right: 12px;
-  background: rgba(201,168,76,0.9);
+  background: rgba(201, 168, 76, 0.9);
   color: #1a1a1a;
   font-size: 12px;
   font-weight: 700;
@@ -450,7 +566,7 @@
   margin-bottom: 4px;
 }
 .plan-title {
-  font-family: 'Merriweather', serif;
+  font-family: "Merriweather", serif;
   font-size: 26px;
   font-weight: 900;
   margin-bottom: 8px;
@@ -488,33 +604,35 @@
   margin-top: 2px;
 }
 .amount-bonus {
-  color: var(- --color-brand-primary-hover);
+  color: var(---color-brand-primary-hover);
   margin-left: 4px;
   font-weight: 600;
 }
 
 .aamount-bonus .selected {
-  background: rgba(255,255,255,0.1) !important;
-  color: var( --color-brand-primary-active) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: var(--color-brand-primary-active) !important;
   /* box-shadow: 0 0 15px rgba(32, 228, 254, 0.2); */
   border-color: transparent !important;
 }
 .plan-button {
   width: 100%;
   padding: 16px 16px;
-  background: rgba(255,255,255,0.05) !important;
-  border: 1px solid rgba(255,255,255,0.15) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
   border-radius: 3px !important;
   color: #ccc !important;
   font-size: 16px !important;
   font-weight: 600 !important;
   letter-spacing: 1px;
   height: auto !important;
-  transition: background 0.2s, border-color 0.2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 .plan-button:hover {
-  background: rgba(255,255,255,0.1) !important;
-  border-color: rgba(255,255,255,0.25) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 /* 卡片特性列表 */
@@ -625,7 +743,7 @@
 
 .cancel-btn {
   background: transparent !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: 3px !important;
   color: #888 !important;
   padding: 8px 24px !important;
@@ -668,9 +786,9 @@
 }
 
 .amount-btn {
-  border: 1px solid rgba(255,255,255,0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: 3px !important;
-  background: rgba(255,255,255,0.05) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
   color: #ccc !important;
   font-size: 28px !important;
   width: auto;
@@ -683,8 +801,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-  transition: background 0.2s, border-color 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 /* 响应式断点：小屏自动收缩内边距/字号 */
@@ -697,15 +817,15 @@
   }
 }
 .amount-btn.selected {
-  background: rgba(255,255,255,0.1) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
   color: #e0e0e0 !important;
-  border-color: rgba(255,255,255,0.25) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 .amount-input .ant-input {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid rgba(255,255,255,0.2) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
   color: #e0e0e0 !important;
   font-size: 16px !important;
 }
@@ -725,21 +845,23 @@
   height: 80px;
   border-radius: 3px !important;
   font-size: 28px !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
-  transition: background 0.2s, border-color 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 .pay-btn.alipay {
-  background: rgba(91,158,221,0.15) !important;
+  background: rgba(91, 158, 221, 0.15) !important;
   color: #7eb8ff !important;
-  border-color: rgba(91,158,221,0.3) !important;
+  border-color: rgba(91, 158, 221, 0.3) !important;
 }
 .pay-btn.alipay:hover {
-  background: rgba(91,158,221,0.25) !important;
+  background: rgba(91, 158, 221, 0.25) !important;
 }
 .pay-btn.wechat {
-  background: rgba(0,111,18,0.15) !important;
+  background: rgba(0, 111, 18, 0.15) !important;
   color: #52c41a !important;
-  border-color: rgba(0,111,18,0.3) !important;
+  border-color: rgba(0, 111, 18, 0.3) !important;
   margin-right: 60px;
 }
 
@@ -775,7 +897,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .qr-desc {
   font-size: 14px;
@@ -789,9 +911,9 @@
   gap: 12px;
 }
 .paid-btn {
-  background: rgba(22,183,70,0.15) !important;
+  background: rgba(22, 183, 70, 0.15) !important;
   color: #52c41a !important;
-  border: 1px solid rgba(22,183,70,0.3) !important;
+  border: 1px solid rgba(22, 183, 70, 0.3) !important;
   border-radius: 3px !important;
   padding: 10px 16px !important;
   flex: 1;
@@ -800,12 +922,12 @@
   font-weight: bold;
 }
 .paid-btn:hover {
-  background: rgba(22,183,70,0.25) !important;
+  background: rgba(22, 183, 70, 0.25) !important;
 }
 .reopen-pay-btn {
-  background: rgba(42,134,219,0.15) !important;
+  background: rgba(42, 134, 219, 0.15) !important;
   color: #7eb8ff !important;
-  border: 1px solid rgba(42,134,219,0.3) !important;
+  border: 1px solid rgba(42, 134, 219, 0.3) !important;
   border-radius: 3px !important;
   padding: 10px 16px !important;
   flex: 1;
@@ -814,12 +936,12 @@
   font-weight: bold;
 }
 .reopen-pay-btn:hover {
-  background: rgba(42,134,219,0.25) !important;
+  background: rgba(42, 134, 219, 0.25) !important;
 }
 .cancel-pay-btn {
   background: transparent !important;
   color: #888 !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: 3px !important;
   padding: 10px 16px !important;
   flex: 1;
@@ -854,8 +976,8 @@
   margin: 0;
 }
 .credits-btn {
-  background: rgba(255,255,255,0.05) !important;
-  border: 1px solid rgba(255,255,255,0.15) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
   border-radius: 3px !important;
   color: #ccc !important;
   font-size: 16px !important;
@@ -865,8 +987,8 @@
   transition: background 0.2s;
 }
 .credits-btn:hover {
-  background: rgba(255,255,255,0.1) !important;
-  border-color: rgba(255,255,255,0.25) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 /* 支持者卡片左侧渐变竖线（独立一栏分隔） */
