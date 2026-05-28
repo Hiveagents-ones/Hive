@@ -38,7 +38,7 @@ function TabsModule() {
   const ActiveContent = visibleTabs.find((t) => t.id === activeId)?.Component;
 
   return (
-    <div className="tabs-module" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div className="tabs-module" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <div className={styles.tabBar}>
         {visibleTabs.map((t) => (
           <button
@@ -52,7 +52,7 @@ function TabsModule() {
           </button>
         ))}
       </div>
-      <div className="tab-content" style={{ flex: 1, overflow: 'hidden' }}>
+      <div className="tab-content" style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {ActiveContent && <ActiveContent />}
       </div>
     </div>

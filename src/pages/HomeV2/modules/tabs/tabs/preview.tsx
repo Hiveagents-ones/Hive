@@ -29,11 +29,13 @@ function PreviewTab() {
       return (
         <div
           style={{
+            flex: 1,
+            overflow: "hidden",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            minHeight: 300,
+            minHeight: 0,
             padding: "40px 20px",
             color: "var(--color-text-accent, #e32019)",
             fontSize: 13,
@@ -47,11 +49,13 @@ function PreviewTab() {
     return (
       <div
         style={{
+          flex: 1,
+          overflow: "hidden",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          minHeight: 300,
+          minHeight: 0,
           padding: "40px 20px",
           color: "var(--color-text-body, #474c6b)",
           fontSize: 13,
@@ -67,12 +71,14 @@ function PreviewTab() {
   }
 
   return (
-    <DesignStreamViewer
-      sessionId={sid}
-      designPhase={mapToViewerPhase(phase)}
-      showControls={true}
-      showPageNav={true}
-    />
+    <div style={{ flex: 1, overflow: "hidden", minHeight: 0 }}>
+      <DesignStreamViewer
+        sessionId={sid}
+        designPhase={mapToViewerPhase(phase)}
+        showControls={true}
+        showPageNav={true}
+      />
+    </div>
   );
 }
 
