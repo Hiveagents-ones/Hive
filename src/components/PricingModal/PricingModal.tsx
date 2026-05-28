@@ -443,7 +443,7 @@ export const PricingModal: React.FC<PlanCardProps> = (props) => {
         <CloseOutlined className="modal-close" onClick={handleClickClose} />
 
         {/* 顶部标题 */}
-        <div className="modal-header">
+        <div className="pay-header">
           <span className="pricing-tag">
             {" "}
             <img src={tagOne} />

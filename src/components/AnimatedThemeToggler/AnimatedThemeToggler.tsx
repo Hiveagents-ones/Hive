@@ -19,6 +19,50 @@ interface AnimatedThemeTogglerProps
   iconColor?: string;
 }
 
+/**
+ * 执行主题切换的 View Transitions 动画
+ * @param applyThemeChange - 应用主题变更的回调函数
+ * @param centerX - 动画圆心 X 坐标
+ * @param centerY - 动画圆心 Y 坐标
+ * @param duration - 动画时长（毫秒）
+ */
+export async function animateThemeSwitch(
+  applyThemeChange: () => void,
+  centerX: number,
+  centerY: number,
+  duration: number = 400,
+): Promise<void> {
+  if (!document.startViewTransition) {
+    applyThemeChange();
+    return;
+  }
+
+  await document.startViewTransition(() => {
+    flushSync(() => {
+      applyThemeChange();
+    });
+  }).ready;
+
+  const maxRadius = Math.hypot(
+    Math.max(centerX, window.innerWidth - centerX),
+    Math.max(centerY, window.innerHeight - centerY),
+  );
+
+  document.documentElement.animate(
+    {
+      clipPath: [
+        `circle(0px at ${centerX}px ${centerY}px)`,
+        `circle(${maxRadius}px at ${centerX}px ${centerY}px)`,
+      ],
+    },
+    {
+      duration,
+      easing: "ease-in-out",
+      pseudoElement: "::view-transition-new(root)",
+    },
+  );
+}
+
 export function AnimatedThemeToggler({
   className,
   duration = 400,
