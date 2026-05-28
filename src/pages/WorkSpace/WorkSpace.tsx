@@ -146,7 +146,7 @@ const WorkSpace = () => {
   return (
     <div className={styles.container}>
       <div className={styles.topBar}>
-        <RoundContextTabs roundId={roundId} active="office" />
+        <RoundContextTabs roundId={roundId ?? ""} active="office" />
       </div>
       {bodyContent}
     </div>

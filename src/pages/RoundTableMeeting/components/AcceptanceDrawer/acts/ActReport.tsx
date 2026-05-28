@@ -19,7 +19,6 @@ const MOCK_TAGS = [
 
 export const ActReport: React.FC<Props> = ({
   finalScore,
-  status,
   roundId,
   onToggle,
 }) => {

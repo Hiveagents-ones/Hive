@@ -134,7 +134,6 @@ const ModuleItem: React.FC<{
 };
 
 export const ActScoring: React.FC<Props> = ({
-  scoringStream,
   finalScore,
   perRequirement,
   onComplete,
