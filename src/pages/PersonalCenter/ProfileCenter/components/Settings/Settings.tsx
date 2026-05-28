@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Card,
   Switch,
@@ -8,8 +8,11 @@ import {
   Modal,
   Form,
   Input,
-  Skeleton
+  Skeleton,
+  message,
 } from "antd";
+import type { FormInstance } from "antd/es/form";
+import { animateThemeSwitch } from "@/components/AnimatedThemeToggler/AnimatedThemeToggler";
 import styles from "./Settings.module.css";
 
 const { Text } = Typography;
@@ -17,7 +20,7 @@ const { Text } = Typography;
 const LANG_MAP: Record<string, string> = {
   zh: "简体中文",
   en: "English",
-  ru: "Русский"
+  ru: "Русский",
 };
 
 // 全局切换主题
@@ -26,7 +29,9 @@ const applyTheme = (theme: "light" | "dark" | "system") => {
   root.classList.remove("theme-light", "theme-dark");
   if (theme === "system") {
     // 跟随系统
-    const isSystemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isSystemDark = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches;
     root.classList.add(isSystemDark ? "theme-dark" : "theme-light");
   } else {
     root.classList.add(`theme-${theme}`);
@@ -40,6 +45,7 @@ export const Settings: React.FC = () => {
     return (localStorage.getItem("app-theme") as any) || "light";
   });
   const [pwdModalVisible, setPwdModalVisible] = useState(false);
+  const pwdFormRef = useRef<FormInstance>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -48,8 +54,32 @@ export const Settings: React.FC = () => {
   const currentLangText = LANG_MAP[lang] || "简体中文";
 
   // 切换主题
-  const handleThemeChange = (newTheme: "light" | "dark" | "system") => {
-    setTheme(newTheme);
+  const handleThemeChange = async (
+    newTheme: "light" | "dark" | "system",
+    e?: React.MouseEvent<HTMLDivElement>,
+  ) => {
+    if (newTheme === "system") {
+      applyTheme("system");
+      setTheme("system");
+      return;
+    }
+
+    let centerX = window.innerWidth / 2;
+    let centerY = window.innerHeight / 2;
+    if (e?.currentTarget) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      centerX = rect.left + rect.width / 2;
+      centerY = rect.top + rect.height / 2;
+    }
+
+    await animateThemeSwitch(
+      () => {
+        applyTheme(newTheme);
+        setTheme(newTheme);
+      },
+      centerX,
+      centerY,
+    );
   };
 
   return (
@@ -109,14 +139,18 @@ export const Settings: React.FC = () => {
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>个人主页公开</Text>
-              <div className={styles.itemDetail}>允许其他用户查看你的个人资料</div>
+              <div className={styles.itemDetail}>
+                允许其他用户查看你的个人资料
+              </div>
             </div>
             <Switch defaultChecked />
           </div>
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>使用记录可见</Text>
-              <div className={styles.itemDetail}>允许其他用户查看你的 Skill 使用记录</div>
+              <div className={styles.itemDetail}>
+                允许其他用户查看你的 Skill 使用记录
+              </div>
             </div>
             <Switch />
           </div>
@@ -132,14 +166,18 @@ export const Settings: React.FC = () => {
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>系统通知</Text>
-              <div className={styles.itemDetail}>接收平台维护、功能更新等重要通知</div>
+              <div className={styles.itemDetail}>
+                接收平台维护、功能更新等重要通知
+              </div>
             </div>
             <Switch defaultChecked />
           </div>
           <div className={styles.setItem}>
             <div>
               <Text className={styles.itemTit}>Skill 动态</Text>
-              <div className={styles.itemDetail}>收藏的 Skill 更新、作者回复等动态</div>
+              <div className={styles.itemDetail}>
+                收藏的 Skill 更新、作者回复等动态
+              </div>
             </div>
             <Switch defaultChecked />
           </div>
@@ -183,7 +221,7 @@ export const Settings: React.FC = () => {
               {/* 浅色主题 */}
               <div
                 className={`${styles.themeCard} ${theme === "light" ? styles.themeCardActive : ""}`}
-                onClick={() => handleThemeChange("light")}
+                onClick={(e) => handleThemeChange("light", e)}
               >
                 <div className={styles.themePreview}>
                   <div className={styles.themePreviewLightBg}>
@@ -200,7 +238,7 @@ export const Settings: React.FC = () => {
               {/* 黑暗主题 */}
               <div
                 className={`${styles.themeCard} ${theme === "dark" ? styles.themeCardActive : ""}`}
-                onClick={() => handleThemeChange("dark")}
+                onClick={(e) => handleThemeChange("dark", e)}
               >
                 <div className={styles.themePreview}>
                   <div className={styles.themePreviewDarkBg}>
@@ -217,7 +255,7 @@ export const Settings: React.FC = () => {
               {/* 系统主题 */}
               <div
                 className={`${styles.themeCard} ${theme === "system" ? styles.themeCardActive : ""}`}
-                onClick={() => handleThemeChange("system")}
+                onClick={(e) => handleThemeChange("system", e)}
               >
                 <div className={styles.themePreview}>
                   <div className={styles.themePreviewSystemLeft}>
@@ -247,27 +285,37 @@ export const Settings: React.FC = () => {
         open={pwdModalVisible}
         onCancel={() => setPwdModalVisible(false)}
         footer={null}
-        className={styles.pwdModal} 
+        className={styles.pwdModal}
       >
-        <Form layout="vertical">
+        <Form layout="vertical" ref={pwdFormRef}>
           <Form.Item
             label="当前密码"
             name="oldPassword"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: "请输入当前密码" }]}
           >
             <Input.Password placeholder="请输入当前密码" />
           </Form.Item>
           <Form.Item
             label="新密码"
             name="newPassword"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: "请输入新密码" }]}
           >
             <Input.Password placeholder="请输入新密码" />
           </Form.Item>
           <Form.Item
             label="确认新密码"
             name="confirmPassword"
-            rules={[{ required: true }]}
+            rules={[
+              { required: true, message: "请再次输入新密码" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("newPassword") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("两次输入的密码不一致"));
+                },
+              }),
+            ]}
           >
             <Input.Password placeholder="请再次输入新密码" />
           </Form.Item>
@@ -278,7 +326,23 @@ export const Settings: React.FC = () => {
             >
               取消
             </Button>
-            <Button type="primary">确认修改</Button>
+            <Button
+              type="primary"
+              onClick={() => {
+                pwdFormRef.current
+                  ?.validateFields()
+                  .then(() => {
+                    message.success("密码修改成功");
+                    setPwdModalVisible(false);
+                    pwdFormRef.current?.resetFields();
+                  })
+                  .catch(() => {
+                    // 校验失败，不执行提交
+                  });
+              }}
+            >
+              确认修改
+            </Button>
           </div>
         </Form>
       </Modal>

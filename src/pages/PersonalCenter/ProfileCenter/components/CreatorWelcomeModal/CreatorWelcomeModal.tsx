@@ -7,7 +7,6 @@ interface CreatorWelcomeModalProps {
   visible: boolean;
   onCancel: () => void;
 }
-
 const CreatorWelcomeModal: React.FC<CreatorWelcomeModalProps> = ({
   visible,
   onCancel,
@@ -18,9 +17,8 @@ const CreatorWelcomeModal: React.FC<CreatorWelcomeModalProps> = ({
   const goBackToUserProfile = () => {
     onCancel();
     navigate("/ProfileCenter", {
-      state: {
-        activeTab: "personalInfo",
-      },
+      state: { activeTab: "personalInfo" },
+      replace: true,
     });
   };
 
@@ -33,11 +31,11 @@ const CreatorWelcomeModal: React.FC<CreatorWelcomeModalProps> = ({
       onCancel={onCancel}
       // 禁止点击空白关闭
       maskClosable={false}
-      maskStyle={{
-        backdropFilter: "blur(6px)",
-        WebkitBackdropFilter: "blur(6px)",
-      }}
       styles={{
+        mask: {
+          backdropFilter: "blur(6px)",
+          WebkitBackdropFilter: "blur(6px)",
+        },
         content: {
           backgroundColor:
             "color-mix(in srgb, var(--v-skill-workbench-sidebar-bg-color) 85%, transparent)",
