@@ -45,7 +45,8 @@ export function Column({ id, modules, isLeavingMap = {}, onLeavingDone }: Column
             {i > 0 && <PanelResizeHandle className="row-resize-handle" />}
             <Panel
               defaultSize={heights[m.id] ?? m.defaultHeightWeight}
-              minSize={10}>
+              minSize={10}
+              className="flex flex-col">
               <SortableModuleCard
                 module={m}
                 isLeaving={isLeavingMap[m.id]}

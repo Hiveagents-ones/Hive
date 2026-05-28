@@ -37,11 +37,11 @@ export default function FilesTab() {
 
   if (deliverables.length === 0) {
     return (
-      <div className="requirements-layout-v2__deliverables-section--new-style">
-        <div className="requirements-layout-v2__deliverables-title--new-style">
+      <div className="requirements-layout-v2__deliverables-section--new-style" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+        <div className="requirements-layout-v2__deliverables-title--new-style" style={{ flexShrink: 0 }}>
           预计交付文件
         </div>
-        <div style={{ padding: "16px", color: "#8b949e", fontSize: 14 }}>
+        <div style={{ padding: "16px", color: "#8b949e", fontSize: 14, flex: 1, overflowY: 'auto', minHeight: 0 }}>
           暂无预计交付物
         </div>
       </div>
@@ -49,11 +49,11 @@ export default function FilesTab() {
   }
 
   return (
-    <div className="requirements-layout-v2__deliverables-section--new-style">
-      <div className="requirements-layout-v2__deliverables-title--new-style">
+    <div className="requirements-layout-v2__deliverables-section--new-style" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0 }}>
+      <div className="requirements-layout-v2__deliverables-title--new-style" style={{ flexShrink: 0 }}>
         预计交付文件 · {deliverables.length}个文件
       </div>
-      <div className="requirements-layout-v2__deliverables-list--new-style">
+      <div className="requirements-layout-v2__deliverables-list--new-style" style={{ flex: 1, overflowY: 'auto', maxHeight: 'none', minHeight: 0 }}>
         {deliverables.map((item, index) => {
           const isExpanded = expandedIds.has(index);
           return (
