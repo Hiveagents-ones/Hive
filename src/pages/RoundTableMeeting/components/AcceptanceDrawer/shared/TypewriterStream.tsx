@@ -36,14 +36,18 @@ export const TypewriterStream: React.FC<Props> = ({
     }
 
     if (!animated) {
-      setDisplayed(text);
-      setIsTyping(false);
+      queueMicrotask(() => {
+        setDisplayed(text);
+        setIsTyping(false);
+      });
       return;
     }
 
     if (!text) {
-      setDisplayed("");
-      setIsTyping(false);
+      queueMicrotask(() => {
+        setDisplayed("");
+        setIsTyping(false);
+      });
       return;
     }
 
@@ -51,7 +55,7 @@ export const TypewriterStream: React.FC<Props> = ({
 
     // 如果当前已经完整显示且与 text 相同，无需动画
     if (current === text) {
-      setIsTyping(false);
+      queueMicrotask(() => setIsTyping(false));
       return;
     }
 
@@ -60,9 +64,9 @@ export const TypewriterStream: React.FC<Props> = ({
     const startIndex = isAppend ? current.length : 0;
 
     if (!isAppend) {
-      setDisplayed("");
+      queueMicrotask(() => setDisplayed(""));
     }
-    setIsTyping(true);
+    queueMicrotask(() => setIsTyping(true));
 
     let i = startIndex;
     timerRef.current = setInterval(() => {
