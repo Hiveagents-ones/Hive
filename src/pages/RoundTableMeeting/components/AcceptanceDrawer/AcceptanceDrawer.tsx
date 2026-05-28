@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { DownOutlined, UpOutlined } from "@ant-design/icons";
 import styles from "./AcceptanceDrawer.module.css";
 import { useAcceptanceData } from "./useAcceptanceData";
 import { ActPrep } from "./acts/ActPrep";
@@ -12,6 +13,7 @@ interface Props {
   innerRound: number;
   open: boolean;
   onToggle?: () => void;
+  embedded?: boolean;
 }
 
 export const AcceptanceDrawer: React.FC<Props> = ({
@@ -19,77 +21,128 @@ export const AcceptanceDrawer: React.FC<Props> = ({
   innerRound,
   open,
   onToggle,
+  embedded,
 }) => {
   const state = useAcceptanceData(roundId, innerRound);
-  if (!open) return null;
+  const storageKey = `acceptance-drawer-act-${roundId}-${innerRound}`;
+  const [localAct, setLocalAct] = useState(() => {
+    const saved = localStorage.getItem(storageKey);
+    return saved
+      ? Math.max(parseInt(saved, 10), state.currentAct)
+      : state.currentAct;
+  });
+  const displayAct = Math.max(state.currentAct, localAct);
+
+  const handleSetLocalAct = (v: number) => {
+    setLocalAct(v);
+    localStorage.setItem(storageKey, String(v));
+  };
 
   return (
     <div
-      data-testid="acceptance-drawer"
-      className={styles.drawer}
+      className={`${styles.wrapper} ${!open ? styles.wrapperClosed : ""} ${embedded ? styles.wrapperEmbedded : ""}`}
     >
       <div
-        className={styles.pullTab}
+        className={`${styles.pullTab} ${embedded ? styles.pullTabEmbedded : ""}`}
         onClick={onToggle}
         role="button"
         tabIndex={0}
       >
-        ⬇ 验收进行中
+        {open ? <DownOutlined /> : <UpOutlined />}
       </div>
-      <div className={styles.progress} data-testid="acceptance-progress-dots">
-        {[1, 2, 3, 4, 5].map((idx) => (
-          <span
-            key={idx}
-            data-testid={`progress-dot-${idx}`}
-            style={{
-              display: "inline-block",
-              width: 28, height: 6, marginRight: 4, borderRadius: 3,
-              background:
-                idx < state.currentAct ? "#4ade80"
-                : idx === state.currentAct ? "#60a5fa"
-                : "#334155",
-            }}
-          />
-        ))}
-      </div>
-      {state.backfillError && (
+      {open && (
         <div
-          style={{
-            background: "#92400e", color: "#fef3c7",
-            padding: "6px 24px", fontSize: 12, textAlign: "center",
-          }}
-          data-testid="backfill-error-banner"
+          data-testid="acceptance-drawer"
+          className={`${styles.drawer} ${embedded ? styles.drawerEmbedded : ""}`}
         >
-          ⚠️ 历史无法加载,仅显示新事件
+          <div className={styles.progress} data-testid="acceptance-progress">
+            {[
+              "开幕 · 准备",
+              "双线作战",
+              "UX真人秀",
+              "合议庭评分",
+              "闭幕 · 报告",
+            ].map((label, idx) => {
+              const step = idx + 1;
+              const done = step < displayAct;
+              const active = step === displayAct;
+              const dotColor = done ? "#3bc1b3" : active ? "#4A9EFF" : "#84aaaa";
+              const textColor = done ? "#3bc1b3" : active ? "#4A9EFF" : "#84aaaa";
+              return (
+                <div
+                  key={step}
+                  className={styles.progressItem}
+                  data-testid={`progress-step-${step}`}
+                >
+                  <span
+                    className={styles.progressDot}
+                    style={{ backgroundColor: dotColor }}
+                  />
+                  <span style={{ color: textColor }}>{label}</span>
+                </div>
+              );
+            })}
+          </div>
+          {state.backfillError && (
+            <div
+              style={{
+                background: "#92400e",
+                color: "#fef3c7",
+                padding: "6px 24px",
+                fontSize: 12,
+                textAlign: "center",
+              }}
+              data-testid="backfill-error-banner"
+            >
+              ⚠️ 历史无法加载,仅显示新事件
+            </div>
+          )}
+          <div className={styles.body}>
+            {displayAct === 1 && (
+              <ActPrep
+                prepEvents={state.prepEvents}
+                onComplete={() => handleSetLocalAct(2)}
+              />
+            )}
+            {displayAct === 2 && (
+              <ActParallel
+                codeStream={state.codeStream}
+                apiStream={state.apiStream}
+                onComplete={() => handleSetLocalAct(3)}
+              />
+            )}
+            {displayAct === 3 && (
+              <ActUX
+                uxStream={state.uxStream}
+                uxScreenshots={state.uxScreenshots}
+                currentTool={state.currentTool}
+                onComplete={() => handleSetLocalAct(4)}
+              />
+            )}
+            {displayAct === 4 && (
+              <ActScoring
+                scoringStream={state.scoringStream}
+                finalScore={state.finalScore}
+                perRequirement={state.perRequirement}
+                onComplete={() => handleSetLocalAct(5)}
+              />
+            )}
+            {displayAct === 5 && (
+              <ActReport
+                finalScore={state.finalScore ?? 82}
+                status={
+                  (state.status !== "running" ? state.status : "passed") as
+                    | "passed"
+                    | "failed"
+                    | "error"
+                }
+                roundId={roundId}
+                onToggle={onToggle}
+              />
+            )}
+          </div>
         </div>
       )}
-      <div className={styles.body}>
-        {state.currentAct === 1 && <ActPrep prepEvents={state.prepEvents} />}
-        {state.currentAct === 2 && (
-          <ActParallel codeStream={state.codeStream} apiStream={state.apiStream} />
-        )}
-        {state.currentAct === 3 && (
-          <ActUX
-            uxStream={state.uxStream}
-            uxScreenshots={state.uxScreenshots}
-            currentTool={state.currentTool}
-          />
-        )}
-        {state.currentAct === 4 && (
-          <ActScoring
-            scoringStream={state.scoringStream}
-            finalScore={state.finalScore}
-            perRequirement={state.perRequirement}
-          />
-        )}
-        {state.currentAct === 5 && state.finalScore !== null && state.status !== "running" && (
-          <ActReport
-            finalScore={state.finalScore}
-            status={state.status as "passed" | "failed" | "error"}
-            roundId={roundId}
-          />
-        )}
-      </div>
     </div>
   );
 };

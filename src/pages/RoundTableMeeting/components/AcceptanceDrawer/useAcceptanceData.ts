@@ -1,6 +1,10 @@
 import { useEffect, useReducer, useRef } from "react";
 import { fetchAcceptanceEvents } from "@/api/acceptance";
-import { getRealtimeClient, subscribeToChannel, makeChannel } from "@/api/realtime";
+import {
+  getRealtimeClient,
+  subscribeToChannel,
+  makeChannel,
+} from "@/api/realtime";
 import type { AcceptanceState, SSEEvent, PerReq } from "./types";
 import { phaseToAct, advanceAct } from "./phaseMap";
 
@@ -30,7 +34,8 @@ type Action =
 
 function reducer(state: AcceptanceState, action: Action): AcceptanceState {
   if (action.type === "reset") return INITIAL;
-  if (action.type === "backfillError") return { ...state, backfillError: true, backfillReady: true };
+  if (action.type === "backfillError")
+    return { ...state, backfillError: true, backfillReady: true };
   if (action.type === "backfillReady") return { ...state, backfillReady: true };
 
   let next = state;
@@ -85,9 +90,9 @@ function applyEvent(state: AcceptanceState, evt: SSEEvent): AcceptanceState {
     }
     const incomingStatus = evt.data.status;
     if (
-      incomingStatus === "passed"
-      || incomingStatus === "failed"
-      || incomingStatus === "error"
+      incomingStatus === "passed" ||
+      incomingStatus === "failed" ||
+      incomingStatus === "error"
     ) {
       next.status = incomingStatus;
     } else if (incomingStatus === "partial") {
@@ -109,7 +114,9 @@ function applyEvent(state: AcceptanceState, evt: SSEEvent): AcceptanceState {
 
 function appendCapped(prev: string, delta: string, cap = 2000): string {
   const combined = prev + delta;
-  return combined.length > cap ? combined.slice(combined.length - cap) : combined;
+  return combined.length > cap
+    ? combined.slice(combined.length - cap)
+    : combined;
 }
 
 export function useAcceptanceData(
@@ -153,9 +160,10 @@ export function useAcceptanceData(
           const evt = msg as unknown as SSEEvent;
           if (evt?.data?.node_id !== "accept-main") return;
           if (
-            typeof evt.data.inner_round_number === "number"
-            && evt.data.inner_round_number !== innerRound
-          ) return;
+            typeof evt.data.inner_round_number === "number" &&
+            evt.data.inner_round_number !== innerRound
+          )
+            return;
           dispatch({ type: "ingest", events: [evt] });
         });
         cleanup = sub.cleanup;

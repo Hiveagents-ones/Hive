@@ -1,33 +1,66 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { FileTextOutlined } from "@ant-design/icons";
+import styles from "./ActReport.module.css";
 
 interface Props {
   finalScore: number;
   status: "passed" | "failed" | "error";
   roundId: string;
+  onToggle?: () => void;
 }
 
-export const ActReport: React.FC<Props> = ({ finalScore, status, roundId }) => {
-  const color = status === "passed" ? "#4ade80" : status === "failed" ? "#f87171" : "#fde047";
+const MOCK_TAGS = [
+  { label: "接口", result: "PASS" as const },
+  { label: "UI", result: "PASS" as const },
+  { label: "质量", result: "PASS" as const },
+  { label: "边界", result: "FAIL" as const },
+];
+
+export const ActReport: React.FC<Props> = ({
+  finalScore,
+  status,
+  roundId,
+  onToggle,
+}) => {
+  const navigate = useNavigate();
+
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onToggle?.();
+    setTimeout(() => {
+      navigate(`/desk/${roundId}`);
+    }, 300);
+  };
+
   return (
-    <div style={{ textAlign: "center", padding: "20px 0" }}>
-      <h3 style={{ color: "#60a5fa", margin: "0 0 16px" }}>🎯 闭幕 · 报告</h3>
-      <div style={{ fontSize: 48, fontWeight: 800, color, fontFamily: "SF Mono, Menlo, monospace" }}>
-        {finalScore.toFixed(1)}
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <span className={styles.actBadge}>ACT5</span>
+        <span className={styles.actTitle}>闭幕 · 报告</span>
       </div>
-      <div style={{ fontSize: 16, color, marginTop: 8 }}>
-        验收 {status.toUpperCase()}
+      <div className={styles.content}>
+        <div className={styles.score}>{finalScore}</div>
+        <div className={styles.grade}>EXCELLENT</div>
+        <div className={styles.tagList}>
+          {MOCK_TAGS.map((t, i) => (
+            <span
+              key={i}
+              className={`${styles.dimTag} ${t.result === "FAIL" ? styles.dimTagFail : ""}`}
+            >
+              {t.label} {t.result}
+            </span>
+          ))}
+        </div>
+        <Link
+          to={`/desk/${roundId}`}
+          className={styles.reportBtn}
+          onClick={handleClick}
+        >
+          <FileTextOutlined />
+          查看完整报告
+        </Link>
       </div>
-      <Link
-        to={`/desk/${roundId}`}
-        style={{
-          display: "inline-block", marginTop: 24,
-          background: "#1e3a8a", color: "#fff",
-          padding: "10px 24px", borderRadius: 8, textDecoration: "none",
-        }}
-      >
-        → 查看完整报告
-      </Link>
     </div>
   );
 };

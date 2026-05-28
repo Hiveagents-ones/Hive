@@ -18,7 +18,10 @@ import {
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import { AcceptanceDrawer } from "../AcceptanceDrawer/AcceptanceDrawer";
 import type { StageStatus } from "../StagePanel/StagePanel";
-import { RoundTableLayoutContext, type RoundTableLayoutContextValue } from "./context";
+import {
+  RoundTableLayoutContext,
+  type RoundTableLayoutContextValue,
+} from "./context";
 import { toChineseNum } from "./utils";
 import styles from "./RoundTableLayout.module.css";
 
@@ -431,6 +434,16 @@ export const RoundTableLayout = ({
 
           {/* content */}
           {children}
+          {roundId && activeTab === "meeting" && (
+            <AcceptanceDrawer
+              key={`${roundId}-${latestInnerRound}`}
+              roundId={roundId}
+              innerRound={latestInnerRound}
+              open={drawerOpen}
+              onToggle={() => setDrawerOpenOverride(!drawerOpen)}
+              embedded
+            />
+          )}
         </div>
       </div>
 
@@ -442,15 +455,6 @@ export const RoundTableLayout = ({
           setPurchaseModalVisible(false);
         }}
       />
-      {roundId && (
-        <AcceptanceDrawer
-          key={`${roundId}-${latestInnerRound}`}
-          roundId={roundId}
-          innerRound={latestInnerRound}
-          open={drawerOpen}
-          onToggle={() => setDrawerOpenOverride(!drawerOpen)}
-        />
-      )}
     </RoundTableLayoutContext.Provider>
   );
 };

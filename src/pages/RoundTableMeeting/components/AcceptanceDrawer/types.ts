@@ -21,7 +21,7 @@ export interface PerReq {
 
 export interface AcceptanceState {
   currentAct: ActIndex;
-  prepEvents: { label: string; ok: boolean }[];
+  prepEvents: { title: string; desc: string; ok: boolean }[];
   codeStream: string;
   apiStream: string;
   uxStream: string;
