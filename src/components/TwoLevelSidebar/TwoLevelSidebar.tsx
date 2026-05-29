@@ -1074,7 +1074,7 @@ export const TwoLevelSidebar: React.FC = () => {
         }
       >
         {/* 搜索框 */}
-        <div style={{ marginBottom: "24px" }}>
+        <div style={{ marginBottom: "24px",marginRight:'30px' }}>
           <Input
             ref={searchInputRef}
             placeholder="Search chats.."
