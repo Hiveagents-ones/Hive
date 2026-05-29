@@ -146,6 +146,7 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  margin-bottom: 16px;
 }
 
 .dialog-message-wrapper--user {

@@ -313,7 +313,7 @@ const WorkDetail = ({ data, onOpenMailbox }: WorkDetailProps) => {
                   <div className={styles.moduleTitle}>子任务进度</div>
                   <div className={styles.subtaskList}>
                     {selectedAgent.subtasks.length === 0 ? (
-                      <div style={{ opacity: 0.6, fontSize: 12 }}>
+                      <div style={{ color: "#8a9a9a", fontSize: 12 }}>
                         暂无子任务
                       </div>
                     ) : (
