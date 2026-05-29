@@ -14,7 +14,7 @@ on:
         options:
           - test
           - prod
-        default: 'prod'
+        default: 'test'
       
 
 
