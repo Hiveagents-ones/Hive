@@ -141,7 +141,7 @@ export const TwoLevelSidebar: React.FC = () => {
 
       return {
         id: String(conv.id),
-        title: conv.title || `对话 #${conv.id}`,
+        title: project?.name || conv.title || `对话 #${conv.id}`,
         status: deriveStatus(project),
         progress: project?.progress ?? 0,
         isPinned: conv.isPinned ?? false,
@@ -342,9 +342,23 @@ export const TwoLevelSidebar: React.FC = () => {
     }
 
     try {
-      await conversationApi.updateConversation(Number(editingId), {
-        title: editValue.trim(),
-      });
+      const target = conversationList.find((i) => i.id === editingId);
+      if (target?.projectId) {
+        await projectApi.updateProject(target.projectId, {
+          name: editValue.trim(),
+        });
+        const cached = projectMapRef.current.get(target.projectId);
+        if (cached) {
+          projectMapRef.current.set(target.projectId, {
+            ...cached,
+            name: editValue.trim(),
+          });
+        }
+      } else {
+        await conversationApi.updateConversation(Number(editingId), {
+          title: editValue.trim(),
+        });
+      }
       setConversationList((prev) =>
         prev.map((item) =>
           item.id === editingId ? { ...item, title: editValue.trim() } : item,
@@ -386,12 +400,17 @@ export const TwoLevelSidebar: React.FC = () => {
   // 操作菜单（绑定点击事件）
   const actionMenu = (item: ConversationItem) => (
     <Menu
-      onClick={async ({ key }) => {
+      onClick={async ({ key, domEvent }) => {
+        domEvent.stopPropagation();
         if (key === "rename") handleRename(item);
         if (key === "pin") handlePin(item);
         if (key === "delete") {
           try {
-            await conversationApi.deleteConversation(Number(item.id));
+            if (item.projectId) {
+              await projectApi.deleteProject(item.projectId);
+            } else {
+              await conversationApi.deleteConversation(Number(item.id));
+            }
             setConversationList((prev) => prev.filter((i) => i.id !== item.id));
             message.success("已删除");
           } catch {
