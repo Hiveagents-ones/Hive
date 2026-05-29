@@ -50,11 +50,10 @@ export const AcceptanceDrawer: React.FC<Props> = ({
       >
         {open ? <DownOutlined /> : <UpOutlined />}
       </div>
-      {open && (
-        <div
-          data-testid="acceptance-drawer"
-          className={`${styles.drawer} ${embedded ? styles.drawerEmbedded : ""}`}
-        >
+      <div
+        data-testid="acceptance-drawer"
+        className={`${styles.drawer} ${embedded ? styles.drawerEmbedded : ""}`}
+      >
           <div className={styles.progress} data-testid="acceptance-progress">
             {[
               "开幕 · 准备",
@@ -142,7 +141,6 @@ export const AcceptanceDrawer: React.FC<Props> = ({
             )}
           </div>
         </div>
-      )}
     </div>
   );
 };
