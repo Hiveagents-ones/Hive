@@ -10,6 +10,7 @@ describe("ActReport", () => {
         <ActReport
           finalScore={87.5}
           status="passed"
+          perRequirement={null}
           roundId="rid-1"
         />
       </MemoryRouter>
@@ -20,12 +21,37 @@ describe("ActReport", () => {
     expect(cta.getAttribute("href")).toBe("/desk/rid-1");
   });
 
-  it("renders FAILED status in red", () => {
+  it("renders FAILED status when acceptance failed", () => {
     render(
       <MemoryRouter>
-        <ActReport finalScore={42} status="failed" roundId="rid-2" />
+        <ActReport
+          finalScore={42}
+          status="failed"
+          perRequirement={null}
+          roundId="rid-2"
+        />
       </MemoryRouter>
     );
     expect(screen.getByText(/FAILED/i)).toBeTruthy();
+  });
+
+  it("renders one PASS/FAIL chip per real requirement, not mock dimensions", () => {
+    render(
+      <MemoryRouter>
+        <ActReport
+          finalScore={75}
+          status="passed"
+          perRequirement={[
+            { reqId: "REQ-1", passed: true, score: 1 },
+            { reqId: "REQ-2", passed: false, score: 0 },
+          ]}
+          roundId="rid-3"
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText(/REQ-1 PASS/)).toBeTruthy();
+    expect(screen.getByText(/REQ-2 FAIL/)).toBeTruthy();
+    // The old hard-coded mock dimensions must be gone.
+    expect(screen.queryByText(/接口/)).toBeNull();
   });
 });

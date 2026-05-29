@@ -136,6 +136,7 @@ export const AcceptanceDrawer: React.FC<Props> = ({
                     | "failed"
                     | "error"
                 }
+                perRequirement={state.perRequirement}
                 roundId={roundId}
                 onToggle={onToggle}
               />
