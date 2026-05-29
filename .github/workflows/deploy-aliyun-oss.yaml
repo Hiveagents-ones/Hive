@@ -41,13 +41,13 @@ jobs:
             echo "ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
             echo "DEPLOY=true" >> $GITHUB_ENV
           elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            if [ "${{ github.base_ref }}" == "main" ]; then
+            if [ "${{ github.base_ref }}" == "aliyun" ]; then
               echo "ENV=prod" >> $GITHUB_ENV
             else
               echo "ENV=test" >> $GITHUB_ENV
             fi
             echo "DEPLOY=false" >> $GITHUB_ENV
-          elif [ "${{ github.ref_name }}" == "main" ]; then
+          elif [ "${{ github.ref_name }}" == "aliyun" ]; then
             echo "ENV=prod" >> $GITHUB_ENV
             echo "DEPLOY=true" >> $GITHUB_ENV
           else
