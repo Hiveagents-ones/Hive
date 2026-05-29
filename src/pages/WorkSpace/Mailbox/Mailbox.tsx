@@ -56,7 +56,7 @@ const Mailbox = ({
         {/* Left: Avatar list */}
         <div className={styles.avatarSidebar}>
           {agents.length === 0 ? (
-            <div style={{ padding: 12, opacity: 0.5, fontSize: 12 }}>
+            <div style={{ padding: 12, color: "#8a9a9a", fontSize: 12 }}>
               暂无 Agent
             </div>
           ) : (
@@ -88,7 +88,7 @@ const Mailbox = ({
           </div>
           <div className={styles.mailList}>
             {currentInbox.length === 0 ? (
-              <div style={{ padding: 12, opacity: 0.5, fontSize: 12 }}>
+              <div style={{ padding: 12, color: "#8a9a9a", fontSize: 12 }}>
                 收件箱为空
               </div>
             ) : (
@@ -131,7 +131,7 @@ const Mailbox = ({
           </div>
           <div className={styles.mailList}>
             {currentOutbox.length === 0 ? (
-              <div style={{ padding: 12, opacity: 0.5, fontSize: 12 }}>
+              <div style={{ padding: 12, color: "#8a9a9a", fontSize: 12 }}>
                 发件箱为空
               </div>
             ) : (
