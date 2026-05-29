@@ -20,11 +20,18 @@ export default function HomeV2() {
   const stateConvId =
     (location.state as { conversationId?: number } | null)?.conversationId ?? null;
   const projectIdFromUrl = searchParams.get('projectId');
+  const isNewChat = (location.state as { newChat?: boolean } | null)?.newChat ?? false;
 
   // 从 location.state.conversationId 或 URL ?projectId=... 还原历史对话。
   // 用 ref 防止 React StrictMode 双调用 + 切换对话重复加载。
   const hydratedKey = useRef<string | null>(null);
   useEffect(() => {
+    if (isNewChat) {
+      useChatStreamStore.getState().reset();
+      hydratedKey.current = null;
+      return;
+    }
+
     const key = stateConvId
       ? `c:${stateConvId}`
       : projectIdFromUrl
@@ -94,7 +101,7 @@ export default function HomeV2() {
     return () => {
       cancelled = true;
     };
-  }, [stateConvId, projectIdFromUrl]);
+  }, [stateConvId, projectIdFromUrl, isNewChat]);
 
   return (
     <>

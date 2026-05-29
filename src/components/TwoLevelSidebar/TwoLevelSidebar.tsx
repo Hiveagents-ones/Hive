@@ -37,6 +37,7 @@ import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { RainbowButton } from "@/components";
 import { conversationApi, projectApi } from "../../api";
+import { useChatStreamStore } from "../../pages/HomeV2/store/chatStreamStore";
 import type { ConversationListItem, ProjectListItem } from "../../api/types";
 import "./TwoLevelSidebar.css";
 
@@ -310,7 +311,10 @@ export const TwoLevelSidebar: React.FC = () => {
     setSelectedId(null);
     setEditingId(null);
     setPopoverVisible(null);
-    navigate("/");
+    setSearchValue("");
+    // 直接清空 store，不依赖 location.state 触发的 useEffect
+    useChatStreamStore.getState().reset();
+    navigate(homePath, { replace: true, state: { newChat: true, _t: Date.now() } });
   };
 
   // 打开搜索弹窗
@@ -1074,7 +1078,7 @@ export const TwoLevelSidebar: React.FC = () => {
         }
       >
         {/* 搜索框 */}
-        <div style={{ marginBottom: "24px",marginRight:'30px' }}>
+        <div style={{ marginBottom: "24px", marginRight: "30px" }}>
           <Input
             ref={searchInputRef}
             placeholder="Search chats.."
