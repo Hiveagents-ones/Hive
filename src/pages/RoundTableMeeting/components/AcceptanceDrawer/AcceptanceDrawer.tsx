@@ -124,18 +124,14 @@ export const AcceptanceDrawer: React.FC<Props> = ({
                 scoringStream={state.scoringStream}
                 finalScore={state.finalScore}
                 perRequirement={state.perRequirement}
+                status={state.status}
                 onComplete={() => handleSetLocalAct(5)}
               />
             )}
             {displayAct === 5 && (
               <ActReport
-                finalScore={state.finalScore ?? 82}
-                status={
-                  (state.status !== "running" ? state.status : "passed") as
-                    | "passed"
-                    | "failed"
-                    | "error"
-                }
+                finalScore={state.finalScore}
+                status={state.status}
                 perRequirement={state.perRequirement}
                 roundId={roundId}
                 onToggle={onToggle}

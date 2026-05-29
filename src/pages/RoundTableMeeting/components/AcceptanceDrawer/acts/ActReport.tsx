@@ -5,8 +5,8 @@ import type { PerReq } from "../types";
 import styles from "./ActReport.module.css";
 
 interface Props {
-  finalScore: number;
-  status: "passed" | "failed" | "error";
+  finalScore: number | null;
+  status: "running" | "passed" | "failed" | "error";
   perRequirement: PerReq[] | null;
   roundId: string;
   onToggle?: () => void;
@@ -15,6 +15,7 @@ interface Props {
 // Grade label mirrors the real acceptance status published by the backend
 // (acceptance_completed → useAcceptanceData), instead of a fixed "EXCELLENT".
 const GRADE_LABEL: Record<Props["status"], string> = {
+  running: "验收进行中",
   passed: "PASSED",
   failed: "FAILED",
   error: "ERROR",
@@ -28,7 +29,11 @@ export const ActReport: React.FC<Props> = ({
   onToggle,
 }) => {
   const navigate = useNavigate();
-  const isFail = status !== "passed";
+  // No mock default score: when the round is still running or the result
+  // hasn't arrived yet (e.g. the drawer was reopened on a live round via
+  // persisted localAct), show a neutral waiting state instead of a fake 82.
+  const pending = status === "running" || finalScore === null;
+  const isFail = status === "failed" || status === "error";
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -52,23 +57,38 @@ export const ActReport: React.FC<Props> = ({
         <span className={styles.actTitle}>闭幕 · 报告</span>
       </div>
       <div className={styles.content}>
-        <div className={`${styles.score} ${isFail ? styles.scoreFail : ""}`}>
-          {finalScore}
-        </div>
-        <div className={`${styles.grade} ${isFail ? styles.gradeFail : ""}`}>
-          {GRADE_LABEL[status]}
-        </div>
-        {tags.length > 0 && (
-          <div className={styles.tagList}>
-            {tags.map((t, i) => (
-              <span
-                key={i}
-                className={`${styles.dimTag} ${t.result === "FAIL" ? styles.dimTagFail : ""}`}
-              >
-                {t.label} {t.result}
-              </span>
-            ))}
-          </div>
+        {pending ? (
+          <>
+            <div className={styles.score} data-testid="report-pending">
+              —
+            </div>
+            <div className={styles.grade}>验收进行中…</div>
+          </>
+        ) : (
+          <>
+            <div
+              className={`${styles.score} ${isFail ? styles.scoreFail : ""}`}
+            >
+              {finalScore}
+            </div>
+            <div
+              className={`${styles.grade} ${isFail ? styles.gradeFail : ""}`}
+            >
+              {GRADE_LABEL[status]}
+            </div>
+            {tags.length > 0 && (
+              <div className={styles.tagList}>
+                {tags.map((t, i) => (
+                  <span
+                    key={i}
+                    className={`${styles.dimTag} ${t.result === "FAIL" ? styles.dimTagFail : ""}`}
+                  >
+                    {t.label} {t.result}
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
         )}
         <Link
           to={`/desk/${roundId}`}

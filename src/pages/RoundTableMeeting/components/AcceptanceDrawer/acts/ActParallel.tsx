@@ -8,38 +8,6 @@ interface Props {
   onComplete?: () => void;
 }
 
-const MOCK_CODE = `import { useState, useEffect } from "react";
-import { fetchProject } from "@/api/project";
-
-export const useProjectData = (id: string) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchProject(id)
-      .then((res) => setData(res.data))
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  return { data, loading };
-};`;
-
-const MOCK_API = `{
-  "status": 200,
-  "data": {
-    "projectId": "proj-8821",
-    "name": "Hive RoundTable",
-    "phase": "acceptance",
-    "agents": [
-      { "id": "fe-01", "role": "frontend", "status": "working" },
-      { "id": "be-01", "role": "backend", "status": "complete" }
-    ],
-    "decisions": 4,
-    "taskItems": 12
-  },
-  "timestamp": "2026-05-26T08:32:17Z"
-}`;
-
 function formatSize(text: string): string {
   const bytes = new TextEncoder().encode(text).length;
   if (bytes === 0) return "0 B";
@@ -47,9 +15,17 @@ function formatSize(text: string): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-export const ActParallel: React.FC<Props> = ({ codeStream, apiStream, onComplete }) => {
-  const codeText = codeStream?.trim() || MOCK_CODE;
-  const apiText = apiStream?.trim() || MOCK_API;
+// Real acceptance streams only (acceptance_code / acceptance_api phases via
+// useAcceptanceData). No mock fallback: until a stream arrives the
+// TypewriterStream shows its placeholder and never fires onComplete, so the
+// phase-driven displayAct carries the drawer forward instead of a fake demo.
+export const ActParallel: React.FC<Props> = ({
+  codeStream,
+  apiStream,
+  onComplete,
+}) => {
+  const codeText = codeStream;
+  const apiText = apiStream;
 
   const codeDoneRef = useRef(false);
   const apiDoneRef = useRef(false);

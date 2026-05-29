@@ -20,7 +20,6 @@ export { InteractiveHoverButton } from "./InteractiveHoverButton";
 export { TwoLevelSidebar } from "./TwoLevelSidebar";
 export { RainbowButton } from "./RainbowButton";
 export { StartProject } from "./StartProject";
-export { ProjectMonitoring } from "./ProjectMonitoring";
 export { WordRotate } from "./WordRotate";
 export { SparklesText } from "./SparklesText";
 export { PDFViewer } from "./PDFViewer";
