@@ -2,9 +2,9 @@ name: Deploy to OSS
 
 on:
   push:
-    branches: [aliyun, test]
+    branches: [aliyun, test, beta]
   pull_request:
-    branches: [aliyun, test]
+    branches: [aliyun, test, beta]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
