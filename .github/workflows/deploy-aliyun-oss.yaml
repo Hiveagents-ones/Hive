@@ -125,10 +125,19 @@ jobs:
         if: env.DEPLOY == 'true'
         run: |
           echo "正在刷新 CDN 缓存: ${{ env.CDN_DOMAIN }}"
-          
+
           aliyun cdn RefreshObjectCaches \
             --ObjectPath "https://${{ env.CDN_DOMAIN }}/" \
-            --ObjectType Directory 
+            --ObjectType Directory
+
+          # pro-hive bucket 同时服务 bit 与 ones 两个域名,CDN 独立,生产必须双刷
+          # 否则 ones 用户命中旧 index.html → 加载旧 hash bundle,首条 chat-stream 静默不发
+          if [ "$ENV" == "prod" ]; then
+            echo "正在刷新 CDN 缓存: ones.yisuitec.com"
+            aliyun cdn RefreshObjectCaches \
+              --ObjectPath "https://ones.yisuitec.com/" \
+              --ObjectType Directory
+          fi
 
       # =====================================================
 
