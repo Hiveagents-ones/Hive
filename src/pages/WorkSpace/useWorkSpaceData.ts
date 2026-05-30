@@ -195,6 +195,8 @@ export interface WorkSpaceData {
   /** Pass-through for downstream views (e.g. WorkTab → ProjectFlowChart)
    *  that need the original execution context, not the WorkSpace projections. */
   roundId: string | null;
+  /** Project pk — used to resolve the conversation id for AA exec-chat. */
+  projectId: number | null;
   teamMembersRaw: TeamMember[];
   topologyData: TopologyResponse | null;
   /**
@@ -542,6 +544,7 @@ export function useWorkSpaceData(
     mailboxInbox,
     mailboxOutbox,
     roundId,
+    projectId: rt.round?.project ?? null,
     teamMembersRaw: rt.teamMembers,
     topologyData: rt.topologyData,
     taskGraphTopology,

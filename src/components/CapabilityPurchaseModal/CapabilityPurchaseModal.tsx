@@ -41,12 +41,11 @@ export interface CapabilityPurchaseModalProps {
   visible: boolean;
   roundId: string;
   onClose: () => void;
-  onConfirm: () => void;
 }
 
 export const CapabilityPurchaseModal: React.FC<
   CapabilityPurchaseModalProps
-> = ({ visible, roundId, onClose, onConfirm }) => {
+> = ({ visible, roundId, onClose }) => {
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -96,6 +95,20 @@ export const CapabilityPurchaseModal: React.FC<
     })();
   }, [visible, roundId]);
 
+  // 所有技能申请决策完毕后,后端 _wait_for_skill_approval 会自动恢复执行并继续
+  // 流程 —— 不需要用户再点"执行"。这里在全部决策后自动收起审批单。
+  useEffect(() => {
+    if (
+      visible &&
+      items.length > 0 &&
+      items.every((it) => it.status !== "pending")
+    ) {
+      const t = setTimeout(() => onClose(), 1200);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, visible]);
+
   // 单个批准 — approves entire proposal (backend is proposal-scoped, not skill-scoped)
   const handleApprove = async (item: PurchaseItem) => {
     try {
@@ -128,16 +141,6 @@ export const CapabilityPurchaseModal: React.FC<
     } catch (err) {
       message.error(`拒绝失败: ${(err as Error).message}`);
     }
-  };
-
-  // 撤销状态 — local-only toggle; no backend undo API in this release
-  const handleUndo = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "pending" } : item,
-      ),
-    );
-    message.success("已撤销");
   };
 
   // 批量批准必备
@@ -278,25 +281,11 @@ export const CapabilityPurchaseModal: React.FC<
                   <div className="status-badge status-badge--approved">
                     <CheckOutlined style={{ marginRight: "15px" }} />
                     已批准
-                    <Button
-                      type="text"
-                      className="undo-btn"
-                      onClick={() => handleUndo(item.id)}
-                    >
-                      撤销
-                    </Button>
                   </div>
                 ) : (
                   <div className="status-badge status-badge--rejected">
                     <CloseOutlined style={{ marginRight: "15px" }} />
                     已拒绝
-                    <Button
-                      type="text"
-                      className="undo-btn undo-btn--rejected"
-                      onClick={() => handleUndo(item.id)}
-                    >
-                      撤销
-                    </Button>
                   </div>
                 )}
               </div>
@@ -335,9 +324,6 @@ export const CapabilityPurchaseModal: React.FC<
             一键拒绝可选
           </Button>
         </div>
-        <Button type="primary" className="confirm-btn" onClick={onConfirm}>
-          立即执行任务
-        </Button>
       </div>
     </Modal>
   );

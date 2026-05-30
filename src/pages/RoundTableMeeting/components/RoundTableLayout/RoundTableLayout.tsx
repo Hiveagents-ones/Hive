@@ -6,6 +6,7 @@ import { BellOutlined } from "@ant-design/icons";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { CapabilityPurchaseModal } from "@/components/CapabilityPurchaseModal";
 import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
+import apiClient from "@/api/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import logoNight from "@/assets/logo-night.png";
 import logoDay from "@/assets/logo-day.png";
@@ -251,6 +252,30 @@ export const RoundTableLayout = ({
     }
   }, [data.skillProposalReadyAt]);
 
+  // 删除手动"打开审批单"入口后,skillProposalReadyAt 只在 SSE 事件那一刻递增、
+  // 刷新即丢失。进入会议室时主动查一次 pending 技能申请,有则弹出审批单 —— 确保
+  // 唯一的用户卡点(技能审批)不会因错过 SSE 而无法触达。
+  useEffect(() => {
+    if (!roundId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const resp = await apiClient.get(
+          `/rounds/${roundId}/skill-proposals/?status=pending`,
+        );
+        const proposals = resp.data.results ?? resp.data;
+        if (!cancelled && Array.isArray(proposals) && proposals.length > 0) {
+          setPurchaseModalVisible(true);
+        }
+      } catch {
+        // 查询失败不致命 —— SSE skill_proposal_ready 仍可弹出审批单
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId]);
+
   const {
     notifications,
     unreadCount,
@@ -469,9 +494,6 @@ export const RoundTableLayout = ({
         visible={purchaseModalVisible}
         roundId={roundId || ""}
         onClose={() => setPurchaseModalVisible(false)}
-        onConfirm={() => {
-          setPurchaseModalVisible(false);
-        }}
       />
     </RoundTableLayoutContext.Provider>
   );
