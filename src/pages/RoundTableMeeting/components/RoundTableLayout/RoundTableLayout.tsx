@@ -182,7 +182,10 @@ export const RoundTableLayout = ({
     data.round?.totalInnerRounds ?? 0,
     ...taskItemsList.items.map((t) => t.innerRoundNumber || 1),
     ...data.collaborations.map((c) => c.innerRoundNumber || 1),
-    ...data.timelineCollabs.map(() => 1),
+    // Consensus retries can bump the inner round before any task item / REST
+    // collaboration lands, so count the timeline collab inner rounds too —
+    // otherwise the sidebar would never surface the new round to switch to.
+    ...data.timelineCollabs.map((c) => c.innerRoundNumber || 1),
   );
   const [selectedInnerRound, setSelectedInnerRound] =
     useState<number>(latestInnerRound);
@@ -199,6 +202,14 @@ export const RoundTableLayout = ({
   const filteredTaskItems = taskItemsList.items.filter(
     (t) => (t.innerRoundNumber || 1) === selectedInnerRound,
   );
+
+  // Scope the meeting-room conversation feed to the round picked in the
+  // sidebar. Without this the Manager whiteboard / Agent cards always render
+  // the full cross-round history, so clicking a round had no visible effect.
+  const filteredTimelineCollabs = data.timelineCollabs.filter(
+    (c) => (c.innerRoundNumber || 1) === selectedInnerRound,
+  );
+  const isViewingLatestRound = selectedInnerRound === latestInnerRound;
 
   const stageStatuses = deriveStageStatuses(
     data.round?.status,
@@ -259,6 +270,8 @@ export const RoundTableLayout = ({
     setSelectedInnerRound,
     stageStatuses,
     filteredTaskItems,
+    filteredTimelineCollabs,
+    isViewingLatestRound,
     currentPhase,
     roundId,
     drawerOpen,

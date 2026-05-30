@@ -25,14 +25,20 @@ const ROUND_STAGES: Array<{
   { index: 5, title: "Round 5 · 环检测", subtitle: "DFS 清除循环依赖" },
 ];
 
-const MeetingBody = () => {
+export const MeetingBody = () => {
   const {
     data,
     projectId,
     decisionsList,
     stageStatuses,
+    filteredTimelineCollabs,
+    isViewingLatestRound,
     setPurchaseModalVisible,
   } = useRoundTableLayout();
+
+  // Transient SSE thinkings only belong to the live (latest) round; suppress
+  // them when the user is reviewing a historical round.
+  const scopedLiveThinkings = isViewingLatestRound ? data.liveThinkings : [];
 
   return (
     <div className={styles.body}>
@@ -45,15 +51,15 @@ const MeetingBody = () => {
         <div className={styles.managerContainer}>
           <Manager
             projectId={projectId}
-            timelineCollabs={data.timelineCollabs}
+            timelineCollabs={filteredTimelineCollabs}
           />
         </div>
         <div className={styles.agentConatiner}>
           <Agent
             projectId={projectId}
             teamMembers={data.teamMembers}
-            timelineCollabs={data.timelineCollabs}
-            liveThinkings={data.liveThinkings}
+            timelineCollabs={filteredTimelineCollabs}
+            liveThinkings={scopedLiveThinkings}
           />
         </div>
       </div>

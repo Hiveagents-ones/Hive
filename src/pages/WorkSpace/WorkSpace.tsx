@@ -7,15 +7,29 @@ import Poke from "../../components/PokeBall/Poke";
 import PokeChat from "../../components/PokeChat/PokeChat";
 import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
 import { RoundTableLayout } from "../RoundTableMeeting/components/RoundTableLayout/RoundTableLayout";
+import { useRoundTableLayout } from "../RoundTableMeeting/components/RoundTableLayout/context";
 import styles from "./WorkSpace.module.css";
 import { useWorkSpaceData } from "./useWorkSpaceData";
 
 const POKE_SIZE = 80;
 const POKE_MARGIN = 20;
 
-const WorkSpace = () => {
-  const { roundId } = useParams<{ roundId?: string }>();
-  const data = useWorkSpaceData(roundId ?? null);
+/**
+ * The actual office body (WorkDetail / WorkTab / Mailbox + 精灵球). Pure on
+ * props so it can render both inside RoundTableLayout (office tab, with a
+ * round selector) and in the standalone, layout-less fallback.
+ *
+ * ``selectedInnerRound`` scopes the gantt / task graph / mailbox; when
+ * ``undefined`` the data hook falls back to the latest inner round.
+ */
+const WorkSpaceContent = ({
+  roundId,
+  selectedInnerRound,
+}: {
+  roundId: string | null;
+  selectedInnerRound?: number;
+}) => {
+  const data = useWorkSpaceData(roundId, selectedInnerRound);
   const [mailboxOpen, setMailboxOpen] = useState(false);
   const [mailboxAgentNo, setMailboxAgentNo] = useState<string>("");
   const [pokePosition, setPokePosition] = useState<{ x: number; y: number }>({
@@ -87,7 +101,7 @@ const WorkSpace = () => {
     setPokeVisible(true);
   }, []);
 
-  const bodyContent = (
+  return (
     <>
       <div className={styles.body}>
         <div className={styles.workDetail}>
@@ -132,13 +146,28 @@ const WorkSpace = () => {
       />
     </>
   );
+};
+
+/**
+ * Office body rendered *inside* RoundTableLayout so it can read the shared
+ * sidebar's ``selectedInnerRound`` and scope the view to the picked round.
+ */
+const WorkSpaceOfficeBody = ({ roundId }: { roundId: string }) => {
+  const { selectedInnerRound } = useRoundTableLayout();
+  return (
+    <div className={styles.page}>
+      <WorkSpaceContent roundId={roundId} selectedInnerRound={selectedInnerRound} />
+    </div>
+  );
+};
+
+const WorkSpace = () => {
+  const { roundId } = useParams<{ roundId?: string }>();
 
   if (roundId) {
     return (
       <RoundTableLayout activeTab="office">
-        <div className={styles.page}>
-          {bodyContent}
-        </div>
+        <WorkSpaceOfficeBody roundId={roundId} />
       </RoundTableLayout>
     );
   }
@@ -148,7 +177,7 @@ const WorkSpace = () => {
       <div className={styles.topBar}>
         <RoundContextTabs roundId={roundId ?? ""} active="office" />
       </div>
-      {bodyContent}
+      <WorkSpaceContent roundId={null} />
     </div>
   );
 };
