@@ -264,7 +264,15 @@ export const RoundTableLayout = ({
           `/rounds/${roundId}/skill-proposals/?status=pending`,
         );
         const proposals = resp.data.results ?? resp.data;
-        if (!cancelled && Array.isArray(proposals) && proposals.length > 0) {
+        // 仅当存在「带实际待审批技能」的提案时才弹 —— 已结束 round 可能残留
+        // proposed_skills 为空的 pending 提案,不应据此弹出空白审批单。
+        const hasPendingSkills =
+          Array.isArray(proposals) &&
+          proposals.some(
+            (p: { proposed_skills?: unknown[] }) =>
+              (p.proposed_skills?.length ?? 0) > 0,
+          );
+        if (!cancelled && hasPendingSkills) {
           setPurchaseModalVisible(true);
         }
       } catch {

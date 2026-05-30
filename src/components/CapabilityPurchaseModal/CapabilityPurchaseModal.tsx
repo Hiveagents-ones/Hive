@@ -98,16 +98,20 @@ export const CapabilityPurchaseModal: React.FC<
   // 所有技能申请决策完毕后,后端 _wait_for_skill_approval 会自动恢复执行并继续
   // 流程 —— 不需要用户再点"执行"。这里在全部决策后自动收起审批单。
   useEffect(() => {
-    if (
-      visible &&
-      items.length > 0 &&
-      items.every((it) => it.status !== "pending")
-    ) {
+    if (!visible || loading) return;
+    // 没有任何待审批项(例如 round 已结束、或 proposal 的 proposed_skills 为空)
+    // —— 立即收起,不要挡着一张空白审批单。
+    if (items.length === 0) {
+      onClose();
+      return;
+    }
+    // pending 项全部决策完毕 —— 后端会自动恢复执行,稍候自动收起。
+    if (items.every((it) => it.status !== "pending")) {
       const t = setTimeout(() => onClose(), 1200);
       return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, visible]);
+  }, [items, visible, loading]);
 
   // 单个批准 — approves entire proposal (backend is proposal-scoped, not skill-scoped)
   const handleApprove = async (item: PurchaseItem) => {
