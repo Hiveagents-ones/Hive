@@ -25,29 +25,48 @@ import type {
 function extractPlan(
   content: string,
 ): { intro: string; subtasks: string[]; files: number } | null {
+  // 1) Complete, well-formed JSON object with a subtasks array.
   const m = content.match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  try {
-    const obj = JSON.parse(m[0]) as {
-      subtasks?: Array<{ description?: string; id?: string }>;
-      estimated_files?: unknown[];
-    };
-    if (Array.isArray(obj.subtasks) && obj.subtasks.length > 0) {
-      return {
-        intro: content
-          .slice(0, m.index)
-          .replace(/^\[[^\]]*\]\s*/, "")
-          .trim(),
-        subtasks: obj.subtasks
-          .map((s) => s.description || s.id || "")
-          .filter(Boolean),
-        files: Array.isArray(obj.estimated_files)
-          ? obj.estimated_files.length
-          : 0,
+  if (m) {
+    try {
+      const obj = JSON.parse(m[0]) as {
+        subtasks?: Array<{ description?: string; id?: string }>;
+        estimated_files?: unknown[];
       };
+      if (Array.isArray(obj.subtasks) && obj.subtasks.length > 0) {
+        return {
+          intro: content
+            .slice(0, m.index)
+            .replace(/^\[[^\]]*\]\s*/, "")
+            .trim(),
+          subtasks: obj.subtasks
+            .map((s) => s.description || s.id || "")
+            .filter(Boolean),
+          files: Array.isArray(obj.estimated_files)
+            ? obj.estimated_files.length
+            : 0,
+        };
+      }
+    } catch {
+      /* truncated / invalid JSON — salvage below */
     }
-  } catch {
-    /* not a JSON plan — fall through to markdown */
+  }
+  // 2) Salvage a truncated plan payload (backend caps content at ~8000 chars,
+  //    which can chop the JSON mid-object → parse fails). Regex-extract any
+  //    subtask descriptions so we still render a list instead of raw JSON;
+  //    if none survive the truncation, fall through to a generic label.
+  if (/"subtasks"|"estimated_files"|"dependencies_on_others"/.test(content)) {
+    const subtasks = [
+      ...content.matchAll(/"description"\s*:\s*"((?:[^"\\]|\\.)*)"/g),
+    ].map((x) => x[1].replace(/\\"/g, '"'));
+    return {
+      intro: content
+        .replace(/\{[\s\S]*$/, "")
+        .replace(/^\[[^\]]*\]\s*/, "")
+        .trim(),
+      subtasks,
+      files: 0,
+    };
   }
   return null;
 }
@@ -60,16 +79,21 @@ const AgentMessageBody = ({ content }: { content: string }) => {
       <div>
         {plan.intro && <div style={{ marginBottom: 4 }}>{plan.intro}</div>}
         <div style={{ fontWeight: 600, marginBottom: 4 }}>
-          📋 规划 {plan.subtasks.length} 个子任务
+          📋{" "}
+          {plan.subtasks.length > 0
+            ? `规划 ${plan.subtasks.length} 个子任务`
+            : "任务规划"}
           {plan.files ? ` · 预计 ${plan.files} 个文件` : ""}
         </div>
-        <ul style={{ margin: 0, paddingLeft: 18 }}>
-          {plan.subtasks.map((s, i) => (
-            <li key={i} style={{ margin: "2px 0" }}>
-              {s}
-            </li>
-          ))}
-        </ul>
+        {plan.subtasks.length > 0 && (
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {plan.subtasks.map((s, i) => (
+              <li key={i} style={{ margin: "2px 0" }}>
+                {s}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     );
   }
