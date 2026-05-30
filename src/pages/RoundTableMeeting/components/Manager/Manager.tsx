@@ -35,7 +35,19 @@ export interface ManagerProps {
  * before truncating.
  */
 function toPlainPreview(s: string): string {
-  return s
+  let text = s.trim();
+  // JSON payloads (e.g. R3 决议 的 API 契约 {"apicontracts":[...]}) would
+  // otherwise leak raw braces/quotes into the one-line preview — surface the
+  // human-readable description-ish field values instead.
+  if (/^[[{]/.test(text)) {
+    const vals = [
+      ...text.matchAll(
+        /"(?:description|content|summary|what|title|name)"\s*:\s*"((?:[^"\\]|\\.)*)"/g,
+      ),
+    ].map((x) => x[1].replace(/\\"/g, '"'));
+    text = vals.length ? vals.join("；") : text.replace(/[{}[\]"]/g, " ");
+  }
+  return text
     .replace(/```[\s\S]*?```/g, " ") // fenced code blocks
     .replace(/`([^`]*)`/g, "$1") // inline code
     .replace(/^#{1,6}\s*/gm, "") // headings
