@@ -212,8 +212,12 @@ export const RoundTableLayout = ({
   );
   const currentPhase = (data.round?.progress?.currentPhase || "").toLowerCase();
   const roundFinalStatus = (data.round?.status || "").toLowerCase();
+  // Match the canonical phases AND every ``acceptance_*`` sub-phase the backend
+  // emits (prep/code/api/ux/scoring/done). The drawer additionally self-opens
+  // off the acceptance-events stream (onRequestOpen) for the common case where
+  // current_phase gets overwritten by transient ``cli_activity`` heartbeats.
   const inAcceptingPhase =
-    currentPhase === "accepting" || currentPhase === "acceptance";
+    currentPhase === "accepting" || currentPhase.startsWith("acceptance");
   const isFinalState =
     roundFinalStatus === "completed" || roundFinalStatus === "failed";
   const drawerOpen =
@@ -441,6 +445,7 @@ export const RoundTableLayout = ({
               innerRound={latestInnerRound}
               open={drawerOpen}
               onToggle={() => setDrawerOpenOverride(!drawerOpen)}
+              onRequestOpen={() => setDrawerOpenOverride(true)}
               embedded
             />
           )}
