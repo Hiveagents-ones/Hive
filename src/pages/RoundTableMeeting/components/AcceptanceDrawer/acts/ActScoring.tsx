@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Progress, Statistic } from "antd";
 import styles from "./ActScoring.module.css";
 import type { PerReq } from "../types";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 
 interface Props {
   scoringStream: string;
@@ -69,7 +70,9 @@ const ModuleItem: React.FC<{
             {module.score}
           </span>
         </div>
-        <div className={styles.moduleDesc}>{module.desc}</div>
+        <div className={styles.moduleDesc}>
+          {module.desc ? <MarkdownText text={module.desc} /> : null}
+        </div>
       </div>
       <span
         className={`${styles.moduleTag} ${isPass ? styles.tagPass : styles.tagFail}`}
@@ -170,9 +173,11 @@ export const ActScoring: React.FC<Props> = ({
           <div className={styles.deliberationBody}>
             <div className={styles.deliberationTitle}>评分 Agent 正在会议</div>
             <div className={styles.deliberationText}>
-              {scoringStream.trim()
-                ? scoringStream
-                : "正在汇总各维度评分并计算加权平均…"}
+              {scoringStream.trim() ? (
+                <MarkdownText text={scoringStream} />
+              ) : (
+                "正在汇总各维度评分并计算加权平均…"
+              )}
             </div>
           </div>
         </div>

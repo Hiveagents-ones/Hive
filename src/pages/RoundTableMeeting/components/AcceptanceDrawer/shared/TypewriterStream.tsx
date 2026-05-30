@@ -1,10 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import styles from "./TypewriterStream.module.css";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 
 interface Props {
   text: string;
   placeholder?: string;
   animated?: boolean;
+  /**
+   * Render the accumulated text as markdown (GFM) instead of char-by-char raw
+   * text. Used for acceptance streams (code review / API / UX / scoring) whose
+   * content is markdown — char-typing + per-char re-parse is skipped; the
+   * formatted text grows as SSE chunks arrive.
+   */
+  markdown?: boolean;
   onComplete?: () => void;
 }
 
@@ -12,6 +20,7 @@ export const TypewriterStream: React.FC<Props> = ({
   text,
   placeholder,
   animated = true,
+  markdown = false,
   onComplete,
 }) => {
   const [displayed, setDisplayed] = useState("");
@@ -34,6 +43,9 @@ export const TypewriterStream: React.FC<Props> = ({
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
+
+    // markdown 模式不走逐字打字机(避免每字符重新解析 md);直接渲染累积 text。
+    if (markdown) return;
 
     if (!animated) {
       queueMicrotask(() => {
@@ -90,7 +102,26 @@ export const TypewriterStream: React.FC<Props> = ({
         timerRef.current = null;
       }
     };
-  }, [text, animated]);
+  }, [text, animated, markdown]);
+
+  // Markdown 模式:直接渲染累积 text(空时占位)。
+  if (markdown) {
+    if (!text) {
+      return (
+        <div className={styles.box}>
+          <span className={styles.placeholder}>{placeholder || "等待..."}</span>
+          <span className={styles.cursor} data-testid="typewriter-cursor">
+            ▍
+          </span>
+        </div>
+      );
+    }
+    return (
+      <div className={styles.box}>
+        <MarkdownText text={text} />
+      </div>
+    );
+  }
 
   const showCursor = isTyping || !displayed;
 

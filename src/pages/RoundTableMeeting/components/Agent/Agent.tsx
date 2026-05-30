@@ -6,11 +6,82 @@ import roundTableQAIcon from "@/assets/roundTable_QA_icon.png";
 import roundTableUiIcon from "@/assets/roundTable_ui_icon.png";
 import roundTableBackendIcon from "@/assets/roundTable_backend_icon.png";
 import styles from "./Agent.module.css";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import type {
   TeamMember,
   LiveThinking,
   TimelineCollab,
 } from "../../useRoundTableData";
+
+/**
+ * Agent speech content can be:
+ *  - regular markdown text (R1/R3 discussion), or
+ *  - a phase-prefixed consensus payload like
+ *    ``[consensus_r4] {"subtasks":[...],"estimated_files":[...]}``.
+ * The latter used to dump raw JSON into the bubble. ``extractPlan`` pulls the
+ * embedded JSON plan out so it can be rendered as a readable subtask list;
+ * everything else falls through to markdown rendering.
+ */
+function extractPlan(
+  content: string,
+): { intro: string; subtasks: string[]; files: number } | null {
+  const m = content.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const obj = JSON.parse(m[0]) as {
+      subtasks?: Array<{ description?: string; id?: string }>;
+      estimated_files?: unknown[];
+    };
+    if (Array.isArray(obj.subtasks) && obj.subtasks.length > 0) {
+      return {
+        intro: content
+          .slice(0, m.index)
+          .replace(/^\[[^\]]*\]\s*/, "")
+          .trim(),
+        subtasks: obj.subtasks
+          .map((s) => s.description || s.id || "")
+          .filter(Boolean),
+        files: Array.isArray(obj.estimated_files)
+          ? obj.estimated_files.length
+          : 0,
+      };
+    }
+  } catch {
+    /* not a JSON plan — fall through to markdown */
+  }
+  return null;
+}
+
+/** Render one agent message: structured plan summary or markdown text. */
+const AgentMessageBody = ({ content }: { content: string }) => {
+  const plan = extractPlan(content);
+  if (plan) {
+    return (
+      <div>
+        {plan.intro && <div style={{ marginBottom: 4 }}>{plan.intro}</div>}
+        <div style={{ fontWeight: 600, marginBottom: 4 }}>
+          📋 规划 {plan.subtasks.length} 个子任务
+          {plan.files ? ` · 预计 ${plan.files} 个文件` : ""}
+        </div>
+        <ul style={{ margin: 0, paddingLeft: 18 }}>
+          {plan.subtasks.map((s, i) => (
+            <li key={i} style={{ margin: "2px 0" }}>
+              {s}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return <MarkdownText text={content} />;
+};
+
+/** Strip a phase prefix and avoid dumping raw JSON into the speaking bubble. */
+function humanizePreview(s: string): string {
+  const stripped = s.replace(/^\[[^\]]*\]\s*/, "");
+  if (/^[[{]/.test(stripped.trim())) return "正在规划任务…";
+  return stripped;
+}
 
 /** How long (ms) a speakingOverlay stays visible after the most recent
  *  collab arrives. After this many milliseconds the bubble fades out so
@@ -191,7 +262,7 @@ function AgentCard({
             bottom: `calc(100% - ${Math.floor(cardIndex / 2) * 312 - 8}px)`,
           }}
         >
-          {speakingContent}
+          {humanizePreview(speakingContent)}
         </div>
       )}
       <div className={styles.agentItemWrapper}>
@@ -262,7 +333,7 @@ function AgentCard({
                         </span>
                       </div>
                       <div className={styles.agentMessageContent}>
-                        {item.content}
+                        <AgentMessageBody content={item.content} />
                       </div>
                     </div>
                   );

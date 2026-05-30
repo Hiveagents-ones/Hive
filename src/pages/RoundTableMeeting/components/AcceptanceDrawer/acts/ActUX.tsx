@@ -1,6 +1,7 @@
 import React from "react";
 import styles from "./ActUX.module.css";
 import type { Screenshot, ToolCall } from "../types";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 
 interface Props {
   uxStream: string;
@@ -57,7 +58,11 @@ export const ActUX: React.FC<Props> = ({
           <div className={`${styles.panel} ${styles.thinkPanel}`}>
             <div className={styles.thinkTitle}>🤖 UX 验证 Agent 正在思考...</div>
             <div className={styles.thinkContent}>
-              {uxStream.trim() ? uxStream : "等待 UX 验证 Agent 输出…"}
+              {uxStream.trim() ? (
+                <MarkdownText text={uxStream} />
+              ) : (
+                "等待 UX 验证 Agent 输出…"
+              )}
             </div>
           </div>
           <div className={`${styles.panel} ${styles.tracePanel}`}>

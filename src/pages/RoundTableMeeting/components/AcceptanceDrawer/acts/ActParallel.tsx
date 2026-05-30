@@ -73,6 +73,7 @@ export const ActParallel: React.FC<Props> = ({
               key="code"
               text={codeText}
               placeholder="等待代码审查启动..."
+              markdown
               onComplete={handleCodeDone}
             />
           </div>
@@ -91,6 +92,7 @@ export const ActParallel: React.FC<Props> = ({
               key="api"
               text={apiText}
               placeholder="等待 API 测试启动..."
+              markdown
               onComplete={handleApiDone}
             />
           </div>
