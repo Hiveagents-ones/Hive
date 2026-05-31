@@ -11,11 +11,7 @@ import {
 import chooIcon from "@/assets/choo_Icon.png";
 import essIcon from "@/assets/ess_Icon.png";
 import apiClient from "@/api/client";
-import {
-  decideSkillProposal,
-  decideSkillProposalsBatch,
-} from "@/api/skill";
-import type { DecideResult } from "@/api/skill";
+import { decideSkillProposalsBatch } from "@/api/skill";
 import "./CapabilityPurchaseModal.css";
 
 // 申请单数据结构定义
@@ -48,6 +44,7 @@ export const CapabilityPurchaseModal: React.FC<
 > = ({ visible, roundId, onClose }) => {
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // Fetch pending skill proposals when the modal opens
   useEffect(() => {
@@ -95,103 +92,81 @@ export const CapabilityPurchaseModal: React.FC<
     })();
   }, [visible, roundId]);
 
-  // 所有技能申请决策完毕后,后端 _wait_for_skill_approval 会自动恢复执行并继续
-  // 流程 —— 不需要用户再点"执行"。这里在全部决策后自动收起审批单。
+  // 没有任何待审批项(例如 round 已结束、或 proposal 的 proposed_skills 为空)时
+  // 立即收起,不要挡着一张空白审批单。
   useEffect(() => {
-    if (!visible || loading) return;
-    // 没有任何待审批项(例如 round 已结束、或 proposal 的 proposed_skills 为空)
-    // —— 立即收起,不要挡着一张空白审批单。
-    if (items.length === 0) {
+    if (visible && !loading && items.length === 0) {
       onClose();
-      return;
-    }
-    // pending 项全部决策完毕 —— 后端会自动恢复执行,稍候自动收起。
-    if (items.every((it) => it.status !== "pending")) {
-      const t = setTimeout(() => onClose(), 1200);
-      return () => clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, visible, loading]);
 
-  // 单个批准 — approves entire proposal (backend is proposal-scoped, not skill-scoped)
-  const handleApprove = async (item: PurchaseItem) => {
-    try {
-      await decideSkillProposal(roundId, item.proposalId, "approve");
-      setItems((prev) =>
-        prev.map((it) =>
-          it.proposalId === item.proposalId
-            ? { ...it, status: "approved" }
-            : it,
-        ),
-      );
-      message.success("已批准");
-    } catch (err) {
-      message.error(`批准失败: ${(err as Error).message}`);
-    }
-  };
-
-  // 单个拒绝 — rejects entire proposal (backend is proposal-scoped, not skill-scoped)
-  const handleReject = async (item: PurchaseItem) => {
-    try {
-      await decideSkillProposal(roundId, item.proposalId, "reject");
-      setItems((prev) =>
-        prev.map((it) =>
-          it.proposalId === item.proposalId
-            ? { ...it, status: "rejected" }
-            : it,
-        ),
-      );
-      message.success("已拒绝");
-    } catch (err) {
-      message.error(`拒绝失败: ${(err as Error).message}`);
-    }
-  };
-
-  // 批量批准必备
-  const handleBatchApproveRequired = async () => {
-    const requiredProposalIds = Array.from(
-      new Set(items.filter((i) => i.type === "必备").map((i) => i.proposalId)),
+  // 批准 / 拒绝 / 撤销都只是【本地草稿开关】(proposal 级),不写后端;只有底部
+  // 「确认提交」才真正 POST decide-batch。后端收到决策后会自动恢复执行并继续
+  // 流程 —— 用户无需驱动"执行"。
+  const setStatus = (proposalId: number, status: PurchaseItem["status"]) => {
+    setItems((prev) =>
+      prev.map((it) =>
+        it.proposalId === proposalId ? { ...it, status } : it,
+      ),
     );
-    if (requiredProposalIds.length === 0) return;
-    try {
-      const r = await decideSkillProposalsBatch(
-        roundId,
-        requiredProposalIds,
-        "approve",
-      );
-      setItems((prev) =>
-        prev.map((it) =>
-          requiredProposalIds.includes(it.proposalId)
-            ? { ...it, status: "approved" }
-            : it,
-        ),
-      );
-      message.success(
-        `已批准 ${(r as DecideResult).decided ?? requiredProposalIds.length} 个必备项`,
-      );
-    } catch (err) {
-      message.error(`批量批准失败: ${(err as Error).message}`);
-    }
+  };
+  const handleApprove = (item: PurchaseItem) =>
+    setStatus(item.proposalId, "approved");
+  const handleReject = (item: PurchaseItem) =>
+    setStatus(item.proposalId, "rejected");
+  const handleUndo = (item: PurchaseItem) =>
+    setStatus(item.proposalId, "pending");
+
+  // 批量也是本地草稿开关
+  const handleBatchApproveRequired = () => {
+    setItems((prev) =>
+      prev.map((it) =>
+        it.type === "必备" ? { ...it, status: "approved" } : it,
+      ),
+    );
+  };
+  const handleBatchRejectOptional = () => {
+    setItems((prev) =>
+      prev.map((it) =>
+        it.type === "可选" ? { ...it, status: "rejected" } : it,
+      ),
+    );
   };
 
-  // 批量拒绝可选
-  const handleBatchRejectOptional = async () => {
-    const optionalProposalIds = Array.from(
-      new Set(items.filter((i) => i.type === "可选").map((i) => i.proposalId)),
+  // 唯一真正提交后端的动作:把本地草稿里 approved / rejected 的提案各自批量
+  // decide。要求所有项都已决策(pendingCount === 0)才可提交。
+  const pendingCount = items.filter((it) => it.status === "pending").length;
+  const handleConfirmSubmit = async () => {
+    if (pendingCount > 0) return;
+    const approvedIds = Array.from(
+      new Set(
+        items
+          .filter((it) => it.status === "approved")
+          .map((it) => it.proposalId),
+      ),
     );
-    if (optionalProposalIds.length === 0) return;
+    const rejectedIds = Array.from(
+      new Set(
+        items
+          .filter((it) => it.status === "rejected")
+          .map((it) => it.proposalId),
+      ),
+    );
+    setSubmitting(true);
     try {
-      await decideSkillProposalsBatch(roundId, optionalProposalIds, "reject");
-      setItems((prev) =>
-        prev.map((it) =>
-          optionalProposalIds.includes(it.proposalId)
-            ? { ...it, status: "rejected" }
-            : it,
-        ),
-      );
-      message.success("已一键拒绝可选项");
+      if (approvedIds.length > 0) {
+        await decideSkillProposalsBatch(roundId, approvedIds, "approve");
+      }
+      if (rejectedIds.length > 0) {
+        await decideSkillProposalsBatch(roundId, rejectedIds, "reject");
+      }
+      message.success("已提交审批,任务将自动继续");
+      onClose();
     } catch (err) {
-      message.error(`批量拒绝失败: ${(err as Error).message}`);
+      message.error(`提交失败: ${(err as Error).message}`);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -285,11 +260,25 @@ export const CapabilityPurchaseModal: React.FC<
                   <div className="status-badge status-badge--approved">
                     <CheckOutlined style={{ marginRight: "15px" }} />
                     已批准
+                    <Button
+                      type="text"
+                      className="undo-btn"
+                      onClick={() => handleUndo(item)}
+                    >
+                      撤销
+                    </Button>
                   </div>
                 ) : (
                   <div className="status-badge status-badge--rejected">
                     <CloseOutlined style={{ marginRight: "15px" }} />
                     已拒绝
+                    <Button
+                      type="text"
+                      className="undo-btn undo-btn--rejected"
+                      onClick={() => handleUndo(item)}
+                    >
+                      撤销
+                    </Button>
                   </div>
                 )}
               </div>
@@ -328,6 +317,15 @@ export const CapabilityPurchaseModal: React.FC<
             一键拒绝可选
           </Button>
         </div>
+        <Button
+          type="primary"
+          className="confirm-btn"
+          loading={submitting}
+          disabled={items.length === 0 || pendingCount > 0}
+          onClick={handleConfirmSubmit}
+        >
+          {pendingCount > 0 ? `还有 ${pendingCount} 项待决策` : "确认提交"}
+        </Button>
       </div>
     </Modal>
   );
