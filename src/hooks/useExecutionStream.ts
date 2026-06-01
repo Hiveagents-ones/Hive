@@ -521,11 +521,15 @@ export function useExecutionStream(
 
       onTopologyUpdate: (data) => {
         setState((prev) => {
-          if (!prev.topologyData) return prev;
+          // Same guard as useRoundTableData: a partial/early topology payload
+          // can leave ``pipeline``/``nodes``/``updates`` undefined; iterating
+          // them unguarded crashes the consumer (ErrorBoundary).
+          if (!prev.topologyData || !Array.isArray(prev.topologyData.pipeline))
+            return prev;
           const updated = structuredClone(prev.topologyData);
-          for (const update of data.updates) {
+          for (const update of data.updates ?? []) {
             for (const stage of updated.pipeline) {
-              const node = stage.nodes.find((n) => n.id === update.node_id);
+              const node = (stage.nodes ?? []).find((n) => n.id === update.node_id);
               if (node) {
                 node.status = update.status as TopologyNode["status"];
                 if (update.started_at) node.started_at = update.started_at;

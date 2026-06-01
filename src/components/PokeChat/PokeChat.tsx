@@ -92,6 +92,11 @@ const PokeChat: React.FC<PokeChatProps> = ({
   const [prevExternalShowRecord, setPrevExternalShowRecord] =
     useState(externalShowRecord);
   const [prevProposalId, setPrevProposalId] = useState(proposal?.proposalId);
+  // "继续修改" 收起当前提案卡(仅前端),用户可继续在输入框与 AA 对话;
+  // AA 下次产出新 proposalId 时会重新展示。
+  const [dismissedProposalId, setDismissedProposalId] = useState<string | null>(
+    null,
+  );
 
   // 对话框位置和尺寸状态
   const [chatPosition, setChatPosition] = useState<DialogPositionProps>({
@@ -693,11 +698,13 @@ const PokeChat: React.FC<PokeChatProps> = ({
               )}
 
               {/* AA Proposal card */}
-              {proposal && (
+              {proposal && proposal.proposalId !== dismissedProposalId && (
                 <ProposalCard
                   proposal={proposal}
                   onConfirm={handleConfirmProposal}
-                  onContinueEdit={() => {}}
+                  onContinueEdit={() =>
+                    setDismissedProposalId(proposal.proposalId)
+                  }
                 />
               )}
             </div>

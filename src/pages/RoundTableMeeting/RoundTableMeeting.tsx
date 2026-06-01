@@ -6,7 +6,6 @@ import {
   CheckOutlined,
 } from "@ant-design/icons";
 import roundTableBodySidebarIcon from "@/assets/roundTable_bodySidebar_icon.png";
-import roundTableEndMeetingBtnIcon from "@/assets/roundTable_end_meeting_btn_icon.png";
 import Manager from "./components/Manager/Manager";
 import Agent from "./components/Agent/Agent";
 import styles from "./RoundTableMeeting.module.css";
@@ -25,14 +24,19 @@ const ROUND_STAGES: Array<{
   { index: 5, title: "Round 5 · 环检测", subtitle: "DFS 清除循环依赖" },
 ];
 
-const MeetingBody = () => {
+export const MeetingBody = () => {
   const {
     data,
     projectId,
     decisionsList,
     stageStatuses,
-    setPurchaseModalVisible,
+    filteredTimelineCollabs,
+    isViewingLatestRound,
   } = useRoundTableLayout();
+
+  // Transient SSE thinkings only belong to the live (latest) round; suppress
+  // them when the user is reviewing a historical round.
+  const scopedLiveThinkings = isViewingLatestRound ? data.liveThinkings : [];
 
   return (
     <div className={styles.body}>
@@ -45,15 +49,15 @@ const MeetingBody = () => {
         <div className={styles.managerContainer}>
           <Manager
             projectId={projectId}
-            timelineCollabs={data.timelineCollabs}
+            timelineCollabs={filteredTimelineCollabs}
           />
         </div>
         <div className={styles.agentConatiner}>
           <Agent
             projectId={projectId}
             teamMembers={data.teamMembers}
-            timelineCollabs={data.timelineCollabs}
-            liveThinkings={data.liveThinkings}
+            timelineCollabs={filteredTimelineCollabs}
+            liveThinkings={scopedLiveThinkings}
           />
         </div>
       </div>
@@ -165,17 +169,6 @@ const MeetingBody = () => {
             })()}
           </div>
         </div>
-        <div className={styles.sidebarDivider}></div>
-        <Button
-          className={styles.endMeetingButton}
-          onClick={() => setPurchaseModalVisible(true)}
-        >
-          散会并整理采购清单
-          <img
-            src={roundTableEndMeetingBtnIcon}
-            className={styles.endMeetingButtonIcon}
-          />
-        </Button>
       </div>
     </div>
   );

@@ -505,12 +505,17 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
               // and WorkSpace consumers.
               const evt = msg as unknown as TopologyUpdateEvent;
               setTopologyData((prev) => {
-                if (!prev) return prev;
+                // Guard against a malformed/partial ``topology_init`` snapshot
+                // (or an update arriving before init) where ``pipeline`` /
+                // ``nodes`` are undefined — otherwise ``.map`` throws
+                // "Cannot read properties of undefined (reading 'map')" and the
+                // whole round-table page is taken down by the ErrorBoundary.
+                if (!prev || !Array.isArray(prev.pipeline)) return prev;
                 const updated: TopologyResponse = {
                   ...prev,
                   pipeline: prev.pipeline.map((stage) => ({
                     ...stage,
-                    nodes: stage.nodes.map((n) => ({ ...n })),
+                    nodes: (stage.nodes ?? []).map((n) => ({ ...n })),
                   })),
                   edges: prev.edges,
                 };

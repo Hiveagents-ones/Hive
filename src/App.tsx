@@ -28,7 +28,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./App.css";
 import type { PreviewFile } from "./components";
 import Delivery from "./pages/Delivery/Delivery";
-import DeliveryPage from "./pages/RoundTableMeeting/components/Delivery/DeliveryPage";
+import Desk from "@/pages/Desk/Desk"; // 办公桌:按轮次归档 Manager 验收报告
 import CommunityProject from "./pages/CommunityProject/CommunityProject";
 import { RoundMetrics } from "./pages/RoundMetrics";
 import AgentWorkTree from "@/pages/Work/components/AgentWorkTree";
@@ -149,8 +149,8 @@ function AppContent() {
           <Route path="/profileCenter" element={<ProfileCenter />} />
           {/* 圆桌协作页(SSE 接收 skill_proposal_ready → 弹 CapabilityPurchaseModal) */}
           <Route path="/round/:roundId" element={<RoundTableMeeting />} />
-          {/* 办公桌:每一轮共识/执行后的验收报告归档 */}
-          <Route path="/desk/:roundId" element={<DeliveryPage />} />
+          {/* 办公桌:每一轮共识/执行后的验收报告归档(Manager 出具,按轮次) */}
+          <Route path="/desk/:roundId" element={<Desk />} />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}

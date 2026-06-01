@@ -2,28 +2,10 @@ import { useState } from "react";
 import { FileText, ChevronRight, ChevronDown } from "lucide-react";
 import { useChatStreamStore } from "../../../store/chatStreamStore";
 
-const MOCK_FILES = [
-  {
-    name: "需求文档",
-    format: "pdf",
-    description: "产品需求说明文档，包含功能描述、用户故事和验收标准",
-  },
-  {
-    name: "设计稿",
-    format: "fig",
-    description: "UI 设计稿，包含所有页面高保真设计图",
-  },
-  {
-    name: "接口文档",
-    format: "md",
-    description: "API 接口定义文档，包含请求参数和响应格式",
-  },
-];
-
 export default function FilesTab() {
-  const storeDeliverables = useChatStreamStore((s) => s.blueprint.deliverables);
-  const deliverables =
-    storeDeliverables.length > 0 ? storeDeliverables : MOCK_FILES;
+  // Real deliverables from the blueprint stream only — no mock fallback.
+  // When empty, the empty-state branch below renders "暂无预计交付物".
+  const deliverables = useChatStreamStore((s) => s.blueprint.deliverables);
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
 
   const toggle = (i: number) => {

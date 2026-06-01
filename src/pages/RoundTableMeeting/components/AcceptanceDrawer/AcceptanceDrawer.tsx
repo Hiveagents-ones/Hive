@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { DownOutlined, UpOutlined } from "@ant-design/icons";
 import styles from "./AcceptanceDrawer.module.css";
 import { useAcceptanceData } from "./useAcceptanceData";
@@ -13,6 +13,12 @@ interface Props {
   innerRound: number;
   open: boolean;
   onToggle?: () => void;
+  /**
+   * Called once when live acceptance activity is first detected while the
+   * drawer is collapsed, so the parent can auto-open it. Keyed off the
+   * acceptance-events stream rather than the round phase (see effect below).
+   */
+  onRequestOpen?: () => void;
   embedded?: boolean;
 }
 
@@ -21,6 +27,7 @@ export const AcceptanceDrawer: React.FC<Props> = ({
   innerRound,
   open,
   onToggle,
+  onRequestOpen,
   embedded,
 }) => {
   const state = useAcceptanceData(roundId, innerRound);
@@ -32,6 +39,31 @@ export const AcceptanceDrawer: React.FC<Props> = ({
       : state.currentAct;
   });
   const displayAct = Math.max(state.currentAct, localAct);
+
+  // True once any real acceptance signal has arrived on the events stream.
+  const hasAcceptanceActivity =
+    state.currentAct > 1 ||
+    state.prepEvents.length > 0 ||
+    !!state.codeStream ||
+    !!state.apiStream ||
+    !!state.uxStream ||
+    !!state.scoringStream ||
+    state.uxScreenshots.length > 0 ||
+    state.finalScore !== null;
+
+  // Auto-open the drawer the first time live acceptance activity is detected
+  // while collapsed. The round-level ``currentPhase`` is an unreliable trigger
+  // (the backend overwrites it with transient ``cli_activity`` heartbeats
+  // during acceptance), so we key off ``useAcceptanceData`` — which consumes
+  // the acceptance-events stream even while the drawer is collapsed. Fires at
+  // most once; a later manual close is respected.
+  const autoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (hasAcceptanceActivity && !open && !autoOpenedRef.current) {
+      autoOpenedRef.current = true;
+      onRequestOpen?.();
+    }
+  }, [hasAcceptanceActivity, open, onRequestOpen]);
 
   const handleSetLocalAct = (v: number) => {
     setLocalAct(v);
@@ -123,18 +155,15 @@ export const AcceptanceDrawer: React.FC<Props> = ({
                 scoringStream={state.scoringStream}
                 finalScore={state.finalScore}
                 perRequirement={state.perRequirement}
+                status={state.status}
                 onComplete={() => handleSetLocalAct(5)}
               />
             )}
             {displayAct === 5 && (
               <ActReport
-                finalScore={state.finalScore ?? 82}
-                status={
-                  (state.status !== "running" ? state.status : "passed") as
-                    | "passed"
-                    | "failed"
-                    | "error"
-                }
+                finalScore={state.finalScore}
+                status={state.status}
+                perRequirement={state.perRequirement}
                 roundId={roundId}
                 onToggle={onToggle}
               />

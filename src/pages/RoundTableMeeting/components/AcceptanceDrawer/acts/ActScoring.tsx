@@ -2,11 +2,13 @@ import React, { useState, useEffect } from "react";
 import { Progress, Statistic } from "antd";
 import styles from "./ActScoring.module.css";
 import type { PerReq } from "../types";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 
 interface Props {
   scoringStream: string;
   finalScore: number | null;
   perRequirement: PerReq[] | null;
+  status: "running" | "passed" | "failed" | "error";
   onComplete?: () => void;
 }
 
@@ -19,66 +21,7 @@ interface ModuleScore {
   tag: "pass" | "fail";
 }
 
-const DELIBERATION_LINES = [
-  "正在分析 UI 一致性维度，检查色彩、间距、字体规范...",
-  "正在核对性能指标：首屏加载时间、交互响应延迟...",
-  "正在评估安全合规项：XSS 防护、CSRF Token、输入校验...",
-  "正在统计测试覆盖率，对比单元测试与集成测试数据...",
-  "正在验证响应式适配，确认移动端触控区域与布局...",
-  "正在检查无障碍访问：ARIA 标签完整性与键盘导航...",
-  "评分Agent合议中，汇总各维度评分并计算加权平均...",
-];
-
-const MOCK_MODULES: ModuleScore[] = [
-  {
-    icon: "🎨",
-    title: "UI 一致性",
-    score: 92,
-    maxScore: 100,
-    desc: "色彩、间距、字体符合设计规范",
-    tag: "pass",
-  },
-  {
-    icon: "⚡",
-    title: "性能表现",
-    score: 85,
-    maxScore: 100,
-    desc: "首屏加载 < 1.5s，交互响应 < 100ms",
-    tag: "pass",
-  },
-  {
-    icon: "🔒",
-    title: "安全合规",
-    score: 78,
-    maxScore: 100,
-    desc: "XSS 防护、CSRF Token、输入校验",
-    tag: "pass",
-  },
-  {
-    icon: "🧪",
-    title: "测试覆盖",
-    score: 65,
-    maxScore: 100,
-    desc: "单元测试 78%，集成测试 52%",
-    tag: "fail",
-  },
-  {
-    icon: "📱",
-    title: "响应式适配",
-    score: 88,
-    maxScore: 100,
-    desc: "移动端布局正确，触控区域 ≥ 44px",
-    tag: "pass",
-  },
-  {
-    icon: "♿",
-    title: "无障碍访问",
-    score: 72,
-    maxScore: 100,
-    desc: "ARIA 标签完整，键盘导航可用",
-    tag: "pass",
-  },
-];
+const MODULE_ICONS = ["🎨", "⚡", "🔒", "🧪", "📱", "♿"];
 
 const CRITERIA = [
   { label: "≥ 85 分 PASS", type: "pass" as const },
@@ -86,22 +29,27 @@ const CRITERIA = [
   { label: "执行异常 ERROR", type: "error" as const },
 ];
 
-const OVERVIEW = {
-  totalScore: 82,
-  maxScore: 100,
-  weightedAvg: 80.5,
-  stdDev: 8.3,
-  coverage: 78,
-  industryCompare: 112,
-  passCount: 5,
-  failCount: 1,
-  errorCount: 0,
+// Grade mirrors the real acceptance status published by the backend
+// (acceptance_completed → useAcceptanceData), instead of a fixed "EXCELLENT".
+const GRADE_LABEL: Record<Props["status"], string> = {
+  running: "评分中",
+  passed: "PASSED",
+  failed: "FAILED",
+  error: "ERROR",
 };
+
+function stdDev(values: number[]): number {
+  if (values.length === 0) return 0;
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const variance =
+    values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length;
+  return Math.sqrt(variance);
+}
 
 const ModuleItem: React.FC<{
   module: ModuleScore;
-  animatedPercent?: number;
-}> = ({ module, animatedPercent = 0 }) => {
+  percent: number;
+}> = ({ module, percent }) => {
   const isPass = module.tag === "pass";
   return (
     <div className={styles.moduleItem}>
@@ -110,7 +58,7 @@ const ModuleItem: React.FC<{
         <div className={styles.moduleTitle}>{module.title}</div>
         <div className={styles.moduleScoreRow}>
           <Progress
-            percent={animatedPercent}
+            percent={percent}
             showInfo={false}
             strokeColor={isPass ? "#3ac1b3" : "#ff5a5a"}
             trailColor="#3ac1b30f"
@@ -122,7 +70,9 @@ const ModuleItem: React.FC<{
             {module.score}
           </span>
         </div>
-        <div className={styles.moduleDesc}>{module.desc}</div>
+        <div className={styles.moduleDesc}>
+          {module.desc ? <MarkdownText text={module.desc} /> : null}
+        </div>
       </div>
       <span
         className={`${styles.moduleTag} ${isPass ? styles.tagPass : styles.tagFail}`}
@@ -134,142 +84,72 @@ const ModuleItem: React.FC<{
 };
 
 export const ActScoring: React.FC<Props> = ({
+  scoringStream,
   finalScore,
   perRequirement,
+  status,
   onComplete,
 }) => {
-  const modules = perRequirement
-    ? perRequirement.map((r, i) => ({
-        icon: ["🎨", "⚡", "🔒", "🧪", "📱", "♿"][i % 6],
-        title: r.reqId,
-        score: Math.round(r.score),
-        maxScore: 100,
-        desc: r.reason || "",
-        tag: r.passed ? ("pass" as const) : ("fail" as const),
-      }))
-    : MOCK_MODULES;
+  // Modules come straight from the real per-requirement breakdown. No mock
+  // fallback: until it arrives we stay in the deliberating view and surface
+  // the real scoring stream.
+  const modules: ModuleScore[] = (perRequirement ?? []).map((r, i) => ({
+    icon: MODULE_ICONS[i % MODULE_ICONS.length],
+    title: r.reqId,
+    score: Math.round(r.score),
+    maxScore: 100,
+    desc: r.reason || "",
+    tag: r.passed ? ("pass" as const) : ("fail" as const),
+  }));
 
-  const overview = finalScore
-    ? {
-        totalScore: Math.round(finalScore),
-        maxScore: 100,
-        weightedAvg: Math.round(finalScore * 0.98 * 10) / 10,
-        stdDev: 8.3,
-        coverage: 78,
-        industryCompare: 112,
-        passCount: modules.filter((m) => m.tag === "pass").length,
-        failCount: modules.filter((m) => m.tag === "fail").length,
-        errorCount: 0,
-      }
-    : OVERVIEW;
+  const hasRealData = modules.length > 0;
+  const scores = modules.map((m) => m.score);
+  const passCount = modules.filter((m) => m.tag === "pass").length;
+  const failCount = modules.filter((m) => m.tag === "fail").length;
+  const mean =
+    scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
 
-  const hasRealData = Boolean(perRequirement && perRequirement.length > 0);
+  // Every metric is derived from the real breakdown — no hard-coded numbers.
+  const overview = {
+    totalScore: Math.round(finalScore ?? mean),
+    weightedAvg: Math.round(mean * 10) / 10,
+    stdDev: Math.round(stdDev(scores) * 10) / 10,
+    coverage:
+      scores.length > 0 ? Math.round((passCount / scores.length) * 100) : 0,
+    lowestScore: scores.length > 0 ? Math.min(...scores) : 0,
+    passCount,
+    failCount,
+    errorCount: 0,
+  };
 
+  // Initial phase is derived: with the real breakdown already in hand we go
+  // straight to "revealing" (the deliberation view only shows while the
+  // scoring stream is still coming in). No deliberating→revealing effect is
+  // needed because, in the live flow, the arrival of perRequirement bumps the
+  // drawer to Act 5 rather than mutating this component in place.
   const [phase, setPhase] = useState<"deliberating" | "revealing" | "done">(
     hasRealData ? "revealing" : "deliberating"
   );
-  const [deliberationIdx, setDeliberationIdx] = useState(0);
-  const [deliberationFade, setDeliberationFade] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(
-    hasRealData ? modules.length : 0
-  );
-  const [overviewPercents, setOverviewPercents] = useState<number[]>(() =>
-    modules.map(() => 0)
-  );
-  const [modulePercents, setModulePercents] = useState<number[]>(() =>
-    modules.map(() => 0)
-  );
   const [scoreValue, setScoreValue] = useState(0);
 
-  useEffect(() => {
-    if (hasRealData && phase === "deliberating") {
-      setPhase("revealing");
-    }
-  }, [hasRealData, phase]);
-
-  useEffect(() => {
-    if (phase !== "deliberating") return;
-    const interval = setInterval(() => {
-      setDeliberationFade(false);
-      setTimeout(() => {
-        setDeliberationIdx((prev) => {
-          const next = prev + 1;
-          if (next >= DELIBERATION_LINES.length) {
-            setPhase("revealing");
-            return prev;
-          }
-          return next;
-        });
-        setDeliberationFade(true);
-      }, 300);
-    }, 1500);
-    return () => clearInterval(interval);
-  }, [phase]);
-
+  // Count the summary score up to the real total. setState lives inside the
+  // interval callback, so this never synchronously re-renders from the effect.
   useEffect(() => {
     if (phase !== "revealing") return;
-
-    if (hasRealData) {
-      setVisibleCount(modules.length);
-      setOverviewPercents(modules.map((m) => (m.score / m.maxScore) * 100));
-      setModulePercents(modules.map((m) => (m.score / m.maxScore) * 100));
-
-      const target = overview.totalScore;
-      let current = 0;
-      const timer = setInterval(() => {
-        current += 1;
-        if (current >= target) {
-          setScoreValue(target);
-          clearInterval(timer);
-          setPhase("done");
-        } else {
-          setScoreValue(current);
-        }
-      }, 20);
-      return () => clearInterval(timer);
-    }
-
-    setOverviewPercents(modules.map((m) => (m.score / m.maxScore) * 100));
-
-    let i = 0;
+    const target = overview.totalScore;
+    let current = 0;
     const timer = setInterval(() => {
-      if (i >= modules.length) {
+      current += 1;
+      if (current >= target) {
+        setScoreValue(target);
         clearInterval(timer);
-        return;
+        setPhase("done");
+      } else {
+        setScoreValue(current);
       }
-      setVisibleCount((c) => c + 1);
-      const currentIndex = i;
-      setTimeout(() => {
-        setModulePercents((prev) => {
-          const next = [...prev];
-          next[currentIndex] = (modules[currentIndex].score / modules[currentIndex].maxScore) * 100;
-          return next;
-        });
-      }, 50);
-      i++;
-    }, 500);
-
-    const scoreTarget = overview.totalScore;
-    const scoreDelay = modules.length * 500 + 400;
-    const scoreTimer = setTimeout(() => {
-      let current = 0;
-      const interval = setInterval(() => {
-        current += 1;
-        if (current >= scoreTarget) {
-          setScoreValue(scoreTarget);
-          clearInterval(interval);
-          setPhase("done");
-        } else {
-          setScoreValue(current);
-        }
-      }, 20);
-    }, scoreDelay);
-
-    return () => {
-      clearInterval(timer);
-      clearTimeout(scoreTimer);
-    };
-  }, [phase, hasRealData, modules, overview.totalScore]);
+    }, 20);
+    return () => clearInterval(timer);
+  }, [phase, overview.totalScore]);
 
   useEffect(() => {
     if (phase === "done") {
@@ -277,6 +157,8 @@ export const ActScoring: React.FC<Props> = ({
       return () => clearTimeout(timer);
     }
   }, [phase, onComplete]);
+
+  const isFail = status === "failed" || status === "error";
 
   return (
     <div className={styles.container}>
@@ -289,17 +171,13 @@ export const ActScoring: React.FC<Props> = ({
         <div className={`${styles.panel} ${styles.deliberationPanel}`}>
           <div className={styles.deliberationIcon}>⚖️</div>
           <div className={styles.deliberationBody}>
-            <div className={styles.deliberationTitle}>
-              评分Agent正在会议
-            </div>
-            <div
-              className={`${styles.deliberationText} ${
-                deliberationFade
-                  ? styles.deliberationFadeIn
-                  : styles.deliberationFadeOut
-              }`}
-            >
-              {DELIBERATION_LINES[deliberationIdx]}
+            <div className={styles.deliberationTitle}>评分 Agent 正在会议</div>
+            <div className={styles.deliberationText}>
+              {scoringStream.trim() ? (
+                <MarkdownText text={scoringStream} />
+              ) : (
+                "正在汇总各维度评分并计算加权平均…"
+              )}
             </div>
           </div>
         </div>
@@ -314,7 +192,7 @@ export const ActScoring: React.FC<Props> = ({
                 <div className={styles.overviewList}>
                   {modules.map((m, i) => {
                     const isPass = m.tag === "pass";
-                    const pct = overviewPercents[i] ?? 0;
+                    const pct = (m.score / m.maxScore) * 100;
                     return (
                       <div
                         key={i}
@@ -402,19 +280,14 @@ export const ActScoring: React.FC<Props> = ({
 
             <div className={styles.rightColumn}>
               <div className={styles.moduleGrid}>
-                {modules.map((m, i) =>
-                  i < visibleCount ? (
-                    <div
-                      key={`${m.title}-${i}`}
-                      className={styles.moduleReveal}
-                    >
-                      <ModuleItem
-                        module={m}
-                        animatedPercent={modulePercents[i] ?? 0}
-                      />
-                    </div>
-                  ) : null
-                )}
+                {modules.map((m, i) => (
+                  <div key={`${m.title}-${i}`} className={styles.moduleReveal}>
+                    <ModuleItem
+                      module={m}
+                      percent={(m.score / m.maxScore) * 100}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -429,7 +302,12 @@ export const ActScoring: React.FC<Props> = ({
                     formatter={(value) => `${value}`}
                   />
                 </div>
-                <div className={styles.summaryGrade}>EXCELLENT</div>
+                <div
+                  className={styles.summaryGrade}
+                  style={isFail ? { color: "#ff5a5a" } : undefined}
+                >
+                  {GRADE_LABEL[status]}
+                </div>
               </div>
 
               <div className={styles.summaryMetrics}>
@@ -450,16 +328,9 @@ export const ActScoring: React.FC<Props> = ({
                   </div>
                 </div>
                 <div className={styles.metricItem}>
-                  <div className={styles.metricLabel}>行业对比</div>
-                  <div
-                    className={`${styles.metricValue} ${
-                      overview.industryCompare >= 0
-                        ? styles.metricValueUp
-                        : styles.metricValueDown
-                    }`}
-                  >
-                    {overview.industryCompare >= 0 ? "+" : ""}
-                    {overview.industryCompare}%
+                  <div className={styles.metricLabel}>最低分</div>
+                  <div className={styles.metricValue}>
+                    {overview.lowestScore}
                   </div>
                 </div>
               </div>

@@ -6,6 +6,7 @@ import { BellOutlined } from "@ant-design/icons";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { CapabilityPurchaseModal } from "@/components/CapabilityPurchaseModal";
 import RoundContextTabs from "@/components/RoundContextTabs/RoundContextTabs";
+import apiClient from "@/api/client";
 import { useNotifications } from "@/hooks/useNotifications";
 import logoNight from "@/assets/logo-night.png";
 import logoDay from "@/assets/logo-day.png";
@@ -182,7 +183,10 @@ export const RoundTableLayout = ({
     data.round?.totalInnerRounds ?? 0,
     ...taskItemsList.items.map((t) => t.innerRoundNumber || 1),
     ...data.collaborations.map((c) => c.innerRoundNumber || 1),
-    ...data.timelineCollabs.map(() => 1),
+    // Consensus retries can bump the inner round before any task item / REST
+    // collaboration lands, so count the timeline collab inner rounds too —
+    // otherwise the sidebar would never surface the new round to switch to.
+    ...data.timelineCollabs.map((c) => c.innerRoundNumber || 1),
   );
   const [selectedInnerRound, setSelectedInnerRound] =
     useState<number>(latestInnerRound);
@@ -200,6 +204,14 @@ export const RoundTableLayout = ({
     (t) => (t.innerRoundNumber || 1) === selectedInnerRound,
   );
 
+  // Scope the meeting-room conversation feed to the round picked in the
+  // sidebar. Without this the Manager whiteboard / Agent cards always render
+  // the full cross-round history, so clicking a round had no visible effect.
+  const filteredTimelineCollabs = data.timelineCollabs.filter(
+    (c) => (c.innerRoundNumber || 1) === selectedInnerRound,
+  );
+  const isViewingLatestRound = selectedInnerRound === latestInnerRound;
+
   const stageStatuses = deriveStageStatuses(
     data.round?.status,
     data.round?.progress?.currentPhase,
@@ -212,8 +224,12 @@ export const RoundTableLayout = ({
   );
   const currentPhase = (data.round?.progress?.currentPhase || "").toLowerCase();
   const roundFinalStatus = (data.round?.status || "").toLowerCase();
+  // Match the canonical phases AND every ``acceptance_*`` sub-phase the backend
+  // emits (prep/code/api/ux/scoring/done). The drawer additionally self-opens
+  // off the acceptance-events stream (onRequestOpen) for the common case where
+  // current_phase gets overwritten by transient ``cli_activity`` heartbeats.
   const inAcceptingPhase =
-    currentPhase === "accepting" || currentPhase === "acceptance";
+    currentPhase === "accepting" || currentPhase.startsWith("acceptance");
   const isFinalState =
     roundFinalStatus === "completed" || roundFinalStatus === "failed";
   const drawerOpen =
@@ -236,6 +252,38 @@ export const RoundTableLayout = ({
     }
   }, [data.skillProposalReadyAt]);
 
+  // 删除手动"打开审批单"入口后,skillProposalReadyAt 只在 SSE 事件那一刻递增、
+  // 刷新即丢失。进入会议室时主动查一次 pending 技能申请,有则弹出审批单 —— 确保
+  // 唯一的用户卡点(技能审批)不会因错过 SSE 而无法触达。
+  useEffect(() => {
+    if (!roundId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const resp = await apiClient.get(
+          `/rounds/${roundId}/skill-proposals/?status=pending`,
+        );
+        const proposals = resp.data.results ?? resp.data;
+        // 仅当存在「带实际待审批技能」的提案时才弹 —— 已结束 round 可能残留
+        // proposed_skills 为空的 pending 提案,不应据此弹出空白审批单。
+        const hasPendingSkills =
+          Array.isArray(proposals) &&
+          proposals.some(
+            (p: { proposed_skills?: unknown[] }) =>
+              (p.proposed_skills?.length ?? 0) > 0,
+          );
+        if (!cancelled && hasPendingSkills) {
+          setPurchaseModalVisible(true);
+        }
+      } catch {
+        // 查询失败不致命 —— SSE skill_proposal_ready 仍可弹出审批单
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId]);
+
   const {
     notifications,
     unreadCount,
@@ -255,6 +303,8 @@ export const RoundTableLayout = ({
     setSelectedInnerRound,
     stageStatuses,
     filteredTaskItems,
+    filteredTimelineCollabs,
+    isViewingLatestRound,
     currentPhase,
     roundId,
     drawerOpen,
@@ -441,6 +491,7 @@ export const RoundTableLayout = ({
               innerRound={latestInnerRound}
               open={drawerOpen}
               onToggle={() => setDrawerOpenOverride(!drawerOpen)}
+              onRequestOpen={() => setDrawerOpenOverride(true)}
               embedded
             />
           )}
@@ -451,9 +502,6 @@ export const RoundTableLayout = ({
         visible={purchaseModalVisible}
         roundId={roundId || ""}
         onClose={() => setPurchaseModalVisible(false)}
-        onConfirm={() => {
-          setPurchaseModalVisible(false);
-        }}
       />
     </RoundTableLayoutContext.Provider>
   );

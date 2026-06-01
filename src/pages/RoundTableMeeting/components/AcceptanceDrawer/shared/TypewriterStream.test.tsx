@@ -3,9 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { TypewriterStream } from "./TypewriterStream";
 
 describe("TypewriterStream", () => {
-  it("renders provided text", () => {
+  it("renders provided text", async () => {
     render(<TypewriterStream text="Hello, world" />);
-    expect(screen.getByText(/Hello, world/)).toBeTruthy();
+    // The stream types char-by-char; the full text resolves shortly after.
+    expect(await screen.findByText(/Hello, world/)).toBeTruthy();
   });
 
   it("shows placeholder when text is empty", () => {
