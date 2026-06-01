@@ -5,11 +5,11 @@
   bottom: 0;
   z-index: 100;
   transform: translateY(0);
-  transition: transform 240ms ease;
+  transition: transform 500ms ease;
 }
 
 .wrapperClosed {
-  transform: translateY(calc(100% + 20px));
+  transform: translateY(calc(100% + 5px));
 }
 
 .wrapperEmbedded {
