@@ -70,13 +70,9 @@ export function DashboardGrid() {
     const o = String(over.id);
     const fromCol: 'left' | 'right' = layout.columns.left.includes(a) ? 'left' : 'right';
     const toCol: 'left' | 'right'   = layout.columns.left.includes(o) ? 'left' : 'right';
-    if (fromCol === toCol) {
-      const arr = layout.columns[fromCol];
-      layout.setColumnOrder(fromCol, arrayMove(arr, arr.indexOf(a), arr.indexOf(o)));
-    } else {
-      const toIdx = layout.columns[toCol].indexOf(o);
-      layout.moveBetweenColumns(a, toCol, toIdx);
-    }
+    if (fromCol !== toCol) return; // 禁止左右列模块互相拖动
+    const arr = layout.columns[fromCol];
+    layout.setColumnOrder(fromCol, arrayMove(arr, arr.indexOf(a), arr.indexOf(o)));
   }, [layout]);
 
   const totalRender = leftRender.length + rightRender.length;

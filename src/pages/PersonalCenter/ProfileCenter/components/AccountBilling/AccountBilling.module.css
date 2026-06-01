@@ -200,7 +200,9 @@
   width: 112px;
   border-radius: 10px;
 }
-
+.rechargeBtn:hover{
+  background-color: #3ac1b3 !important;
+}
 .planDesc {
   color: #5d7a78;
   font-size: 14px;
@@ -353,4 +355,7 @@
   border-radius: 8px;
   padding: 8px 24px;
   height: auto;
+}
+.invoiceBtn:hover{
+  background-color: #3ac1b3 !important;
 }
