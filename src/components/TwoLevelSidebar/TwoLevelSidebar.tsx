@@ -120,6 +120,16 @@ export const TwoLevelSidebar: React.FC = () => {
   // 用户中心菜单状态
   const [userMenuVisible, setUserMenuVisible] = useState(false);
   const [upgradeModalVisible, setUpgradeModalVisible] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem("auth_token"));
+
+  // 监听 localStorage 变化，登录后同步更新
+  useEffect(() => {
+    const handleStorage = () => {
+      setIsLoggedIn(!!localStorage.getItem("auth_token"));
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 
   // 模拟用户数据
   const userInfo = {
@@ -225,9 +235,10 @@ export const TwoLevelSidebar: React.FC = () => {
     updateTheme();
   }, []);
 
-  // 打开抽屉时加载第一页
+  // 打开抽屉时加载第一页，并同步登录状态
   useEffect(() => {
     if (drawerVisible) {
+      setIsLoggedIn(!!localStorage.getItem("auth_token"));
       fetchPage(1, true);
     }
   }, [drawerVisible]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -873,6 +884,7 @@ export const TwoLevelSidebar: React.FC = () => {
           style={{ color: "#6F6F6F" }}
           onClick={() => {
             setUserMenuVisible(false);
+            setIsLoggedIn(false);
             localStorage.clear();
             sessionStorage.clear();
             navigate("/login");
@@ -1015,47 +1027,49 @@ export const TwoLevelSidebar: React.FC = () => {
           </div>
 
           {/* 底部用户模块 */}
-          <div
-            style={{
-              flexShrink: 0,
-              paddingTop: "16px",
-            }}
-          >
-            <div className="divider" />
-            <Popover
-              content={<UserCenterMenu />}
-              trigger="click"
-              placement="topRight"
-              open={userMenuVisible}
-              onOpenChange={setUserMenuVisible}
-              overlayClassName="dark-menu-popover"
-              arrow={false}
+          {isLoggedIn && (
+            <div
+              style={{
+                flexShrink: 0,
+                paddingTop: "16px",
+              }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "12px",
-                  cursor: "pointer",
-                  padding: "8px",
-                }}
+              <div className="divider" />
+              <Popover
+                content={<UserCenterMenu />}
+                trigger="click"
+                placement="topRight"
+                open={userMenuVisible}
+                onOpenChange={setUserMenuVisible}
+                overlayClassName="dark-menu-popover"
+                arrow={false}
               >
-                <Avatar src={userInfo.avatar} size={40} />
-                <div>
-                  <div
-                    style={{
-                      color: "var(--color-text-heading)",
-                    }}
-                  >
-                    {userInfo.username}
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#A1A1A1" }}>
-                    {userInfo.plan}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    cursor: "pointer",
+                    padding: "8px",
+                  }}
+                >
+                  <Avatar src={userInfo.avatar} size={40} />
+                  <div>
+                    <div
+                      style={{
+                        color: "var(--color-text-heading)",
+                      }}
+                    >
+                      {userInfo.username}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#A1A1A1" }}>
+                      {userInfo.plan}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Popover>
-          </div>
+              </Popover>
+            </div>
+          )}
         </div>
       </Drawer>
 

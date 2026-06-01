@@ -127,7 +127,9 @@
   font-weight: bold;
   font-size: 14px;
 }
-
+.createButton:hover {
+  background: linear-gradient(90deg, #f4e5b1, #3ac1b3, #87e8de) !important;
+}
 /* 底部提示 */
 .bottomTip {
   font-size: 11px;
