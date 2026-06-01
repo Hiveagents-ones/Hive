@@ -195,6 +195,8 @@ export interface WorkSpaceData {
   /** Pass-through for downstream views (e.g. WorkTab → ProjectFlowChart)
    *  that need the original execution context, not the WorkSpace projections. */
   roundId: string | null;
+  /** Project pk — used to resolve the conversation id for AA exec-chat. */
+  projectId: number | null;
   teamMembersRaw: TeamMember[];
   topologyData: TopologyResponse | null;
   /**
@@ -278,7 +280,16 @@ function deriveCollabTitle(c: AgentCollaboration): string {
   return head.slice(0, 30).trim() || "(无主题)";
 }
 
-export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
+export function useWorkSpaceData(
+  roundId: string | null,
+  /**
+   * Inner round to scope the gantt / task graph / mailbox to. Supplied by
+   * the shared RoundTableLayout sidebar selector so switching rounds in the
+   * office actually changes the view. ``undefined`` (e.g. the standalone,
+   * layout-less fallback) keeps the historical default of "latest round".
+   */
+  selectedInnerRound?: number,
+): WorkSpaceData {
   const rt = useRoundTableData(roundId);
 
   // Tick every 60s so the "elapsed" useMemo re-evaluates Date.now()
@@ -290,9 +301,10 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     return () => clearInterval(id);
   }, []);
 
-  // WorkSpace always scopes to the latest inner round — the gantt /
-  // task graph show what the agents are doing *now*, not the history
-  // of past failed rounds (that view lives in V2 RoundTable's sidebar).
+  // Default scope is the latest inner round — the gantt / task graph show
+  // what the agents are doing *now*. The sidebar selector overrides this via
+  // ``selectedInnerRound`` so the operator can review a past round's
+  // execution view (gantt / mailbox) the same way the meeting room does.
   const latestInnerRound = useMemo(() => {
     const fromRound = Math.max(
       rt.round?.progress?.currentInnerRound ?? 1,
@@ -304,11 +316,12 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     );
     return Math.max(1, fromRound, fromItems);
   }, [rt.round, rt.taskItems]);
+  const targetInnerRound = selectedInnerRound ?? latestInnerRound;
 
   const taskItems = useMemo(
     () => {
       const inRound = rt.taskItems.filter(
-        (t) => (t.innerRoundNumber || 1) === latestInnerRound,
+        (t) => (t.innerRoundNumber || 1) === targetInnerRound,
       );
       // If the selected inner round produced no user-visible work (i.e.
       // fix_round populated only adversarial plan-critique board entries
@@ -318,13 +331,13 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
       const userVisible = inRound.filter((t) => !isPlanCritiqueTask(t));
       return userVisible.length > 0 ? inRound : rt.taskItems;
     },
-    [rt.taskItems, latestInnerRound],
+    [rt.taskItems, targetInnerRound],
   );
   const collaborations = useMemo(
     () => rt.collaborations.filter(
-      (c) => (c.innerRoundNumber || 1) === latestInnerRound,
+      (c) => (c.innerRoundNumber || 1) === targetInnerRound,
     ),
-    [rt.collaborations, latestInnerRound],
+    [rt.collaborations, targetInnerRound],
   );
 
   // --- Stats ------------------------------------------------------------
@@ -531,6 +544,7 @@ export function useWorkSpaceData(roundId: string | null): WorkSpaceData {
     mailboxInbox,
     mailboxOutbox,
     roundId,
+    projectId: rt.round?.project ?? null,
     teamMembersRaw: rt.teamMembers,
     topologyData: rt.topologyData,
     taskGraphTopology,

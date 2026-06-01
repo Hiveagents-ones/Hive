@@ -26,6 +26,38 @@ export interface ManagerProps {
   timelineCollabs: TimelineCollab[];
 }
 
+/**
+ * Collapse markdown / whitespace into a clean single-line preview. The
+ * whiteboard summary and the hand-off (待办移交) titles render inside
+ * ``white-space: nowrap; text-overflow: ellipsis`` containers, so block-level
+ * markdown is inappropriate here — instead we strip the syntax (the backend
+ * may push markdown / Supervisor / ``[PLAN_CRITIQUE]`` blobs) to clean prose
+ * before truncating.
+ */
+function toPlainPreview(s: string): string {
+  let text = s.trim();
+  // JSON payloads (e.g. R3 决议 的 API 契约 {"apicontracts":[...]}) would
+  // otherwise leak raw braces/quotes into the one-line preview — surface the
+  // human-readable description-ish field values instead.
+  if (/^[[{]/.test(text)) {
+    const vals = [
+      ...text.matchAll(
+        /"(?:description|content|summary|what|title|name)"\s*:\s*"((?:[^"\\]|\\.)*)"/g,
+      ),
+    ].map((x) => x[1].replace(/\\"/g, '"'));
+    text = vals.length ? vals.join("；") : text.replace(/[{}[\]"]/g, " ");
+  }
+  return text
+    .replace(/```[\s\S]*?```/g, " ") // fenced code blocks
+    .replace(/`([^`]*)`/g, "$1") // inline code
+    .replace(/^#{1,6}\s*/gm, "") // headings
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links → text
+    .replace(/[*_~>]+/g, "") // emphasis / blockquote markers
+    .replace(/^[-*+]\s+/gm, "") // list bullets
+    .replace(/\s+/g, " ") // collapse whitespace / newlines
+    .trim();
+}
+
 const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
   const decisionsList = usePaginatedList<ProjectDecision>({
     endpoint: "/decisions/",
@@ -59,8 +91,11 @@ const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
         c.phase === "consensus_r2" || c.phase === "consensus_r3_final",
     )
     .sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1))[0];
+  const managerPlain = latestManagerTurn
+    ? toPlainPreview(latestManagerTurn.content)
+    : "";
   const headerSummary = latestManagerTurn
-    ? `${latestManagerTurn.phase === "consensus_r2" ? "R2 综合" : "R3 决议"} · ${latestManagerTurn.content.slice(0, 80)}${latestManagerTurn.content.length > 80 ? "…" : ""}`
+    ? `${latestManagerTurn.phase === "consensus_r2" ? "R2 综合" : "R3 决议"} · ${managerPlain.slice(0, 80)}${managerPlain.length > 80 ? "…" : ""}`
     : "等待 Manager 综合(R2/R3)…";
 
   return (
@@ -161,7 +196,9 @@ const Manager = ({ projectId, timelineCollabs }: ManagerProps) => {
               tasksList.items.map((item) => (
                 <div key={item.id} className={styles.toDoItem}>
                   <div className={styles.toDoBox}></div>
-                  <div className={styles.toDoTitle}>{item.content}</div>
+                  <div className={styles.toDoTitle}>
+                    {toPlainPreview(item.content)}
+                  </div>
                   <div className={styles.toDoMeta}>
                     <span className={styles.toDoPosition}>
                       Agent #{item.agent}

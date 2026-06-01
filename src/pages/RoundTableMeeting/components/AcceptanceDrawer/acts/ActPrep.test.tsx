@@ -3,16 +3,16 @@ import { render, screen } from "@testing-library/react";
 import { ActPrep } from "./ActPrep";
 
 describe("ActPrep", () => {
-  it("renders header and checklist items with mock data when empty", () => {
+  it("shows a neutral placeholder (no mock checklist) when no prep events yet", () => {
     render(<ActPrep prepEvents={[]} />);
     expect(screen.getByText("ACT1")).toBeTruthy();
     expect(screen.getByText("准备")).toBeTruthy();
-    // mock data has 6 items, so at least a few should render
-    expect(screen.getByTestId("prep-item-环境初始化")).toBeTruthy();
-    expect(screen.getByTestId("prep-item-依赖安装")).toBeTruthy();
+    // The hard-coded mock checklist is gone; empty state is a placeholder.
+    expect(screen.getByTestId("prep-placeholder")).toBeTruthy();
+    expect(screen.queryByTestId("prep-item-环境初始化")).toBeNull();
   });
 
-  it("renders provided prepEvents", () => {
+  it("renders real prepEvents streamed from the backend", () => {
     render(
       <ActPrep
         prepEvents={[

@@ -43,6 +43,7 @@ interface RawAcceptanceMap {
 }
 import { useAppContext } from "@/contexts/AppContext";
 import ReactMarkdown from "react-markdown";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 import PageTransition from "@/components/PageTransition/PageTransition";
@@ -1343,11 +1344,11 @@ const Delivery = () => {
                               </div>
                               {result.content && (
                                 <div className={styles.acceptanceReqTitle}>
-                                  {result.content}
+                                  <MarkdownText text={result.content} />
                                 </div>
                               )}
                               <div className={styles.acceptanceReqContent}>
-                                {result.reason}
+                                <MarkdownText text={result.reason || ""} />
                               </div>
                             </div>
                           ))}

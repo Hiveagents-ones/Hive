@@ -83,6 +83,11 @@ async function runSequence(
           message: "已有执行中的任务，正在连接...",
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
+        // Resuming an already-running round (page refresh): land in the
+        // office. Unlike a fresh start, this round is typically past the
+        // consensus stage; the list endpoint carries no ``progress`` so we
+        // cannot cheaply tell the exact phase. Office is the safe default —
+        // the meeting room is one header tab away if consensus is still up.
         navigate(`/workSpace/${existingRound.id}`);
         return { executionRoundId: existingRound.id };
       }
@@ -141,7 +146,7 @@ async function runSequence(
       (execResult as unknown as { execution_round_id: string })
         .execution_round_id;
 
-    // === Phase C: expose executionRoundId, wait for external SSE connection ===
+    // === Phase C: expose executionRoundId, land on the meeting room ===
     setState((s) => ({
       ...s,
       phase: "subscribing",
@@ -150,9 +155,15 @@ async function runSequence(
       message: "正在连接实时通道...",
     }));
 
-    navigate(`/workSpace/${roundId}`);
+    // A freshly started round always begins with the consensus stage:
+    // ``consensus_r1..r5`` run inside the container *before* task
+    // execution. Land the user in the meeting room (/round) so they
+    // observe the roundtable consensus in real time. The office
+    // (/workSpace) is reachable via the header tab once execution
+    // begins. Landing on /workSpace here would drop the user onto an
+    // empty execution board while consensus is still running.
+    navigate(`/round/${roundId}`);
 
-    // Phase D (ready) is triggered externally by WorkSpace when isConnected becomes true
     return { executionRoundId: roundId };
   } catch (err: unknown) {
     // Handle 409 Conflict or 429 Too Many Requests: execution already running
@@ -186,6 +197,9 @@ async function runSequence(
           message: "已有执行中的任务，正在连接...",
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
+        // Same as the refresh path above: a 409/429 means we are
+        // reattaching to a round that is already executing, so the office
+        // is the safe landing. Meeting room remains one header tab away.
         navigate(`/workSpace/${existingRoundId}`);
         return { executionRoundId: existingRoundId };
       }

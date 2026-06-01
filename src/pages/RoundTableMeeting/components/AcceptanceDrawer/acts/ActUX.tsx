@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import styles from "./ActUX.module.css";
 import type { Screenshot, ToolCall } from "../types";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 
 interface Props {
   uxStream: string;
@@ -9,76 +10,21 @@ interface Props {
   onComplete?: () => void;
 }
 
-const MOCK_THINKING_LIST = [
-  "正在检查登录页面的表单验证逻辑，确认输入框的必填项提示和错误状态样式...",
-  "正在分析页面路由跳转逻辑，验证登录成功后的重定向行为...",
-  "正在校验密码输入框的掩码处理和密码强度提示组件...",
-  "正在比对设计稿与实现，检查按钮圆角、间距和字体大小...",
-  "正在验证响应式布局，确认移动端下的表单排列和触控区域...",
-  "正在评估加载状态与错误反馈，确保用户体验一致性...",
-];
-
-const MOCK_TRACES = [
-  { tool: "click", desc: "点击登录按钮" },
-  { tool: "fill", desc: "输入用户名 admin" },
-  { tool: "fill", desc: "输入密码 ••••••" },
-  { tool: "screenshot", desc: "截取当前页面" },
-];
-
-const MOCK_SCREENSHOT = "";
-
+// All data is real, streamed from the backend acceptance UX phase
+// (uxStream = agent thinking deltas, uxScreenshots = screenshot_captured,
+// currentTool = tool_called). No mock fallback: empty screenshot list →
+// placeholder, no current tool → empty trace list, no stream → neutral
+// "thinking" placeholder. The phase-driven displayAct (acceptance_scoring)
+// carries the drawer to Act 4, so an empty Act 3 never silently skips.
 export const ActUX: React.FC<Props> = ({
   uxStream,
   uxScreenshots,
   currentTool,
-  onComplete,
 }) => {
-  const screenshots =
-    uxScreenshots.length > 0
-      ? uxScreenshots
-      : [{ url: MOCK_SCREENSHOT, ts: 0 }];
-  const active = screenshots[screenshots.length - 1];
+  const active = uxScreenshots[uxScreenshots.length - 1];
   const traces = currentTool
     ? [{ tool: currentTool.toolName, desc: currentTool.desc }]
-    : MOCK_TRACES;
-
-  const hasRealStream = uxStream.length > 0;
-  const [thinkIndex, setThinkIndex] = useState(0);
-  const [fadeIn, setFadeIn] = useState(true);
-
-  useEffect(() => {
-    if (hasRealStream) return;
-
-    const interval = setInterval(() => {
-      setFadeIn(false);
-      setTimeout(() => {
-        setThinkIndex((prev) => {
-          const next = prev + 1;
-          if (next >= MOCK_THINKING_LIST.length) {
-            return prev;
-          }
-          return next;
-        });
-        setFadeIn(true);
-      }, 300);
-    }, 2500);
-
-    return () => clearInterval(interval);
-  }, [hasRealStream]);
-
-  useEffect(() => {
-    if (hasRealStream) return;
-    if (thinkIndex >= MOCK_THINKING_LIST.length - 1) {
-      const timer = setTimeout(() => {
-        onComplete?.();
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [thinkIndex, hasRealStream, onComplete]);
-
-  const displayedThinking = hasRealStream
-    ? uxStream
-    : MOCK_THINKING_LIST[thinkIndex];
+    : [];
 
   return (
     <div className={styles.container}>
@@ -89,7 +35,7 @@ export const ActUX: React.FC<Props> = ({
       <div className={styles.grid}>
         <div className={`${styles.panel} ${styles.left}`}>
           <div className={styles.screenshotBox}>
-            {active ? (
+            {active && active.url ? (
               <img
                 src={active.url}
                 alt="screenshot"
@@ -110,23 +56,33 @@ export const ActUX: React.FC<Props> = ({
 
         <div className={styles.right}>
           <div className={`${styles.panel} ${styles.thinkPanel}`}>
-            <div className={styles.thinkTitle}>
-              🤖 UX 验证 Agent 正在思考...
-            </div>
-            <div
-              className={`${styles.thinkContent} ${fadeIn ? styles.thinkFadeIn : styles.thinkFadeOut}`}
-            >
-              {displayedThinking}
+            <div className={styles.thinkTitle}>🤖 UX 验证 Agent 正在思考...</div>
+            <div className={styles.thinkContent}>
+              {uxStream.trim() ? (
+                <MarkdownText text={uxStream} />
+              ) : (
+                "等待 UX 验证 Agent 输出…"
+              )}
             </div>
           </div>
           <div className={`${styles.panel} ${styles.tracePanel}`}>
             <div className={styles.traceTitle}>📊 操作轨迹</div>
             <div className={styles.traceList}>
-              {traces.map((t, i) => (
-                <div key={i} className={styles.traceItem}>
-                  {String.fromCharCode(0x2460 + i)} {t.tool} → {t.desc}
+              {traces.length > 0 ? (
+                traces.map((t, i) => (
+                  <div key={i} className={styles.traceItem}>
+                    {String.fromCharCode(0x2460 + i)} {t.tool} → {t.desc}
+                  </div>
+                ))
+              ) : (
+                <div
+                  className={styles.traceItem}
+                  data-testid="trace-empty"
+                  style={{ opacity: 0.6 }}
+                >
+                  暂无操作轨迹
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </div>

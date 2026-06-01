@@ -66,9 +66,20 @@ function applyEvent(state: AcceptanceState, evt: SSEEvent): AcceptanceState {
   } else if (evt.type === "tool_called") {
     next.currentTool = {
       toolName: String(evt.data.tool_name || ""),
-      desc: String(evt.data.desc || ""),
+      desc: String(evt.data.description || evt.data.desc || ""),
       ts: Number(evt.data.ts || Date.now() / 1000),
     };
+    // Act 1 prep steps: the backend (_acceptance.py _emit_prep_step)
+    // surfaces each deterministic preparation step — deps install,
+    // Playwright, service check — as a tool_called event tagged
+    // phase=acceptance_prep. Collect them into prepEvents so ActPrep
+    // renders real progress instead of the old hard-coded mock list.
+    if (candidateAct === 1 && phase === "acceptance_prep") {
+      const title = String(evt.data.tool_name || "准备");
+      const desc = String(evt.data.description || evt.data.desc || "");
+      const ok = evt.data.success !== false;
+      next.prepEvents = [...state.prepEvents, { title, desc, ok }];
+    }
   } else if (evt.type === "screenshot_captured") {
     const shot = {
       url: String(evt.data.url || ""),

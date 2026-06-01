@@ -54,6 +54,12 @@
   margin-bottom: 15px;
 }
 
+/* Failed / error acceptance turns the big score + grade red. */
+.scoreFail,
+.gradeFail {
+  color: #ff5a5a;
+}
+
 .tag {
   background: #3ac1b31a;
   border: 1px solid #3ac1b340;

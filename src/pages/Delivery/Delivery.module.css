@@ -1443,7 +1443,11 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  /* deliveryBox 是固定高度(height:100%)的 column flex,前面的统计头部/
+     部署卡/项目入口占满后,这里 flex:1 + min-height:0 会坍塌成 0,
+     导致 iframe 预览整块不可见。用 min-height 兜底,deliveryContainer
+     的 overflow:auto 会让整页正常滚动。 */
+  min-height: 600px;
   overflow: hidden;
 }
 
@@ -1589,7 +1593,9 @@
   display: flex;
   gap: 16px;
   flex: 1;
-  min-height: 0;
+  /* 同 pagesTabBody:固定高度父容器里 flex:1+min-height:0 会坍塌成 0,
+     导致文件树/代码预览不可见。min-height 兜底保证文件列表始终有高度。 */
+  min-height: 600px;
 }
 
 .sourceTree {
