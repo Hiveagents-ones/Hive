@@ -8,6 +8,7 @@
 import { Centrifuge } from "centrifuge";
 import type { PublicationContext } from "centrifuge";
 import { getAccessToken } from "./auth";
+import { refreshAccessToken } from "./client";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
@@ -57,13 +58,26 @@ async function fetchConnectionToken(): Promise<{
   ws_url: string;
   channel_prefix?: string;
 }> {
-  const authToken = getAccessToken();
-  const resp = await fetch(`${API_BASE_URL}/observability/centrifugo/token/`, {
-    headers: {
-      Authorization: `Bearer ${authToken}`,
-      "Content-Type": "application/json",
-    },
-  });
+  const doFetch = (authToken: string | null) =>
+    fetch(`${API_BASE_URL}/observability/centrifugo/token/`, {
+      headers: {
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        "Content-Type": "application/json",
+      },
+    });
+
+  let resp = await doFetch(getAccessToken());
+  // The Centrifugo connection token expires (~60min); the Centrifuge SDK then
+  // re-fetches it via getToken on reconnect. This raw fetch bypasses the axios
+  // 401-refresh interceptor, so a stale/expired access token would 401 forever
+  // and the client could never (re)connect — the root cause of the WS reconnect
+  // loop. Refresh the access token once and retry before giving up.
+  if (resp.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      resp = await doFetch(newToken);
+    }
+  }
   if (!resp.ok) {
     throw new Error(`Failed to get Centrifugo token: ${resp.status}`);
   }
