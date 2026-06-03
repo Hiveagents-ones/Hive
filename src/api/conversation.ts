@@ -503,78 +503,88 @@ export async function chatStream(
   // Generate stream_id for Centrifugo channel
   const streamId = crypto.randomUUID();
 
-  // Subscribe to Centrifugo channel BEFORE sending POST to avoid missing events
+  // Stream-completion gate. Resolved by the Centrifugo 'done'/'error' event, by a
+  // POST failure, or by the realtime-unavailable fallback below — so the caller
+  // (and the "sending" UI state) never hangs forever.
+  let resolveStream: () => void = () => {};
+  const streamDone = new Promise<void>((r) => { resolveStream = r; });
+  let _waitingForDesign = false;
   let centrifugoCleanup: (() => void) | undefined;
+
+  // Best-effort realtime: connect to Centrifugo and subscribe to the chat channel
+  // so streamed events render live. Runs in PARALLEL with the POST below.
+  //
+  // CRITICAL: a realtime failure (slow WS / expired token / Centrifugo down) must
+  // NEVER block the chat-stream POST. Gating the POST on the connection is what
+  // produced "ghost" conversations — a title-only conversation whose message never
+  // reached the backend, leaving the user with no response. Subscriptions are
+  // recoverable, so connecting slightly after the POST still recovers events.
+  const realtimeReady = (async (): Promise<boolean> => {
+    try {
+      // IMPORTANT: connect first so the token endpoint populates the
+      // environment-aware channel prefix (e.g. "staging.") before we build the
+      // channel name — otherwise we'd subscribe to an unprefixed channel and
+      // silently miss every publish on staging.
+      const { getRealtimeClient, subscribeToChannel, makeChannel } = await import('../api/realtime');
+      const client = await getRealtimeClient();
+      const channel = makeChannel("chat", String(conversationId), streamId);
+
+      const sub = subscribeToChannel(
+        client,
+        channel,
+        (data: Record<string, unknown>) => {
+          _dispatchChatCentrifugoMessage(data, callbacks);
+
+          const eventType = data.type as string;
+
+          // If design prototype is pending, keep subscription open
+          // until design_done/design_error arrives.
+          if (eventType === 'done') {
+            if (!_waitingForDesign) resolveStream();
+          } else if (eventType === 'feature_decisions') {
+            const decisions = data.decisions as Record<string, unknown> | undefined;
+            if (decisions?.generate_prototype || decisions?.generatePrototype) {
+              _waitingForDesign = true;
+            }
+          } else if (eventType === 'design_done' || eventType === 'design_error') {
+            _waitingForDesign = false;
+            resolveStream();
+          } else if (eventType === 'error') {
+            resolveStream();
+          }
+        },
+      );
+      centrifugoCleanup = sub.cleanup;
+
+      // Give the subscription a brief moment to confirm, but don't block long.
+      await Promise.race([
+        sub.ready.catch(() => {}),
+        new Promise<void>((r) => setTimeout(r, 2000)),
+      ]);
+      return true;
+    } catch (err) {
+      // Realtime unavailable — proceed without live streaming. The message is
+      // still delivered by the POST below and persisted server-side.
+      console.warn('[chatStream] realtime unavailable, sending without live stream:', err);
+      return false;
+    }
+  })();
+
+  // Always fire the POST — independent of the realtime connection above.
+  const requestBody: Record<string, unknown> = {
+    content,
+    stream_id: streamId,
+  };
+  if (fileIds && fileIds.length > 0) {
+    requestBody.file_ids = fileIds;
+  }
+  if (selectedElements && selectedElements.length > 0) {
+    requestBody.selected_elements = selectedElements;
+  }
+
+  let postOk = false;
   try {
-    // IMPORTANT: connect first so the token endpoint populates the
-    // environment-aware channel prefix (e.g. "staging.") before we
-    // build the channel name. Otherwise the very first chat-stream call
-    // after a hard refresh subscribes to an unprefixed channel and
-    // silently misses every publish on staging.
-    const { getRealtimeClient, subscribeToChannel, makeChannel } = await import('../api/realtime');
-    const client = await getRealtimeClient();
-    const channel = makeChannel("chat", String(conversationId), streamId);
-
-    // Track stream completion
-    let resolveStream: () => void;
-    const streamDone = new Promise<void>((r) => { resolveStream = r; });
-    let _waitingForDesign = false;
-
-    // Subscribe — assign cleanup outside the Promise executor for TS control flow
-    const sub = subscribeToChannel(
-      client,
-      channel,
-      (data: Record<string, unknown>) => {
-        _dispatchChatCentrifugoMessage(data, callbacks);
-
-        const eventType = data.type as string;
-
-        // If design prototype is pending, keep subscription open
-        // until design_done/design_error arrives.
-        if (eventType === 'done') {
-          // decisions field is parsed but only used to detect design_prototype flow
-          void (data as Record<string, unknown>).decisions;
-          // Check if we already received a feature_decisions with generate_prototype
-          if (_waitingForDesign) {
-            // Don't close yet — design events still coming
-          } else {
-            resolveStream!();
-          }
-        } else if (eventType === 'feature_decisions') {
-          const decisions = data.decisions as Record<string, unknown> | undefined;
-          if (decisions?.generate_prototype || decisions?.generatePrototype) {
-            _waitingForDesign = true;
-          }
-        } else if (eventType === 'design_done' || eventType === 'design_error') {
-          _waitingForDesign = false;
-          resolveStream!();
-        } else if (eventType === 'error') {
-          resolveStream!();
-        }
-      },
-    );
-    centrifugoCleanup = sub.cleanup;
-
-    // Wait for subscription to be confirmed before triggering backend.
-    // Use timeout to avoid blocking if Centrifugo has no subscribe proxy.
-    await Promise.race([
-      sub.ready.catch(() => {}),
-      new Promise<void>((r) => setTimeout(r, 2000)),
-    ]);
-
-    // Fire the POST request to trigger backend processing
-    const requestBody: Record<string, unknown> = {
-      content,
-      stream_id: streamId,
-    };
-    if (fileIds && fileIds.length > 0) {
-      requestBody.file_ids = fileIds;
-    }
-    if (selectedElements && selectedElements.length > 0) {
-      requestBody.selected_elements = selectedElements;
-    }
-
-    fetch(
+    const response = await fetch(
       `${API_BASE_URL}/conversations/${conversationId}/chat-stream/`,
       {
         method: "POST",
@@ -584,26 +594,34 @@ export async function chatStream(
         },
         body: JSON.stringify(requestBody),
       }
-    ).then(async (response) => {
-      if (!response.ok) {
-        const error = await response.text();
-        callbacks.onError?.(`HTTP ${response.status}: ${error}`);
-        resolveStream!();
-      }
-    }).catch((err) => {
-      callbacks.onError?.(err instanceof Error ? err.message : String(err));
-      resolveStream!();
-    });
-
-    // Wait for stream to complete
-    await streamDone;
-  } catch (err) {
-    callbacks.onError?.(
-      `Centrifugo connection failed: ${err instanceof Error ? err.message : String(err)}`
     );
-  } finally {
-    centrifugoCleanup?.();
+    if (response.ok) {
+      postOk = true;
+    } else {
+      const error = await response.text();
+      callbacks.onError?.(`HTTP ${response.status}: ${error}`);
+      resolveStream();
+    }
+  } catch (err) {
+    callbacks.onError?.(err instanceof Error ? err.message : String(err));
+    resolveStream();
   }
+
+  // Wait for the realtime attempt to settle (so cleanup is assigned and we know
+  // whether live streaming is available), without ever blocking the POST.
+  const rtOk = await realtimeReady;
+
+  // POST went through but realtime never came up → no 'done' event will arrive.
+  // Tell the user their message was sent and release the gate so the UI doesn't
+  // stay stuck on "sending"; the reply is produced server-side and appears on
+  // reopening the conversation.
+  if (postOk && !rtOk) {
+    callbacks.onError?.('消息已发送，但实时连接异常，请刷新页面查看回复');
+    resolveStream();
+  }
+
+  await streamDone;
+  centrifugoCleanup?.();
 }
 
 /**
