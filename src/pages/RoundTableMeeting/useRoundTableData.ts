@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import apiClient from '@/api/client';
 import { keysToCamelCase } from '@/api/utils';
 import { getRealtimeClient, makeChannel, subscribeToChannel } from '@/api/realtime';
+import { isTransientPhase } from '@/utils/roundPhaseNav';
 import type {
   TopologyResponse,
   TopologyUpdateEvent,
@@ -481,7 +482,12 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
                         : prev.currentInnerRound,
                     progress: {
                       ...(prev.progress ?? { currentPhase: "" }),
-                      currentPhase: nextPhase,
+                      // Transient activity tags (cli_activity / usage_update)
+                      // carry only a message — keep the last real stage so the
+                      // stage indicator and phase-driven nav don't flap.
+                      currentPhase: isTransientPhase(nextPhase)
+                        ? (prev.progress?.currentPhase ?? "")
+                        : nextPhase,
                       currentAgent:
                         (msg.current_agent as string) ||
                         prev.progress?.currentAgent,

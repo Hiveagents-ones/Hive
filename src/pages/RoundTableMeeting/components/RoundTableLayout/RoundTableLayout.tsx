@@ -24,6 +24,10 @@ import {
   type RoundTableLayoutContextValue,
 } from "./context";
 import { toChineseNum } from "./utils";
+import {
+  computeRoundNavTarget,
+  type RoundNavTarget,
+} from "@/utils/roundPhaseNav";
 import styles from "./RoundTableLayout.module.css";
 
 const PHASE_TO_STAGE_IDX: Record<string, number> = {
@@ -283,6 +287,35 @@ export const RoundTableLayout = ({
       cancelled = true;
     };
   }, [roundId]);
+
+  // === 会议室 ↔ 办公室 自动跳转 ============================================
+  // 2c07e23 删除了「立即执行 / 散会」按钮、改成后端自动驱动,却没补上页面切换,
+  // 用户共识完成后被卡在会议室。改由 round 阶段驱动 tab:
+  //   - 共识阶段          → 停在会议室(不强制跳)
+  //   - 进入执行/构建阶段  → 办公室 —— 除非有待审批的 skill 申请
+  //   - 验收阶段          → 回会议室
+  // 「不用申请就不等待、有申请则等待」: purchaseModalVisible 表示存在待用户签字的
+  // 技能审批单,有则 computeRoundNavTarget 返回 null(留在会议室),批完(弹窗关闭)
+  // 再跳办公室。current_phase 已在 pubsub / useRoundTableData 去除 cli_activity
+  // 噪声,可直接驱动。ref 在(重新)挂载时按当前真实阶段初始化、仅在阶段切换时
+  // 导航,故手动切 tab / 刷新都不会被强制弹走。
+  const autoNavTargetRef = useRef<RoundNavTarget | undefined>(undefined);
+  useEffect(() => {
+    if (!roundId || !currentPhase) return;
+    const target = computeRoundNavTarget(currentPhase, purchaseModalVisible);
+    if (target === "ignore") return;
+    if (autoNavTargetRef.current === undefined) {
+      autoNavTargetRef.current = target;
+      return;
+    }
+    if (target === autoNavTargetRef.current) return;
+    autoNavTargetRef.current = target;
+    if (target === "office" && activeTab !== "office") {
+      navigate(`/workSpace/${roundId}`);
+    } else if (target === "meeting" && activeTab !== "meeting") {
+      navigate(`/round/${roundId}`);
+    }
+  }, [roundId, currentPhase, purchaseModalVisible, activeTab, navigate]);
 
   const {
     notifications,
