@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
-import { Button, message } from "antd";
+import { message } from "antd";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { useChatStreamStore } from "../../store/chatStreamStore";
 import useLaunchSequence from "@/hooks/useLaunchSequence";
-import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import { PricingModal } from "@/components";
 import { getQuota } from "@/api/tenant";
 import styles from "./CouplingModule.module.css";
+import LaunchGate from "./LaunchGate";
 
 // 后端 coupling_estimate.expected_convergence 是字符串区间 (如 "96-100%" / "85-95%")。
 // score 用于进度条滑块位置 (区间中位数,避免简单项目永远 100%);
@@ -235,20 +235,7 @@ export default function CouplingModule() {
           </div>
         </div>
       </div>
-      <div className={styles.confirmButtonWrapper}>
-        <Button
-          className={styles.confirmButton}
-          onClick={handleConfirm}
-          disabled={!conversationId}
-        >
-          <img
-            src={couplingBtnIcon}
-            alt="icon"
-            className={styles.confirmButtonIcon}
-          />
-          确认开始
-        </Button>
-      </div>
+      <LaunchGate onConfirm={handleConfirm} />
 
       {showModal && (
         <div
