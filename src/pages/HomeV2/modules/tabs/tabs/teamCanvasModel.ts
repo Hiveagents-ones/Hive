@@ -1,11 +1,26 @@
 import type { Node, Edge } from '@xyflow/react';
 
-/** Number of distinct role colors (maps to --color-chart-1..5). */
-export const ROLE_COLOR_COUNT = 5;
+/**
+ * Cohesive cool-tone palette for team roles. Anchored on the brand teal and
+ * kept within the teal/blue/indigo family on purpose: roles belong to one
+ * team, so their colors should read as related. Warm/status-loaded hues
+ * (red, orange, yellow) are deliberately excluded to avoid "error/warning"
+ * ambiguity.
+ */
+export const ROLE_PALETTE = [
+  '#14c9c9', // teal (brand)
+  '#3b82f6', // blue
+  '#6366f1', // indigo
+  '#14b8a6', // teal-green
+  '#0891b2', // deep cyan
+];
 
-/** Stable CSS color token for a role by index (cycles every 5). */
-export function roleColorVar(index: number): string {
-  return `var(--color-chart-${(index % ROLE_COLOR_COUNT) + 1})`;
+/** Number of distinct role colors before the palette cycles. */
+export const ROLE_COLOR_COUNT = ROLE_PALETTE.length;
+
+/** Stable color for a role by index (cycles through ROLE_PALETTE). */
+export function roleColor(index: number): string {
+  return ROLE_PALETTE[index % ROLE_PALETTE.length];
 }
 
 export interface TeamRoleInput {
@@ -84,7 +99,7 @@ export function buildTeamGraph(
 
   const ownerColors = new Map<string, string[]>();
   roles.forEach((role, j) => {
-    const color = roleColorVar(j);
+    const color = roleColor(j);
     role.assignedRequirementIds.forEach((rid) => {
       if (centerById.has(rid)) {
         const arr = ownerColors.get(rid) ?? [];
@@ -125,7 +140,7 @@ export function buildTeamGraph(
       .filter((x): x is number => typeof x === 'number');
     const center =
       xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : roleFallback[j];
-    const color = roleColorVar(j);
+    const color = roleColor(j);
     nodes.push({
       id: `role-${j}`,
       type: 'role',

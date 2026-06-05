@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { roleColorVar, buildTeamGraph, computeHighlight, ROLE_COLOR_COUNT } from './teamCanvasModel';
+import { roleColor, buildTeamGraph, computeHighlight, ROLE_COLOR_COUNT } from './teamCanvasModel';
 
-describe('roleColorVar', () => {
-  it('maps index to chart token, 1-based', () => {
-    expect(roleColorVar(0)).toBe('var(--color-chart-1)');
-    expect(roleColorVar(2)).toBe('var(--color-chart-3)');
+describe('roleColor', () => {
+  it('maps index to the cohesive cool palette', () => {
+    expect(roleColor(0)).toBe('#14c9c9');
+    expect(roleColor(2)).toBe('#6366f1');
   });
   it('cycles every ROLE_COLOR_COUNT', () => {
-    expect(roleColorVar(ROLE_COLOR_COUNT)).toBe('var(--color-chart-1)');
-    expect(roleColorVar(ROLE_COLOR_COUNT + 1)).toBe('var(--color-chart-2)');
+    expect(roleColor(ROLE_COLOR_COUNT)).toBe('#14c9c9');
+    expect(roleColor(ROLE_COLOR_COUNT + 1)).toBe('#3b82f6');
   });
 });
 
@@ -43,17 +43,17 @@ describe('buildTeamGraph', () => {
     const { nodes } = buildTeamGraph(roles, reqs, 600);
     const r1 = nodes.find((n) => n.id === 'req-1')!;
     const r3 = nodes.find((n) => n.id === 'req-3')!;
-    expect((r1.data as { ownerColors: string[] }).ownerColors).toEqual(['var(--color-chart-1)']);
-    expect((r3.data as { ownerColors: string[] }).ownerColors).toEqual(['var(--color-chart-2)']);
+    expect((r1.data as { ownerColors: string[] }).ownerColors).toEqual(['#14c9c9']);
+    expect((r3.data as { ownerColors: string[] }).ownerColors).toEqual(['#3b82f6']);
   });
   it('colors role node + its edges by role color', () => {
     const { nodes, edges } = buildTeamGraph(roles, reqs, 600);
     const role0 = nodes.find((n) => n.id === 'role-0')!;
-    expect((role0.data as { color: string }).color).toBe('var(--color-chart-1)');
+    expect((role0.data as { color: string }).color).toBe('#14c9c9');
     const e = edges.find((x) => x.id === 'e-1-0')!;
     expect(e.source).toBe('req-1');
     expect(e.target).toBe('role-0');
-    expect((e.style as { stroke: string }).stroke).toBe('var(--color-chart-1)');
+    expect((e.style as { stroke: string }).stroke).toBe('#14c9c9');
   });
   it('aligns a role to the centroid x of its assigned reqs', () => {
     const { nodes } = buildTeamGraph(roles, reqs, 600);
@@ -78,8 +78,8 @@ describe('buildTeamGraph', () => {
     const { nodes } = buildTeamGraph(sharedRoles, reqs, 600);
     const r1 = nodes.find((n) => n.id === 'req-1')!;
     expect((r1.data as { ownerColors: string[] }).ownerColors).toEqual([
-      'var(--color-chart-1)',
-      'var(--color-chart-2)',
+      '#14c9c9',
+      '#3b82f6',
     ]);
   });
   it('creates orphan role at fallback and skips edges to missing reqs', () => {
