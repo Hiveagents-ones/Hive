@@ -1,0 +1,108 @@
+.launchGate {
+  display: flex;
+  align-items: center;
+  justify-content: center; /* 居中收缩:bar 缩窄时停在中央 */
+  margin-top: 32px;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--color-fill-secondary, #f0f1f3);
+  cursor: not-allowed;
+  overflow: hidden;
+  transition: width 350ms ease-in-out, background-color 350ms ease-in-out;
+}
+
+.barReady {
+  width: 140px; /* 与原 confirmButton 宽度一致 */
+  background-color: var(--color-brand-primary);
+  cursor: default;
+}
+
+.checklist {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  opacity: 1;
+  transition: opacity 150ms ease;
+}
+
+.barReady .checklist {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.chipReady {
+  color: var(--color-success, #3cbc80);
+}
+
+.chipPending {
+  color: var(--color-text-tertiary, #99a1b0);
+}
+
+.chipCheck {
+  font-weight: 700;
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: launchGateSpin 0.8s linear infinite;
+}
+
+@keyframes launchGateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.confirmButton {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 140px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--color-brand-primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease 150ms; /* 渐显晚于收缩起步 */
+}
+
+.barReady .confirmButton {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.confirmButton:disabled {
+  cursor: not-allowed;
+}
+
+.confirmButtonIcon {
+  width: 14px;
+  height: 14px;
+}
