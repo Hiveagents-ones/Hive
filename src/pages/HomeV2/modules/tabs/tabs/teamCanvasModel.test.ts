@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { roleColorVar, buildTeamGraph, ROLE_COLOR_COUNT } from './teamCanvasModel';
+import { roleColorVar, buildTeamGraph, computeHighlight, ROLE_COLOR_COUNT } from './teamCanvasModel';
 
 describe('roleColorVar', () => {
   it('maps index to chart token, 1-based', () => {
@@ -69,5 +69,42 @@ describe('buildTeamGraph', () => {
     const { edges } = buildTeamGraph(roles, reqs, 600);
     expect(edges.find((e) => e.id === 'e-root-1')).toBeTruthy();
     expect(edges.filter((e) => e.source === 'root')).toHaveLength(3);
+  });
+});
+
+describe('computeHighlight', () => {
+  const roles = [
+    { name: '前端', brief: 'b1', assignedRequirementIds: ['1', '2'] },
+    { name: '后端', brief: 'b2', assignedRequirementIds: ['3'] },
+  ];
+  const reqs = [
+    { id: '1', content: 'r1' },
+    { id: '2', content: 'r2' },
+    { id: '3', content: 'r3' },
+  ];
+  const { nodes, edges } = buildTeamGraph(roles, reqs, 600);
+
+  it('returns empty sets when nothing hovered', () => {
+    const hl = computeHighlight(null, nodes, edges);
+    expect(hl.activeNodeIds.size).toBe(0);
+    expect(hl.activeEdgeIds.size).toBe(0);
+  });
+  it('hovering a role activates its edges, owned reqs and root', () => {
+    const hl = computeHighlight('role-0', nodes, edges);
+    expect(hl.activeNodeIds.has('role-0')).toBe(true);
+    expect(hl.activeNodeIds.has('req-1')).toBe(true);
+    expect(hl.activeNodeIds.has('req-2')).toBe(true);
+    expect(hl.activeNodeIds.has('req-3')).toBe(false);
+    expect(hl.activeNodeIds.has('root')).toBe(true);
+    expect(hl.activeEdgeIds.has('e-1-0')).toBe(true);
+    expect(hl.activeEdgeIds.has('e-root-1')).toBe(true);
+    expect(hl.activeEdgeIds.has('e-3-1')).toBe(false);
+  });
+  it('hovering a req activates its roles and edges', () => {
+    const hl = computeHighlight('req-3', nodes, edges);
+    expect(hl.activeNodeIds.has('req-3')).toBe(true);
+    expect(hl.activeNodeIds.has('role-1')).toBe(true);
+    expect(hl.activeNodeIds.has('role-0')).toBe(false);
+    expect(hl.activeEdgeIds.has('e-3-1')).toBe(true);
   });
 });

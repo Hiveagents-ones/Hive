@@ -149,3 +149,49 @@ export function buildTeamGraph(
 
   return { nodes, edges };
 }
+
+export interface HighlightResult {
+  activeNodeIds: Set<string>;
+  activeEdgeIds: Set<string>;
+}
+
+/** Given the hovered node id, derive which nodes/edges stay in focus. Pure. */
+export function computeHighlight(
+  hoveredId: string | null,
+  _nodes: Node[],
+  edges: Edge[],
+): HighlightResult {
+  const activeNodeIds = new Set<string>();
+  const activeEdgeIds = new Set<string>();
+  if (!hoveredId || hoveredId === 'root') {
+    return { activeNodeIds, activeEdgeIds };
+  }
+  if (hoveredId.startsWith('role-')) {
+    activeNodeIds.add(hoveredId);
+    activeNodeIds.add('root');
+    edges.forEach((e) => {
+      if (e.target === hoveredId) {
+        activeEdgeIds.add(e.id);
+        activeNodeIds.add(e.source);
+      }
+    });
+    edges.forEach((e) => {
+      if (e.source === 'root' && activeNodeIds.has(e.target)) {
+        activeEdgeIds.add(e.id);
+      }
+    });
+  } else if (hoveredId.startsWith('req-')) {
+    activeNodeIds.add(hoveredId);
+    activeNodeIds.add('root');
+    edges.forEach((e) => {
+      if (e.source === hoveredId) {
+        activeEdgeIds.add(e.id);
+        activeNodeIds.add(e.target);
+      }
+      if (e.source === 'root' && e.target === hoveredId) {
+        activeEdgeIds.add(e.id);
+      }
+    });
+  }
+  return { activeNodeIds, activeEdgeIds };
+}
