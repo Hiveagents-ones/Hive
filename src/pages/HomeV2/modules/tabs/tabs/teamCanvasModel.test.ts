@@ -70,6 +70,38 @@ describe('buildTeamGraph', () => {
     expect(edges.find((e) => e.id === 'e-root-1')).toBeTruthy();
     expect(edges.filter((e) => e.source === 'root')).toHaveLength(3);
   });
+  it('accumulates ownerColors in ascending role index order when shared', () => {
+    const sharedRoles = [
+      { name: '前端', brief: 'b1', assignedRequirementIds: ['1', '2'] },
+      { name: '后端', brief: 'b2', assignedRequirementIds: ['1', '3'] },
+    ];
+    const { nodes } = buildTeamGraph(sharedRoles, reqs, 600);
+    const r1 = nodes.find((n) => n.id === 'req-1')!;
+    expect((r1.data as { ownerColors: string[] }).ownerColors).toEqual([
+      'var(--color-chart-1)',
+      'var(--color-chart-2)',
+    ]);
+  });
+  it('creates orphan role at fallback and skips edges to missing reqs', () => {
+    const orphanRoles = [
+      { name: '前端', brief: 'b1', assignedRequirementIds: ['1', '2'] },
+      { name: '幽灵', brief: 'b2', assignedRequirementIds: ['999'] },
+    ];
+    const { nodes, edges } = buildTeamGraph(orphanRoles, reqs, 600);
+    const role1 = nodes.find((n) => n.id === 'role-1')!;
+    expect(role1).toBeTruthy();
+    // role-1 has no resolvable reqs -> falls back to spreadCenters(2, 600)[1] = 540, x = 540 - 220/2
+    expect(role1.position.x).toBeCloseTo(540 - 220 / 2, 5);
+    expect(edges.find((e) => e.id === 'e-999-1')).toBeUndefined();
+  });
+  it('keeps req x positions strictly increasing under narrow width', () => {
+    const { nodes } = buildTeamGraph(roles, reqs, 50);
+    const xs = ['req-1', 'req-2', 'req-3'].map(
+      (id) => nodes.find((n) => n.id === id)!.position.x,
+    );
+    expect(xs[0]).toBeLessThan(xs[1]);
+    expect(xs[1]).toBeLessThan(xs[2]);
+  });
 });
 
 describe('computeHighlight', () => {

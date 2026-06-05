@@ -65,7 +65,7 @@ export function buildTeamGraph(
   if (roles.length === 0 || reqs.length === 0) {
     return { nodes: [], edges: [] };
   }
-  const w = width > 0 ? width : 600;
+  const w = width > 0 ? Math.max(width, 320) : 600;
   const nodes: Node[] = [];
   const edges: Edge[] = [];
 
