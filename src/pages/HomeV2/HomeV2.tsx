@@ -5,7 +5,7 @@ import "@/pages/HomePage/HomePage.css";
 import "@/components/RequirementsLayout/RequirementsLayout.css";
 import { HeaderSearch, HeaderDock, TwoLevelSidebar } from "@/components";
 import { DashboardGrid } from "./DashboardGrid";
-import { useChatStreamStore } from "./store/chatStreamStore";
+import { useChatStreamStore, teamPlanToRoles } from "./store/chatStreamStore";
 import * as conversationApi from "@/api/conversation";
 import { projectApi } from "@/api";
 import { listDesignSessions } from "@/api/design";
@@ -46,6 +46,7 @@ export default function HomeV2() {
       try {
         let conv;
         let projectId: number | null = null;
+        let teamPlan: unknown = null;
         if (stateConvId) {
           conv = await conversationApi.getConversation(stateConvId);
           projectId = conv.project ?? null;
@@ -54,12 +55,27 @@ export default function HomeV2() {
           if (!proj.mainConversation) return;
           conv = await conversationApi.getConversation(proj.mainConversation);
           projectId = proj.id;
+          teamPlan = proj.teamPlan;
         } else {
           return;
         }
         if (cancelled) return;
         // 1. 还原 messages + requirements + blueprint(来自 conv.completenessAssessment)
         useChatStreamStore.getState().hydrateFromConversation(conv);
+
+        // 1b. 还原团队估算:团队 tab 只认 store.teamEstimate,而它仅由实时 SSE 填充。
+        //     重开历史项目时从持久化的 Project.team_plan 回填,否则团队 tab 不渲染。
+        if (teamPlan == null && projectId != null) {
+          try {
+            const proj = await projectApi.getProject(projectId);
+            teamPlan = proj.teamPlan;
+          } catch {
+            // 非致命:拿不到就让团队 tab 保持隐藏
+          }
+        }
+        if (!cancelled && teamPlan != null) {
+          useChatStreamStore.getState().hydrateTeamEstimate(teamPlanToRoles(teamPlan));
+        }
 
         // 2. 还原 design session — 后端 filter 不可靠,client 端按 conversation id 过滤,
         //    取 updated_at 最新一条 session 写入 store(viewer 自动 GET state)

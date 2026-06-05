@@ -97,7 +97,28 @@ export interface ChatStreamActions {
   setTeamEstimating(): void;
   appendRole(role: EstimatedRole): void;
   finishTeamEstimate(error: string): void;
+  hydrateTeamEstimate(roles: EstimatedRole[]): void;
   setProjectId(id: number): void;
+}
+
+/**
+ * Map a persisted ``Project.team_plan`` (api.team_estimator output, already
+ * camelCased by the API client) into ``EstimatedRole[]`` so a reopened project
+ * can re-render the 团队 tab from persisted data — the live SSE estimate is not
+ * replayed on load. Defensive against shape drift / dirty rows.
+ */
+export function teamPlanToRoles(raw: unknown): EstimatedRole[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
+    .map((r) => ({
+      name: typeof r.name === 'string' ? r.name : '',
+      brief: typeof r.brief === 'string' ? r.brief : '',
+      assignedRequirementIds: Array.isArray(r.assignedRequirementIds)
+        ? r.assignedRequirementIds.map((x) => String(x))
+        : [],
+    }))
+    .filter((r) => r.name.length > 0);
 }
 
 // The inner store only holds state; actions live outside so they survive
@@ -265,6 +286,10 @@ const _actions: ChatStreamActions = {
 
   finishTeamEstimate: (error) => _set((s) => ({
     teamEstimate: { ...s.teamEstimate, isEstimating: false, error },
+  })),
+
+  hydrateTeamEstimate: (roles) => _set(() => ({
+    teamEstimate: { isEstimating: false, roles, error: '' },
   })),
 
   setProjectId: (id) => _set(() => ({ projectId: id })),
