@@ -29,7 +29,7 @@
   background: linear-gradient(
     135deg,
     var(--color-brand-primary, #14c9c9),
-    color-mix(in oklch, var(--color-brand-primary, #14c9c9) 70%, black)
+    color-mix(in srgb, var(--color-brand-primary, #14c9c9) 70%, black)
   );
   color: var(--color-text-inverse, #ffffff);
   padding: 12px 22px;
@@ -101,7 +101,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: color-mix(in oklch, var(--role-color, #14c9c9) 16%, transparent);
+  background: color-mix(in srgb, var(--role-color, #14c9c9) 16%, transparent);
 }
 
 .roleHeader::before {
@@ -116,7 +116,8 @@
 .roleName {
   font-size: 14px;
   font-weight: 600;
-  color: color-mix(in oklch, var(--role-color, #14c9c9) 78%, black);
+  color: var(--role-color, #14c9c9);
+  color: color-mix(in srgb, var(--role-color, #14c9c9) 78%, black);
 }
 
 .roleBrief {
