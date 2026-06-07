@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { AcceptanceDrawer } from "./AcceptanceDrawer";
+import styles from "./AcceptanceDrawer.module.css";
 
 vi.mock("./useAcceptanceData", () => ({
   useAcceptanceData: () => ({
@@ -23,9 +24,15 @@ vi.mock("./useAcceptanceData", () => ({
 }));
 
 describe("AcceptanceDrawer", () => {
-  it("hides the drawer body when open=false", () => {
-    render(<AcceptanceDrawer roundId="rid-1" innerRound={1} open={false} />);
-    expect(screen.queryByTestId("acceptance-drawer")).toBeNull();
+  it("stays mounted but collapsed when open=false", () => {
+    const { container } = render(
+      <AcceptanceDrawer roundId="rid-1" innerRound={1} open={false} />,
+    );
+    // Since 835ca73 (验收抽屉自动展开) the drawer stays mounted while closed so
+    // its auto-open listener can fire; the collapsed state is conveyed by the
+    // wrapperClosed modifier on the root element, not by unmounting.
+    expect(screen.getByTestId("acceptance-drawer")).toBeTruthy();
+    expect(container.firstChild).toHaveClass(styles.wrapperClosed);
   });
 
   it("renders progress steps and the current act with no mock content", () => {
