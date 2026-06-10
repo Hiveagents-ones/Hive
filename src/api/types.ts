@@ -76,6 +76,9 @@ export type ProjectPhase =
   | "working"
   | "delivery";
 
+export type ArtifactType = "web" | "document" | "code" | "design" | "";
+export type DeploymentTopology = "static" | "server" | "multi_service" | "";
+
 export interface Project {
   id: number;
   name: string;
@@ -88,6 +91,9 @@ export interface Project {
   creditsUsage: number;
   totalCost: number;
   progress: number;
+  // AA-classified deliverable shape (empty when AA did not classify).
+  artifactType: ArtifactType;
+  deploymentTopology: DeploymentTopology;
   // 执行数据快照
   latestExecutionRoundId: string | null;
   executionSnapshot: ExecutionSnapshot | null;
@@ -182,6 +188,8 @@ export interface ProjectListItem {
   memberCount: number;
   progress: number;
   totalCost: number;
+  artifactType: ArtifactType;
+  deploymentTopology: DeploymentTopology;
   // 执行数据快照
   latestExecutionRoundId: string | null;
   executionSnapshot: ExecutionSnapshot | null;
