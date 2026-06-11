@@ -39,6 +39,8 @@ describe("computeRoundNavTarget", () => {
   it("init / terminal phases do not force navigation", () => {
     expect(computeRoundNavTarget("init", false)).toBe(null);
     expect(computeRoundNavTarget("queued", false)).toBe(null);
+    // planning(规划任务图)有时在排队期就出现 — 不应提前弹去办公室
+    expect(computeRoundNavTarget("planning", false)).toBe(null);
     expect(computeRoundNavTarget("completed", false)).toBe(null);
     expect(computeRoundNavTarget("failed", false)).toBe(null);
   });

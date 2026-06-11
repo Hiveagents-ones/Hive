@@ -38,7 +38,15 @@ export const AcceptanceDrawer: React.FC<Props> = ({
       ? Math.max(parseInt(saved, 10), state.currentAct)
       : state.currentAct;
   });
-  const displayAct = Math.max(state.currentAct, localAct);
+  // 用户点击幕标签的显式选择（回看）。null = 跟随自动推进。直播推进
+  // (currentAct 变化)时清空选择,回到跟随模式,避免用户停在旧幕错过直播。
+  const [viewAct, setViewAct] = useState<number | null>(null);
+  const autoAct = Math.max(state.currentAct, localAct);
+  const displayAct = viewAct ?? autoAct;
+
+  useEffect(() => {
+    setViewAct(null);
+  }, [state.currentAct]);
 
   // True once any real acceptance signal has arrived on the events stream.
   const hasAcceptanceActivity =
@@ -68,6 +76,8 @@ export const AcceptanceDrawer: React.FC<Props> = ({
   const handleSetLocalAct = (v: number) => {
     setLocalAct(v);
     localStorage.setItem(storageKey, String(v));
+    // 各幕「继续」按钮 = 回到主线推进,清掉回看选择
+    setViewAct(null);
   };
 
   return (
@@ -97,6 +107,8 @@ export const AcceptanceDrawer: React.FC<Props> = ({
               const step = idx + 1;
               const done = step < displayAct;
               const active = step === displayAct;
+              // 已到达过的幕(≤autoAct)可点击回看;未来幕不可偷看
+              const clickable = step <= autoAct;
               const dotColor = done ? "#3bc1b3" : active ? "#4A9EFF" : "#84aaaa";
               const textColor = done ? "#3bc1b3" : active ? "#4A9EFF" : "#84aaaa";
               return (
@@ -104,6 +116,13 @@ export const AcceptanceDrawer: React.FC<Props> = ({
                   key={step}
                   className={styles.progressItem}
                   data-testid={`progress-step-${step}`}
+                  onClick={
+                    clickable
+                      ? () => setViewAct(step === autoAct ? null : step)
+                      : undefined
+                  }
+                  style={clickable ? { cursor: "pointer" } : undefined}
+                  role={clickable ? "button" : undefined}
                 >
                   <span
                     className={styles.progressDot}

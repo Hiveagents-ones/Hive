@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { AcceptanceDrawer } from "./AcceptanceDrawer";
 import styles from "./AcceptanceDrawer.module.css";
 
@@ -45,5 +45,18 @@ describe("AcceptanceDrawer", () => {
     expect(screen.getAllByText(/UX真人秀/).length).toBeGreaterThan(0);
     expect(screen.getByText("等待截图...")).toBeTruthy();
     expect(screen.queryByText(/点击登录按钮/)).toBeNull();
+  });
+
+  it("clicking a past act tab reviews it; future acts stay locked", () => {
+    render(<AcceptanceDrawer roundId="rid-2" innerRound={1} open={true} />);
+    // currentAct=3 → 点第2幕回看,应渲染双线作战的空态
+    fireEvent.click(screen.getByTestId("progress-step-2"));
+    expect(screen.getByText(/等待代码审查启动/)).toBeTruthy();
+    // 点第5幕(未来)不应切换 — 仍停留在第2幕
+    fireEvent.click(screen.getByTestId("progress-step-5"));
+    expect(screen.getByText(/等待代码审查启动/)).toBeTruthy();
+    // 点回当前幕(3)恢复跟随
+    fireEvent.click(screen.getByTestId("progress-step-3"));
+    expect(screen.getByText("等待截图...")).toBeTruthy();
   });
 });

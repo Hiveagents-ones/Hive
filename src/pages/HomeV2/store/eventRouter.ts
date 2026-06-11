@@ -1,5 +1,6 @@
 import type { ChatStreamCallbacks } from '@/api/conversation';
 import { useChatStreamStore } from './chatStreamStore';
+import { cleanRequirementContent } from './cleanRequirementContent';
 
 /**
  * 1:1 把 chatStream 回调路由到 store actions。
@@ -39,7 +40,9 @@ export function buildEventRouter(): ChatStreamCallbacks {
       const existing = s().requirements.items.find(r => r.id === id);
       s().endRequirement(id, {
         id,
-        content: existing?.content ?? '',
+        // token 累积值可能是整段 JSON（onRequirement 未到达时）——
+        // 落库前清洗成人类可读文本
+        content: cleanRequirementContent(existing?.content ?? ''),
         type: existing?.type ?? 'requirement',
         isImplicit: data.isImplicit ?? existing?.isImplicit ?? false,
         deliveryStandards: existing?.deliveryStandards ?? [],

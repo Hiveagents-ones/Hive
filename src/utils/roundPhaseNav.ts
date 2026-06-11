@@ -36,7 +36,6 @@ export function isTransientPhase(phaseRaw: string | null | undefined): boolean {
 const EXECUTION_PHASES: ReadonlySet<string> = new Set([
   "executing",
   "working",
-  "planning",
   "launching",
   "merging",
   "uploading",
@@ -62,6 +61,10 @@ const NEUTRAL_PHASES: ReadonlySet<string> = new Set([
   "initializing",
   "queued",
   "pending",
+  // planning(规划任务图)出现在 R5 之后、首个任务执行之前，部分轮次
+  // 还会在排队期提前出现 —— 实测会把还在看共识的用户提前弹进空白
+  // 办公室。保持中立，等 executing 再拉人。
+  "planning",
   "preparing",
   "ecs_starting",
   "ecs_started",

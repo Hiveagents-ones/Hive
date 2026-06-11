@@ -585,6 +585,27 @@ export function useRoundTableData(roundId: string | null): RoundTableData {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundId]);
 
+  // Polling fallback — resubscribe / visibility refetches don't cover
+  // the "socket looks healthy but events stopped applying" case
+  // (observed live 2026-06-11: backend entered executing while the
+  // visible kanban sat on the planning snapshot for 4 minutes until a
+  // manual refresh). Refetch the snapshot every 30s while the round is
+  // in an active phase and the tab is visible.
+  const pollPhaseRef = useRef<string>('');
+  pollPhaseRef.current = round?.progress?.currentPhase ?? '';
+  useEffect(() => {
+    if (!roundId) return;
+    const TERMINAL = ['completed', 'failed', 'cancelled', 'delivery'];
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      const p = pollPhaseRef.current.toLowerCase();
+      if (p && TERMINAL.includes(p)) return;
+      fetchAll();
+    }, 30_000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundId]);
+
   return {
     loading,
     error,
