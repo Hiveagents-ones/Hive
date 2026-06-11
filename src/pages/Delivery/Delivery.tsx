@@ -45,6 +45,7 @@ interface RawAcceptanceMap {
 }
 import { useAppContext } from "@/contexts/AppContext";
 import ReactMarkdown from "react-markdown";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import Loading from "@/components/Loading/Loading";
 import DownLoadButton from "@/components/DownLoadButton/DownLoadButton";
 import PageTransition from "@/components/PageTransition/PageTransition";
@@ -337,7 +338,17 @@ const Delivery = () => {
 
   // 选择文件进行预览
   const handleSelectArtifact = useCallback(
-    async (artifact: ExecutionArtifact) => {
+    async (
+      artifact: ExecutionArtifact,
+      // Optional override — fetchData has the fresh previewData in a
+      // local variable BEFORE the previewSession state actually commits,
+      // and the useCallback closure still references the prior (often
+      // null) previewSession. Letting the caller pass the freshly-fetched
+      // value fixes that race; existing callers (tree click handler etc.)
+      // just omit the arg and continue to read from React state.
+      previewOverride?: PreviewSession | null,
+    ) => {
+      const session = previewOverride ?? previewSession;
       setSelectedArtifact(artifact);
       const type = getPreviewType(artifact.file_name);
       setPreviewType(type);
@@ -351,16 +362,16 @@ const Delivery = () => {
       // 对于网站类型
       if (type === "website") {
         if (
-          previewSession?.preview_url &&
-          previewSession.status === "running"
+          session?.preview_url &&
+          session.status === "running"
         ) {
-          // 动态应用：preview 走 https://p{hash}.ones.yisuitec.com/
+          // 动态应用：preview 走 https://p{hash}.{PREVIEW_DOMAIN}/
           // 通配符子域名反代，可以直接在 iframe 里加载。
           console.log(
             "动态应用预览运行中:",
-            previewSession.preview_url,
+            session.preview_url,
           );
-          setPreviewUrl(previewSession.preview_url);
+          setPreviewUrl(session.preview_url);
           return;
         }
         // 回退到 CDN URL（纯静态站点）
@@ -611,15 +622,18 @@ const Delivery = () => {
               }
             }
 
-            // 默认预览入口 HTML 或第一个可预览的文件
+            // 默认预览入口 HTML 或第一个可预览的文件 — 把刚拉到的
+            // previewData 显式传过去,避免 useCallback 闭包还停留在
+            // previewSession=null 时的旧值导致 fallback 到 CDN URL
+            // (静态 index.html 在 CDN 上 absolute /assets 引用会失效)。
             if (entryHtml) {
-              handleSelectArtifact(entryHtml);
+              handleSelectArtifact(entryHtml, previewData);
             } else {
               const previewable = artifactsData.find(
                 (a) => getPreviewType(a.file_name) !== "none",
               );
               if (previewable) {
-                handleSelectArtifact(previewable);
+                handleSelectArtifact(previewable, previewData);
               }
             }
           } else {
@@ -1069,7 +1083,25 @@ const Delivery = () => {
                       const currentPage = pageEntries[activePageIndex];
                       let iframeSrc: string | null = null;
 
-                      if (currentPage) {
+                      // 动态应用(SPA / 容器化服务)优先走容器 preview URL —
+                      // 走 CDN 静态文件时 SPA 的 absolute /assets 引用会
+                      // 找不到资源,iframe 空白。
+                      const isDynamic =
+                        previewSession?.status === "running" &&
+                        websiteType === "dynamic" &&
+                        websiteUrl;
+
+                      if (isDynamic && currentPage) {
+                        const base = websiteUrl.replace(/\/$/, "");
+                        if (
+                          currentPage.file_name === "index.html" ||
+                          currentPage.file_path === "index.html"
+                        ) {
+                          iframeSrc = websiteUrl;
+                        } else {
+                          iframeSrc = base + "/" + currentPage.file_path;
+                        }
+                      } else if (currentPage) {
                         if (currentPage.download_url) {
                           iframeSrc = currentPage.download_url;
                         } else if (currentPage.s3_key) {
@@ -1322,11 +1354,11 @@ const Delivery = () => {
                               </div>
                               {result.content && (
                                 <div className={styles.acceptanceReqTitle}>
-                                  {result.content}
+                                  <MarkdownText text={result.content} />
                                 </div>
                               )}
                               <div className={styles.acceptanceReqContent}>
-                                {result.reason}
+                                <MarkdownText text={result.reason || ""} />
                               </div>
                             </div>
                           ))}

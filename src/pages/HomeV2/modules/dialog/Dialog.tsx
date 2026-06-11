@@ -206,15 +206,17 @@ export function Dialog({
           </div>
 
           {onSendMessage && (
-            <InputBox
-              inputValue={inputValue}
-              onInputChange={onInputChange}
-              onSendMessage={onSendMessage}
-              isSending={isSending}
-              isUploading={isUploading}
-              fileList={fileList}
-              onFileChange={onFileChange}
-            />
+            <div className="dialog-input-compact">
+              <InputBox
+                inputValue={inputValue}
+                onInputChange={onInputChange}
+                onSendMessage={onSendMessage}
+                isSending={isSending}
+                isUploading={isUploading}
+                fileList={fileList}
+                onFileChange={onFileChange}
+              />
+            </div>
           )}
         </div>
       )}

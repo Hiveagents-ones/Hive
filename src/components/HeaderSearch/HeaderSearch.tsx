@@ -12,8 +12,11 @@ import { Avatar } from "../Avatar";
 import { RainbowButton } from "../RainbowButton";
 import { NotificationPanel } from "../NotificationPanel";
 import { useNavigate } from "react-router-dom";
-import type { Message, Requirement } from "../RequirementsLayout";
 import { authApi } from "@/api";
+
+// Lightweight local types — V1 RequirementsLayout module has been removed.
+type Message = { id: string; role: string; content: string; createdAt: number };
+type Requirement = { id: string; content: string; type: string; isImplicit: boolean };
 import LoginPage from "@/pages/LoginPage/LoginPage";
 import "./HeaderSearch.css";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -51,7 +54,7 @@ export function HeaderSearch(_props: HeaderSearchProps) {
     [userInfo],
   );
 
-  const isMonitoringPage = location.pathname === "/monitoring";
+  const isMonitoringPage = location.pathname.startsWith("/workSpace");
 
   const onSearch = (value: string) => {
     console.log("搜索内容:", value);

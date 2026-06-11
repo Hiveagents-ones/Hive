@@ -81,10 +81,27 @@ interface StageCell {
   getTargetCellId?: () => string;
 }
 
-/** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点 */
+/** 确保 topology 包含所有必经阶段，缺失的阶段补充占位节点。
+ *  ``tasksOnly`` 模式下完全不补占位 — 仅渲染真实的 TaskBoard 数据，
+ *  没有数据时返回空 pipeline。 */
 function ensureCompleteTopology(
   data: TopologyResponse | null,
+  tasksOnly = false,
 ): TopologyResponse {
+  if (tasksOnly) {
+    if (!data) {
+      return {
+        execution_round_id: "",
+        round_number: 0,
+        max_rounds: 3,
+        status: "waiting",
+        pipeline: [],
+        edges: [],
+        progress: { completed_nodes: 0, total_nodes: 0, percent: 0 },
+      };
+    }
+    return data;
+  }
   if (!data) {
     // 完全没有数据时，返回全骨架
     const pipeline = FIXED_STAGES.map((s) => ({
@@ -319,6 +336,12 @@ interface ProjectFlowChartProps {
   onOpenAgentDrawer?: (memberId: number) => void;
   /** SSE 轮次完成结果（验收统计） */
   roundResult?: RoundCompletedEvent | null;
+  /** 是否隐藏默认背景色（用于嵌套在其他有背景色的容器中） */
+  hideBg?: boolean;
+  /** 仅渲染 Project TaskBoard + Agent TaskBoard 与连边；不渲染 env/plan/
+   *  accept/deliver 占位骨架与底部 StepBar。用于 WorkSpace 任务 tab 等
+   *  只关心任务对应关系的视图。 */
+  tasksOnly?: boolean;
 }
 
 // ─── 常量 ───────────────────────────────────────────────────────────
@@ -437,7 +460,11 @@ function truncateLabel(text: string, maxLen = 18): string {
 }
 
 // ─── 核心：将 API 数据转换为 X6 节点和边（双行二部图布局）──────────
-function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]) {
+function buildX6NodesAndEdges(
+  data: TopologyResponse,
+  teamMembers?: TeamMember[],
+  tasksOnly = false,
+) {
   const nodes: Record<string, unknown>[] = [];
   const edges: Record<string, unknown>[] = [];
 
@@ -498,9 +525,9 @@ function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]
 
   // ── 紧凑里程碑行（env + plan） ──
   let yOffset = 0;
-  const preStages = data.pipeline.filter(
-    (s) => s.id === "env" || s.id === "plan",
-  );
+  const preStages = tasksOnly
+    ? []
+    : data.pipeline.filter((s) => s.id === "env" || s.id === "plan");
   if (preStages.length > 0) {
     const compactTotalW = preStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
     let cx = CANVAS_CENTER_X - compactTotalW / 2;
@@ -648,7 +675,12 @@ function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]
   const agentGroups: Record<string, TopologyNode[]> = {};
   const agentOrder: string[] = [];
   for (const node of subtaskNodes) {
-    if (!node.parent_reqs?.length) continue;
+    // Skip nodes without parent_reqs (e.g. ``scaffold``) when the graph
+    // also renders Project TaskBoard — otherwise an orphan node breaks
+    // the bipartite layout. In tasksOnly mode there is no Project
+    // TaskBoard row, so every exec node belongs in some Agent group,
+    // regardless of whether it has requirement links.
+    if (!tasksOnly && !node.parent_reqs?.length) continue;
     const key = resolveAgentName(node.agent_name || "_unassigned");
     if (!agentGroups[key]) {
       agentGroups[key] = [];
@@ -787,9 +819,9 @@ function buildX6NodesAndEdges(data: TopologyResponse, teamMembers?: TeamMember[]
 
   // ── 紧凑里程碑行（accept + deliver） ──
   const postY = subRowContentY + maxGroupH + STAGE_GAP;
-  const postStages = data.pipeline.filter(
-    (s) => s.id === "accept" || s.id === "deliver",
-  );
+  const postStages = tasksOnly
+    ? []
+    : data.pipeline.filter((s) => s.id === "accept" || s.id === "deliver");
   if (postStages.length > 0) {
     const compactTotalW = postStages.length * (200 + COMPACT_GAP) - COMPACT_GAP;
     let cx = CANVAS_CENTER_X - compactTotalW / 2;
@@ -876,14 +908,15 @@ const StepBar: React.FC<{
   }>;
   currentStep: number;
   isFullscreen: boolean;
-}> = ({ steps, isFullscreen }) => {
+  hideBg?: boolean;
+}> = ({ steps, isFullscreen, hideBg = false }) => {
   return (
     <div
       className={isFullscreen ? "step-bar-container" : "step-bar-containerB"}
     >
       <div
         className="step-bar-content"
-        style={{ background: "var(--v-work-demand-bg-color)" }}
+        style={{ background: hideBg ? "transparent" : "var(--v-work-demand-bg-color)" }}
       >
         <div style={{ marginTop: "20px" }}>
           <Steps
@@ -931,33 +964,20 @@ const StepBar: React.FC<{
   );
 };
 
-// ───让流程图居中显示 ───────────────────────────────────
-const centerGraphInContainer = (graph: Graph, container: HTMLElement) => {
+// ─── 让流程图居中显示 ───────────────────────────────────
+const centerGraphInContainer = (
+  graph: Graph,
+  container: HTMLElement,
+  options?: { maxScale?: number },
+) => {
   if (!graph || !container) return;
-
-  // 1. 重置缩放比例到合适范围
+  // 先重置缩放为 1，否则 zoomToFit 会基于当前 scale 计算，导致结果错误
+  graph.zoomTo(1);
   graph.zoomToFit({
-    padding: 40, // 容器内边距
-    maxScale: 1, // 最大缩放比例（非全屏时不放大超过1）
-    minScale: 0.3, // 最小缩放比例
+    padding: 40,
+    maxScale: options?.maxScale ?? 1,
+    minScale: 0.3,
   });
-
-  // 2. 计算容器中心并让图表居中
-  const containerRect = container.getBoundingClientRect();
-  const graphRect = graph.getContentBBox(); // 获取图表内容的包围盒
-
-  // 计算居中偏移量
-  const centerX =
-    containerRect.width / 2 - (graphRect.x + graphRect.width / 2) + 200;
-  const centerY =
-    containerRect.height / 2 - (graphRect.y + graphRect.height / 2) + 200;
-
-  // 应用平移使图表居中
-  graph.translate(centerX, centerY);
-
-  // 3. 确保画布滚动到容器中心（处理容器滚动条）
-  container.scrollTop = (container.scrollHeight - container.clientHeight) / 2;
-  container.scrollLeft = (container.scrollWidth - container.clientWidth) / 2;
 };
 
 // ─── 主组件 ────────────────────────────────────────────────────────
@@ -968,6 +988,8 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
   teamMembers = [],
   onOpenAgentDrawer,
   roundResult,
+  hideBg = false,
+  tasksOnly = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<Graph | null>(null);
@@ -1002,10 +1024,11 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
 
   // 优先用 SSE 推送的 topologyData，否则使用 REST 获取的
   const rawTopologyData = propsTopologyData || localTopologyData;
-  // 确保所有必经阶段（env/plan/exec/accept/deliver）始终可见
+  // 确保所有必经阶段（env/plan/exec/accept/deliver）始终可见;
+  // tasksOnly 模式跳过补齐，只展示真实任务节点。
   const topologyData = useMemo(
-    () => ensureCompleteTopology(rawTopologyData),
-    [rawTopologyData],
+    () => ensureCompleteTopology(rawTopologyData, tasksOnly),
+    [rawTopologyData, tasksOnly],
   );
 
   // REST fallback：SSE 没有推送 topology_init 时，主动调 API
@@ -1216,32 +1239,6 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         document.documentElement.style.overflow = "";
       }
 
-      setTimeout(() => {
-        if (graphRef.current && containerRef.current) {
-          const graph = graphRef.current;
-          const container = containerRef.current;
-
-          if (isCurrentlyFullscreen) {
-            // 进入全屏：适配全屏尺寸
-            const width = document.documentElement.clientWidth;
-            const height = document.documentElement.clientHeight;
-            graph.resize(width, height);
-            graph.zoomToFit({
-              padding: 40,
-              maxScale: 1.2,
-              minScale: 0.3,
-            });
-          } else {
-            // 退出全屏：恢复容器尺寸并居中图表
-            const width = container.clientWidth;
-            const height = container.clientHeight;
-
-            graph.resize(width, height);
-            // 退出全屏后强制让图表居中
-            centerGraphInContainer(graph, container);
-          }
-        }
-      }, 150);
     };
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
@@ -1262,6 +1259,74 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
       document.documentElement.style.overflow = "";
     };
   }, []);
+
+  // 监听容器尺寸变化，在容器获得有效尺寸后自动 resize 并居中
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const container = containerRef.current;
+
+    const ro = new ResizeObserver((entries) => {
+      const { width, height } = entries[0].contentRect;
+      const graph = graphRef.current;
+      if (!graph || width === 0 || height === 0) return;
+      graph.resize(width, height);
+      container.style.width = "100%";
+      container.style.height = "100%";
+      centerGraphInContainer(graph, container);
+    });
+
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, []);
+
+  // 全屏状态变化后 resize 并居中：轮询等待容器尺寸稳定后再执行
+  useEffect(() => {
+    if (!graphRef.current || !containerRef.current) return;
+    const graph = graphRef.current;
+    const container = containerRef.current;
+
+    let lastW = -1;
+    let lastH = -1;
+    let stableFrames = 0;
+    let rafId = 0;
+
+    const check = () => {
+      const w = isFullscreen
+        ? document.documentElement.clientWidth
+        : container.clientWidth;
+      const h = isFullscreen
+        ? document.documentElement.clientHeight
+        : container.clientHeight;
+
+      if (w === lastW && h === lastH && w > 0 && h > 0) {
+        stableFrames++;
+        if (stableFrames >= 3) {
+          graph.resize(w, h);
+          container.style.width = "100%";
+          container.style.height = "100%";
+          centerGraphInContainer(graph, container, {
+            maxScale: isFullscreen ? 1.2 : 1,
+          });
+          return;
+        }
+      } else {
+        stableFrames = 0;
+        lastW = w;
+        lastH = h;
+      }
+
+      rafId = requestAnimationFrame(check);
+    };
+
+    const timer = setTimeout(() => {
+      rafId = requestAnimationFrame(check);
+    }, 100);
+
+    return () => {
+      clearTimeout(timer);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isFullscreen]);
 
   // 组件卸载时销毁 Graph 实例
   useEffect(() => {
@@ -1302,10 +1367,13 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         graphRef.current = null;
       }
 
+      const container = containerRef.current;
+      const initW = Math.max(container.clientWidth, 1);
+      const initH = Math.max(container.clientHeight, 1);
       const graph = new Graph({
-        container: containerRef.current,
-        width: containerRef.current.clientWidth,
-        height: containerRef.current.clientHeight,
+        container,
+        width: initW,
+        height: initH,
         panning: true,
         mousewheel: true,
         interacting: () => ({ nodeMovable: false }),
@@ -1326,16 +1394,29 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         setExpandedNodeId((prev) => (prev === node.id ? null : node.id));
       });
 
-      const { nodes, edges } = buildX6NodesAndEdges(topologyData, teamMembers);
+      const { nodes, edges } = buildX6NodesAndEdges(
+        topologyData,
+        teamMembers,
+        tasksOnly,
+      );
       graph.addNodes(nodes);
       graph.addEdges(edges);
       renderedTopologyIdRef.current = currentId;
       renderedFingerprintRef.current = fingerprint;
 
-      // 首次渲染后居中图表
+      // 首次渲染后延迟 resize 并居中：给 React shape 节点和容器布局充足时间
       setTimeout(() => {
-        centerGraphInContainer(graph, containerRef.current!);
-      }, 100);
+        const container = containerRef.current;
+        if (!container) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          graph.resize(w, h);
+          container.style.width = "100%";
+          container.style.height = "100%";
+          centerGraphInContainer(graph, container);
+        }
+      }, 300);
     } else if (graphRef.current) {
       const graph = graphRef.current;
       const execStage = topologyData.pipeline.find((s) => s.id === "exec");
@@ -1456,7 +1537,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
         });
       }
     }
-  }, [topologyData]);
+  }, [topologyData, tasksOnly]);
 
   // ─── 展开/收起枝丫 ───────────────────────────────────────────────
   useEffect(() => {
@@ -1858,7 +1939,9 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
           height: "calc(57vh - 80px)",
           border: isFullscreen
             ? "none"
-            : "1px solid var(--v-work-demand-bg-color)",
+            : hideBg
+              ? "none"
+              : "1px solid var(--v-work-demand-bg-color)",
           borderRadius: isFullscreen ? 0 : "8px",
           position: "relative",
           overflowY: "auto",
@@ -1871,7 +1954,7 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
             width: "100%",
             height: "100%",
             position: "relative",
-            background: "var(--v-work-demand-bg-color)",
+            background: hideBg ? "transparent" : "var(--v-work-demand-bg-color)",
           }}
         />
         {isFullscreen && (
@@ -1879,12 +1962,20 @@ const ProjectFlowChart: React.FC<ProjectFlowChartProps> = ({
             steps={steps}
             isFullscreen={isFullscreen}
             currentStep={currentStep}
+            hideBg={hideBg}
           />
         )}
       </div>
 
-      {/* 底部步骤条 */}
-      <StepBar steps={steps} isFullscreen={false} currentStep={currentStep} />
+      {/* 底部步骤条 — tasksOnly 模式下不渲染（只展示任务关系图）。 */}
+      {!tasksOnly && (
+        <StepBar
+          steps={steps}
+          isFullscreen={false}
+          currentStep={currentStep}
+          hideBg={hideBg}
+        />
+      )}
 
       {/* 调试信息 */}
       {import.meta.env.DEV && rawTopologyData && (

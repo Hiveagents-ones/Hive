@@ -98,10 +98,22 @@ export interface Project {
   latestExecutionRoundId: string | null;
   executionSnapshot: ExecutionSnapshot | null;
   teamMembers: TeamMember[];
-  teamPlan: RoleSuggestion[];
+  /** Persisted team estimate snapshot (api.team_estimator output). */
+  teamPlan: TeamPlanRole[];
   tasks: Task[];
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * One role in ``Project.team_plan`` — the in-stream / confirm-time team
+ * estimate. Note: NOT the legacy ``RoleSuggestion`` shape.
+ */
+export interface TeamPlanRole {
+  name: string;
+  brief: string;
+  assignedRequirementIds: string[];
+  personaCandidates?: unknown[];
 }
 
 /** 执行数据快照（从 Project.execution_snapshot 获取） */

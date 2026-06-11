@@ -44,7 +44,22 @@ function onTokenRefreshed(newToken: string): void {
   refreshSubscribers = [];
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+// Single-flight: concurrent callers (the axios 401 interceptor and the
+// Centrifugo connection-token refresh in realtime.ts) share ONE refresh request,
+// so a rotating refresh token is never spent twice (which would 401 the loser and
+// log the user out).
+let refreshPromise: Promise<string | null> | null = null;
+
+export function refreshAccessToken(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = _doRefreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+async function _doRefreshAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) {
     return null;

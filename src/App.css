@@ -452,7 +452,7 @@
   --v-tab-item-left-text-color: #525252;
   /* itemIcon */
   --v-tab-item-icon-color: #565656;
-  /* ======================================== 
+  /* ========================================
  *  homeV2 页面
  * ======================================== */
   /* tabBar */
@@ -462,6 +462,299 @@
   /* tabItemActive */
   --v-tab-item-active-border-color: #e2e8f0;
   --v-tab-item-active-bg-color: #f4f7f6;
+  /* ========================================
+ *  roundTableMeeting页面
+ * ======================================== */
+  --v-round-table-meeting-border-color: #e2e8f0;
+  /* logoTitle */
+  --v-round-table-meeting-logo-title-text-color: #1d293d;
+  /* logoSubtitle */
+  --v-round-table-meeting-logo-subtitle-text-color: #62748e;
+  /* sideTitle */
+  --v-round-table-meeting-side-title-text-color: #90a1b9;
+  --v-round-table-meeting-agent-name-text-color: #45556c;
+  /* headerTitle */
+  --v-round-table-meeting-header-title-text-color: #1d293d;
+  --v-round-table-meeting-header-subtitle-text-color: #62748e;
+  /* tabItem */
+  --v-round-table-meeting-tab-item-active-bg-color: #f1f5f9;
+  --v-round-table-meeting-tab-item-active-text-color: #1d293d;
+  --v-round-table-meeting-type-switch-bg-color: #f8fafc;
+  --v-round-table-meeting-type-switch-text-color: #62748e;
+  --v-round-table-meeting-type-switch-border-color: #e2e8f0;
+  /* typeButtonActive */
+  --v-round-table-meeting-type-button-active-text-color: #ffffff;
+  --v-round-table-meeting-body-sidebar-header-title-text-color: #1d293d;
+  /* bodySidebarHeaderSubtitle */
+  --v-round-table-meeting-body-sidebar-header-subtitle-text-color: #62748e;
+  /* roundTabelItem */
+  --v-round-table-meeting-round-tabel-item-bg-color: #f8fafc;
+  --v-round-table-meeting-round-tabel-item-border-color: #f1f5f9;
+  --v-round-table-meeting-round-tabel-item-top-text-color: #62748e;
+  --v-round-table-meeting-round-tabel-item-title-done-text-color: #45556c;
+  /* roundTabelItemNum */
+  --v-round-table-meeting-round-tabel-item-num-bg-color: #f1f5f9;
+  --v-round-table-meeting-round-tabel-item-num-active-text-color: #ffffff;
+  --v-round-table-meeting-round-tabel-item-active-box-shadow-color:
+    0px 4px 12px 0px #0000001f, 0px 1px 3px 0px #00000014;
+  /* meetingTime */
+  --v-round-table-meeting-meeting-time-text-color: #62748e;
+  /* speechTimingTitle */
+  --v-round-table-meeting-speech-timing-title-text-color: #90a1b9;
+  --v-round-table-meeting-speech-timing-text-text-color: #45556c;
+  /* reminderButton */
+  --v-round-table-meeting-reminder-button-bg-color: #f1f5f9;
+  --v-round-table-meeting-reminder-button-text-color: #62748e;
+  /* chatInput */
+  --v-round-table-meeting-chat-input-bg-color: #f8fafc;
+  --v-round-table-meeting-chat-input-text-color: #90a1b9;
+  /* attachIcon */
+  --v-round-table-meeting-attach-icon-text-color: #90a1b9;
+  --v-round-table-meeting-send-button-text-color: #ffffff;
+  --v-round-table-meeting-end-meeting-button-hover-bg-color: #bde5e1;
+  /* ========================================
+ *  Manager页面
+ * ======================================== */
+  /* container */
+  --v-manager-bg-color: #ffffff;
+  --v-manager-box-shadow-color: 0px 4px 6px -1px #0000001a;
+
+  --v-manager-border-color: #e2e8f0;
+  /* onlineDot */
+  --v-manager-online-dot-border-color: #ffffff;
+  --v-manager-name-text-color: #1d293d;
+  /* tag */
+  --v-manager-tag-bg-color: #3ac1b31a;
+  --v-manager-tag-text-color: #62748e;
+  /* decisionTitle */
+  --v-manager-decision-title-text-color: #314158;
+  --v-manager-decision-des-text-color: #62748e;
+  /* conflictVotingTitle */
+  --v-manager-conflict-voting-title-text-color: #314158;
+  --v-manager-conflict-tag-bg-color: #ffffff;
+  --v-manager-conflict-tag-text-color: #62748e;
+  /* conflictItemResolved */
+  --v-manager-conflict-item-resolved-bg-color: #f8fafc;
+  --v-manager-conflict-resolved-title-text-color: #62748e;
+  /* toDoBox */
+  --v-manager-to-do-box-border-color: #e2e8f0;
+  /* toDoTitle */
+  --v-manager-to-do-title-text-color: #314158;
+  /* toDoPosition */
+  --v-manager-to-do-position-text-color: #62748e;
+  /* toDoDate */
+  --v-manager-to-do-date-text-color: #90a1b9;
+  /* ========================================
+ *  Agent页面
+ * ======================================== */
+  /* container */
+  --v-agent-bg-color: #ffffff;
+  --v-agent-border-color: #e2e8f0;
+  /* header */
+  --v-agent-header-border-color: #f1f5f9;
+  --v-agent-name-text-color: #1d293d;
+  /* agentSkills */
+  --v-agent-skills-title-text-color: #62748e;
+  --v-agent-status-text-color: #62748e;
+  /* agentMessageItem */
+  --v-agent-message-item-bg-color: #f8fafc;
+  --v-agent-message-type-text-color: #62748e;
+  /* agentMessageContent */
+  --v-agent-message-content-text-color: #314158;
+  --v-agent-speaking-overlay-bg-color: #ffffff;
+  --v-agent-speaking-overlay-text-color: #314158;
+  --v-agent-speaking-overlay-border-color: #3ac1b34d;
+  --v-agent-speaking-overlay-box-shadow-color: 0px 10px 15px -3px #0000001a;
+  /* ========================================
+ *  SkillWorkbench页面
+ * ======================================== */
+  /* skillWorkbenchHeader */
+  --v-skill-workbench-header-bg-color: #f4ffff;
+  --v-skill-workbench-header-title-text-color: #4ea19b;
+  --v-skill-workbench-sidebar-bg-color: #f4ffff;
+  /* mainContent */
+  --v-skill-workbench-main-content-bg-color: #ffffff;
+  --v-skill-workbench-main-header-text-color: #4ea19b;
+  /* basicConfigContent */
+  --v-skill-workbench-basic-config-content-bg-color: #f4ffff;
+  --v-skill-workbench-form-input-bg-color: #ffffff;
+  /* .formInput::placeholder */
+  --v-skill-workbench-form-input-placeholder-text-color: #4ea19b;
+  --v-skill-workbench-form-input-readonly-text-color: #a0b6b5;
+  /* codeBlock */
+  --v-skill-workbench-code-block-bg-color: #ffffff;
+  --v-skill-workbench-code-block-border-color: #459b9580;
+  /* currentPriceLabel */
+  --v-skill-workbench-current-price-label-text-color: #4ea19b;
+  --v-skill-workbench-price-btn-bg-color: #ffffff;
+  --v-skill-workbench-price-btn-border-color: #459b9580;
+  --v-skill-workbench-price-btn-text-color: #4ea19b;
+  --v-skill-workbench-sandbox-btn-text-color: #ffffff;
+  /* sandboxDrawer */
+  --v-skill-workbench-sandbox-drawer-bg-color: #ffffff;
+  --v-skill-workbench-sandbox-drawer-header-bg-color: #f4ffff;
+  --v-skill-workbench-sandbox-drawer-title-text-color: #4ea19b;
+  --v-skill-workbench-sandbox-drawer-body-bg-color: #f4ffff;
+  /* sandboxCaseCheckIcon */
+  --v-skill-workbench-sandbox-case-check-icon-text-color: #14c9c9;
+  --v-skill-workbench-sandbox-complete-title-text-color: #56b6ae;
+  /* sandboxCompleteBtn */
+  --v-skill-workbench-sandbox-complete-btn-text-color: #ffffff;
+  --v-skill-workbench-score-circle-inner-bg-color: #f4ffff;
+  /* scoreValue */
+  --v-skill-workbench-score-value-text-color: #4ea19b;
+  --v-skill-workbench-score-title-text-color: #4ea19b;
+  /* diffHeaderTitle */
+  --v-skill-workbench-diff-header-title-text-color: #4ea19b;
+  --v-skill-workbench-diff-body-bg-color: #f9f9f9;
+  /* diffSideHeaderOriginal */
+  --v-skill-workbench-diff-side-header-original-bg-color: #fff6f6;
+  --v-skill-workbench-diff-side-header-suggested-bg-color: #eefff5;
+  /* publishBtn */
+  --v-skill-workbench-publish-btn-text-color: #ffffff;
+  /* ========================================
+ *  CreatorPlatform页面
+ * ======================================== */
+  /* header */
+  --v-creator-platform-header-bg-color: #c7fffe33;
+  /* logoText */
+  --v-creator-platform-logo-text-color: #008787b0;
+  --v-creator-platform-my-skills-btn-bg-color: #cbecec82;
+  --v-creator-platform-my-skills-btn-text-color: #4cacac;
+  --v-creator-platform-my-skills-btn-active-text-color: #ffffff;
+  /* chat */
+  --v-creator-platform-chat-bg-color: #c7fffe33;
+  --v-creator-platform-bot-bubble-bg-color: #dff5f5;
+  --v-creator-platform-user-bubble-bg-color: #caf2f2;
+  --v-creator-platform-bubble-text-color: #4ea19b;
+  --v-creator-platform-highlight-text-color: #399a90;
+  /* chatInputBar */
+  --v-creator-platform-chat-input-bar-bg-color: #cbecec82;
+  --v-creator-platform-chat-input-bg-color: #a7dbda3b;
+  /* .chatInput::placeholder  */
+  --v-creator-platform-chat-input-placeholder-text-color: #4ea19b;
+  --v-creator-platform-chat-input-text-color: #4ea19b;
+  --v-creator-platform-upload-area-bg-color: #c7fffe33;
+  /* uploadHintTitle */
+  --v-creator-platform-upload-hint-title-text-color: #4ea19b;
+  --v-creator-platform-uploaded-title-text-color: #4ea19b;
+  /* uploadedItem */
+  --v-creator-platform-uploaded-item-bg-color: #caf2f2;
+  --v-creator-platform-generate-btn-text-color: #ffffff;
+  --v-creator-platform-generate-btn-bg-color: #9ccdc7;
+  /* ========================================
+ *  CreatorPlatform loading页面
+ * ======================================== */
+  --v-creator-platform-loading-bg-color: #f5fcfb;
+  /* loader */
+  --v-creator-platform-loader-bg-color: #f4ffff;
+  /* loadingTitle */
+  --v-creator-platform-loading-title-text-color: #4ea19b;
+  /* ========================================
+ *  WorkDetail页面
+ * ======================================== */
+  /* managerContainer */
+  --v-work-detail-manager-container-bg-color: #f4ffff;
+  /* managerName */
+  --v-work-detail-manager-title-color: #3ac1b3;
+  --v-work-detail-current-info-bg-color: #d9f5f5;
+  --v-work-detail-avatar-sidebar-bg-color: #d9f5f5;
+  --v-work-detail-deliverable-module-bg-color: #f4ffff;
+  --v-work-detail-back-button-bg-color: #d9f5f5;
+  --v-work-detail-email-button-text-color: #ffffff;
+  --v-work-detail-agent-item-hover-bg-color: #c0e8e8;
+  --v-work-detail-back-button-hover-text-color: #1a2a2a;
+  --v-work-detail-container-shadow: 0px 4px 24px 0px rgba(0, 0, 0, 0.1);
+  --v-work-module-shadow: 0 32px 16px -16px rgba(0, 0, 0, 0.22);
+  /* ========================================
+ *  WorkTab页面
+ * ======================================== */
+  /* switch */
+  --v-work-tab-switch-bg-color: #f4ffff;
+  /* switchItemActive */
+  --v-work-tab-switch-item-active-text-color: #ffffff;
+  --v-work-tab-container-bg-color: #f4ffff;
+  /* rowTask */
+  --v-work-tab-row-task-text-color: #5a6a6a;
+  --v-work-tab-current-time-line-bg-color: linear-gradient(
+    180deg,
+    #38c9c9 0%,
+    #f4ffff 100%
+  );
+  --v-work-tab-container-shadow: 0px 8px 40px 0px rgba(0, 0, 0, 0.15);
+  /* ========================================
+ *  Mailbox页面
+ * ======================================== */
+  /* dialog */
+  --v-mailbox-dialog-bg-color: #f4ffff;
+  --v-mailbox-avatar-sidebar-bg-color: #d9f5f5;
+  /* boxHeaderLeft */
+  --v-mailbox-box-header-text-color: #3ac1b3;
+  --v-mailbox-mail-list-name-text-color: #206161;
+  /* mailListTitle */
+  --v-mailbox-mail-list-title-text-color: #206161;
+  --v-mailbox-detail-header-title-text-color: #588d8d;
+  /* detailInfoName */
+  --v-mailbox-detail-info-name-text-color: #206161;
+  --v-mailbox-detail-content-text-color: #8a9a9a;
+  --v-mailbox-mail-list-item-active-bg-color: #d9f5f5;
+  --v-mailbox-mail-list-item-hover-bg-color: #c0e8e8;
+  --v-mailbox-detail-column-bg-color: #f4ffff;
+  /* ========================================
+ *  roundTableMeeting delivery desk页面
+ * ======================================== */
+  --v-round-table-meeting-delivery-desk-tab-bg-color: #f4f7f6;
+  --v-round-table-meeting-delivery-desk-tab-active-bg-color: #eff9f9;
+  /* reportBody */
+  --v-round-table-meeting-delivery-desk-report-body-bg-color: #eff9f9;
+  /* ========================================
+ *  AcceptanceDrawer页面
+ * ======================================== */
+  --v-acceptance-drawer-main-color: #14c9c9;
+  /* drawer */
+  --v-acceptance-drawer-border-color: #c6ccd3;
+  /* pullTab */
+  --v-acceptance-drawer-pull-tab-bg-color: #f6fefe;
+  --v-acceptance-drawer-pull-tab-drop-shadow: rgba(255, 255, 255, 0.5);
+  /* ========================================
+ *  AcceptanceDrawer actprep页面
+ * ======================================== */
+  --v-acceptance-drawer-actprep-act-badge-text-color: #ffffff;
+  /* PrepItem */
+  --v-acceptance-drawer-actprep-prep-item-bg-color: #eff9f9;
+  /* doneIcon */
+  --v-acceptance-drawer-actprep-done-icon-text-color: #ffffff;
+  /* ========================================
+ *  AcceptanceDrawer actparallel页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actparallel-panel-bg-color: #eff9f9;
+  /* panelTitle */
+  --v-acceptance-drawer-actparallel-panel-title-text-color: #3ac1b3;
+  --v-acceptance-drawer-actparallel-code-text-color: #5a7a7a;
+  /* ========================================
+ *  AcceptanceDrawer actux页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actux-panel-bg-color: #eff9f9;
+  /* screenshotBox */
+  --v-acceptance-drawer-actux-screenshot-box-bg-color: #ffffff;
+  /* ========================================
+ *  AcceptanceDrawer actscoring页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actscoring-panel-bg-color: #eff9f9;
+  --v-acceptance-drawer-actscoring-overview-stat-num-text-color: #3ac1b3;
+  /* overviewTitle */
+  --v-acceptance-drawer-actscoring-overview-title-text-color: #41afaf;
+  --v-acceptance-drawer-actscoring-module-title-text-color: #3ac1b3;
+  /* metricValue */
+  --v-acceptance-drawer-actscoring-metric-value-text-color: #3ac1b3;
+  /* ========================================
+ *  AcceptanceDrawer actreport页面
+ * ======================================== */
+  /* reportBtn */
+  --v-acceptance-drawer-actreport-report-btn-text-color: #ffffff;
 }
 
 [data-theme="dark"],
@@ -787,7 +1080,7 @@
   /* itemLeft */
   --v-tab-item-left-text-color: #ffffff;
   --v-tab-item-icon-color: #8b949e;
-  /* ======================================== 
+  /* ========================================
  *  homeV2 页面
  * ======================================== */
   /* tabBar */
@@ -798,4 +1091,317 @@
   --v-tab-item-active-bg-color: rgba(255, 255, 255, 0.04);
   /* tableHeader */
   --v-table-header-bg-color: #243535;
+  /* ========================================
+ *  roundTableMeeting页面
+ * ======================================== */
+  /* logoTitle */
+  /* sidebarHeader */
+  --v-round-table-meeting-border-color: #ffffff0a;
+  --v-round-table-meeting-logo-title-text-color: #ffffff;
+  --v-round-table-meeting-logo-subtitle-text-color: #7a8e8b;
+  --v-round-table-meeting-side-title-text-color: #5a706d;
+  /* agentName */
+  --v-round-table-meeting-agent-name-text-color: #9db1ae;
+  --v-round-table-meeting-header-title-text-color: #ffffff;
+  /* headerSubtitle */
+  --v-round-table-meeting-header-subtitle-text-color: #7a8e8b;
+  --v-round-table-meeting-tab-item-active-bg-color: rgba(255, 255, 255, 0.04);
+  --v-round-table-meeting-tab-item-active-text-color: #ffffff;
+  /* typeSwitch */
+  --v-round-table-meeting-type-switch-bg-color: rgba(255, 255, 255, 0.03);
+  --v-round-table-meeting-type-switch-text-color: #9db1ae;
+  --v-round-table-meeting-type-switch-border-color: #ffffff0a;
+  --v-round-table-meeting-type-button-active-text-color: #0e1818;
+  /* bodySidebarHeaderTitle */
+  --v-round-table-meeting-body-sidebar-header-title-text-color: #ffffff;
+  /* bodySidebarHeaderSubtitle */
+  --v-round-table-meeting-body-sidebar-header-subtitle-text-color: #7a8e8b;
+  --v-round-table-meeting-round-tabel-item-bg-color: #101a1a;
+  --v-round-table-meeting-round-tabel-item-border-color: #ffffff0a;
+  /* roundTabelItemTop */
+  --v-round-table-meeting-round-tabel-item-top-text-color: #7a8e8b;
+  /* roundTabelItemTitleDone */
+  --v-round-table-meeting-round-tabel-item-title-done-text-color: #ffffff;
+  --v-round-table-meeting-round-tabel-item-num-bg-color: #ffffff0a;
+  /* roundTabelItemNumActive */
+  --v-round-table-meeting-round-tabel-item-num-active-text-color: #0e1818;
+  /* roundTabelItemActive */
+  --v-round-table-meeting-round-tabel-item-active-box-shadow-color: 0px 0px 20px
+    0px #3ac1b31a;
+  --v-round-table-meeting-meeting-time-text-color: #7a8e8b;
+  --v-round-table-meeting-speech-timing-title-text-color: #5a706d;
+  /* speechTimingText */
+  --v-round-table-meeting-speech-timing-text-text-color: #9db1ae;
+  --v-round-table-meeting-reminder-button-bg-color: #ffffff0a;
+  --v-round-table-meeting-reminder-button-text-color: #7a8e8b;
+  --v-round-table-meeting-chat-input-bg-color: #ffffff08;
+  --v-round-table-meeting-chat-input-text-color: #5a706d;
+  --v-round-table-meeting-attach-icon-text-color: #9db1ae;
+  /* sendButton */
+  --v-round-table-meeting-send-button-text-color: #0e1818;
+  /* endMeetingButton */
+  --v-round-table-meeting-end-meeting-button-hover-bg-color: #1b4b47;
+  /* ========================================
+ *  Manager页面
+ * ======================================== */
+  /* container */
+  --v-manager-bg-color: linear-gradient(
+    135deg,
+    #142e2a 0%,
+    #142c28 7.14%,
+    #132926 14.29%,
+    #122724 21.43%,
+    #122422 28.57%,
+    #112221 35.71%,
+    #111f1f 42.86%,
+    #101d1d 50%,
+    #101c1c 62.5%,
+    #0f1a1a 75%,
+    #0f1919 87.5%,
+    #0e1818 100%
+  );
+  --v-manager-box-shadow-color: 0px 4px 30px 0px #0000004d;
+  --v-manager-border-color: #3ac1b333;
+  --v-manager-online-dot-border-color: #142e2a;
+  /* name */
+  --v-manager-name-text-color: #ffffff;
+  --v-manager-tag-bg-color: #3ac1b333;
+  /* description */
+  --v-manager-tag-text-color: #9db1ae;
+  --v-manager-decision-title-text-color: #ffffff;
+  /* decisionDes */
+  --v-manager-decision-des-text-color: #7a8e8b;
+  --v-manager-conflict-voting-title-text-color: #ffffff;
+  /* conflictTag */
+  --v-manager-conflict-tag-bg-color: #ffffff0a;
+  --v-manager-conflict-tag-text-color: #9db1ae;
+  --v-manager-conflict-item-resolved-bg-color: #ffffff05;
+  /* conflictResolvedTitle */
+  --v-manager-conflict-resolved-title-text-color: #7a8e8b;
+  --v-manager-to-do-box-border-color: #ffffff26;
+  /* toDoTitle */
+  --v-manager-to-do-title-text-color: #ffffff;
+  /* toDoPosition */
+  --v-manager-to-do-position-text-color: #9db1ae;
+  /* toDoDate */
+  --v-manager-to-do-date-text-color: #5a8077;
+  /* ========================================
+ *  Agent页面
+ * ======================================== */
+  /* container */
+  --v-agent-bg-color: #101a1a;
+  --v-agent-border-color: #75d0c42a;
+  --v-agent-header-border-color: #ffffff0d;
+  /* agentName */
+  --v-agent-name-text-color: #ffffff;
+  --v-agent-skills-title-text-color: #7a8e8b;
+  /* agentStatus */
+  --v-agent-status-text-color: #9db1ae;
+  --v-agent-message-item-bg-color: #ffffff05;
+  /* agentMessageType */
+  --v-agent-message-type-text-color: #7a8e8b;
+  --v-agent-message-content-text-color: #ffffff;
+  /* speakingOverlay */
+  --v-agent-speaking-overlay-bg-color: #142e2a;
+  --v-agent-speaking-overlay-text-color: #ffffff;
+  --v-agent-speaking-overlay-border-color: #3ac1b366;
+  --v-agent-speaking-overlay-box-shadow-color: 0px 3.95px 19.75px 0px #00000066;
+  /* ========================================
+ *  SkillWorkbench页面
+ * ======================================== */
+  /* skillWorkbenchHeader */
+  --v-skill-workbench-header-bg-color: #162424;
+  /* headerTitleText */
+  --v-skill-workbench-header-title-text-color: #e4f1f0;
+  /* sidebar */
+  --v-skill-workbench-sidebar-bg-color: #0a1010;
+  --v-skill-workbench-main-content-bg-color: #121e1e;
+  /* mainHeaderText */
+  --v-skill-workbench-main-header-text-color: #e4f1f0;
+  --v-skill-workbench-basic-config-content-bg-color: #162424;
+  /* formInput */
+  --v-skill-workbench-form-input-bg-color: #121e1e80;
+  --v-skill-workbench-form-input-placeholder-text-color: #e4f1f0;
+  /* formInputReadonly */
+  --v-skill-workbench-form-input-readonly-text-color: #a0b6b5;
+  --v-skill-workbench-code-block-bg-color: #0a1010;
+  --v-skill-workbench-code-block-border-color: #5d7a7880;
+  --v-skill-workbench-current-price-label-text-color: #e4f1f0;
+  /* priceBtn */
+  --v-skill-workbench-price-btn-bg-color: #121e1e;
+  --v-skill-workbench-price-btn-border-color: #5d7a7880;
+  --v-skill-workbench-price-btn-text-color: #e4f1f0;
+  /* sandboxBtn */
+  --v-skill-workbench-sandbox-btn-text-color: #121e1e;
+  --v-skill-workbench-sandbox-drawer-bg-color: #162424;
+  /* sandboxDrawerHeader */
+  --v-skill-workbench-sandbox-drawer-header-bg-color: #162424;
+  /* sandboxDrawerTitle */
+  --v-skill-workbench-sandbox-drawer-title-text-color: #e4f1f0;
+  /* sandboxDrawerBody */
+  --v-skill-workbench-sandbox-drawer-body-bg-color: #0a1010;
+  --v-skill-workbench-sandbox-case-check-icon-text-color: #05df72;
+  /* sandboxCompleteTitle */
+  --v-skill-workbench-sandbox-complete-title-text-color: #e4f1f0;
+  --v-skill-workbench-sandbox-complete-btn-text-color: #121e1e;
+  /* scoreCircleInner */
+  --v-skill-workbench-score-circle-inner-bg-color: #121e1e;
+  --v-skill-workbench-score-value-text-color: #e4f1f0;
+  /* scoreTitle */
+  --v-skill-workbench-score-title-text-color: #e4f1f0;
+  --v-skill-workbench-diff-header-title-text-color: #e4f1f0;
+  /* diffBody */
+  --v-skill-workbench-diff-body-bg-color: #0a1010;
+  --v-skill-workbench-diff-side-header-original-bg-color: #281515;
+  /* diffSideHeaderSuggested */
+  --v-skill-workbench-diff-side-header-suggested-bg-color: #132a1c;
+  --v-skill-workbench-publish-btn-text-color: #121e1e;
+  /* ========================================
+ *  CreatorPlatform页面
+ * ======================================== */
+  /* header */
+  --v-creator-platform-header-bg-color: #162424;
+  --v-creator-platform-logo-text-color: #e4f1f0;
+  /* mySkillsBtn */
+  --v-creator-platform-my-skills-btn-bg-color: #121e1e;
+  --v-creator-platform-my-skills-btn-text-color: #a0b6b5;
+  --v-creator-platform-my-skills-btn-active-text-color: #121e1e;
+  --v-creator-platform-chat-bg-color: #162424;
+  /* userBubble */
+  --v-creator-platform-bot-bubble-bg-color: #121e1e;
+  /* userBubble */
+  --v-creator-platform-user-bubble-bg-color: #3ac1b31a;
+  --v-creator-platform-bubble-text-color: #e4f1f0;
+  /* highlight */
+  --v-creator-platform-highlight-text-color: #3ac1b3;
+  --v-creator-platform-chat-input-bar-bg-color: #121e1e;
+  /* chatInput */
+  --v-creator-platform-chat-input-bg-color: #162424;
+  --v-creator-platform-chat-input-placeholder-text-color: #e4f1f080;
+  --v-creator-platform-chat-input-text-color: #e4f1f0;
+  /* uploadArea */
+  --v-creator-platform-upload-area-bg-color: #162424;
+  --v-creator-platform-upload-hint-title-text-color: #e4f1f0;
+  /* uploadedTitle */
+  --v-creator-platform-uploaded-title-text-color: #e4f1f0;
+  --v-creator-platform-uploaded-item-bg-color: #121e1e;
+  /* generateBtn */
+  --v-creator-platform-generate-btn-text-color: #121e1e;
+  --v-creator-platform-generate-btn-bg-color: #3ac1b3;
+  /* ========================================
+ *  CreatorPlatform loading页面
+ * ======================================== */
+  --v-creator-platform-loading-bg-color: #121e1e;
+  /* loader */
+  --v-creator-platform-loader-bg-color: #162424;
+  --v-creator-platform-loading-title-text-color: #e4f1f0;
+  /* ========================================
+ *  WorkDetail页面
+ * ======================================== */
+  /* managerContainer */
+  --v-work-detail-manager-container-bg-color: #1a2a2abf;
+  --v-work-detail-manager-title-color: #e8ecee;
+  /* currentInfo */
+  --v-work-detail-current-info-bg-color: #1e3232;
+  /* avatarSidebar */
+  --v-work-detail-avatar-sidebar-bg-color: #1e3232;
+  /* deliverableModule */
+  --v-work-detail-deliverable-module-bg-color: #1a2a2a;
+  /* backButton */
+  --v-work-detail-back-button-bg-color: #1e3232;
+  --v-work-detail-email-button-text-color: #1a2a2a;
+  --v-work-detail-agent-item-hover-bg-color: #253e3e;
+  --v-work-detail-back-button-hover-text-color: #e8ecee;
+  --v-work-detail-container-shadow: 0px 4px 24px 0px #00000066;
+  --v-work-module-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  /* ========================================
+ *  WorkTab页面
+ * ======================================== */
+  /* switch */
+  --v-work-tab-switch-bg-color: #1a2a2a;
+  --v-work-tab-switch-item-active-text-color: #121e1e;
+  /* gantt */
+  --v-work-tab-container-bg-color: #1a2a2abf;
+  --v-work-tab-row-task-text-color: #e8ecee;
+  /* currentTimeLine */
+  --v-work-tab-current-time-line-bg-color: linear-gradient(
+    180deg,
+    #14c9c9 0%,
+    #162424 100%
+  );
+  --v-work-tab-container-shadow: 0px 8px 40px 0px #00000080;
+  /* ========================================
+ *  Mailbox页面
+ * ======================================== */
+  /* dialog */
+  --v-mailbox-dialog-bg-color: #1a2a2a;
+  /* avatarSidebar */
+  --v-mailbox-avatar-sidebar-bg-color: #00000026;
+  --v-mailbox-box-header-text-color: #e8ecee;
+  /* mailListName */
+  --v-mailbox-mail-list-name-text-color: #e8ecee;
+  /* mailListTitle */
+  --v-mailbox-mail-list-title-text-color: #e8ecee;
+  /* detailHeaderTitle */
+  --v-mailbox-detail-header-title-text-color: #e8ecee;
+  --v-mailbox-detail-info-name-text-color: #e8ecee;
+  /* detailContent */
+  --v-mailbox-detail-content-text-color: #e8ecee;
+  --v-mailbox-mail-list-item-active-bg-color: #1e3232;
+  --v-mailbox-mail-list-item-hover-bg-color: #253e3e;
+  --v-mailbox-detail-column-bg-color: #00000014;
+  /* ========================================
+ *  roundTableMeeting delivery desk页面
+ * ======================================== */
+  --v-round-table-meeting-delivery-desk-tab-bg-color: #162424;
+  /* tabActive */
+  --v-round-table-meeting-delivery-desk-tab-active-bg-color: #121e1e;
+  --v-round-table-meeting-delivery-desk-report-body-bg-color: #121e1e;
+  /* ========================================
+ *  AcceptanceDrawer页面
+ * ======================================== */
+  /* drawer */
+  --v-acceptance-drawer-main-color: #3ac1b3;
+  --v-acceptance-drawer-border-color: #1b413d;
+  --v-acceptance-drawer-pull-tab-bg-color: #072b28;
+  /* drop-shadow */
+  --v-acceptance-drawer-pull-tab-drop-shadow: rgba(0, 0, 0, 0.5);
+  /* ========================================
+ *  AcceptanceDrawer actprep页面
+ * ======================================== */
+  /* actBadge */
+  --v-acceptance-drawer-actprep-act-badge-text-color: #121e1e;
+  /* PrepItem */
+  --v-acceptance-drawer-actprep-prep-item-bg-color: #1a2e2e;
+  --v-acceptance-drawer-actprep-done-icon-text-color: #121e1e;
+  /* ========================================
+ *  AcceptanceDrawer actparallel页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actparallel-panel-bg-color: #1a2e2e;
+  --v-acceptance-drawer-actparallel-panel-title-text-color: #e8f0f0;
+  --v-acceptance-drawer-actparallel-code-text-color: #cbd5e1;
+  /* ========================================
+ *  AcceptanceDrawer actux页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actux-panel-bg-color: #1a2e2e;
+  --v-acceptance-drawer-actux-screenshot-box-bg-color: #121e1e;
+  /* ========================================
+ *  AcceptanceDrawer actscoring页面
+ * ======================================== */
+  /* panel */
+  --v-acceptance-drawer-actscoring-panel-bg-color: #1a2e2e;
+  /* overviewStatNum */
+  --v-acceptance-drawer-actscoring-overview-stat-num-text-color: #e8f0f0;
+  --v-acceptance-drawer-actscoring-overview-title-text-color: #8aa8a8;
+  /* moduleTitle */
+  --v-acceptance-drawer-actscoring-module-title-text-color: #e8f0f0;
+  --v-acceptance-drawer-actscoring-metric-value-text-color: #e8f0f0;
+  /* ========================================
+ *  AcceptanceDrawer actreport页面
+ * ======================================== */
+  /* reportBtn */
+  --v-acceptance-drawer-actreport-report-btn-text-color: #121e1e;
 }

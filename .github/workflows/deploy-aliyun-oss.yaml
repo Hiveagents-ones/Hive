@@ -2,9 +2,9 @@ name: Deploy to OSS
 
 on:
   push:
-    branches: [aliyun, test]
+    branches: [aliyun, test, beta]
   pull_request:
-    branches: [aliyun, test]
+    branches: [aliyun, test, beta]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
@@ -14,7 +14,7 @@ on:
         options:
           - test
           - prod
-        default: 'prod'
+        default: 'test'
       
 
 
@@ -103,6 +103,15 @@ jobs:
         if: env.DEPLOY == 'true'
         run: |
           ossutil cp -r -f ./dist oss://${{ env.OSS_BUCKET }}/
+
+      - name: Set index.html cache header
+        if: env.DEPLOY == 'true'
+        run: |
+          # index.html 指向当前 hash 化的 bundle,必须每次回源校验。否则 CDN 边缘 /
+          # 浏览器会长期缓存旧 index.html → 加载旧 hash bundle → 跑旧 JS(典型症状:
+          # chat-stream 静默不发、用户"没反应")。ossutil cp 不会给 index.html 设
+          # Cache-Control,这里显式设 no-cache。hash 化的 assets/* 内容寻址,不受影响。
+          ossutil set-meta oss://${{ env.OSS_BUCKET }}/index.html "Cache-Control:no-cache" --update -f
 
       # ==================== 新增：CDN 刷新 ====================
       - name: Install aliyun-cli

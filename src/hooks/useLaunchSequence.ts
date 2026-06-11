@@ -5,12 +5,10 @@
  * SSE subscription is handled externally by useExecutionStream.
  */
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useRef, useCallback } from "react";
+import type { NavigateFunction } from "react-router-dom";
 import { projectApi, executionApi } from "@/api";
 import { getLatestExecutionRound } from "@/api/execution";
-import { keysToSnakeCase } from "@/api/utils";
-import type { SlotCardData } from "@/components/TeamFormTree/types";
-import type { ConfirmTeamSelection } from "@/api/project";
 
 // ============ Types ============
 
@@ -41,11 +39,14 @@ export interface LaunchState {
 }
 
 export interface UseLaunchSequenceInput {
+  navigate: NavigateFunction;
+}
+
+export interface RunInput {
   projectId: number;
   conversationId: number | null;
-  slotCards: SlotCardData[];
   requirementText: string;
-  enabled: boolean;
+  slotCards?: unknown[]; // backward-compat shape; ignored internally
 }
 
 const INITIAL_STATE: LaunchState = {
@@ -57,62 +58,14 @@ const INITIAL_STATE: LaunchState = {
   error: null,
 };
 
-// ============ Helpers ============
-
-function buildSelections(slotCards: SlotCardData[]): ConfirmTeamSelection[] {
-  return slotCards
-    .filter((card) => card._role)
-    .map((card) => {
-      if (card.isMetaso && card._roleSuggestion?.metasoAgent) {
-        return {
-          selected_type: "metaso" as const,
-          metaso_agent: keysToSnakeCase(
-            card._roleSuggestion.metasoAgent as unknown as Record<
-              string,
-              unknown
-            >,
-          ),
-          role: card._role!,
-        };
-      }
-      const agentId =
-        card._agentId ?? card._roleSuggestion?.libraryAgent?.agentId;
-      return {
-        selected_type: "library" as const,
-        library_agent_id: Number(agentId),
-        role: card._role!,
-        // Pass metaso spec so backend can create a project-scoped clone
-        metaso_agent: card._roleSuggestion?.metasoAgent
-          ? keysToSnakeCase(
-              card._roleSuggestion.metasoAgent as unknown as Record<
-                string,
-                unknown
-              >,
-            )
-          : undefined,
-      };
-    });
-}
-
-function buildInitialSlots(slotCards: SlotCardData[]): LaunchSlotStatus[] {
-  return slotCards
-    .filter((card) => card._role)
-    .map((card) => ({
-      cardId: card.cardId,
-      role: card._role || "",
-      name: card.title,
-      avatar: card.avatar,
-      status: "pending" as const,
-    }));
-}
-
 // ============ Async sequence ============
 
 async function runSequence(
-  input: UseLaunchSequenceInput,
+  params: RunInput,
   setState: React.Dispatch<React.SetStateAction<LaunchState>>,
-) {
-  const { projectId, conversationId, slotCards, requirementText } = input;
+  navigate: NavigateFunction,
+): Promise<{ executionRoundId: string | null }> {
+  const { projectId, conversationId, requirementText } = params;
 
   try {
     // === Phase 0: Check if there's already a running execution for this project ===
@@ -130,7 +83,13 @@ async function runSequence(
           message: "已有执行中的任务，正在连接...",
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
-        return;
+        // Resuming an already-running round (page refresh): land in the
+        // office. Unlike a fresh start, this round is typically past the
+        // consensus stage; the list endpoint carries no ``progress`` so we
+        // cannot cheaply tell the exact phase. Office is the safe default —
+        // the meeting room is one header tab away if consensus is still up.
+        navigate(`/workSpace/${existingRound.id}`);
+        return { executionRoundId: existingRound.id };
       }
     } catch {
       // If check fails, proceed with normal launch
@@ -145,11 +104,8 @@ async function runSequence(
       slots: s.slots.map((slot) => ({ ...slot, status: "creating" as const })),
     }));
 
-    const selections = buildSelections(slotCards);
-
     const [confirmResult] = await Promise.all([
       projectApi.confirmTeam(projectId, {
-        selections,
         conversation_id: conversationId ?? undefined,
       }),
       // Preheat Centrifugo connection (best-effort, don't block on failure)
@@ -178,11 +134,11 @@ async function runSequence(
 
     const execResult = await executionApi.startExecution(projectId, {
       requirement: requirementText,
-      maxRounds: 3,
+      max_rounds: 3,
       parallel: true,
-      prMode: true,
-      skipValidation: false,
-      editMode: false,
+      pr_mode: true,
+      skip_validation: false,
+      edit_mode: false,
     });
 
     const roundId =
@@ -190,7 +146,7 @@ async function runSequence(
       (execResult as unknown as { execution_round_id: string })
         .execution_round_id;
 
-    // === Phase C: expose executionRoundId, wait for external SSE connection ===
+    // === Phase C: expose executionRoundId, land on the meeting room ===
     setState((s) => ({
       ...s,
       phase: "subscribing",
@@ -199,7 +155,16 @@ async function runSequence(
       message: "正在连接实时通道...",
     }));
 
-    // Phase D (ready) is triggered externally by MonitoringPage when isConnected becomes true
+    // A freshly started round always begins with the consensus stage:
+    // ``consensus_r1..r5`` run inside the container *before* task
+    // execution. Land the user in the meeting room (/round) so they
+    // observe the roundtable consensus in real time. The office
+    // (/workSpace) is reachable via the header tab once execution
+    // begins. Landing on /workSpace here would drop the user onto an
+    // empty execution board while consensus is still running.
+    navigate(`/round/${roundId}`);
+
+    return { executionRoundId: roundId };
   } catch (err: unknown) {
     // Handle 409 Conflict or 429 Too Many Requests: execution already running
     // — extract roundId and enter monitor mode instead of failing.
@@ -232,7 +197,11 @@ async function runSequence(
           message: "已有执行中的任务，正在连接...",
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
-        return;
+        // Same as the refresh path above: a 409/429 means we are
+        // reattaching to a round that is already executing, so the office
+        // is the safe landing. Meeting room remains one header tab away.
+        navigate(`/workSpace/${existingRoundId}`);
+        return { executionRoundId: existingRoundId };
       }
 
       // 429 but no reusable round (e.g. another project occupies the quota)
@@ -252,7 +221,7 @@ async function runSequence(
             : slot,
         ),
       }));
-      return;
+      return { executionRoundId: null };
     }
 
     const errorMessage =
@@ -269,6 +238,7 @@ async function runSequence(
           : slot,
       ),
     }));
+    return { executionRoundId: null };
   }
 }
 
@@ -277,28 +247,23 @@ async function runSequence(
 export function useLaunchSequence(
   input: UseLaunchSequenceInput,
 ): LaunchState & {
+  run: (params: RunInput) => Promise<{ executionRoundId: string | null }>;
   setReady: () => void;
   retry: () => void;
 } {
-  const [state, setState] = useState<LaunchState>(() => {
-    if (!input.enabled) return INITIAL_STATE;
-    return {
-      ...INITIAL_STATE,
-      phase: "confirming",
-      slots: buildInitialSlots(input.slotCards),
-    };
-  });
+  const { navigate } = input;
+  const [state, setState] = useState<LaunchState>(INITIAL_STATE);
+  const lastRunRef = useRef<RunInput | null>(null);
 
-  const hasRun = useRef(false);
-  const inputRef = useRef(input);
-  inputRef.current = input;
-
-  useEffect(() => {
-    if (!input.enabled || hasRun.current) return;
-    hasRun.current = true;
-    runSequence(input, setState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input.enabled]);
+  const run = useCallback(
+    async (params: RunInput): Promise<{ executionRoundId: string | null }> => {
+      lastRunRef.current = params;
+      setState({ ...INITIAL_STATE, phase: "confirming" });
+      const result = await runSequence(params, setState, navigate);
+      return { executionRoundId: result.executionRoundId };
+    },
+    [navigate],
+  );
 
   const setReady = useCallback(() => {
     setState((s) => {
@@ -308,16 +273,11 @@ export function useLaunchSequence(
   }, []);
 
   const retry = useCallback(() => {
-    hasRun.current = false;
-    setState({
-      ...INITIAL_STATE,
-      phase: "confirming",
-      slots: buildInitialSlots(inputRef.current.slotCards),
-    });
-    runSequence(inputRef.current, setState);
-  }, []);
+    if (!lastRunRef.current) return;
+    void run(lastRunRef.current);
+  }, [run]);
 
-  return { ...state, setReady, retry };
+  return { ...state, run, setReady, retry };
 }
 
 export default useLaunchSequence;

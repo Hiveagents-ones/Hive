@@ -370,7 +370,7 @@
   color: #165dff;
 }
 :where(.css-dev-only-do-not-override-198drv2).ant-popover .ant-popover-inner {
-  padding: 6px;
+  padding: 16px;
   border-radius: 16px;
 }
 :where(

@@ -257,13 +257,6 @@
   box-shadow: 0 2px 8px rgba(24, 144, 255, 0.2) !important;
 }
 
-/* 确保画布在容器中居中 */
-.x6-graph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* 滚动条样式 */
 .flowchart-container::-webkit-scrollbar {
   width: 8px;

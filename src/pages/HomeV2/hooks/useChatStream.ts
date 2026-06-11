@@ -14,6 +14,11 @@ export type UseChatStreamProps = Record<string, never>;
 export function useChatStream(_props: UseChatStreamProps = {} as UseChatStreamProps) {
   const status = useChatStreamStore(s => s.conversation.status);
 
+  // Read conversation.id via getState() at call time (not via React state),
+  // so a fresh setConversationId() done immediately before send() inside the
+  // same tick is picked up. Otherwise the closure captures the stale id from
+  // the previous render and the first send after createConversation always
+  // markError's out before reaching chatStream.
   const send = useCallback(async (content: string) => {
     const store = useChatStreamStore.getState();
     store.startSend(content);

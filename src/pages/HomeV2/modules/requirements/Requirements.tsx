@@ -9,6 +9,7 @@ import {
 import type { Deliverable } from "@/api/conversation";
 import "./requirements.css";
 import { cn } from "@/lib/utils";
+import { cleanRequirementContent } from "../../store/cleanRequirementContent";
 export interface Requirement {
   id: string;
   content: string;
@@ -350,7 +351,7 @@ export function RequirementsModule({
                 {req.isImplicit ? "▲" : "●"}
               </span>
               <span className="requirements-layout__req-text--new-style">
-                {req.content || "处理中..."}
+                {cleanRequirementContent(req.content) || "处理中..."}
               </span>
               <span
                 className={cn(

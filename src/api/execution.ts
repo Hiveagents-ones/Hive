@@ -101,11 +101,13 @@ export interface ExecutionOptions {
 
 export interface ExecutionStartRequest {
   requirement: string;
-  maxRounds?: number;
+  // Field names must match backend DRF serializer (snake_case).
+  // Other frontend types stay camelCase — this is the API boundary.
+  max_rounds?: number;
   parallel?: boolean;
-  prMode?: boolean;
-  skipValidation?: boolean;
-  editMode?: boolean;
+  pr_mode?: boolean;
+  skip_validation?: boolean;
+  edit_mode?: boolean;
 }
 
 export interface ExecutionStartResponse {
@@ -631,7 +633,10 @@ export async function getExecutionArtifacts(
   roundId: string,
   artifactType?: string
 ): Promise<ExecutionArtifact[]> {
-  const params: Record<string, string> = { round: roundId };
+  // page_size 必须显式传大值:后端用 DRF 默认 PageNumberPagination,
+  // 不传会截到 20 条。一个 7-agent 轮次有 60+ 交付物,默认分页会让交付页
+  // 的文件树/源代码 tab 只显示前 20 个文件。
+  const params: Record<string, string | number> = { round: roundId, page_size: 500 };
   if (artifactType) {
     params.type = artifactType;
   }
@@ -775,12 +780,23 @@ export async function getArtifactDownloadUrl(
 export async function listArtifacts(params?: {
   round?: string;
   type?: string;
+  file_path_prefix?: string;
 }): Promise<ExecutionArtifactListItem[]> {
-  const response = await apiClient.get<ExecutionArtifactListItem[]>(
-    '/execution/artifacts/',
-    { params }
-  );
-  return response.data;
+  // ExecutionArtifactViewSet uses DRF's default PageNumberPagination, so
+  // the response body is {count, next, previous, results: [...]}. The
+  // previous bare-array assumption caused Desk to crash with
+  // "list.map is not a function" when it tried to iterate. Page size
+  // is widened so a round with several inner-round acceptance reports
+  // (or other prefix-filtered artifacts) is not silently truncated.
+  const response = await apiClient.get<
+    ExecutionArtifactListItem[]
+    | { results?: ExecutionArtifactListItem[] }
+  >('/execution/artifacts/', { params: { page_size: 100, ...params } });
+  const data = response.data as
+    | ExecutionArtifactListItem[]
+    | { results?: ExecutionArtifactListItem[] };
+  if (Array.isArray(data)) return data;
+  return data.results ?? [];
 }
 
 /**

@@ -387,19 +387,20 @@ export function OverviewHistory() {
     // Navigate based on project phase — all use URL params for refresh safety
     switch (project.phase) {
       case "working":
-        navigate(`/monitoring/${projectId}`);
+        navigate(`/workSpace/project/${projectId}`);
         break;
       case "delivery":
         navigate(`/delivery?projectId=${projectId}`);
         break;
       case "team_building":
-        navigate(`/teamFormTree?projectId=${projectId}`);
+        // 团队组建已并入需求页 in-stream 团队 tab
+        navigate(`/?projectId=${projectId}`);
         break;
       case "conversation":
         navigate(`/?projectId=${projectId}`);
         break;
       default:
-        navigate(`/monitoring/${projectId}`);
+        navigate(`/workSpace/project/${projectId}`);
     }
   };
   // 更换头像

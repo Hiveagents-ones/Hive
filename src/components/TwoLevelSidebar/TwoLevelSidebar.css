@@ -1,11 +1,9 @@
-/* 全局样式重置 */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-/* 滚动条美化 */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -21,16 +19,15 @@
   background: #bfbfbf;
 }
 .divider {
-  width: 100%; /* 和你的设计宽度匹配 */
+  width: 100%; 
   height: 1px;
-  /* 核心：从透明过渡到深色再过渡到透明 */
   background: linear-gradient(
     to right,
     transparent,
     #3ba1a3,
-    /* 中间深色 */ transparent
+   transparent
   );
-  margin: 8px auto; /* 上下间距 + 水平居中 */
+  margin: 8px auto; 
 }
 .render-list {
   cursor: pointer;
@@ -80,11 +77,16 @@
   transition: opacity 0.2s ease !important;
 }
 .dark-menu-popover .ant-popover-inner {
-  background-color: var(--color-avatar-bg);
+  /* background-color: var(--color-avatar-bg);
   border-radius: 12px !important;
-   border: 1px solid var(--color-brand-secondary-light) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important; */
+    background: var(--v-creator-platform-bot-bubble-bg-color);
+    border:  1px solid
+    color-mix(in srgb, var(--color-nav-item-bg-active) 30%, transparent) !important;
+    box-shadow: 0px 4px 20px 0px #00000033;
+    color: var(--v-creator-platform-bubble-text-color);
 }
+
 .dark-menu-popover .ant-menu {
   background-color: transparent !important;
   color: var(--color-text-heading) !important;

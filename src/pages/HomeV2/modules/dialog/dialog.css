@@ -146,6 +146,7 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+  margin-bottom: 16px;
 }
 
 .dialog-message-wrapper--user {
@@ -264,4 +265,29 @@
     transform: scale(1);
     opacity: 1;
   }
+}
+
+/* In-dialog (post-interaction) variant of the MagicCard input.
+   HomePage.css fixes .input-card height to 197px (with 290 when files
+   attached) for the welcome-page empty-state layout. Inside the dialog
+   module's bottom area we want the same MagicCard three-row visual but
+   shorter so the chat history above keeps more vertical space. */
+.dialog-input-compact {
+  flex-shrink: 0;
+  padding: 8px 0 4px;
+}
+.dialog-input-compact .input-card,
+.dialog-input-compact .input-card--expanded {
+  height: 120px;
+  min-height: 120px;
+}
+.dialog-input-compact .input-card--has-files {
+  height: 200px;
+  min-height: 200px;
+}
+.dialog-input-compact .input-card__content {
+  padding: 10px 24px;
+}
+.dialog-input-compact .input-card__input {
+  font-size: 15px;
 }

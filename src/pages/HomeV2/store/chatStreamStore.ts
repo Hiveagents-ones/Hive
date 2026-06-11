@@ -4,6 +4,7 @@ import { INITIAL_STATE } from './chatStreamStore.types';
 import type {
   ChatStreamState, Message, Requirement, FeatureDecisions, Deliverable,
   SplitRecommendation, CouplingTier, DesignPhase, SelectedElement,
+  EstimatedRole,
 } from './chatStreamStore.types';
 
 interface BlueprintInput {
@@ -78,6 +79,7 @@ export interface ChatStreamActions {
   startRequirement(id: string): void;
   appendRequirementToken(id: string, token: string): void;
   endRequirement(id: string, finalContent: Requirement): void;
+  replaceRequirements(items: Requirement[]): void;
   setDecisions(d: FeatureDecisions): void;
 
   setBlueprint(b: BlueprintInput): void;
@@ -91,6 +93,32 @@ export interface ChatStreamActions {
   setDesignPhase(phase: DesignPhase, error?: string): void;
 
   setCompleteness(score: number, suggestions: string[]): void;
+
+  setTeamEstimating(): void;
+  appendRole(role: EstimatedRole): void;
+  finishTeamEstimate(error: string): void;
+  hydrateTeamEstimate(roles: EstimatedRole[]): void;
+  setProjectId(id: number): void;
+}
+
+/**
+ * Map a persisted ``Project.team_plan`` (api.team_estimator output, already
+ * camelCased by the API client) into ``EstimatedRole[]`` so a reopened project
+ * can re-render the 团队 tab from persisted data — the live SSE estimate is not
+ * replayed on load. Defensive against shape drift / dirty rows.
+ */
+export function teamPlanToRoles(raw: unknown): EstimatedRole[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
+    .map((r) => ({
+      name: typeof r.name === 'string' ? r.name : '',
+      brief: typeof r.brief === 'string' ? r.brief : '',
+      assignedRequirementIds: Array.isArray(r.assignedRequirementIds)
+        ? r.assignedRequirementIds.map((x) => String(x))
+        : [],
+    }))
+    .filter((r) => r.name.length > 0);
 }
 
 // The inner store only holds state; actions live outside so they survive
@@ -200,6 +228,10 @@ const _actions: ChatStreamActions = {
     },
   })),
 
+  replaceRequirements: (items) => _set((s) => ({
+    requirements: { ...s.requirements, items, streamingId: null },
+  })),
+
   setDecisions: (d) => _set((s) => ({
     requirements: { ...s.requirements, decisions: d },
   })),
@@ -243,6 +275,24 @@ const _actions: ChatStreamActions = {
   setCompleteness: (score, suggestions) => _setFull(() => ({
     completeness: { score, suggestions },
   })),
+
+  setTeamEstimating: () => _set(() => ({
+    teamEstimate: { isEstimating: true, roles: [], error: '' },
+  })),
+
+  appendRole: (role) => _set((s) => ({
+    teamEstimate: { ...s.teamEstimate, roles: [...s.teamEstimate.roles, role] },
+  })),
+
+  finishTeamEstimate: (error) => _set((s) => ({
+    teamEstimate: { ...s.teamEstimate, isEstimating: false, error },
+  })),
+
+  hydrateTeamEstimate: (roles) => _set(() => ({
+    teamEstimate: { isEstimating: false, roles, error: '' },
+  })),
+
+  setProjectId: (id) => _set(() => ({ projectId: id })),
 
   // 从 V1 Conversation 对象填充整个 store(用于历史对话恢复)。
   // V1 Message.type → V2 Message.role; V1 Requirement.deliveryStandards 是 {id,content,order}[],V2 用 string[]。

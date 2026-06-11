@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useChatStreamStore } from './chatStreamStore';
+import { useChatStreamStore, teamPlanToRoles } from './chatStreamStore';
 import { INITIAL_STATE } from './chatStreamStore.types';
 
 describe('chatStreamStore', () => {
@@ -81,5 +81,49 @@ describe('chatStreamStore', () => {
     useChatStreamStore.getState().appendToken('hi');
     useChatStreamStore.getState().reset();
     expect(useChatStreamStore.getState().dialog.streamingContent).toBe('');
+  });
+
+  it('hydrateTeamEstimate populates roles and clears estimating/error', () => {
+    useChatStreamStore.setState({
+      teamEstimate: { isEstimating: true, roles: [], error: 'old' },
+    });
+    useChatStreamStore.getState().hydrateTeamEstimate([
+      { name: '前端', brief: 'b', assignedRequirementIds: ['1'] },
+    ]);
+    const te = useChatStreamStore.getState().teamEstimate;
+    expect(te.isEstimating).toBe(false);
+    expect(te.error).toBe('');
+    expect(te.roles).toHaveLength(1);
+    expect(te.roles[0].name).toBe('前端');
+  });
+});
+
+describe('teamPlanToRoles', () => {
+  it('maps persisted team_plan to EstimatedRole, coercing ids to string', () => {
+    const raw = [
+      { name: '前端工程师', brief: '负责 UI', assignedRequirementIds: [1, '2'] },
+      { name: '后端工程师', brief: '负责 API', assignedRequirementIds: ['3'] },
+    ];
+    expect(teamPlanToRoles(raw)).toEqual([
+      { name: '前端工程师', brief: '负责 UI', assignedRequirementIds: ['1', '2'] },
+      { name: '后端工程师', brief: '负责 API', assignedRequirementIds: ['3'] },
+    ]);
+  });
+
+  it('drops entries without a name and tolerates missing fields', () => {
+    const raw = [
+      { name: '', brief: 'x', assignedRequirementIds: ['1'] },
+      { brief: 'no name' },
+      { name: '运维', brief: '' },
+    ];
+    expect(teamPlanToRoles(raw)).toEqual([
+      { name: '运维', brief: '', assignedRequirementIds: [] },
+    ]);
+  });
+
+  it('returns [] for null / undefined / non-array', () => {
+    expect(teamPlanToRoles(null)).toEqual([]);
+    expect(teamPlanToRoles(undefined)).toEqual([]);
+    expect(teamPlanToRoles({})).toEqual([]);
   });
 });

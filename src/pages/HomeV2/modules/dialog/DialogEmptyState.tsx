@@ -63,7 +63,6 @@ export function DialogEmptyState({
         </h1>
         <p className="welcome-message__subtitle">今天需要我帮你做点什么吗？</p>
       </div>
-
       <div className="input-container">
         <div className="input-flex-container">
           <MagicCard

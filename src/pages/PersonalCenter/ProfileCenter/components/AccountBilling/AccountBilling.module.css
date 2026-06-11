@@ -1,0 +1,361 @@
+.accountWrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden !important;
+  padding: 0;
+}
+
+.pageHeader {
+  flex-shrink: 0;
+  padding: 0 26px;
+  background-color: inherit;
+  z-index: 10;
+}
+
+.scrollableContent {
+  overflow-y: auto !important;
+  padding: 0 24px 24px;
+  min-height: 0 !important;
+  height: calc(100vh - 320px);
+  -ms-overflow-style: none; /* IE 和 Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+.scrollableContent::-webkit-scrollbar {
+  width: 6px;
+  display: none;
+}
+.scrollableContent::-webkit-scrollbar-thumb {
+  background-color: rgba(58, 193, 179, 0.3);
+  border-radius: 3px;
+}
+.scrollableContent::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.accountTitle {
+  color: var(--color-brand-primary-active) !important;
+  margin-bottom: 4px;
+  font-family: "Space Grotesk";
+  font-size: 27px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: 0.5px;
+}
+.accountDesc {
+  display: block;
+  margin-bottom: 20px;
+  color: var(--color-brand-primary-active) !important;
+  font-family: "Space Grotesk";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-top: 10px;
+  margin-left: 5px;
+}
+/* .balanceCard, */
+.planCard,
+.recordCard,
+.invoiceCard {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border: 1px solid var(--color-nav-item-bg-active);
+  box-shadow: 0px 8px 15px 0px #0000001a;
+}
+
+.balanceCard {
+  height: 142px;
+  padding: 26px 16px;
+  border: 1px solid var(--color-nav-item-bg-active);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.planCard {
+  height: 115px;
+}
+.balanceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tokenNum {
+  font-size: 30px;
+  color: #13c2c2;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.tokenText {
+  color: #5d7a78;
+}
+.planRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.planName {
+  color: var(--color-brand-primary-active) !important;
+  font-size: 16px;
+  display: block;
+}
+.subTitle {
+  color: var(--color-brand-primary-active) !important;
+  margin-bottom: 12px;
+  display: block;
+}
+.invoiceForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.formLab {
+  color: #5d7a78;
+  display: block;
+  margin-bottom: 4px;
+}
+.formInput:focus,
+.formInput:hover {
+  border-color: #3ac1b3;
+  box-shadow: 0 0 0 2px rgba(58, 193, 179, 0.2);
+}
+
+.invoiceBtn {
+  align-self: center;
+  background-color: #3ac1b3;
+  border-color: #3ac1b3;
+  color: #121b1b;
+  font-weight: bold;
+}
+
+.statusDot {
+  color: #52c41a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statusDot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #52c41a;
+}
+.transactionTable:global(.ant-table) {
+  background: transparent !important;
+}
+.transactionTable :global(.ant-table-tbody > tr > td) {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border-bottom: 1px solid var(--color-nav-item-bg-active);
+  color: var(--color-brand-primary-active) !important;
+}
+.transactionTable :global(.ant-table-thead > tr > th) {
+  background-color: var(--color-brand-primary-lightest) !important;
+  border-bottom: 1px solid var(--color-nav-item-bg-active);
+  color: #9ba8a8;
+}
+
+.sectionLabel {
+  color: #5d7a78;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 0 15px;
+}
+.textPositive {
+  color: #3ac1b3;
+}
+
+.invoiceTypeRow {
+  display: flex;
+  gap: 32px;
+}
+
+.typeColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.label {
+  color: #9ba8a8;
+  font-size: 14px;
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.balanceNum {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.rechargeBtn {
+  background-color: #3ac1b3;
+  border-color: #3ac1b3;
+  color: var(--color-bg-page);
+  font-weight: bold;
+  height: 44px;
+  width: 112px;
+  border-radius: 10px;
+}
+.rechargeBtn:hover{
+  background-color: #3ac1b3 !important;
+}
+.planDesc {
+  color: #5d7a78;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.planPrice {
+  text-align: right;
+}
+
+.price {
+  color: #3ac1b3;
+  font-size: 18px;
+  display: block;
+}
+
+.renewTip {
+  color: #5d7a78;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.invoiceTypeGroup {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.formLine {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.formLabelWrap {
+  width: 100px;
+  flex-shrink: 0;
+}
+
+.radioGroup {
+  display: flex;
+  gap: 12px;
+}
+
+.radioItem {
+  color: #5d7a78;
+}
+
+.radioGroup :global(.ant-radio-inner) {
+  background-color: #2b4b4b;
+  border-color: #3ac1b3;
+}
+
+.radioGroup :global(.ant-radio-checked .ant-radio-inner) {
+  background-color: #3ac1b3;
+  border-color: #3ac1b3;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 20px 0;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--color-nav-item-bg-active) 60%, transparent) !important;
+}
+
+.dividerText {
+  margin: 0 16px;
+  color: #5d7a78;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.invoiceHeader {
+  color: #3ac1b3;
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.radioBtnGroup {
+  display: flex;
+  gap: 12px;
+  line-height: 44px;
+  text-align: center;
+}
+
+.radioBtnGroup :global(.ant-radio-button-wrapper) {
+  background-color: color-mix(
+    in srgb,
+    var(--color-scrollbar-track) 60%,
+    transparent
+  ) !important;
+  border: 1px solid var(--color-nav-item-bg-active);
+  color: #5d7a78;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+
+.radioBtnGroup :global(.ant-radio-button-wrapper-checked) {
+  background-color: rgba(58, 193, 179, 0.2) !important;
+  border: 1px solid #3ac1b3 !important;
+  color: var(--color-brand-primary-active) !important;
+}
+
+.formItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.formInput {
+  background-color: color-mix(
+    in srgb,
+    var(--color-scrollbar-track) 60%,
+    transparent
+  ) !important;
+  border: 1px solid var(--color-nav-item-bg-active);
+  border-radius: 8px;
+  color: var(--color-brand-primary-active);
+  padding: 10px 12px;
+}
+
+.formInput:focus,
+.formInput:hover {
+  border-color: #3ac1b3;
+  box-shadow: 0 0 0 2px rgba(58, 193, 179, 0.2);
+}
+
+.invoiceBtn {
+  align-self: center;
+  background-color: #3ac1b3;
+  border-color: #3ac1b3;
+  color: #fff;
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 8px 24px;
+  height: auto;
+}
+.invoiceBtn:hover{
+  background-color: #3ac1b3 !important;
+}

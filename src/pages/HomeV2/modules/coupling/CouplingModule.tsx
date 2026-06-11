@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
-import { Button } from "antd";
-import { useNavigate } from "react-router-dom";
+import { message } from "antd";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import { useChatStreamStore } from "../../store/chatStreamStore";
-import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
+import useLaunchSequence from "@/hooks/useLaunchSequence";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
+import { PricingModal } from "@/components";
+import { getQuota } from "@/api/tenant";
 import styles from "./CouplingModule.module.css";
+import LaunchGate from "./LaunchGate";
 
 // 后端 coupling_estimate.expected_convergence 是字符串区间 (如 "96-100%" / "85-95%")。
 // score 用于进度条滑块位置 (区间中位数,避免简单项目永远 100%);
@@ -51,10 +54,11 @@ const TIER_WARNING: Record<string, string> = {
 export default function CouplingModule() {
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
+  const [showPricingModal, setShowPricingModal] = useState(false);
   const tier = useChatStreamStore((s) => s.coupling.tier);
+  const projectId = useChatStreamStore((s) => s.projectId);
   const conversationId = useChatStreamStore((s) => s.conversation.id);
   const storeMessages = useChatStreamStore((s) => s.dialog.messages);
-  const storeRequirements = useChatStreamStore((s) => s.requirements.items);
   const expectedConvergence = useChatStreamStore(
     (s) => s.coupling.expected_convergence,
   );
@@ -64,47 +68,53 @@ export default function CouplingModule() {
   );
   const score = parsed?.score ?? null;
   const scoreLabel = parsed?.label ?? null;
+  const launch = useLaunchSequence({ navigate });
 
   const color = tier ? TIER_COLOR[tier] : TIER_COLOR.A;
 
-  const handleConfirmStart = () => {
-    // C 级:复杂度过高,弹 modal 警告
-    if (tier === "C") {
-      setShowModal(true);
-      return;
-    }
-    // S/A/B 级:跳到团队组建页
-    // 把 V2 store 里的 messages/requirements 转成 TeamFormTree 期望的格式
-    const messages = storeMessages.map((m) => ({
-      id: m.id,
-      type: m.role,
-      content: m.content,
-      createdAt: m.createdAt,
-    }));
-    const REQ_TYPE_MAP: Record<string, string> = {
-      requirement: "需求",
-      constraint: "约束",
-      goal: "需求",
-      preference: "偏好",
-      delivery: "交付标准",
-    };
-    const requirements = storeRequirements.map((r) => ({
-      id: r.id,
-      content: r.content,
-      type: REQ_TYPE_MAP[r.type] ?? "需求",
-      deliveryStandards: r.deliveryStandards,
-      isImplicit: r.isImplicit,
-      reason: r.reason,
-    }));
-    navigate("/teamFormTree", {
-      state: { messages, requirements, conversationId },
-    });
-  };
   // tooltip box 60px,translate -50% 让中心对齐百分比位置;
   // 留 ~5% 边距防止两端贴边或被 card 切掉
   const tooltipLeft =
     score !== null ? `${Math.max(5, Math.min(95, score))}%` : "50%";
   const showWarning = tier === "B";
+
+  // P-E: 确认开始 → useLaunchSequence (replaces V1 navigate('/teamFormTree')).
+  // /teamFormTree 路由已在 P-F 删除,改走 launch.run;落点由 useLaunchSequence
+  // 决定:新建 round 进会议室 /round/{roundId}(起始即共识阶段),复用已运行
+  // 的 round 才落办公室 /workSpace/{roundId}.
+  const handleConfirm = async () => {
+    // C 级:复杂度过高,弹 modal 警告 (优先于余额 — 修需求比充值更值)
+    if (tier === "C") {
+      setShowModal(true);
+      return;
+    }
+
+    // Balance pre-flight: 复杂度通过后才检查余额.
+    // 余额不足弹 PricingModal,不继续执行.下游 launch.run 内部
+    // confirm-team gate 是双重兜底.
+    // getQuota 抖动/失败放行,信任下游兜底.
+    let quota = null;
+    try {
+      quota = await getQuota();
+    } catch {
+      // intentional fallthrough; rely on downstream server gate
+    }
+    if (quota && !quota.hasBalance) {
+      setShowPricingModal(true);
+      return;
+    }
+
+    if (!projectId || !conversationId) {
+      message.error("项目尚未就绪,请稍候再试");
+      return;
+    }
+    await launch.run({
+      projectId,
+      conversationId,
+      requirementText: storeMessages.map((m) => m.content).join("\n"),
+      slotCards: [],
+    });
+  };
 
   return (
     <div className={styles.tabFooter}>
@@ -225,20 +235,7 @@ export default function CouplingModule() {
           </div>
         </div>
       </div>
-      <div className={styles.confirmButtonWrapper}>
-        <Button
-          className={styles.confirmButton}
-          onClick={handleConfirmStart}
-          disabled={!conversationId}
-        >
-          <img
-            src={couplingBtnIcon}
-            alt="icon"
-            className={styles.confirmButtonIcon}
-          />
-          确认开始
-        </Button>
-      </div>
+      <LaunchGate onConfirm={handleConfirm} />
 
       {showModal && (
         <div
@@ -269,6 +266,9 @@ export default function CouplingModule() {
             </div>
           </div>
         </div>
+      )}
+      {showPricingModal && (
+        <PricingModal handleShowModal={() => setShowPricingModal(false)} />
       )}
     </div>
   );

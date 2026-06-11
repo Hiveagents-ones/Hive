@@ -1,5 +1,6 @@
 import type { ChatStreamCallbacks } from '@/api/conversation';
 import { useChatStreamStore } from './chatStreamStore';
+import { cleanRequirementContent } from './cleanRequirementContent';
 
 /**
  * 1:1 把 chatStream 回调路由到 store actions。
@@ -39,11 +40,28 @@ export function buildEventRouter(): ChatStreamCallbacks {
       const existing = s().requirements.items.find(r => r.id === id);
       s().endRequirement(id, {
         id,
-        content: existing?.content ?? '',
+        // token 累积值可能是整段 JSON（onRequirement 未到达时）——
+        // 落库前清洗成人类可读文本
+        content: cleanRequirementContent(existing?.content ?? ''),
         type: existing?.type ?? 'requirement',
         isImplicit: data.isImplicit ?? existing?.isImplicit ?? false,
         deliveryStandards: existing?.deliveryStandards ?? [],
       });
+    },
+
+    // Bulk save event (qwen feature_decisions path emits no per-token
+    // requirement_* stream, only this one). Replace store items wholesale
+    // with DB-backed list so TeamTab's explicitReqs filter has data.
+    onRequirementsSaved: (data) => {
+      s().replaceRequirements(
+        data.requirements.map((r) => ({
+          id: r.id,
+          content: r.content,
+          type: r.type,
+          isImplicit: r.isImplicit,
+          deliveryStandards: r.deliveryStandards,
+        })),
+      );
     },
 
     // ChatStreamRequirementEvent: 解析好的完整 Requirement 对象。
@@ -84,11 +102,14 @@ export function buildEventRouter(): ChatStreamCallbacks {
     }),
 
     // ChatStreamBlueprintDoneEvent: { type, project_name, artifact_type, deployment_topology, deliverables }
+    // Defensive: any field may be missing if backend mixes the 'blueprint'
+    // and 'blueprint_done' events; fall back so .length / .map don't blow up
+    // downstream visibleWhen filters (filesTab reads deliverables.length).
     onBlueprintDone: (data) => s().setBlueprint({
-      project_name: data.project_name,
-      artifact_type: data.artifact_type,
-      deployment_topology: data.deployment_topology,
-      deliverables: data.deliverables,
+      project_name: data.project_name ?? '',
+      artifact_type: data.artifact_type ?? '',
+      deployment_topology: data.deployment_topology ?? '',
+      deliverables: Array.isArray(data.deliverables) ? data.deliverables : [],
     }),
 
     // ChatStreamCouplingEstimateEvent: { type, tier, project_archetype, expected_convergence, ... }
@@ -114,6 +135,23 @@ export function buildEventRouter(): ChatStreamCallbacks {
 
     // ChatStreamDesignErrorEvent: { error: string }
     onDesignError: (data) => s().setDesignPhase('error', data.error ?? 'design failed'),
+
+    // P-F: in-stream team estimator events
+    // ChatStreamTeamEstimateStartEvent: { message }
+    onTeamEstimateStart: () => s().setTeamEstimating(),
+
+    // ChatStreamRoleEstimateEvent: { role: { name, brief, assignedRequirementIds }, index, total }
+    onRoleEstimate: (data) => s().appendRole({
+      name: data.role.name,
+      brief: data.role.brief,
+      assignedRequirementIds: data.role.assignedRequirementIds,
+    }),
+
+    // ChatStreamTeamEstimateEndEvent: { roleCount, error }
+    onTeamEstimateEnd: (data) => s().finishTeamEstimate(data.error ?? ''),
+
+    // ProjectAttachedEvent: { projectId, name }
+    onProjectAttached: (data) => s().setProjectId(data.projectId),
 
     // ChatStreamDoneEvent: { type, userMessage, assistantMessage, requirementsCreated, requirementsUpdated, deliverables }
     // 后端只回传新增/修改过的 requirements;首轮空 store 全量,追问轮按 id 合并保留未变更的旧需求。

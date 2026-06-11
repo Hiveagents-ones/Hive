@@ -90,4 +90,40 @@ describe('eventRouter', () => {
     expect(useChatStreamStore.getState().conversation.status).toBe('error');
     expect(useChatStreamStore.getState().conversation.error).toBe('boom');
   });
+
+  // P-F: team estimate + project_attached events
+  it('onTeamEstimateStart flips teamEstimate.isEstimating', () => {
+    const r = buildEventRouter();
+    r.onTeamEstimateStart?.({ message: '正在估算' });
+    expect(useChatStreamStore.getState().teamEstimate.isEstimating).toBe(true);
+  });
+
+  it('onRoleEstimate appends role with assignedRequirementIds', () => {
+    const r = buildEventRouter();
+    r.onTeamEstimateStart?.({ message: 'starting' });
+    r.onRoleEstimate?.({
+      role: { name: 'frontend', brief: 'UI', assignedRequirementIds: ['1', '2'] },
+      index: 0,
+      total: 1,
+    });
+    const state = useChatStreamStore.getState().teamEstimate;
+    expect(state.roles).toHaveLength(1);
+    expect(state.roles[0].name).toBe('frontend');
+    expect(state.roles[0].assignedRequirementIds).toEqual(['1', '2']);
+  });
+
+  it('onTeamEstimateEnd clears isEstimating and stores error', () => {
+    const r = buildEventRouter();
+    r.onTeamEstimateStart?.({ message: 'go' });
+    r.onTeamEstimateEnd?.({ roleCount: 0, error: 'llm timeout' });
+    const state = useChatStreamStore.getState().teamEstimate;
+    expect(state.isEstimating).toBe(false);
+    expect(state.error).toBe('llm timeout');
+  });
+
+  it('onProjectAttached stores projectId', () => {
+    const r = buildEventRouter();
+    r.onProjectAttached?.({ projectId: 42, name: 'todo' });
+    expect(useChatStreamStore.getState().projectId).toBe(42);
+  });
 });
