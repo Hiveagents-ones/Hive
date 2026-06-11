@@ -63,6 +63,24 @@ function applyEvent(state: AcceptanceState, evt: SSEEvent): AcceptanceState {
     } else if (candidateAct === 4) {
       next.scoringStream = appendCapped(state.scoringStream, delta);
     }
+  } else if (evt.type === "agent_thinking") {
+    // 里程碑消息（后端无前缀的 on_agent_status working 消息，如
+    // "验收准备：分析项目并搭建验证环境…"）。量级远低于 *_delta，
+    // 且会进 Redis 回填历史（accept-main 豁免高频过滤），刷新后也
+    // 能恢复 —— 作为独立行并入对应幕的流。
+    const milestone = String(evt.data.thinking_content || "").trim();
+    if (milestone) {
+      const line = `\n${milestone}\n`;
+      if (candidateAct === 2 && phase === "acceptance_code") {
+        next.codeStream = appendCapped(state.codeStream, line);
+      } else if (candidateAct === 2 && phase === "acceptance_api") {
+        next.apiStream = appendCapped(state.apiStream, line);
+      } else if (candidateAct === 3) {
+        next.uxStream = appendCapped(state.uxStream, line);
+      } else if (candidateAct === 4) {
+        next.scoringStream = appendCapped(state.scoringStream, line);
+      }
+    }
   } else if (evt.type === "tool_called") {
     next.currentTool = {
       toolName: String(evt.data.tool_name || ""),

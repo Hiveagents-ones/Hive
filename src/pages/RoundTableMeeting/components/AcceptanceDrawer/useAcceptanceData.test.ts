@@ -99,6 +99,57 @@ describe("useAcceptanceData SSE", () => {
   });
 });
 
+describe("useAcceptanceData agent_thinking milestones", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("routes milestone messages into the matching act stream", async () => {
+    (fetchAcceptanceEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+      events: [
+        {
+          type: "agent_thinking",
+          data: {
+            node_id: "accept-main",
+            phase: "acceptance_code",
+            thinking_content: "代码静态检查：开始扫描依赖完整性...",
+          },
+        },
+        {
+          type: "agent_thinking",
+          data: {
+            node_id: "accept-main",
+            phase: "acceptance_scoring",
+            thinking_content: "进入合议评分",
+          },
+        },
+      ],
+    });
+
+    const { result } = renderHook(() => useAcceptanceData("rid-1", 1));
+    await waitFor(() => expect(result.current.backfillReady).toBe(true));
+    expect(result.current.codeStream).toContain("代码静态检查");
+    expect(result.current.scoringStream).toContain("进入合议评分");
+    expect(result.current.currentAct).toBe(4);
+  });
+
+  it("ignores milestones with empty content", async () => {
+    (fetchAcceptanceEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+      events: [
+        {
+          type: "agent_thinking",
+          data: {
+            node_id: "accept-main",
+            phase: "acceptance_code",
+            thinking_content: "   ",
+          },
+        },
+      ],
+    });
+    const { result } = renderHook(() => useAcceptanceData("rid-1", 1));
+    await waitFor(() => expect(result.current.backfillReady).toBe(true));
+    expect(result.current.codeStream).toBe("");
+  });
+});
+
 describe("useAcceptanceData errors", () => {
   beforeEach(() => vi.clearAllMocks());
 
