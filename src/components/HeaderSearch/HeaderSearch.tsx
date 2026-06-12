@@ -42,8 +42,15 @@ export function HeaderSearch(_props: HeaderSearchProps) {
   };
 
   // Login state and modal
-  const [isLoggedIn, setIsLoggedIn] = useState(() => authApi.isAuthenticated());
+  const [localLoggedIn, setLocalLoggedIn] = useState(() => authApi.isAuthenticated());
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+
+  // 全局 401 弹窗的新用户登录路径走 navigate 不刷新页面（老用户走
+  // window.location.reload，见 App.tsx handleLoginSuccess），本地
+  // localLoggedIn 会停留在未登录。登录成功后 updateProfile 必派发
+  // user:update（useUserProfile 已监听 → userInfo 更新触发重渲染），
+  // 派生时叠加 userInfo + token 校验即可覆盖该路径。
+  const isLoggedIn = localLoggedIn || (!!userInfo && authApi.isAuthenticated());
 
   const avatarSrc = useMemo<string | undefined>(
     () => (userInfo?.avatar || undefined),
@@ -148,7 +155,7 @@ export function HeaderSearch(_props: HeaderSearchProps) {
         onClose={() => setLoginModalOpen(false)}
         onLoginSuccess={(isNewUser) => {
           setLoginModalOpen(false);
-          setIsLoggedIn(true);
+          setLocalLoggedIn(true);
           if (isNewUser) {
             navigate("/", { state: { is_new_user: true } });
           }
