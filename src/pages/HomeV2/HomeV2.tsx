@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
+import GuidanceModal from "@/components/GuidanceModal/GuidanceModal";
 import "./HomeV2.css";
 import "@/pages/HomePage/HomePage.css";
 import "@/components/RequirementsLayout/RequirementsLayout.css";
@@ -26,6 +27,14 @@ export default function HomeV2() {
   const projectIdFromUrl = searchParams.get("projectId");
   const isNewChat =
     (location.state as { newChat?: boolean } | null)?.newChat ?? false;
+
+  // 新用户首次登录引导（V1 HomePage 删除时丢失,2026-06-13 移植回来）。
+  // 登录弹窗成功后 navigate("/", { state: { is_new_user: true } }) 时
+  // HomeV2 已挂载不会重新初始化,所以用派生值而非 useState 初始化器。
+  const isNewUser =
+    (location.state as { is_new_user?: boolean } | null)?.is_new_user ?? false;
+  const [guidanceDismissed, setGuidanceDismissed] = useState(false);
+  const showGuidance = isNewUser && !guidanceDismissed;
 
   // 从 location.state.conversationId 或 URL ?projectId=... 还原历史对话。
   // 用 ref 防止 React StrictMode 双调用 + 切换对话重复加载。
@@ -130,6 +139,12 @@ export default function HomeV2() {
 
   return (
     <>
+      {showGuidance && (
+        <GuidanceModal
+          onClose={() => setGuidanceDismissed(true)}
+          onStart={() => setGuidanceDismissed(true)}
+        />
+      )}
       {!hasConversation && <HeaderSearch />}
       {hasConversation && <HeaderDock />}
       <TwoLevelSidebar />
