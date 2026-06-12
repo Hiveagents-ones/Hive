@@ -26,6 +26,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   subscribeToDesignSession,
   getDesignState,
+  getDesignSession,
   type DesignState,
   type DesignPage,
   type DesignElement,
@@ -192,10 +193,77 @@ export function useDesignStream(
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
+  // ---- Stall watchdog ----------------------------------------------------
+  // Design ops arrive ONLY via Centrifugo push. If the subscription silently
+  // dies mid-generation the canvas freezes at "generating" forever even
+  // though the session completed server-side. While generating, if no op /
+  // version change lands for STALL_MS, reconcile from the REST session
+  // detail (canvas state + completion status). visibilitychange→visible
+  // triggers an immediate check for users returning to a frozen tab.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const lastChangeRef = useRef(Date.now());
+  useEffect(() => {
+    lastChangeRef.current = Date.now();
+  }, [state.version, state.designPhase, state.isStreaming]);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    const STALL_MS = 45_000;
+    let busy = false;
+
+    const tick = async () => {
+      if (busy || document.hidden) return;
+      const cur = stateRef.current;
+      const generating = cur.designPhase === 'generating' || cur.isStreaming;
+      if (!generating) return;
+      if (Date.now() - lastChangeRef.current < STALL_MS) return;
+
+      busy = true;
+      try {
+        // getDesignSession returns the raw DRF payload (snake_case) — read
+        // both spellings defensively.
+        const raw = (await getDesignSession(sessionId)) as unknown as Record<string, unknown>;
+        const status = raw.status as string | undefined;
+        const srvStreaming = Boolean(raw.is_streaming ?? raw.isStreaming);
+        const srvState = (raw.current_state ?? raw.currentState) as DesignState | undefined;
+        const srvVersion = raw.version as number | undefined;
+        const srvEpgz = (raw.epgz_url ?? raw.epgzUrl) as string | undefined;
+        const completed = status === 'completed';
+        console.warn(
+          `[DesignWatchdog] stream stalled; reconciled from REST: status=${status} version=${srvVersion}`,
+        );
+        setState((prev) => ({
+          ...prev,
+          state: srvState ?? prev.state,
+          version: srvVersion ?? prev.version,
+          isStreaming: srvStreaming && !completed,
+          isCompleted: completed || prev.isCompleted,
+          epgzUrl: srvEpgz || prev.epgzUrl,
+          designPhase: completed ? 'completed' : prev.designPhase,
+        }));
+        lastChangeRef.current = Date.now();
+      } catch {
+        // Network hiccup — next tick retries.
+      } finally {
+        busy = false;
+      }
+    };
+
+    const timer = window.setInterval(tick, 30_000);
+    const onVisible = () => {
+      if (!document.hidden) void tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [sessionId]);
+
   // Subscribe to SSE when sessionId changes
   useEffect(() => {
     if (!sessionId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState((prev) => ({
         ...prev,
         isConnected: false,

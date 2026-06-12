@@ -105,61 +105,53 @@ export async function getRealtimeClient(): Promise<Centrifuge> {
     if (client && client.state === Centrifuge.State.Connected) {
       return client;
     }
-    // If still not connected after waiting (e.g. previous attempt failed),
-    // fall through to create a new connection.
   }
 
-  // Also guard against Connecting state without a promise (shouldn't happen,
-  // but defensive). Wait briefly for the SDK's auto-connect to finish.
-  if (client && client.state === Centrifuge.State.Connecting) {
-    try {
-      await client.ready(10_000);
-      return client;
-    } catch {
-      // Timed out or failed — fall through to recreate
-    }
-  }
-
-  connectPromise = (async () => {
-    try {
-      const { token, ws_url } = await fetchConnectionToken();
-
-      if (client) {
-        client.disconnect();
-      }
-
-      client = new Centrifuge(ws_url, {
-        token,
-        minReconnectDelay: 500,
-        maxReconnectDelay: 20000,
-        getToken: async () => {
-          const resp = await fetchConnectionToken();
-          return resp.token;
-        },
-      });
-
-      client.on("connected", (ctx) => {
-        console.log(`[Centrifugo] Connected via ${ctx.transport}`);
-      });
-
-      client.on("disconnected", (ctx) => {
-        console.log(
-          `[Centrifugo] Disconnected: ${ctx.code} ${ctx.reason}`
-        );
-      });
-
+  // A client already exists but is not Connected (SDK auto-reconnecting after
+  // a transient drop, or a previous ready() timed out). NEVER tear it down and
+  // recreate: every live Subscription (chat / design / notification) belongs
+  // to this instance, and replacing the client silently orphans them all while
+  // the new connection looks perfectly healthy — the "connection fine but
+  // events stop applying" failure observed in 04d0ca7. The SDK re-subscribes
+  // everything on its own reconnect, so just (re)start it and wait.
+  if (client) {
+    if (client.state === Centrifuge.State.Disconnected) {
       client.connect();
-
-      // Wait until the WebSocket is actually Connected (10s timeout)
-      await client.ready(10_000);
-    } catch (err) {
-      // Clean up on failure so next call starts fresh
-      if (client) {
-        client.disconnect();
-        client = null;
-      }
-      throw err;
     }
+    await client.ready(10_000);
+    return client;
+  }
+
+  // First-time creation. On ready() timeout the client is intentionally KEPT:
+  // the SDK keeps retrying in the background and pending subscriptions attach
+  // as soon as it eventually connects.
+  connectPromise = (async () => {
+    const { token, ws_url } = await fetchConnectionToken();
+
+    client = new Centrifuge(ws_url, {
+      token,
+      minReconnectDelay: 500,
+      maxReconnectDelay: 20000,
+      getToken: async () => {
+        const resp = await fetchConnectionToken();
+        return resp.token;
+      },
+    });
+
+    client.on("connected", (ctx) => {
+      console.log(`[Centrifugo] Connected via ${ctx.transport}`);
+    });
+
+    client.on("disconnected", (ctx) => {
+      console.log(
+        `[Centrifugo] Disconnected: ${ctx.code} ${ctx.reason}`
+      );
+    });
+
+    client.connect();
+
+    // Wait until the WebSocket is actually Connected (10s timeout)
+    await client.ready(10_000);
   })();
 
   try {

@@ -38,6 +38,7 @@ import {
   emailLogin,
   sendEmailVerificationCode,
 } from "../../api/auth";
+import { disconnectRealtime } from "../../api/realtime";
 import CustomAlert from "@/components/CustomAlert/CustomAlert";
 import "./LoginComponent.css"; // 样式文件
 
@@ -254,6 +255,9 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
         console.log("emailLoginData:", emailLoginData);
       }
       setUserInfo(isNewUser);
+      // 登录身份切换：丢弃旧 Centrifugo 连接及其携带旧用户身份的订阅
+      // (如 notification:{旧uid})，下次 getRealtimeClient 用新 token 重建
+      disconnectRealtime();
       messageApi.success("登录成功！");
       handleLoginSuccess();
       setLoading(false);

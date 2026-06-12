@@ -9,7 +9,11 @@ import { useChatStreamStore, teamPlanToRoles } from "./store/chatStreamStore";
 import * as conversationApi from "@/api/conversation";
 import { projectApi } from "@/api";
 import { listDesignSessions } from "@/api/design";
+import { useStreamWatchdog } from "./hooks/useStreamWatchdog";
 export default function HomeV2() {
+  // 推送停滞兜底:流式中store长时间无变化时从REST重建会话状态
+  useStreamWatchdog();
+
   const conversationId = useChatStreamStore((s) => s.conversation.id);
   const messageCount = useChatStreamStore((s) => s.dialog.messages.length);
   const hasConversation = !!conversationId || messageCount > 0;
