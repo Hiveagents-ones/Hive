@@ -128,6 +128,17 @@ function applyOperation(state: DesignState, operation: DesignOperation): DesignS
       break;
     }
 
+    case 'page_content': {
+      const idx = newState.pages.findIndex((p) => p.id === operation.pageId);
+      if (idx >= 0 && operation.op === 'append') {
+        newState.pages[idx] = {
+          ...newState.pages[idx],
+          html: (newState.pages[idx].html || '') + operation.html,
+        };
+      }
+      break;
+    }
+
     case 'page_end':
     case 'done':
       // No state change needed
