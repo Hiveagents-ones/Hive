@@ -12,6 +12,10 @@ export interface DesignPage {
   name: string;
   width: number;
   height: number;
+  /** Render type for page-as-view; defaults to 'svg' for backward compat */
+  type?: 'svg' | 'html' | 'model';
+  /** Accumulated HTML text when type === 'html' */
+  html?: string;
 }
 
 export interface DesignElement {
@@ -141,12 +145,20 @@ export interface DoneOperation {
   event: 'done';
 }
 
+export interface PageContentOperation {
+  event: 'page_content';
+  pageId: string;
+  op: 'append';
+  html: string;
+}
+
 export type DesignOperation =
   | PageStartOperation
   | PageEndOperation
   | ElementAddOperation
   | ElementUpdateOperation
   | ElementDeleteOperation
+  | PageContentOperation
   | DoneOperation;
 
 // ============ Event Types ============
