@@ -438,3 +438,26 @@
 .design-element--text {
   pointer-events: none;
 }
+
+/* page-as-view: color page tabs by render type */
+.design-viewer__page-tab--svg {
+  border-bottom: 2px solid #1677ff;
+}
+.design-viewer__page-tab--html {
+  border-bottom: 2px solid #22a06b;
+}
+.design-viewer__page-tab--model {
+  border-bottom: 2px solid #8b5cf6;
+}
+.design-viewer__page-tab--active.design-viewer__page-tab--svg {
+  background: rgba(22, 119, 255, 0.12);
+}
+.design-viewer__page-tab--active.design-viewer__page-tab--html {
+  background: rgba(34, 160, 107, 0.12);
+}
+.design-viewer__page-tab--active.design-viewer__page-tab--model {
+  background: rgba(139, 92, 246, 0.12);
+}
+.design-viewer__html-frame {
+  display: block;
+}
