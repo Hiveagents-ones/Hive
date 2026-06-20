@@ -20,6 +20,7 @@ import type {
   DesignPhase,
 } from '@/api/design';
 import DesignElementRenderer from './DesignElement';
+import { HtmlPageRenderer } from './HtmlPageRenderer';
 import './DesignStreamViewer.css';
 
 export interface DesignStreamViewerProps {
@@ -434,7 +435,7 @@ export function DesignStreamViewer({
   return (
     <div className={`design-viewer ${className}`} ref={containerRef}>
       {/* Controls */}
-      {showControls && (
+      {showControls && currentPage.type !== 'html' && (
         <div className="design-viewer__controls">
           <button
             className="design-viewer__control-btn"
@@ -505,37 +506,39 @@ export function DesignStreamViewer({
 
       {/* Canvas */}
       <div className="design-viewer__canvas-wrapper">
-        <svg
-          className="design-viewer__canvas"
-          width={currentPage.width * zoom}
-          height={currentPage.height * zoom}
-          viewBox={`0 0 ${currentPage.width} ${currentPage.height}`}
-        >
-          {/* Background */}
-          <rect
-            x="0"
-            y="0"
-            width={currentPage.width}
-            height={currentPage.height}
-            fill="#FFFFFF"
-            className="design-viewer__background"
-          />
+        {currentPage.type === 'html' ? (
+          <HtmlPageRenderer html={currentPage.html || ''} />
+        ) : (
+          <svg
+            className="design-viewer__canvas"
+            width={currentPage.width * zoom}
+            height={currentPage.height * zoom}
+            viewBox={`0 0 ${currentPage.width} ${currentPage.height}`}
+          >
+            <rect
+              x="0"
+              y="0"
+              width={currentPage.width}
+              height={currentPage.height}
+              fill="#FFFFFF"
+              className="design-viewer__background"
+            />
 
-          {/* Elements with animation */}
-          <AnimatePresence>
-            {pageElements.map((element, index) => (
-              <DesignElementRenderer
-                key={element.id}
-                element={element}
-                index={index}
-                isStreaming={isStreaming}
-                allElements={state.elements}
-                isSelected={selectedElementIds?.has(element.id) ?? false}
-                onElementClick={onElementClick ? (_el) => onElementClick(_el) : undefined}
-              />
-            ))}
-          </AnimatePresence>
-        </svg>
+            <AnimatePresence>
+              {pageElements.map((element, index) => (
+                <DesignElementRenderer
+                  key={element.id}
+                  element={element}
+                  index={index}
+                  isStreaming={isStreaming}
+                  allElements={state.elements}
+                  isSelected={selectedElementIds?.has(element.id) ?? false}
+                  onElementClick={onElementClick ? (_el) => onElementClick(_el) : undefined}
+                />
+              ))}
+            </AnimatePresence>
+          </svg>
+        )}
       </div>
 
       {/* Page navigation */}
@@ -567,9 +570,9 @@ export function DesignStreamViewer({
           {state.pages.map((page, index) => (
             <button
               key={page.id}
-              className={`design-viewer__page-tab ${
-                index === currentPageIndex ? 'design-viewer__page-tab--active' : ''
-              }`}
+              className={`design-viewer__page-tab design-viewer__page-tab--${
+                page.type || 'svg'
+              } ${index === currentPageIndex ? 'design-viewer__page-tab--active' : ''}`}
               onClick={() => {
                 userNavigatedRef.current = true;
                 setCurrentPageIndex(index);
@@ -582,11 +585,13 @@ export function DesignStreamViewer({
       )}
 
       {/* Stats */}
-      <div className="design-viewer__stats">
-        <span>
-          {pageElements.length} elements | {currentPage.width}x{currentPage.height}
-        </span>
-      </div>
+      {currentPage.type !== 'html' && (
+        <div className="design-viewer__stats">
+          <span>
+            {pageElements.length} elements | {currentPage.width}x{currentPage.height}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
