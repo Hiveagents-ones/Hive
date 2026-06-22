@@ -435,7 +435,7 @@ export function DesignStreamViewer({
   return (
     <div className={`design-viewer ${className}`} ref={containerRef}>
       {/* Controls */}
-      {showControls && currentPage.type !== 'html' && (
+      {showControls && (
         <div className="design-viewer__controls">
           <button
             className="design-viewer__control-btn"
@@ -507,7 +507,11 @@ export function DesignStreamViewer({
       {/* Canvas */}
       <div className="design-viewer__canvas-wrapper">
         {currentPage.type === 'html' ? (
-          <HtmlPageRenderer html={currentPage.html || ''} />
+          <HtmlPageRenderer
+            html={currentPage.html || ''}
+            zoom={zoom}
+            isComplete={!isStreaming}
+          />
         ) : (
           <svg
             className="design-viewer__canvas"
