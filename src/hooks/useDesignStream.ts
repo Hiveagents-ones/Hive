@@ -130,10 +130,12 @@ function applyOperation(state: DesignState, operation: DesignOperation): DesignS
 
     case 'page_content': {
       const idx = newState.pages.findIndex((p) => p.id === operation.pageId);
-      if (idx >= 0 && operation.op === 'append') {
+      if (idx >= 0) {
+        const prev = newState.pages[idx].html || '';
         newState.pages[idx] = {
           ...newState.pages[idx],
-          html: (newState.pages[idx].html || '') + operation.html,
+          // 'replace' resets at a new document boundary; 'append' accumulates
+          html: operation.op === 'replace' ? operation.html : prev + operation.html,
         };
       }
       break;

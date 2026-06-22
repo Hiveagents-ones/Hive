@@ -148,7 +148,8 @@ export interface DoneOperation {
 export interface PageContentOperation {
   event: 'page_content';
   pageId: string;
-  op: 'append';
+  /** 'append' accumulates; 'replace' resets at a new document boundary */
+  op: 'append' | 'replace';
   html: string;
 }
 
