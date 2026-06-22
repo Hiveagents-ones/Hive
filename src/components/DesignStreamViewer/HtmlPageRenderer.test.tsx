@@ -18,4 +18,14 @@ describe('HtmlPageRenderer', () => {
     const iframe = container.querySelector('iframe') as HTMLIFrameElement;
     expect(iframe.style.transform).toContain('scale(0.5)');
   });
+
+  it('reloads the full html as srcdoc on completion (so scripts run / interactive)', () => {
+    const { container } = render(
+      <HtmlPageRenderer html="<h1>Done</h1><script>window.x=1</script>" isComplete />,
+    );
+    const iframe = container.querySelector('iframe');
+    // on completion srcdoc switches from the shell to the real document
+    expect(iframe?.getAttribute('srcdoc')).toContain('<h1>Done</h1>');
+    expect(iframe?.getAttribute('srcdoc')).not.toContain('__hp_root__');
+  });
 });

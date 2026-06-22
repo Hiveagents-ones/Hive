@@ -1,21 +1,22 @@
 /**
  * HtmlPageRenderer - renders a streamed HTML page inside a sandboxed iframe.
  *
- * The iframe is loaded ONCE with a fixed shell document; subsequent HTML
- * updates are pushed via postMessage and applied by an in-iframe bootstrap
- * script that swaps the body content WITHOUT reloading the document. This
- * preserves scroll position during streaming (no jump-to-top / flicker).
- *
- * Scripts in injected HTML do not auto-run when set via innerHTML, so the
- * page's interactive JS is (re)executed only on the FINAL update (isComplete),
- * keeping mid-stream updates cheap and the finished page interactive.
+ * Hybrid strategy:
+ * - While streaming: the iframe holds a fixed shell document and HTML chunks
+ *   are pushed via postMessage; an in-iframe script swaps the body content
+ *   WITHOUT reloading, preserving scroll position (no jump-to-top / flicker).
+ * - On completion: the iframe is reloaded with the full HTML document as
+ *   srcdoc, so DOMContentLoaded/load fire normally and the page's interactive
+ *   scripts run (innerHTML-injected scripts would not execute / would miss the
+ *   load events). This costs a single reload at the end, in exchange for a
+ *   fully interactive finished preview.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface HtmlPageRendererProps {
   /** Accumulated HTML document text */
   html: string;
-  /** True once generation finished — triggers script execution for interactivity */
+  /** True once generation finished — reload as full doc for interactivity */
   isComplete?: boolean;
   /** Zoom factor applied to the iframe (1 = 100%) */
   zoom?: number;
@@ -23,10 +24,10 @@ export interface HtmlPageRendererProps {
   throttleMs?: number;
 }
 
-/** Fixed shell loaded once into the iframe; receives HTML via postMessage. */
+/** Fixed shell loaded once during streaming; receives HTML via postMessage. */
 const SHELL_DOC = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0}</style></head><body><div id="__hp_root__"></div><script>
 (function(){
-  function apply(html, final){
+  function apply(html){
     try{
       var doc = new DOMParser().parseFromString(html, 'text/html');
       var sx = window.scrollX, sy = window.scrollY;
@@ -35,25 +36,15 @@ const SHELL_DOC = `<!doctype html><html><head><meta charset="utf-8"><style>html,
       for (var i=0;i<old.length;i++){ old[i].remove(); }
       var styles = doc.head.querySelectorAll('style,link[rel="stylesheet"]');
       for (var j=0;j<styles.length;j++){ var n=styles[j].cloneNode(true); n.setAttribute('data-hp','1'); head.appendChild(n); }
-      var scripts = [];
       var ds = doc.body.querySelectorAll('script');
-      for (var k=0;k<ds.length;k++){ scripts.push(ds[k]); }
-      for (var m=0;m<scripts.length;m++){ scripts[m].remove(); }
-      var root = document.getElementById('__hp_root__');
-      root.innerHTML = doc.body.innerHTML;
+      for (var k=0;k<ds.length;k++){ ds[k].remove(); }
+      document.getElementById('__hp_root__').innerHTML = doc.body.innerHTML;
       window.scrollTo(sx, sy);
-      if (final){
-        for (var p=0;p<scripts.length;p++){
-          var os=scripts[p], ns=document.createElement('script');
-          if (os.src){ ns.src=os.src; } else { ns.textContent=os.textContent; }
-          document.body.appendChild(ns);
-        }
-      }
     }catch(e){}
   }
   window.addEventListener('message', function(e){
     var d=e.data||{};
-    if (d.type==='__hp_render__'){ apply(d.html||'', !!d.final); }
+    if (d.type==='__hp_render__'){ apply(d.html||''); }
   });
   if (window.parent){ window.parent.postMessage({type:'__hp_ready__'}, '*'); }
 })();
@@ -68,20 +59,18 @@ export function HtmlPageRenderer({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestRef = useRef({ html, final: isComplete });
-  const finalSentRef = useRef(false);
+  const latestRef = useRef(html);
+  // Once set, the iframe is reloaded with the full document (interactive).
+  const [finalDoc, setFinalDoc] = useState<string | null>(null);
 
   const flush = () => {
     timerRef.current = null;
     const win = iframeRef.current?.contentWindow;
     if (!win || !readyRef.current) return;
-    const { html: h, final } = latestRef.current;
-    if (final && finalSentRef.current) return;
-    if (final) finalSentRef.current = true;
-    win.postMessage({ type: '__hp_render__', html: h, final }, '*');
+    win.postMessage({ type: '__hp_render__', html: latestRef.current }, '*');
   };
 
-  // Wait for the in-iframe bootstrap to signal readiness, then flush.
+  // Wait for the in-iframe bootstrap to signal readiness, then push current html.
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       const d = e.data as { type?: string } | null;
@@ -94,20 +83,20 @@ export function HtmlPageRenderer({
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  // Push html to the iframe: throttled while streaming, immediate on completion.
+  // On completion, swap to a full-document reload (DOMContentLoaded fires → JS runs).
   useEffect(() => {
-    latestRef.current = { html, final: isComplete };
-    if (isComplete) {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-      flush();
-      return;
+    if (isComplete && html && finalDoc === null) {
+      setFinalDoc(html);
     }
+  }, [isComplete, html, finalDoc]);
+
+  // Streaming updates via postMessage — only until finalized.
+  useEffect(() => {
+    if (finalDoc !== null) return;
+    latestRef.current = html;
     if (timerRef.current) return; // a flush is already scheduled
     timerRef.current = setTimeout(flush, throttleMs);
-  }, [html, isComplete, throttleMs]);
+  }, [html, finalDoc, throttleMs]);
 
   useEffect(
     () => () => {
@@ -123,7 +112,7 @@ export function HtmlPageRenderer({
         className="design-viewer__html-frame"
         title="HTML preview"
         sandbox="allow-scripts"
-        srcDoc={SHELL_DOC}
+        srcDoc={finalDoc ?? SHELL_DOC}
         style={{
           width: `${100 / zoom}%`,
           height: `${100 / zoom}%`,
