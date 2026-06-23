@@ -2,32 +2,22 @@ name: Deploy to OSS
 
 on:
   push:
-    branches: [aliyun, test, beta]
+    branches: [aliyun]
   pull_request:
-    branches: [aliyun, test, beta]
+    branches: [aliyun]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
-    inputs:
-      environment:
-        description: '部署环境'
-        type: choice
-        options:
-          - test
-          - prod
-        default: 'test'
-      
 
 
 env:
   NODE_VERSION: '20.12.2'
   OSS_REGION: oss-cn-hangzhou
-  # 飞书通知渠道 (1=生产，通知到前端群, 2=测试，通话到自己的测试群)
-  FEISHU_CHANNEL: '2' 
+  FEISHU_CHANNEL: '1'
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -37,37 +27,18 @@ jobs:
       - name: Determine Environment
         id: env
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
-            echo "DEPLOY=true" >> $GITHUB_ENV
-          elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            if [ "${{ github.base_ref }}" == "aliyun" ]; then
-              echo "ENV=prod" >> $GITHUB_ENV
-            else
-              echo "ENV=test" >> $GITHUB_ENV
-            fi
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
             echo "DEPLOY=false" >> $GITHUB_ENV
-          elif [ "${{ github.ref_name }}" == "aliyun" ]; then
-            echo "ENV=prod" >> $GITHUB_ENV
-            echo "DEPLOY=true" >> $GITHUB_ENV
           else
-            echo "ENV=test" >> $GITHUB_ENV
             echo "DEPLOY=true" >> $GITHUB_ENV
           fi
 
       - name: Set Environment Variables
         run: |
-          if [ "$ENV" == "prod" ]; then
-            echo "OSS_BUCKET=pro-hive" >> $GITHUB_ENV
-            echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
-            echo "ENV_NAME=生产环境" >> $GITHUB_ENV
-            echo "CDN_DOMAIN=bit.yisuitec.com" >> $GITHUB_ENV
-          else
-            echo "OSS_BUCKET=test-hives" >> $GITHUB_ENV
-            echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
-            echo "ENV_NAME=测试环境" >> $GITHUB_ENV
-            echo "CDN_DOMAIN=bittest.yisuitec.com" >> $GITHUB_ENV
-          fi
+          echo "OSS_BUCKET=pro-hive" >> $GITHUB_ENV
+          echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
+          echo "ENV_NAME=生产环境" >> $GITHUB_ENV
+          echo "CDN_DOMAIN=bit.yisuitec.com" >> $GITHUB_ENV
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -78,13 +49,8 @@ jobs:
       - name: Prepare Environment File
         run: |
           cp .env.example .env
-          if [ "$ENV" == "prod" ]; then
-            sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1 |g' .env
-            sed -i 's|https://d26rgfbarpilag.cloudfront.net|https://media.yisuitec.com|g' .env
-          else
-            sed -i 's|http://localhost:8000/api/v1|https://testapi.yisuitec.com/api/v1 |g' .env
-            sed -i 's|https://d26rgfbarpilag.cloudfront.net|https://media-test.yisuitec.com|g' .env
-          fi
+          sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1 |g' .env
+          sed -i 's|https://d26rgfbarpilag.cloudfront.net|https://media.yisuitec.com|g' .env
           
       - name: Build
         run: |
@@ -139,14 +105,12 @@ jobs:
             --ObjectPath "https://${{ env.CDN_DOMAIN }}/" \
             --ObjectType Directory
 
-          # pro-hive bucket 同时服务 bit 与 ones 两个域名,CDN 独立,生产必须双刷
+          # pro-hive bucket 同时服务 bit 与 ones 两个域名,CDN 独立,必须双刷
           # 否则 ones 用户命中旧 index.html → 加载旧 hash bundle,首条 chat-stream 静默不发
-          if [ "$ENV" == "prod" ]; then
-            echo "正在刷新 CDN 缓存: ones.yisuitec.com"
-            aliyun cdn RefreshObjectCaches \
-              --ObjectPath "https://ones.yisuitec.com/" \
-              --ObjectType Directory
-          fi
+          echo "正在刷新 CDN 缓存: ones.yisuitec.com"
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://ones.yisuitec.com/" \
+            --ObjectType Directory
 
       # =====================================================
 

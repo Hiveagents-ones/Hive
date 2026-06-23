@@ -2,32 +2,22 @@ name: Deploy to S3
 
 on:
   push:
-    branches: [main, test]
+    branches: [main]
   pull_request:
-    branches: [main, test]
+    branches: [main]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
-    inputs:
-      environment:
-        description: '部署环境'
-        type: choice
-        options:
-          - test
-          - prod
-        default: 'test'
-      
 
 
 env:
   NODE_VERSION: '20.12.2'
   AWS_REGION: ap-northeast-1
-  # 飞书通知渠道 (1=生产，通知到前端群, 2=测试，通话到自己的测试群)
-  FEISHU_CHANNEL: '1' 
+  FEISHU_CHANNEL: '1'
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -37,37 +27,18 @@ jobs:
       - name: Determine Environment
         id: env
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
-            echo "DEPLOY=true" >> $GITHUB_ENV
-          elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            if [ "${{ github.base_ref }}" == "main" ]; then
-              echo "ENV=prod" >> $GITHUB_ENV
-            else
-              echo "ENV=test" >> $GITHUB_ENV
-            fi
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
             echo "DEPLOY=false" >> $GITHUB_ENV
-          elif [ "${{ github.ref_name }}" == "main" ]; then
-            echo "ENV=prod" >> $GITHUB_ENV
-            echo "DEPLOY=true" >> $GITHUB_ENV
           else
-            echo "ENV=test" >> $GITHUB_ENV
             echo "DEPLOY=true" >> $GITHUB_ENV
           fi
 
       - name: Set Environment Variables
         run: |
-          if [ "$ENV" == "prod" ]; then
-            echo "S3_BUCKET=bit.yisuitec.com" >> $GITHUB_ENV
-            echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
-            echo "ENV_NAME=生产环境" >> $GITHUB_ENV
-            echo "CLOUDFRONT_DIST_ID=${{ secrets.CLOUDFRONT_DIST_ID_PROD }}" >> $GITHUB_ENV
-          else
-            echo "S3_BUCKET=bittest.yisuitec.com" >> $GITHUB_ENV
-            echo "API_DOMAIN=testapi.yisuitec.com" >> $GITHUB_ENV
-            echo "ENV_NAME=测试环境" >> $GITHUB_ENV
-            echo "CLOUDFRONT_DIST_ID=${{ secrets.CLOUDFRONT_DIST_ID_TEST }}" >> $GITHUB_ENV
-          fi
+          echo "S3_BUCKET=bit.yisuitec.com" >> $GITHUB_ENV
+          echo "API_DOMAIN=mainapi.yisuitec.com" >> $GITHUB_ENV
+          echo "ENV_NAME=生产环境" >> $GITHUB_ENV
+          echo "CLOUDFRONT_DIST_ID=${{ secrets.CLOUDFRONT_DIST_ID_PROD }}" >> $GITHUB_ENV
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -78,11 +49,7 @@ jobs:
       - name: Prepare Environment File
         run: |
           cp .env.example .env
-          if [ "$ENV" == "prod" ]; then
-            sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1 |g' .env
-          else
-            sed -i 's|http://localhost:8000/api/v1|https://testapi.yisuitec.com/api/v1 |g' .env
-          fi
+          sed -i 's|http://localhost:8000/api/v1|https://mainapi.yisuitec.com/api/v1 |g' .env
           
       - name: Build
         run: |
