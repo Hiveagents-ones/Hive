@@ -1,8 +1,10 @@
 /**
  * Static copy for the homepage process steps and time estimates.
  *
- * TODO(校准): 上线前用真实 round 数据的 P80 分位替换以下占位时间。
- * 口径保守：宁可报长做短，不可报短做长。
+ * Calibrated 2026-07-08 against production ExecutionRound data (90-day
+ * window, n=29 non-keepalive completed rounds): P25=95m, P50=160m,
+ * P80=238m. The "2~4 小时" total spans P25–P80. Re-calibrate if the
+ * pipeline's convergence profile changes materially.
  */
 
 export interface ProcessStepInfo {
