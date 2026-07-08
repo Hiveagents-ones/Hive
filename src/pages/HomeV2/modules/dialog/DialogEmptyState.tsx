@@ -64,7 +64,9 @@ export function DialogEmptyState({
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        paddingTop: "8vh",
+        // Header is a 69px sticky overlay and this container starts at
+        // viewport top, so the padding must always clear it.
+        paddingTop: "max(104px, 12vh)",
         overflowY: "auto",
         paddingBottom: "24px",
       }}
