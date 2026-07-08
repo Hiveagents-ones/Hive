@@ -4,6 +4,8 @@ import type { UploadFile, UploadProps } from "antd";
 import { MagicCard, RainbowButton } from "@/components";
 import FileUpload from "@/components/FileUpload/FileUpload";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { ProcessSteps } from "./ProcessSteps";
+import { ExampleCards } from "./ExampleCards";
 
 interface DialogEmptyStateProps {
   inputValue?: string;
@@ -42,6 +44,17 @@ export function DialogEmptyState({
     }
   };
 
+  const handleSelectExample = (text: string) => {
+    onInputChange?.(text);
+    // Focus after the controlled value re-renders; cursor to end.
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  };
+
   const hasFiles = (fileList?.length ?? 0) > 0;
 
   return (
@@ -51,7 +64,9 @@ export function DialogEmptyState({
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        paddingTop: "15vh",
+        paddingTop: "8vh",
+        overflowY: "auto",
+        paddingBottom: "24px",
       }}
     >
       <div
@@ -61,8 +76,11 @@ export function DialogEmptyState({
         <h1 className="welcome-message__greeting">
           {userInfo?.nickname ? `你好，${userInfo.nickname}` : "你好"}
         </h1>
-        <p className="welcome-message__subtitle">今天需要我帮你做点什么吗？</p>
+        <p className="welcome-message__subtitle">
+          说出你的需求，AI 团队从需求到交付帮你做完
+        </p>
       </div>
+      <ProcessSteps />
       <div className="input-container">
         <div className="input-flex-container">
           <MagicCard
@@ -106,7 +124,7 @@ export function DialogEmptyState({
               <textarea
                 ref={textareaRef}
                 className="input-card__input"
-                placeholder="请输入内容..."
+                placeholder="描述你想做的项目，越具体越好…"
                 rows={1}
                 value={inputValue ?? ""}
                 onChange={(e) => onInputChange?.(e.target.value)}
@@ -148,6 +166,7 @@ export function DialogEmptyState({
           </MagicCard>
         </div>
       </div>
+      <ExampleCards onSelect={handleSelectExample} />
       {showFileUpload && (
         <FileUpload onClose={() => setShowFileUpload(false)} />
       )}
