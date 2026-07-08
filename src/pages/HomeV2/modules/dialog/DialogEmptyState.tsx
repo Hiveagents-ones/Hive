@@ -81,7 +81,15 @@ export function DialogEmptyState({
         </p>
       </div>
       <ProcessSteps />
-      <div className="input-container">
+      <div
+        className="input-container"
+        style={{
+          position: "static",
+          transform: "none",
+          pointerEvents: "auto",
+          width: "min(1358px, 100%)",
+        }}
+      >
         <div className="input-flex-container">
           <MagicCard
             className={`input-card input-card--expanded ${

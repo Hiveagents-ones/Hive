@@ -37,6 +37,16 @@ describe("DialogEmptyState", () => {
     ).toBeInTheDocument();
   });
 
+  it("overrides input-container fixed positioning so it flows in document order", () => {
+    const { container } = render(<Harness />);
+    const inputContainer = container.querySelector(".input-container");
+    expect(inputContainer).not.toBeNull();
+    const el = inputContainer as HTMLElement;
+    expect(el.style.position).toBe("static");
+    expect(el.style.transform).toBe("none");
+    expect(el.style.pointerEvents).toBe("auto");
+  });
+
   it("clicking an example card prefills and focuses the textarea", async () => {
     render(<Harness />);
     fireEvent.click(screen.getByTestId("example-card-coffee-shop"));
