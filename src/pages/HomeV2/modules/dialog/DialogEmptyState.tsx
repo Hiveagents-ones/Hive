@@ -87,6 +87,8 @@ export function DialogEmptyState({
           position: "static",
           transform: "none",
           pointerEvents: "auto",
+          maxWidth: 680,
+          marginTop: 8,
         }}
       >
         <div className="input-flex-container">
