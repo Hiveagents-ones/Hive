@@ -22,7 +22,7 @@ export function ExampleCards({ onSelect }: ExampleCardsProps) {
             type="button"
             data-testid={`example-card-${p.id}`}
             onClick={() => onSelect(p.prefillText)}
-            className="w-[150px] overflow-hidden rounded-xl border border-[#e5e5ee] bg-white text-left transition-all hover:-translate-y-0.5 hover:shadow-lg dark:border-[#32374f] dark:bg-transparent"
+            className="w-[150px] overflow-hidden rounded-xl border border-[var(--color-border-card)] bg-[var(--color-bg-card)] text-left transition-all hover:-translate-y-0.5 hover:shadow-lg"
           >
             <div
               className="relative h-[92px]"
@@ -43,7 +43,7 @@ export function ExampleCards({ onSelect }: ExampleCardsProps) {
               </span>
             </div>
             <div className="px-2.5 pb-2.5 pt-2">
-              <div className="text-[13px] font-semibold">
+              <div className="text-[13px] font-semibold text-[var(--color-text-heading)]">
                 {p.emoji} {p.title}
               </div>
               <div className="text-[11px] text-[var(--color-brand-secondary-light)]">

@@ -71,7 +71,7 @@ export function DialogEmptyState({
     >
       <div
         className="welcome-message"
-        style={{ position: "static", marginTop: 0, transform: "none" }}
+        style={{ position: "static", marginTop: 0, marginBottom: 0, transform: "none" }}
       >
         <h1 className="welcome-message__greeting">
           {userInfo?.nickname ? `你好，${userInfo.nickname}` : "你好"}
@@ -87,7 +87,6 @@ export function DialogEmptyState({
           position: "static",
           transform: "none",
           pointerEvents: "auto",
-          width: "min(1358px, 100%)",
         }}
       >
         <div className="input-flex-container">

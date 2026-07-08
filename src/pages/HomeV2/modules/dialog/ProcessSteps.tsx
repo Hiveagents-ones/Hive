@@ -21,7 +21,7 @@ const STEP_ICONS: LucideIcon[] = [MessageCircle, Target, Bot, CheckCircle2, Rock
 export function ProcessSteps() {
   return (
     <div className="mb-8 flex w-full flex-col items-center gap-5" data-testid="process-steps">
-      <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-primary-lighter)] bg-[var(--color-brand-primary-lightest)] px-4 py-1.5 text-[13px] font-medium text-[var(--color-brand-primary-active)] dark:bg-transparent dark:text-[var(--color-brand-primary-light)]">
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-brand-primary-lighter)] bg-[var(--color-brand-primary-lightest)] px-4 py-1.5 text-[13px] font-medium text-[var(--color-brand-primary-active)]">
         <Clock size={14} />
         {TOTAL_TIME_LABEL}
       </div>
@@ -38,14 +38,14 @@ export function ProcessSteps() {
                 />
               )}
               <div className="flex w-24 shrink-0 flex-col items-center text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-brand-primary-lighter)] bg-[var(--color-brand-primary-lightest)] shadow-sm dark:bg-transparent">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-brand-primary-lighter)] bg-[var(--color-brand-primary-lightest)] shadow-sm">
                   <Icon size={26} className="text-[var(--color-brand-primary)]" />
                 </div>
                 <div className="mt-2 text-[13px] font-medium">{step.title}</div>
                 <div className="mt-0.5 text-[11px] text-[var(--color-brand-secondary-light)]">
                   {step.note}
                 </div>
-                <div className="mt-1 rounded-full bg-[var(--color-brand-primary-lightest)] px-2 text-[11px] text-[var(--color-brand-primary-active)] dark:bg-transparent dark:text-[var(--color-brand-primary-light)]">
+                <div className="mt-1 rounded-full bg-[var(--color-brand-primary-lightest)] px-2 text-[11px] text-[var(--color-brand-primary-active)]">
                   {step.time}
                 </div>
               </div>
