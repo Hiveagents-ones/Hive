@@ -71,24 +71,27 @@ export function DialogEmptyState({
     >
       <div
         className="welcome-message"
-        style={{ position: "static", marginTop: 0, marginBottom: 0, transform: "none" }}
+        style={{ position: "static", marginTop: 0, marginBottom: 28, transform: "none" }}
       >
-        <h1 className="welcome-message__greeting">
+        <h1 className="welcome-message__greeting" style={{ fontWeight: 600 }}>
           {userInfo?.nickname ? `你好，${userInfo.nickname}` : "你好"}
         </h1>
-        <p className="welcome-message__subtitle">
+        <p
+          className="welcome-message__subtitle"
+          style={{ fontSize: 16, color: "var(--color-text-body)", opacity: 0.8, marginTop: 4 }}
+        >
           说出你的需求，AI 团队从需求到交付帮你做完
         </p>
       </div>
       <ProcessSteps />
       <div
-        className="input-container"
+        className="input-container dialog-input-compact"
         style={{
           position: "static",
           transform: "none",
           pointerEvents: "auto",
           maxWidth: 680,
-          marginTop: 8,
+          marginTop: 0,
         }}
       >
         <div className="input-flex-container">
