@@ -2,6 +2,13 @@
  * Static example-project cards shown under the homepage input box.
  * Clicking a card prefills `prefillText` into the chat input.
  * `screenshot` is optional; when absent the card renders `fallbackGradient`.
+ *
+ * All four examples are real delivered projects (May 2026: coffee shop /
+ * store admin = project 729, weather app = project 680, market analysis =
+ * project 744). Screenshots come from those rounds' acceptance-phase UX
+ * validation artifacts (OSS); prefill texts are user-voice rewrites of the
+ * original requirement_text, so clicking an example resubmits a proven
+ * requirement shape.
  */
 
 export interface ExampleProject {
@@ -22,43 +29,47 @@ export const EXAMPLE_PROJECTS: ExampleProject[] = [
     emoji: "☕",
     title: "咖啡店官网",
     category: "网站",
-    features: "菜单 · 预约 · 门店地图",
+    features: "菜单 · 预约 · 在线点单",
     estLabel: "~2h",
     prefillText:
-      "做一个咖啡店官网，包含首页品牌介绍、菜单展示（分咖啡和甜点两类，含图片和价格）、在线预约座位表单、门店地址和营业时间。风格温暖简洁，适配手机端。",
+      "做一个咖啡店官网，首页展示咖啡菜单（品类、价格、图片，支持分类筛选），支持在线预约座位和下单购物车，并配一个商户管理后台管理菜单和订单。",
+    screenshot: "/examples/coffee-shop.webp",
     fallbackGradient: "linear-gradient(135deg,#7c5c3e,#d4a373)",
   },
   {
-    id: "inventory-system",
+    id: "store-admin",
     emoji: "📦",
-    title: "库存管理系统",
+    title: "门店管理后台",
     category: "管理系统",
-    features: "入库出库 · 库存预警",
+    features: "菜单管理 · 订单 · 预约",
     estLabel: "~3h",
     prefillText:
-      "做一个小型库存管理系统，支持商品入库、出库登记，库存列表带搜索和分类筛选，库存低于阈值时在首页醒目提示，并提供出入库记录查询。",
+      "做一个门店管理后台，支持商品菜单的增删改查（图片、价格、分类），查看和处理顾客预约记录与订单列表，并提供简单的经营统计页面。",
+    screenshot: "/examples/store-admin.webp",
     fallbackGradient: "linear-gradient(135deg,#1e293b,#14c9c9)",
   },
   {
-    id: "sales-dashboard",
-    emoji: "📊",
-    title: "销售数据看板",
-    category: "数据看板",
-    features: "图表 · 筛选 · 导出",
+    id: "weather-app",
+    emoji: "🌤",
+    title: "天气查询应用",
+    category: "小工具",
+    features: "三日天气 · 城市搜索",
     estLabel: "~3h",
     prefillText:
-      "做一个销售数据看板，支持上传 CSV 销售数据，展示销售额趋势折线图、品类占比饼图、月度对比柱状图，可按时间范围筛选，并支持导出汇总报表。",
-    fallbackGradient: "linear-gradient(135deg,#0c4a6e,#22d3ee)",
+      "做一个天气查询网页，首页展示今明后三天的天气卡片（温度、天气图标、日期），点击进入详情页查看温度曲线、湿度、风速，支持搜索切换城市。",
+    screenshot: "/examples/weather-app.webp",
+    fallbackGradient: "linear-gradient(135deg,#4c50c5,#8b5cf6)",
   },
   {
-    id: "quote-calculator",
-    emoji: "🛠",
-    title: "报价计算器",
-    category: "小工具",
-    features: "参数输入 · 实时报价",
-    estLabel: "~1.5h",
+    id: "market-analysis",
+    emoji: "📊",
+    title: "金融分析报告站",
+    category: "分析报告",
+    features: "专题分析 · 章节导航 · 文献",
+    estLabel: "~3h",
     prefillText:
-      "做一个产品报价计算器网页，用户选择产品类型、数量、加工工艺等参数后实时计算报价，展示明细分项，支持一键复制报价单文本。",
-    fallbackGradient: "linear-gradient(135deg,#7f1d1d,#f59e0b)",
+      "做一个美元降息影响分析的专题网站，响应式布局、专业配色，分章节阐述对 A 股港股、人民币汇率、国债与房地产的影响，并附参考文献列表。",
+    screenshot: "/examples/market-analysis.webp",
+    fallbackGradient: "linear-gradient(135deg,#0c4a6e,#22d3ee)",
   },
 ];

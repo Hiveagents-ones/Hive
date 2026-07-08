@@ -18,10 +18,12 @@ describe("ExampleCards", () => {
     expect(onSelect).toHaveBeenCalledWith(expect.stringContaining("咖啡店官网"));
   });
 
-  it("renders gradient fallback when screenshot is absent", () => {
+  it("renders the real project screenshot when provided", () => {
     render(<ExampleCards onSelect={() => {}} />);
     const card = screen.getByTestId("example-card-coffee-shop");
-    const shot = card.querySelector("div");
-    expect(shot?.getAttribute("style")).toContain("linear-gradient");
+    const img = card.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/examples/coffee-shop.webp");
+    // No gradient inline style when a screenshot exists.
+    expect(card.querySelector("div")?.getAttribute("style")).toBeNull();
   });
 });
