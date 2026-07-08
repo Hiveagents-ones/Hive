@@ -90,7 +90,7 @@ export function DialogEmptyState({
           position: "static",
           transform: "none",
           pointerEvents: "auto",
-          maxWidth: 680,
+          maxWidth: 960,
           marginTop: 0,
         }}
       >
