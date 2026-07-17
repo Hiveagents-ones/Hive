@@ -94,4 +94,24 @@ describe("ExecuteStage", () => {
     expect(loadSpy).toHaveBeenCalledWith("7");
     loadSpy.mockRestore();
   });
+
+  it("renders a live roundtable card in expanded view on collaboration_message", () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onCollaborationMessage?.({
+        executionRoundId: "r-1",
+        senderAgentId: "a1",
+        senderRole: "前端",
+        msgType: "broadcast",
+        content: "讨论菜单区移动端布局",
+      });
+    });
+
+    expect(screen.getByText("圆桌协作进行中")).toBeInTheDocument();
+    expect(screen.getByText(/前端 正在发言/)).toBeInTheDocument();
+    const listenLink = screen.getByText("旁听全程 →");
+    expect(listenLink.closest("a")).toHaveAttribute("href", "/round/r-1");
+  });
 });

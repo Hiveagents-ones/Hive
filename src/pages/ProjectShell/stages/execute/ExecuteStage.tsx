@@ -4,6 +4,7 @@ import {
   subscribeToExecution,
   type AgentEvent,
   type ArtifactEvent,
+  type CollaborationEvent,
   type ExecutionStatus,
   type RequirementChangedEvent,
   type RoundCompletedEvent,
@@ -13,6 +14,10 @@ import { milestoneFromEvent, type Milestone } from "./milestones";
 import styles from "./ExecuteStage.module.css";
 
 const EXPANDED_KEY = "project-shell:execute-expanded";
+
+function truncate(text: string, maxLength: number): string {
+  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+}
 
 export default function ExecuteStage({
   roundId,
@@ -25,6 +30,7 @@ export default function ExecuteStage({
     () => localStorage.getItem(EXPANDED_KEY) === "1",
   );
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [latestCollab, setLatestCollab] = useState<CollaborationEvent | null>(null);
 
   useEffect(() => {
     // ExecutionHandlers 是按事件分派的具名回调(见 src/api/execution.ts:1081-1108),
@@ -42,6 +48,7 @@ export default function ExecuteStage({
       onAgentError: (data: AgentEvent) => push("agent_error", data.agentName ?? null),
       onArtifactCreated: (data: ArtifactEvent) => push("artifact_created", data.generatedBy ?? null),
       onRequirementChanged: (_data: RequirementChangedEvent) => push("requirement_changed", null),
+      onCollaborationMessage: (data: CollaborationEvent) => setLatestCollab(data),
       onRoundCompleted: (_data: RoundCompletedEvent) => {
         push("round_completed", null);
         void useLifecycleStore.load(projectId);
@@ -89,6 +96,22 @@ export default function ExecuteStage({
           收起 ↑
         </button>
       </div>
+      {latestCollab && (
+        <div className={styles.collabCard}>
+          <div className={styles.collabHeader}>
+            <span className={styles.collabHeaderLeft}>
+              <span className={styles.collabDot} />
+              圆桌协作进行中
+            </span>
+            <Link to={`/round/${roundId}`} className={styles.collabLink}>
+              旁听全程 →
+            </Link>
+          </div>
+          <p className={styles.collabBody}>
+            {latestCollab.senderRole} 正在发言:{truncate(latestCollab.content, 120)}
+          </p>
+        </div>
+      )}
       <div className={styles.feed}>
         <p className={styles.feedLabel}>团队动态</p>
         <ul className={styles.feedList}>
