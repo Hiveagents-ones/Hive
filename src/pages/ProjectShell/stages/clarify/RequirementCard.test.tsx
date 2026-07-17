@@ -37,4 +37,11 @@ describe("RequirementCard", () => {
     fireEvent.click(btn);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it("shows AA 梳理中提示 (not 可以开工了) and disables confirm when list is empty", () => {
+    render(<RequirementCard items={[]} onConfirm={vi.fn()} />);
+    expect(screen.getByText("AA 正在帮你梳理需求…")).toBeInTheDocument();
+    expect(screen.queryByText("可以开工了")).not.toBeInTheDocument();
+    expect(screen.getByText("确认并开工")).toBeDisabled();
+  });
 });

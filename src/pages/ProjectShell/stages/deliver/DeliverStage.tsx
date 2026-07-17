@@ -100,7 +100,11 @@ export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverSt
   const scoreOk = score != null && score >= 90;
   const reworking = isReworking(round, acceptance);
   const resolvedPreviewUrl = previewUrl ?? preview?.preview_url ?? null;
-  const perReqEntries = acceptance ? Object.entries(acceptance.per_requirement || {}) : [];
+  const perReqEntries =
+    acceptance && acceptance.per_requirement && typeof acceptance.per_requirement === "object"
+      ? Object.entries(acceptance.per_requirement)
+      : [];
+  const checksList = Array.isArray(acceptance?.checks) ? acceptance.checks : [];
 
   const statusText =
     mode === "deliver"
@@ -170,7 +174,7 @@ export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverSt
               </li>
             ))}
           </ul>
-          {acceptance.checks && acceptance.checks.length > 0 && (
+          {checksList.length > 0 && (
             <div className={styles.checksBlock}>
               <button
                 type="button"
@@ -181,7 +185,7 @@ export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverSt
               </button>
               {checksExpanded && (
                 <ul className={styles.checksList}>
-                  {acceptance.checks.map((check, idx) => (
+                  {checksList.map((check, idx) => (
                     <li key={idx} className={styles.checkItem}>
                       {check.passed ? (
                         <CircleCheck size={14} color="#14c9c9" />
@@ -200,11 +204,11 @@ export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverSt
 
       {mode === "deliver" && round.delivery_manifest && (
         <ul className={styles.deliverableList}>
-          {round.delivery_manifest.deliverables.map((d) => (
+          {(round.delivery_manifest.deliverables ?? []).map((d) => (
             <li key={d.id} className={styles.deliverableItem}>
               <span className={styles.deliverableName}>{d.title}</span>
               <span className={styles.deliverableType}>
-                {(d.items || []).map((item) => item.type).join(", ")}
+                {(d.items ?? []).map((item) => item.type).join(", ")}
               </span>
             </li>
           ))}

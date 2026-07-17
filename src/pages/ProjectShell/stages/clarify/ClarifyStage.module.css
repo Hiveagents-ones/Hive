@@ -181,6 +181,11 @@
   color: #0da5aa;
   margin-bottom: 10px;
 }
+.reqHintEmpty {
+  font-size: 13px;
+  color: #9cacc9;
+  margin-bottom: 10px;
+}
 .confirmBtn {
   width: 100%;
   padding: 14px;

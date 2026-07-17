@@ -38,8 +38,20 @@ export function RequirementCard({ items, onConfirm }: RequirementCardProps) {
         })}
       </ul>
       <div className={styles.reqColFooter}>
-        <div className={remaining > 0 ? styles.reqHint : styles.reqHintReady}>
-          {remaining > 0 ? `还差 ${remaining} 项即可开工` : "可以开工了"}
+        <div
+          className={
+            items.length === 0
+              ? styles.reqHintEmpty
+              : remaining > 0
+                ? styles.reqHint
+                : styles.reqHintReady
+          }
+        >
+          {items.length === 0
+            ? "AA 正在帮你梳理需求…"
+            : remaining > 0
+              ? `还差 ${remaining} 项即可开工`
+              : "可以开工了"}
         </div>
         <button
           type="button"

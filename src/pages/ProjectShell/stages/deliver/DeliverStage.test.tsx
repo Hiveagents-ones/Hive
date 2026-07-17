@@ -119,4 +119,17 @@ describe("DeliverStage", () => {
     expect(iframe).toHaveAttribute("src", "https://preview.example.com/live");
     expect(screen.getByText("前端应用")).toBeInTheDocument();
   });
+
+  it("round payload 集合字段形状不符(仅含 id/status)时不崩溃", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      id: "r-2",
+      status: "completed",
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue(null);
+
+    render(<DeliverStage roundId="r-2" projectId={7} mode="deliver" previewUrl={null} />);
+
+    await waitFor(() => expect(screen.getByText("交付完成")).toBeInTheDocument());
+    expect(screen.getByText("成品部署中…")).toBeInTheDocument();
+  });
 });
