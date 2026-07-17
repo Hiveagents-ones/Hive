@@ -69,4 +69,27 @@ describe("ProjectShell", () => {
       expect(screen.getByText("AI 团队工作中")).toBeInTheDocument(),
     );
   });
+
+  it("shows a deliver fallback with preview link when stage is deliver but round is null", async () => {
+    const mocked = vi.mocked(getProjectLifecycle);
+    mocked.mockReset();
+    mocked.mockResolvedValueOnce({
+      ...mockLifecycle,
+      stage: "deliver",
+      round: null,
+      previewUrl: "https://preview.example.com/live",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/project/7"]}>
+        <Routes>
+          <Route path="/project/:projectId" element={<ProjectShell />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("项目已交付")).toBeInTheDocument());
+    const link = screen.getByText("访问成品 ↗") as HTMLAnchorElement;
+    expect(link.href).toBe("https://preview.example.com/live");
+  });
 });

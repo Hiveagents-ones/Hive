@@ -64,6 +64,8 @@ export default function ProjectShell() {
             mode="deliver"
             previewUrl={lifecycle.previewUrl}
           />
+        ) : lifecycle.stage === "deliver" ? (
+          <DeliverFallback previewUrl={lifecycle.previewUrl} />
         ) : lifecycle.stage === "clarify" && lifecycle.conversationId != null ? (
           <ClarifyStage
             projectId={lifecycle.projectId}
@@ -83,6 +85,19 @@ function StagePlaceholder({ text, to }: { text: string; to: string }) {
       <Link to={to}>
         {text} →
       </Link>
+    </div>
+  );
+}
+
+function DeliverFallback({ previewUrl }: { previewUrl: string | null }) {
+  return (
+    <div className={styles.placeholder}>
+      <div>项目已交付</div>
+      {previewUrl && (
+        <a href={previewUrl} target="_blank" rel="noopener noreferrer">
+          访问成品 ↗
+        </a>
+      )}
     </div>
   );
 }
