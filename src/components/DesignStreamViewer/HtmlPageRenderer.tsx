@@ -62,6 +62,13 @@ export function HtmlPageRenderer({
   const latestRef = useRef(html);
   // Once set, the iframe is reloaded with the full document (interactive).
   const [finalDoc, setFinalDoc] = useState<string | null>(null);
+  // Finalized doc is loaded via a blob: URL (opaque origin) rather than a
+  // full-document srcDoc. A same-origin srcDoc would need `allow-same-origin`,
+  // which — combined with `allow-scripts` — lets the (LLM-generated) preview
+  // HTML reach the host page's localStorage/cookies. A blob: URL renders the
+  // full document (styles + scripts run) while staying in an opaque origin, so
+  // `allow-scripts` alone is safe.
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
   const flush = () => {
     timerRef.current = null;
@@ -90,6 +97,17 @@ export function HtmlPageRenderer({
     }
   }, [isComplete, html, finalDoc]);
 
+  // Build (and revoke) the blob: URL for the finalized document. charset=utf-8
+  // is required — without it the blob decodes as latin-1 and CJK text mojibakes.
+  useEffect(() => {
+    if (finalDoc === null) return;
+    const url = URL.createObjectURL(
+      new Blob([finalDoc], { type: 'text/html;charset=utf-8' }),
+    );
+    setBlobUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [finalDoc]);
+
   // Streaming updates via postMessage — only until finalized.
   useEffect(() => {
     if (finalDoc !== null) return;
@@ -109,10 +127,16 @@ export function HtmlPageRenderer({
     <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
       <iframe
         ref={iframeRef}
+        // key forces a fresh element when switching from the streaming shell
+        // (srcDoc) to the finalized blob: URL (src), so the browser cleanly
+        // reloads instead of keeping the old srcDoc document.
+        key={blobUrl ? 'final' : 'shell'}
         className="design-viewer__html-frame"
         title="HTML preview"
         sandbox="allow-scripts"
-        srcDoc={finalDoc ?? SHELL_DOC}
+        // Streaming: shell doc via srcDoc (updated through postMessage).
+        // Finalized: full document via blob: URL (opaque origin, scripts run).
+        {...(blobUrl ? { src: blobUrl } : { srcDoc: SHELL_DOC })}
         style={{
           width: `${100 / zoom}%`,
           height: `${100 / zoom}%`,

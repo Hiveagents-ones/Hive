@@ -4,6 +4,7 @@ import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { useChatStream } from "@/features/chat/useChatStream";
 import { useLaunchSequence } from "@/hooks/useLaunchSequence";
 import { DesignStreamViewer } from "@/components/DesignStreamViewer";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import type { DesignPhase } from "@/api/design";
 import { RequirementCard } from "./RequirementCard";
 import styles from "./ClarifyStage.module.css";
@@ -71,14 +72,14 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
             ) : (
               <div key={m.id} className={styles.aaMsg}>
                 <div className={styles.aaMsgLabel}>AA · 需求助理</div>
-                <div className={styles.aaMsgBody}>{m.content}</div>
+                <MarkdownText className={styles.aaMsgBody} text={m.content} />
               </div>
             ),
           )}
           {streamingContent && (
             <div className={styles.aaMsg}>
               <div className={styles.aaMsgLabel}>AA · 需求助理</div>
-              <div className={styles.aaMsgBody}>{streamingContent}</div>
+              <MarkdownText className={styles.aaMsgBody} text={streamingContent} />
             </div>
           )}
         </div>

@@ -18,6 +18,15 @@ if (!window.matchMedia) {
   }));
 }
 
+// jsdom ships no ``URL.createObjectURL`` / ``revokeObjectURL`` — HtmlPageRenderer
+// loads the finalized preview via a blob: URL. Provide deterministic stubs so
+// components that create object URLs on mount render cleanly under test.
+if (typeof URL.createObjectURL !== 'function') {
+  let n = 0;
+  URL.createObjectURL = vi.fn(() => `blob:mock/${n++}`);
+  URL.revokeObjectURL = vi.fn();
+}
+
 // jsdom ships no ``DOMMatrix`` — some canvas/flow libraries reference it at
 // module-eval time (e.g. @xyflow/react pulled in via the team canvas). Tests
 // that import the full module manifest (manifest.test.ts) otherwise crash at
