@@ -10,39 +10,63 @@ import { VisionBand } from "./sections/VisionBand";
 import { WizardModal } from "./wizard/WizardModal";
 import styles from "./HomePage.module.css";
 
-// project_attached 由后端在会话处理早期发出。留足兜底时间:即便后端把
-// 建项目排在需求生成之后(历史上约 21s),也不至于提前超时降级。
 const PROJECT_ID_WAIT_MS = 30000;
+const PROJECT_ID_POLL_MS = 1200;
 
 /**
- * Wait for `chatStreamStore.projectId` to be populated by the `project_attached`
- * SSE event, up to `timeoutMs`. Resolves immediately if already set.
+ * Resolve the project id for a freshly-started conversation, up to `timeoutMs`.
+ *
+ * Two sources race — whichever lands first wins:
+ * 1. The `project_attached` realtime event (chatStreamStore.projectId).
+ * 2. Polling `GET /conversations/{id}/` for its `project` field.
+ *
+ * The poll is essential: the backend now creates the project before the
+ * parallel workers (~50ms into the task), which can publish `project_attached`
+ * *before* the browser has finished subscribing to the Centrifugo chat channel
+ * — that event is then missed (no history recovery). Polling the REST resource
+ * is not subject to that subscribe/publish race.
  *
  * 来源: src/features/chat/chatStreamStore.ts:111 (projectId field),
- * :387/:398 (subscribe, bound zustand vanilla-store API — listener receives
- * the full (state, prevState) pair, returns an unsubscribe function).
+ * :387/:398 (subscribe); src/api/conversation.ts:61 (getConversation → project).
  */
-function waitForProjectId(timeoutMs = PROJECT_ID_WAIT_MS): Promise<number | null> {
+function waitForProjectId(
+  conversationId: number | null,
+  timeoutMs = PROJECT_ID_WAIT_MS,
+): Promise<number | null> {
   const existing = useChatStreamStore.getState().projectId;
   if (existing) return Promise.resolve(existing);
 
   return new Promise((resolve) => {
     let settled = false;
-    const unsubscribe = useChatStreamStore.subscribe((state) => {
-      if (!settled && state.projectId) {
-        settled = true;
-        clearTimeout(timer);
-        unsubscribe();
-        resolve(state.projectId);
-      }
+    let unsubscribe: () => void = () => {};
+    const finish = (id: number | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      unsubscribe();
+      resolve(id);
+    };
+
+    // 1. realtime project_attached
+    unsubscribe = useChatStreamStore.subscribe((state) => {
+      if (state.projectId) finish(state.projectId);
     });
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        unsubscribe();
-        resolve(null);
-      }
-    }, timeoutMs);
+
+    // 2. REST poll fallback (immune to the subscribe/publish race)
+    const poll = setInterval(() => {
+      if (conversationId == null) return;
+      void conversationApi
+        .getConversation(conversationId)
+        .then((conv) => {
+          if (conv.project) finish(conv.project);
+        })
+        .catch(() => {
+          /* transient poll error — retry on next tick or fall through to timeout */
+        });
+    }, PROJECT_ID_POLL_MS);
+
+    const timer = setTimeout(() => finish(null), timeoutMs);
   });
 }
 
@@ -85,7 +109,8 @@ export default function HomePage() {
     void send(content);
 
     // project_attached 到达即导航,不再依赖 send 的 'done'。
-    const projectId = await waitForProjectId();
+    // 传 conversationId 以便在实时事件 miss 时轮询 REST 兜底。
+    const projectId = await waitForProjectId(id);
     if (projectId) {
       navigate(`/project/${projectId}`);
     } else {
