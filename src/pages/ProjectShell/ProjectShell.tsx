@@ -32,7 +32,7 @@ export default function ProjectShell() {
       </header>
       <Suspense fallback={<div style={{ padding: 80 }}>…</div>}>
         {lifecycle.stage === "execute" && lifecycle.round ? (
-          <ExecuteStage roundId={lifecycle.round.id} />
+          <ExecuteStage roundId={lifecycle.round.id} projectId={lifecycle.projectId} />
         ) : lifecycle.stage === "accept" && lifecycle.round ? (
           <StagePlaceholder text="验收报告" to={`/desk/${lifecycle.round.id}`} />
         ) : lifecycle.stage === "deliver" ? (

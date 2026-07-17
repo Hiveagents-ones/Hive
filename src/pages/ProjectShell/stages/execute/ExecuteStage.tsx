@@ -14,7 +14,13 @@ import styles from "./ExecuteStage.module.css";
 
 const EXPANDED_KEY = "project-shell:execute-expanded";
 
-export default function ExecuteStage({ roundId }: { roundId: string }) {
+export default function ExecuteStage({
+  roundId,
+  projectId,
+}: {
+  roundId: string;
+  projectId: number | string;
+}) {
   const [expanded, setExpanded] = useState(
     () => localStorage.getItem(EXPANDED_KEY) === "1",
   );
@@ -36,13 +42,19 @@ export default function ExecuteStage({ roundId }: { roundId: string }) {
       onAgentError: (data: AgentEvent) => push("agent_error", data.agentName ?? null),
       onArtifactCreated: (data: ArtifactEvent) => push("artifact_created", data.generatedBy ?? null),
       onRequirementChanged: (_data: RequirementChangedEvent) => push("requirement_changed", null),
-      onRoundCompleted: (_data: RoundCompletedEvent) => push("round_completed", null),
+      onRoundCompleted: (_data: RoundCompletedEvent) => {
+        push("round_completed", null);
+        void useLifecycleStore.load(projectId);
+      },
       onCompleted: (_data: ExecutionStatus) => push("execution_completed", null),
       onFailed: (_data: ExecutionStatus) => push("execution_failed", null),
-      onDeliveryReady: () => push("delivery_ready", null),
+      onDeliveryReady: () => {
+        push("delivery_ready", null);
+        void useLifecycleStore.load(projectId);
+      },
     });
     return cleanup;
-  }, [roundId]);
+  }, [roundId, projectId]);
 
   const pulse = useMemo(
     () => milestones.find((m) => m.tone === "active") ?? milestones[0] ?? null,

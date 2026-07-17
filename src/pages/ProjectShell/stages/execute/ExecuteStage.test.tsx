@@ -15,7 +15,7 @@ type SubscribeHandlers = Parameters<typeof subscribeToExecution>[1];
 function renderStage() {
   return render(
     <MemoryRouter>
-      <ExecuteStage roundId="r-1" />
+      <ExecuteStage roundId="r-1" projectId="7" />
     </MemoryRouter>,
   );
 }
@@ -59,5 +59,37 @@ describe("ExecuteStage", () => {
     expect(applySpy).toHaveBeenCalledWith("agent_started");
 
     applySpy.mockRestore();
+  });
+
+  it("reloads lifecycle when round_completed arrives", async () => {
+    const loadSpy = vi
+      .spyOn(useLifecycleStore, "load")
+      .mockResolvedValue(undefined);
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onRoundCompleted?.({
+        executionRoundId: "r-1",
+        roundNumber: 1,
+        status: "completed",
+        totalRequirements: 5,
+        passedRequirements: 5,
+      });
+    });
+    expect(loadSpy).toHaveBeenCalledWith("7");
+    loadSpy.mockRestore();
+  });
+
+  it("reloads lifecycle when delivery_ready arrives", async () => {
+    const loadSpy = vi
+      .spyOn(useLifecycleStore, "load")
+      .mockResolvedValue(undefined);
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onDeliveryReady?.({ executionRoundId: "r-1", projectId: "7" });
+    });
+    expect(loadSpy).toHaveBeenCalledWith("7");
+    loadSpy.mockRestore();
   });
 });
