@@ -74,6 +74,8 @@ describe("ExecuteStage", () => {
         status: "completed",
         totalRequirements: 5,
         passedRequirements: 5,
+        failedRequirements: 0,
+        summary: "",
       });
     });
     expect(loadSpy).toHaveBeenCalledWith("7");
