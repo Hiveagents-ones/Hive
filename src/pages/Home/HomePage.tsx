@@ -10,6 +10,40 @@ import { VisionBand } from "./sections/VisionBand";
 import { WizardModal } from "./wizard/WizardModal";
 import styles from "./HomePage.module.css";
 
+const PROJECT_ID_WAIT_MS = 5000;
+
+/**
+ * Wait for `chatStreamStore.projectId` to be populated by the `project_attached`
+ * SSE event, up to `timeoutMs`. Resolves immediately if already set.
+ *
+ * 来源: src/pages/HomeV2/store/chatStreamStore.ts:111 (projectId field),
+ * :387/:398 (subscribe, bound zustand vanilla-store API — listener receives
+ * the full (state, prevState) pair, returns an unsubscribe function).
+ */
+function waitForProjectId(timeoutMs = PROJECT_ID_WAIT_MS): Promise<number | null> {
+  const existing = useChatStreamStore.getState().projectId;
+  if (existing) return Promise.resolve(existing);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const unsubscribe = useChatStreamStore.subscribe((state) => {
+      if (!settled && state.projectId) {
+        settled = true;
+        clearTimeout(timer);
+        unsubscribe();
+        resolve(state.projectId);
+      }
+    });
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        unsubscribe();
+        resolve(null);
+      }
+    }, timeoutMs);
+  });
+}
+
 export default function HomePage() {
   const [inputValue, setInputValue] = useState("");
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -35,12 +69,17 @@ export default function HomePage() {
     }
     await send(content);
 
-    // 来源: src/pages/HomeV2/store/chatStreamStore.ts:111 projectId 由 project_attached
-    // SSE 事件在 send() 期间写入(store 内 setProjectId),send resolve 后读取即为最新值。
-    const projectId = useChatStreamStore.getState().projectId;
+    // 来源: src/api/conversation.ts:542-554,623-624 —— chatStream 在 'done' 事件即
+    // resolveStream() 并在 streamDone 后立刻 centrifugoCleanup(),断开 Centrifugo 订阅。
+    // 若 project_attached 晚于 done 到达,send() resolve 那一刻的一次性快照可能仍是
+    // null。此处改为短暂等待(最多 5s)store.projectId 被写入,而不是只读一次快照。
+    const projectId = await waitForProjectId();
     if (projectId) {
       navigate(`/project/${projectId}`);
     } else {
+      console.warn(
+        "[HomePage] project_attached 未在超时内到达,降级导航到 /home-next",
+      );
       navigate("/home-next");
     }
   }, [inputValue, conversationId, isSending, send, setConversationId, navigate]);

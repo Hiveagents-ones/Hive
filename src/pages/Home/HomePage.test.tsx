@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { MemoryRouter, Routes, Route, useParams } from "react-router-dom";
 import HomePage from "./HomePage";
 import * as conversationApi from "@/api/conversation";
 import { useChatStreamStore } from "@/pages/HomeV2/store/chatStreamStore";
@@ -22,7 +22,8 @@ vi.mock("@/pages/HomeV2/hooks/useChatStream", () => ({
 import { useChatStream } from "@/pages/HomeV2/hooks/useChatStream";
 
 function LocationDisplay() {
-  return null;
+  const { projectId } = useParams();
+  return <div>project-route:{projectId}</div>;
 }
 
 function renderHomePage() {
@@ -118,5 +119,42 @@ describe("HomePage", () => {
     ];
     expect(callOrder[0]).toBeLessThan(callOrder[1]);
     expect(useChatStreamStore.getState().conversation.id).toBe(42);
+  });
+
+  it("waits for a late project_attached event after send() resolves before navigating", async () => {
+    vi.mocked(conversationApi.createConversation).mockResolvedValue({
+      id: 43,
+      project: null,
+      linkedProjectId: null,
+      title: "t",
+      messages: [],
+      requirements: [],
+      createdAt: "",
+      updatedAt: "",
+    });
+    // Simulates api/conversation.ts:542-554,623-624: chatStream resolves on
+    // 'done' and immediately disconnects, but 'project_attached' can still be
+    // in flight — the store field lands a tick later than send()'s promise.
+    const sendMock = vi.fn().mockImplementation(async () => {
+      setTimeout(() => {
+        useChatStreamStore.getState().setProjectId(9);
+      }, 20);
+    });
+    vi.mocked(useChatStream).mockReturnValue({
+      send: sendMock,
+      status: "idle",
+      isSending: false,
+    });
+
+    renderHomePage();
+    const textarea = screen.getByPlaceholderText(
+      "描述你想要的东西，越具体越好。比如：给我的咖啡店做个官网 / 帮我调研华东地区的包装供应商，出一份比价报告…",
+    );
+    fireEvent.change(textarea, { target: { value: "帮我做个网站" } });
+    fireEvent.click(screen.getByText("开始"));
+
+    await waitFor(() =>
+      expect(screen.getByText("project-route:9")).toBeInTheDocument(),
+    );
   });
 });
