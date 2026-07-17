@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 vi.mock("@/api/lifecycle", () => ({
@@ -12,9 +13,20 @@ vi.mock("@/api/lifecycle", () => ({
     previewUrl: null,
   }),
 }));
+
 vi.mock("@/api/execution", () => ({ subscribeToExecution: vi.fn(() => () => {}) }));
 
+import { getProjectLifecycle, type ProjectLifecycle } from "@/api/lifecycle";
 import ProjectShell from "./ProjectShell";
+
+const mockLifecycle: ProjectLifecycle = {
+  projectId: 7, stage: "execute", status: "in_progress", phase: "working",
+  progress: 40, conversationId: 3,
+  round: { id: "r-1", status: "running", executionPhase: "agents_running",
+    roundNumber: 1, startedAt: null, completedAt: null,
+    passedRequirements: 0, totalRequirements: 5 },
+  previewUrl: null,
+};
 
 describe("ProjectShell", () => {
   it("loads lifecycle and renders ExecuteStage for execute stage", async () => {
@@ -29,5 +41,30 @@ describe("ProjectShell", () => {
       expect(screen.getByText("AI 团队工作中")).toBeInTheDocument(),
     );
     expect(screen.getByText("③ 团队开工")).toBeInTheDocument();
+  });
+
+  it("shows a retry state when the lifecycle fetch fails, and recovers on retry", async () => {
+    const mocked = vi.mocked(getProjectLifecycle);
+    mocked.mockReset();
+    mocked.mockRejectedValueOnce(new Error("网络错误"));
+    mocked.mockResolvedValueOnce(mockLifecycle);
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/project/7"]}>
+        <Routes>
+          <Route path="/project/:projectId" element={<ProjectShell />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const retryButton = await screen.findByRole("button", { name: "重试" });
+    expect(screen.getByText("网络错误")).toBeInTheDocument();
+
+    await user.click(retryButton);
+
+    await waitFor(() =>
+      expect(screen.getByText("AI 团队工作中")).toBeInTheDocument(),
+    );
   });
 });

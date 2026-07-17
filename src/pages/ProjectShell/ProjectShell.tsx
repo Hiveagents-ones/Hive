@@ -14,8 +14,27 @@ export default function ProjectShell() {
     return () => useLifecycleStore.reset();
   }, [projectId]);
 
+  if (error && !loading) {
+    return (
+      <div style={{ padding: 80, color: "#676d8d" }}>
+        <div>{error}</div>
+        <button
+          type="button"
+          onClick={() => projectId && void useLifecycleStore.load(projectId)}
+          style={{
+            marginTop: 16, padding: "8px 20px", borderRadius: 6,
+            border: "1px solid #0da5aa", color: "#0da5aa", background: "#fff",
+            cursor: "pointer", fontSize: 14,
+          }}
+        >
+          重试
+        </button>
+      </div>
+    );
+  }
+
   if (loading || !lifecycle) {
-    return <div style={{ padding: 80, color: "#676d8d" }}>{error ?? "加载中…"}</div>;
+    return <div style={{ padding: 80, color: "#676d8d" }}>加载中…</div>;
   }
 
   return (
