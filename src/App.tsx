@@ -43,6 +43,7 @@ import WorkSpace from "@/pages/WorkSpace/WorkSpace";
 import WorkSpaceProjectResolver from "@/pages/WorkSpace/WorkSpaceProjectResolver";
 import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter"; //个人中心
 import RoundTableMeeting from "@/pages/RoundTableMeeting/RoundTableMeeting"; // 多智能体协作圆桌(SSE 接收 skill_proposal_ready)
+import ProjectShell from "./pages/ProjectShell/ProjectShell";
 
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -151,6 +152,7 @@ function AppContent() {
           <Route path="/round/:roundId" element={<RoundTableMeeting />} />
           {/* 办公桌:每一轮共识/执行后的验收报告归档(Manager 出具,按轮次) */}
           <Route path="/desk/:roundId" element={<Desk />} />
+          <Route path="/project/:projectId" element={<ProjectShell />} />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}

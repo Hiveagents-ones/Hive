@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+vi.mock("@/api/lifecycle", () => ({
+  getProjectLifecycle: vi.fn().mockResolvedValue({
+    projectId: 7, stage: "execute", status: "in_progress", phase: "working",
+    progress: 40, conversationId: 3,
+    round: { id: "r-1", status: "running", executionPhase: "agents_running",
+      roundNumber: 1, startedAt: null, completedAt: null,
+      passedRequirements: 0, totalRequirements: 5 },
+    previewUrl: null,
+  }),
+}));
+vi.mock("@/api/execution", () => ({ subscribeToExecution: vi.fn(() => () => {}) }));
+
+import ProjectShell from "./ProjectShell";
+
+describe("ProjectShell", () => {
+  it("loads lifecycle and renders ExecuteStage for execute stage", async () => {
+    render(
+      <MemoryRouter initialEntries={["/project/7"]}>
+        <Routes>
+          <Route path="/project/:projectId" element={<ProjectShell />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText("AI 团队工作中")).toBeInTheDocument(),
+    );
+    expect(screen.getByText("③ 团队开工")).toBeInTheDocument();
+  });
+});
