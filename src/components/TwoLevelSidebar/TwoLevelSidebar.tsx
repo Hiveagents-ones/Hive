@@ -37,7 +37,7 @@ import logoDay from "../../assets/logo-day.png";
 import logoNight from "../../assets/logo-night.png";
 import { RainbowButton } from "@/components";
 import { conversationApi, projectApi } from "../../api";
-import { useChatStreamStore } from "../../pages/HomeV2/store/chatStreamStore";
+import { useChatStreamStore } from "../../features/chat/chatStreamStore";
 import type { ConversationListItem, ProjectListItem } from "../../api/types";
 import "./TwoLevelSidebar.css";
 

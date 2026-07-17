@@ -6,7 +6,7 @@ import "@/pages/HomePage/HomePage.css";
 import "@/components/RequirementsLayout/RequirementsLayout.css";
 import { HeaderSearch, HeaderDock, TwoLevelSidebar } from "@/components";
 import { DashboardGrid } from "./DashboardGrid";
-import { useChatStreamStore, teamPlanToRoles } from "./store/chatStreamStore";
+import { useChatStreamStore, teamPlanToRoles } from "@/features/chat/chatStreamStore";
 import * as conversationApi from "@/api/conversation";
 import { projectApi } from "@/api";
 import { listDesignSessions } from "@/api/design";

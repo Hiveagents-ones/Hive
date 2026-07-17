@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route, useParams } from "react-router-dom";
 import HomePage from "./HomePage";
 import * as conversationApi from "@/api/conversation";
-import { useChatStreamStore } from "@/pages/HomeV2/store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 
 vi.mock("@/api/conversation", async () => {
   const actual = await vi.importActual<typeof conversationApi>(
@@ -15,11 +15,11 @@ vi.mock("@/api/conversation", async () => {
   };
 });
 
-vi.mock("@/pages/HomeV2/hooks/useChatStream", () => ({
+vi.mock("@/features/chat/useChatStream", () => ({
   useChatStream: vi.fn(),
 }));
 
-import { useChatStream } from "@/pages/HomeV2/hooks/useChatStream";
+import { useChatStream } from "@/features/chat/useChatStream";
 
 function LocationDisplay() {
   const { projectId } = useParams();

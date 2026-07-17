@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import * as conversationApi from "@/api/conversation";
-import { useChatStreamStore } from "@/pages/HomeV2/store/chatStreamStore";
-import { useChatStream } from "@/pages/HomeV2/hooks/useChatStream";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
+import { useChatStream } from "@/features/chat/useChatStream";
 import { Hero } from "./sections/Hero";
 import { ProcessBand } from "./sections/ProcessBand";
 import { CaseWall } from "./sections/CaseWall";
@@ -16,7 +16,7 @@ const PROJECT_ID_WAIT_MS = 5000;
  * Wait for `chatStreamStore.projectId` to be populated by the `project_attached`
  * SSE event, up to `timeoutMs`. Resolves immediately if already set.
  *
- * 来源: src/pages/HomeV2/store/chatStreamStore.ts:111 (projectId field),
+ * 来源: src/features/chat/chatStreamStore.ts:111 (projectId field),
  * :387/:398 (subscribe, bound zustand vanilla-store API — listener receives
  * the full (state, prevState) pair, returns an unsubscribe function).
  */
@@ -48,10 +48,10 @@ export default function HomePage() {
   const [inputValue, setInputValue] = useState("");
   const [wizardOpen, setWizardOpen] = useState(false);
   const navigate = useNavigate();
-  // 来源: src/pages/HomeV2/store/chatStreamStore.ts:71 (setConversationId) / 174-176
+  // 来源: src/features/chat/chatStreamStore.ts:71 (setConversationId) / 174-176
   const conversationId = useChatStreamStore((s) => s.conversation.id);
   const setConversationId = useChatStreamStore((s) => s.setConversationId);
-  // 来源: src/pages/HomeV2/hooks/useChatStream.ts:14-44
+  // 来源: src/features/chat/useChatStream.ts:14-44
   const { send, isSending } = useChatStream();
 
   const handleSubmit = useCallback(async () => {

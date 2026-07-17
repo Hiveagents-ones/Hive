@@ -1,4 +1,4 @@
-import { useChatStreamStore } from "../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import couplingBtnIcon from "@/assets/coupling_btn_icon.png";
 import styles from "./LaunchGate.module.css";
 

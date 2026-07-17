@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import LaunchGate from "./LaunchGate";
-import { useChatStreamStore } from "../../store/chatStreamStore";
-import { INITIAL_STATE } from "../../store/chatStreamStore.types";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
+import { INITIAL_STATE } from "@/features/chat/chatStreamStore.types";
 
 vi.mock("@/assets/coupling_btn_icon.png", () => ({ default: "icon.png" }));
 

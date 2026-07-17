@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import * as conversationApi from '@/api/conversation';
-import { useChatStreamStore } from '../store/chatStreamStore';
+import { useChatStreamStore } from '@/features/chat/chatStreamStore';
 
 /**
  * Chat-stream stall watchdog.

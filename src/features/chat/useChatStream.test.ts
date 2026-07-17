@@ -6,7 +6,7 @@ vi.mock('@/api/conversation', () => ({
 }));
 
 import { useChatStream } from './useChatStream';
-import { useChatStreamStore } from '../store/chatStreamStore';
+import { useChatStreamStore } from './chatStreamStore';
 import { chatStream } from '@/api/conversation';
 
 const chatStreamMock = chatStream as unknown as ReturnType<typeof vi.fn>;

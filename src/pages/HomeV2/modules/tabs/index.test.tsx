@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { tabsDescriptor } from './index';
-import { useChatStreamStore } from '../../store/chatStreamStore';
+import { useChatStreamStore } from '@/features/chat/chatStreamStore';
 
 // Shared mount counters so tests can assert a tab body is NOT remounted when
 // the user navigates away and back (keep-alive behaviour).

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TABS } from './manifest';
-import { INITIAL_STATE } from '../../store/chatStreamStore.types';
+import { INITIAL_STATE } from '@/features/chat/chatStreamStore.types';
 
 describe('TABS manifest', () => {
   it('contains preview / team / files in order', () => {

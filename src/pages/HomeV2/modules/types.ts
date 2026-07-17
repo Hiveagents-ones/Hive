@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { ChatStreamState } from '../store/chatStreamStore.types';
+import type { ChatStreamState } from '@/features/chat/chatStreamStore.types';
 
 export type ModuleId = 'dialog' | 'requirements' | 'tabs' | 'coupling';
 

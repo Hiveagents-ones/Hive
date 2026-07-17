@@ -4,7 +4,7 @@ import {
   LayoutOutlined,
   FolderOutlined,
 } from "@ant-design/icons";
-import { useChatStreamStore } from "../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import type { ModuleDescriptor } from "../types";
 import styles from "./index.module.css";
 import { TABS } from "./manifest";

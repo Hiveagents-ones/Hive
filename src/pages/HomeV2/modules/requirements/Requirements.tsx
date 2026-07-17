@@ -9,7 +9,7 @@ import {
 import type { Deliverable } from "@/api/conversation";
 import "./requirements.css";
 import { cn } from "@/lib/utils";
-import { cleanRequirementContent } from "../../store/cleanRequirementContent";
+import { cleanRequirementContent } from "@/features/chat/cleanRequirementContent";
 export interface Requirement {
   id: string;
   content: string;

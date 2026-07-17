@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MODULES } from './manifest';
-import { INITIAL_STATE } from '../store/chatStreamStore.types';
+import { INITIAL_STATE } from '@/features/chat/chatStreamStore.types';
 
 describe('MODULES manifest', () => {
   it('contains 4 modules with required fields', () => {

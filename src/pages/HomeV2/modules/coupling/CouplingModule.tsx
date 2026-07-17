@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { message } from "antd";
 import { QuestionCircleOutlined, WarningOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { useChatStreamStore } from "../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import useLaunchSequence from "@/hooks/useLaunchSequence";
 import couplingModalIcon from "@/assets/coupling_modal_icon.png";
 import { PricingModal } from "@/components";

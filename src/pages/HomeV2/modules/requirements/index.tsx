@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useChatStreamStore } from "../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import type { ModuleDescriptor } from "../types";
 import { RequirementsModule, type Requirement } from "./Requirements";
 

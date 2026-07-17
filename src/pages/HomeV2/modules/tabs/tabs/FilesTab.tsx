@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FileText, ChevronRight, ChevronDown } from "lucide-react";
-import { useChatStreamStore } from "../../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 
 export default function FilesTab() {
   // Real deliverables from the blueprint stream only — no mock fallback.

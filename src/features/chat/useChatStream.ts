@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { chatStream } from '@/api/conversation';
-import { useChatStreamStore } from '../store/chatStreamStore';
-import { buildEventRouter } from '../store/eventRouter';
+import { useChatStreamStore } from './chatStreamStore';
+import { buildEventRouter } from './eventRouter';
 
 export type UseChatStreamProps = Record<string, never>;
 

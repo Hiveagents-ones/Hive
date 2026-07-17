@@ -8,7 +8,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Network, Users, Loader2, AlertTriangle } from "lucide-react";
-import { useChatStreamStore } from "../../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import {
   buildTeamGraph,
   computeHighlight,

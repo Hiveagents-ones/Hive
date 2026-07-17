@@ -7,7 +7,7 @@ import {
 import { arrayMove } from '@dnd-kit/sortable';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import { AnimatePresence } from 'framer-motion';
-import { useChatStreamStore } from './store/chatStreamStore';
+import { useChatStreamStore } from '@/features/chat/chatStreamStore';
 import { useLayoutStore } from './store/layoutStore';
 import { MODULES } from './modules/manifest';
 import { Column } from './Column';

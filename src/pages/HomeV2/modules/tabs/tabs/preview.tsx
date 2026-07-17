@@ -1,4 +1,4 @@
-import { useChatStreamStore } from "../../../store/chatStreamStore";
+import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { DesignStreamViewer } from "@/components/DesignStreamViewer";
 import type { TabDescriptor } from "../types";
 import type { DesignPhase } from "@/api/design";
