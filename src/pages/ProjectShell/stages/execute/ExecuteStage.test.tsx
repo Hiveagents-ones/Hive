@@ -6,7 +6,7 @@ vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
 }));
 
-import ExecuteStage, { formatEta } from "./ExecuteStage";
+import ExecuteStage, { formatEta, formatRelativeTime } from "./ExecuteStage";
 import { subscribeToExecution } from "@/api/execution";
 import { useLifecycleStore } from "../../store/lifecycleStore";
 
@@ -133,5 +133,25 @@ describe("formatEta", () => {
 
   it("rounds up to the nearest hour otherwise", () => {
     expect(formatEta(2.4 * 3600)).toBe("预计 3 小时后完成");
+  });
+});
+
+describe("formatRelativeTime", () => {
+  it("returns '刚刚' for events within 30 seconds", () => {
+    const now = 1000000;
+    const at = now - 30 * 1000;
+    expect(formatRelativeTime(at, now)).toBe("刚刚");
+  });
+
+  it("returns minutes for events between 1 and 60 minutes ago", () => {
+    const now = 1000000;
+    const at = now - 5 * 60 * 1000;
+    expect(formatRelativeTime(at, now)).toBe("5 分钟前");
+  });
+
+  it("returns hours for events 60+ minutes ago", () => {
+    const now = 1000000;
+    const at = now - 3 * 60 * 60 * 1000;
+    expect(formatRelativeTime(at, now)).toBe("3 小时前");
   });
 });

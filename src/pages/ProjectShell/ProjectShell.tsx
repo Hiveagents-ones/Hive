@@ -39,7 +39,7 @@ export default function ProjectShell() {
       <header className={styles.header}>
         <span className={styles.logo}>ONES</span>
         <LifecycleBar stage={lifecycle.stage} />
-        <span />
+        <span className={styles.avatar} />
       </header>
       <Suspense fallback={<div className={styles.suspenseFallback}>…</div>}>
         {lifecycle.stage === "execute" && lifecycle.round ? (

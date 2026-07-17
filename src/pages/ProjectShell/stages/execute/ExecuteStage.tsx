@@ -26,6 +26,13 @@ export function formatEta(etaSeconds: number | null): string | null {
   return `预计 ${Math.ceil(hours)} 小时后完成`;
 }
 
+export function formatRelativeTime(at: number, now: number = Date.now()): string {
+  const diffMin = Math.floor((now - at) / 60000);
+  if (diffMin < 1) return "刚刚";
+  if (diffMin < 60) return `${diffMin} 分钟前`;
+  return `${Math.floor(diffMin / 60)} 小时前`;
+}
+
 export default function ExecuteStage({
   roundId,
   projectId,
@@ -130,7 +137,11 @@ export default function ExecuteStage({
         <ul className={styles.feedList}>
           {milestones.map((m) => (
             <li key={m.key} className={styles.feedItem} data-tone={m.tone}>
-              {m.agentName && <strong>{m.agentName}</strong>} {m.text}
+              <span className={styles.toneIndicator} />
+              <div className={styles.feedContent}>
+                {m.agentName && <strong>{m.agentName}</strong>} {m.text}
+              </div>
+              <span className={styles.relativeTime}>{formatRelativeTime(m.at)}</span>
             </li>
           ))}
         </ul>

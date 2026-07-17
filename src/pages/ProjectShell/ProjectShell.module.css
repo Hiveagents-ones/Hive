@@ -1,6 +1,7 @@
 .shell { min-height: 100vh; background: #fff; position: relative; z-index: 1; }
 .header { display: flex; justify-content: space-between; align-items: center; padding: 16px 40px; border-bottom: 1px solid #f0f0f4; }
 .logo { font-family: "Noto Serif SC", serif; font-size: 20px; font-weight: 500; color: #212536; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #cad3e4; }
 .loading { padding: 80px; color: #676d8d; }
 .error { padding: 80px; color: #676d8d; }
 .retryBtn {
