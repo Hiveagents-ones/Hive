@@ -1,0 +1,96 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  subscribeToExecution,
+  type AgentEvent,
+  type ArtifactEvent,
+  type ExecutionStatus,
+  type RequirementChangedEvent,
+  type RoundCompletedEvent,
+} from "@/api/execution";
+import { useLifecycleStore } from "../../store/lifecycleStore";
+import { milestoneFromEvent, type Milestone } from "./milestones";
+import styles from "./ExecuteStage.module.css";
+
+const EXPANDED_KEY = "project-shell:execute-expanded";
+
+export default function ExecuteStage({ roundId }: { roundId: string }) {
+  const [expanded, setExpanded] = useState(
+    () => localStorage.getItem(EXPANDED_KEY) === "1",
+  );
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
+
+  useEffect(() => {
+    // ExecutionHandlers 是按事件分派的具名回调(见 src/api/execution.ts:1081-1108),
+    // 而非单一 onEvent(type, data)。这里把每个回调重新映射回
+    // milestoneFromEvent 期望的 (eventType, { agent_name }) 形状。
+    const push = (eventType: string, agentName: string | null) => {
+      const m = milestoneFromEvent(eventType, { agent_name: agentName });
+      if (m) setMilestones((prev) => [m, ...prev].slice(0, 50));
+      useLifecycleStore.applyExecutionEvent(eventType);
+    };
+
+    const cleanup = subscribeToExecution(roundId, {
+      onAgentStart: (data: AgentEvent) => push("agent_started", data.agentName ?? null),
+      onAgentComplete: (data: AgentEvent) => push("agent_completed", data.agentName ?? null),
+      onAgentError: (data: AgentEvent) => push("agent_error", data.agentName ?? null),
+      onArtifactCreated: (data: ArtifactEvent) => push("artifact_created", data.generatedBy ?? null),
+      onRequirementChanged: (_data: RequirementChangedEvent) => push("requirement_changed", null),
+      onRoundCompleted: (_data: RoundCompletedEvent) => push("round_completed", null),
+      onCompleted: (_data: ExecutionStatus) => push("execution_completed", null),
+      onFailed: (_data: ExecutionStatus) => push("execution_failed", null),
+      onDeliveryReady: () => push("delivery_ready", null),
+    });
+    return cleanup;
+  }, [roundId]);
+
+  const pulse = useMemo(
+    () => milestones.find((m) => m.tone === "active") ?? milestones[0] ?? null,
+    [milestones],
+  );
+
+  const toggle = () => {
+    const next = !expanded;
+    setExpanded(next);
+    localStorage.setItem(EXPANDED_KEY, next ? "1" : "0");
+  };
+
+  if (!expanded) {
+    return (
+      <div className={styles.calm}>
+        <span className={styles.dot} />
+        <h1 className={styles.title}>AI 团队工作中</h1>
+        <p className={styles.subtitle}>可以关闭页面,完成后通知你</p>
+        {pulse && <p className={styles.pulse}>{pulse.text}</p>}
+        <button type="button" className={styles.expandBtn} onClick={toggle}>
+          看看团队在干嘛 ↓
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.open}>
+      <div className={styles.summaryBar}>
+        <h2 className={styles.summaryTitle}>AI 团队工作中</h2>
+        <button type="button" className={styles.expandBtn} onClick={toggle}>
+          收起 ↑
+        </button>
+      </div>
+      <div className={styles.feed}>
+        <p className={styles.feedLabel}>团队动态</p>
+        <ul className={styles.feedList}>
+          {milestones.map((m) => (
+            <li key={m.key} className={styles.feedItem} data-tone={m.tone}>
+              {m.agentName && <strong>{m.agentName}</strong>} {m.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className={styles.drawers}>
+        <Link to={`/round/${roundId}`}>旁听圆桌</Link>
+        <Link to="/workTree">工作树</Link>
+      </div>
+    </div>
+  );
+}

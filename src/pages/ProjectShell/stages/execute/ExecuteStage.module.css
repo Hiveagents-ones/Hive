@@ -1,0 +1,15 @@
+.calm { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 60vh; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: #14c9c9; }
+.title { font-size: 44px; color: #212536; font-weight: 400; margin: 0; }
+.subtitle { font-size: 16px; color: #676d8d; margin: 0; }
+.pulse { font-size: 13px; color: #9cacc9; margin: 16px 0 0; }
+.expandBtn { margin-top: 24px; border: none; background: none; color: #0da5aa; font-size: 14px; font-weight: 500; cursor: pointer; }
+.open { padding: 24px 40px; }
+.summaryBar { display: flex; justify-content: space-between; align-items: center; }
+.summaryTitle { font-size: 22px; color: #212536; font-weight: 400; }
+.feedLabel { font-size: 13px; letter-spacing: 1.5px; color: #676d8d; }
+.feedList { list-style: none; margin: 0; padding: 0; }
+.feedItem { padding: 14px 0; border-bottom: 1px solid #f0f0f4; color: #676d8d; font-size: 14px; }
+.feedItem strong { color: #212536; font-weight: 600; margin-right: 8px; }
+.drawers { display: flex; gap: 28px; padding-top: 16px; }
+.drawers a { color: #676d8d; font-size: 13px; text-decoration: underline; }
