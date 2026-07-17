@@ -1,0 +1,217 @@
+import { useEffect, useState } from "react";
+import { CircleCheck, CircleX } from "lucide-react";
+import {
+  getExecutionRound,
+  getExecutionPreview,
+  type ExecutionRound,
+  type PreviewSession,
+} from "@/api/execution";
+import styles from "./DeliverStage.module.css";
+
+// 实际后端 acceptance_map 数据结构(来自 AcceptanceValidator)
+// 来源: src/pages/Delivery/Delivery.tsx:24-44(同一后端字段的既有解析)
+interface AcceptanceCheck {
+  name: string;
+  phase: string;
+  passed: boolean;
+  reason: string;
+}
+
+interface PerRequirementResult {
+  score: number;
+  passed: boolean;
+  reason: string;
+  content?: string;
+}
+
+interface RawAcceptanceMap {
+  score: number;
+  status: string;
+  report_s3_key?: string;
+  per_requirement: Record<string, PerRequirementResult>;
+  checks: AcceptanceCheck[];
+  recommendations: string[];
+  user_experience: { score: number };
+}
+
+export interface DeliverStageProps {
+  roundId: string;
+  projectId: number | string;
+  mode: "accept" | "deliver";
+  previewUrl: string | null;
+}
+
+function isReworking(round: ExecutionRound, acceptance: RawAcceptanceMap | null): boolean {
+  if (round.status === "failed") return true;
+  return acceptance?.status === "failed";
+}
+
+export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverStageProps) {
+  void projectId;
+  const [round, setRound] = useState<ExecutionRound | null>(null);
+  const [preview, setPreview] = useState<PreviewSession | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [checksExpanded, setChecksExpanded] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    Promise.all([getExecutionRound(roundId), getExecutionPreview(roundId)])
+      .then(([roundData, previewData]) => {
+        if (cancelled) return;
+        setRound(roundData);
+        setPreview(previewData);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : String(err));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId, reloadToken]);
+
+  if (error && !loading) {
+    return (
+      <div className={styles.error}>
+        <div>{error}</div>
+        <button
+          type="button"
+          onClick={() => setReloadToken((t) => t + 1)}
+          className={styles.retryBtn}
+        >
+          重试
+        </button>
+      </div>
+    );
+  }
+
+  if (loading || !round) {
+    return <div className={styles.loading}>加载中…</div>;
+  }
+
+  const acceptance = round.acceptance_map as unknown as RawAcceptanceMap | null;
+  const score = acceptance ? Math.round(acceptance.score * 100) : null;
+  const scoreOk = score != null && score >= 90;
+  const reworking = isReworking(round, acceptance);
+  const resolvedPreviewUrl = previewUrl ?? preview?.preview_url ?? null;
+  const perReqEntries = acceptance ? Object.entries(acceptance.per_requirement || {}) : [];
+
+  const statusText =
+    mode === "deliver"
+      ? "交付完成"
+      : acceptance
+        ? "验收完成,等待你确认"
+        : "自动验收中";
+
+  return (
+    <div className={styles.stage}>
+      {reworking && (
+        <div className={styles.reworkBanner}>
+          本轮未达标,团队自动返工中——不合格不交付
+        </div>
+      )}
+      <div className={styles.head}>
+        <div className={styles.statusText}>{statusText}</div>
+        {score != null && (
+          <div className={scoreOk ? styles.scoreGood : styles.scoreBad}>{score}</div>
+        )}
+      </div>
+
+      <div className={styles.previewSection}>
+        {resolvedPreviewUrl ? (
+          <>
+            <a
+              href={resolvedPreviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.previewLink}
+            >
+              访问成品 ↗
+            </a>
+            <iframe
+              src={resolvedPreviewUrl}
+              title="成品预览"
+              className={styles.previewFrame}
+              sandbox="allow-scripts allow-same-origin"
+            />
+          </>
+        ) : (
+          <div className={styles.previewPlaceholder}>成品部署中…</div>
+        )}
+      </div>
+
+      {acceptance && (
+        <div className={styles.acceptanceSection}>
+          {round.acceptance_report_url && (
+            <a
+              href={round.acceptance_report_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.reportLink}
+            >
+              完整报告 ↗
+            </a>
+          )}
+          <ul className={styles.reqList}>
+            {perReqEntries.map(([reqId, r]) => (
+              <li key={reqId} className={styles.reqItem}>
+                {r.passed ? (
+                  <CircleCheck size={16} color="#14c9c9" />
+                ) : (
+                  <CircleX size={16} color="#e32019" />
+                )}
+                <span className={styles.reqReason}>{r.reason}</span>
+              </li>
+            ))}
+          </ul>
+          {acceptance.checks && acceptance.checks.length > 0 && (
+            <div className={styles.checksBlock}>
+              <button
+                type="button"
+                className={styles.checksToggle}
+                onClick={() => setChecksExpanded((v) => !v)}
+              >
+                技术检查项 {checksExpanded ? "▲" : "▼"}
+              </button>
+              {checksExpanded && (
+                <ul className={styles.checksList}>
+                  {acceptance.checks.map((check, idx) => (
+                    <li key={idx} className={styles.checkItem}>
+                      {check.passed ? (
+                        <CircleCheck size={14} color="#14c9c9" />
+                      ) : (
+                        <CircleX size={14} color="#e32019" />
+                      )}
+                      <span>{check.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode === "deliver" && round.delivery_manifest && (
+        <ul className={styles.deliverableList}>
+          {round.delivery_manifest.deliverables.map((d) => (
+            <li key={d.id} className={styles.deliverableItem}>
+              <span className={styles.deliverableName}>{d.title}</span>
+              <span className={styles.deliverableType}>
+                {(d.items || []).map((item) => item.type).join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default DeliverStage;

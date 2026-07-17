@@ -6,6 +6,7 @@ import styles from "./ProjectShell.module.css";
 
 const ExecuteStage = lazy(() => import("./stages/execute/ExecuteStage"));
 const ClarifyStage = lazy(() => import("./stages/clarify/ClarifyStage"));
+const DeliverStage = lazy(() => import("./stages/deliver/DeliverStage"));
 
 export default function ProjectShell() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -50,9 +51,19 @@ export default function ProjectShell() {
             etaSeconds={lifecycle.etaSeconds ?? null}
           />
         ) : lifecycle.stage === "accept" && lifecycle.round ? (
-          <StagePlaceholder text="验收报告" to={`/desk/${lifecycle.round.id}`} />
-        ) : lifecycle.stage === "deliver" ? (
-          <StagePlaceholder text="查看交付" to={`/delivery?projectId=${lifecycle.projectId}`} />
+          <DeliverStage
+            roundId={lifecycle.round.id}
+            projectId={lifecycle.projectId}
+            mode="accept"
+            previewUrl={lifecycle.previewUrl}
+          />
+        ) : lifecycle.stage === "deliver" && lifecycle.round ? (
+          <DeliverStage
+            roundId={lifecycle.round.id}
+            projectId={lifecycle.projectId}
+            mode="deliver"
+            previewUrl={lifecycle.previewUrl}
+          />
         ) : lifecycle.stage === "clarify" && lifecycle.conversationId != null ? (
           <ClarifyStage
             projectId={lifecycle.projectId}
