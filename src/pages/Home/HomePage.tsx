@@ -10,7 +10,9 @@ import { VisionBand } from "./sections/VisionBand";
 import { WizardModal } from "./wizard/WizardModal";
 import styles from "./HomePage.module.css";
 
-const PROJECT_ID_WAIT_MS = 5000;
+// project_attached 由后端在会话处理早期发出。留足兜底时间:即便后端把
+// 建项目排在需求生成之后(历史上约 21s),也不至于提前超时降级。
+const PROJECT_ID_WAIT_MS = 30000;
 
 /**
  * Wait for `chatStreamStore.projectId` to be populated by the `project_attached`
@@ -76,20 +78,20 @@ export default function HomePage() {
       id = conv.id;
       setConversationId(id);
     }
-    await send(content);
+    // 不 await send 的 'done':chatStream 全程(AA 澄清回复流式)可能 20-30s,
+    // 期间没必要把用户挡在首页空窗。fire 后立即并行等待 project_attached,
+    // 一旦拿到 projectId 就导航到澄清页(ProjectShell/ClarifyStage 复用同一
+    // 单例 chatStreamStore,继续消费同一条流,不中断)。
+    void send(content);
 
-    // 来源: src/api/conversation.ts:542-554,623-624 —— chatStream 在 'done' 事件即
-    // resolveStream() 并在 streamDone 后立刻 centrifugoCleanup(),断开 Centrifugo 订阅。
-    // 若 project_attached 晚于 done 到达,send() resolve 那一刻的一次性快照可能仍是
-    // null。此处改为短暂等待(最多 5s)store.projectId 被写入,而不是只读一次快照。
+    // project_attached 到达即导航,不再依赖 send 的 'done'。
     const projectId = await waitForProjectId();
     if (projectId) {
       navigate(`/project/${projectId}`);
     } else {
-      console.warn(
-        "[HomePage] project_attached 未在超时内到达,降级导航到 /home-next",
-      );
-      navigate("/home-next");
+      // 超时未拿到 projectId:停留首页(不再降级到已删除的 /home-next 死路由),
+      // isSending 结束后用户可重试。
+      console.warn("[HomePage] project_attached 未在超时内到达,停留首页");
     }
   }, [inputValue, conversationId, isSending, send, setConversationId, navigate]);
 
