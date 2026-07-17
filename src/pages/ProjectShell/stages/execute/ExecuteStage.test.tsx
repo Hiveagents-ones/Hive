@@ -6,16 +6,16 @@ vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
 }));
 
-import ExecuteStage from "./ExecuteStage";
+import ExecuteStage, { formatEta } from "./ExecuteStage";
 import { subscribeToExecution } from "@/api/execution";
 import { useLifecycleStore } from "../../store/lifecycleStore";
 
 type SubscribeHandlers = Parameters<typeof subscribeToExecution>[1];
 
-function renderStage() {
+function renderStage(etaSeconds: number | null = null) {
   return render(
     <MemoryRouter>
-      <ExecuteStage roundId="r-1" projectId="7" />
+      <ExecuteStage roundId="r-1" projectId="7" etaSeconds={etaSeconds} />
     </MemoryRouter>,
   );
 }
@@ -113,5 +113,25 @@ describe("ExecuteStage", () => {
     expect(screen.getByText(/前端 正在发言/)).toBeInTheDocument();
     const listenLink = screen.getByText("旁听全程 →");
     expect(listenLink.closest("a")).toHaveAttribute("href", "/round/r-1");
+  });
+
+  it("shows eta copy in calm state when etaSeconds is provided", () => {
+    localStorage.removeItem("project-shell:execute-expanded");
+    renderStage(7200);
+    expect(screen.getByText(/预计 2 小时后完成/)).toBeInTheDocument();
+  });
+});
+
+describe("formatEta", () => {
+  it("returns null when etaSeconds is null", () => {
+    expect(formatEta(null)).toBeNull();
+  });
+
+  it("returns within-1-hour copy when under an hour", () => {
+    expect(formatEta(1800)).toBe("预计 1 小时内完成");
+  });
+
+  it("rounds up to the nearest hour otherwise", () => {
+    expect(formatEta(2.4 * 3600)).toBe("预计 3 小时后完成");
   });
 });

@@ -27,6 +27,7 @@ export interface ProjectLifecycle {
   conversationId: number | null;
   round: LifecycleRoundSummary | null;
   previewUrl: string | null;
+  etaSeconds: number | null;
 }
 
 export async function getProjectLifecycle(

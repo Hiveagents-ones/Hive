@@ -23,11 +23,13 @@ describe("getProjectLifecycle", () => {
           passed_requirements: 3, total_requirements: 8,
         },
         preview_url: null,
+        eta_seconds: 3600,
       },
     });
     const result = await getProjectLifecycle(7);
     expect(apiClient.get).toHaveBeenCalledWith("/projects/7/lifecycle/");
     expect(result.projectId).toBe(7);
     expect(result.round?.executionPhase).toBe("agents_running");
+    expect(result.etaSeconds).toBe(3600);
   });
 });

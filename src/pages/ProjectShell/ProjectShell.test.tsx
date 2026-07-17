@@ -11,6 +11,7 @@ vi.mock("@/api/lifecycle", () => ({
       roundNumber: 1, startedAt: null, completedAt: null,
       passedRequirements: 0, totalRequirements: 5 },
     previewUrl: null,
+    etaSeconds: null,
   }),
 }));
 
@@ -26,6 +27,7 @@ const mockLifecycle: ProjectLifecycle = {
     roundNumber: 1, startedAt: null, completedAt: null,
     passedRequirements: 0, totalRequirements: 5 },
   previewUrl: null,
+  etaSeconds: null,
 };
 
 describe("ProjectShell", () => {

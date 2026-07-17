@@ -19,12 +19,21 @@ function truncate(text: string, maxLength: number): string {
   return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
 }
 
+export function formatEta(etaSeconds: number | null): string | null {
+  if (etaSeconds == null) return null;
+  const hours = etaSeconds / 3600;
+  if (hours < 1) return "预计 1 小时内完成";
+  return `预计 ${Math.ceil(hours)} 小时后完成`;
+}
+
 export default function ExecuteStage({
   roundId,
   projectId,
+  etaSeconds,
 }: {
   roundId: string;
   projectId: number | string;
+  etaSeconds: number | null;
 }) {
   const [expanded, setExpanded] = useState(
     () => localStorage.getItem(EXPANDED_KEY) === "1",
@@ -74,12 +83,16 @@ export default function ExecuteStage({
     localStorage.setItem(EXPANDED_KEY, next ? "1" : "0");
   };
 
+  const eta = formatEta(etaSeconds);
+
   if (!expanded) {
     return (
       <div className={styles.calm}>
         <span className={styles.dot} />
         <h1 className={styles.title}>AI 团队工作中</h1>
-        <p className={styles.subtitle}>可以关闭页面,完成后通知你</p>
+        <p className={styles.subtitle}>
+          {eta ? `${eta} · 可以关闭页面,完成后通知你` : "可以关闭页面,完成后通知你"}
+        </p>
         {pulse && <p className={styles.pulse}>{pulse.text}</p>}
         <button type="button" className={styles.expandBtn} onClick={toggle}>
           看看团队在干嘛 ↓
@@ -91,7 +104,7 @@ export default function ExecuteStage({
   return (
     <div className={styles.open}>
       <div className={styles.summaryBar}>
-        <h2 className={styles.summaryTitle}>AI 团队工作中</h2>
+        <h2 className={styles.summaryTitle}>{eta ? `AI 团队工作中 · ${eta}` : "AI 团队工作中"}</h2>
         <button type="button" className={styles.expandBtn} onClick={toggle}>
           收起 ↑
         </button>
