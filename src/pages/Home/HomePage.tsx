@@ -7,10 +7,12 @@ import { Hero } from "./sections/Hero";
 import { ProcessBand } from "./sections/ProcessBand";
 import { CaseWall } from "./sections/CaseWall";
 import { VisionBand } from "./sections/VisionBand";
+import { WizardModal } from "./wizard/WizardModal";
 import styles from "./HomePage.module.css";
 
 export default function HomePage() {
   const [inputValue, setInputValue] = useState("");
+  const [wizardOpen, setWizardOpen] = useState(false);
   const navigate = useNavigate();
   // 来源: src/pages/HomeV2/store/chatStreamStore.ts:71 (setConversationId) / 174-176
   const conversationId = useChatStreamStore((s) => s.conversation.id);
@@ -47,6 +49,10 @@ export default function HomePage() {
     setInputValue(text);
   }, []);
 
+  const handleWizardFinish = useCallback((draft: string) => {
+    setInputValue(draft);
+  }, []);
+
   return (
     <div className={styles.root}>
       <Hero
@@ -54,10 +60,16 @@ export default function HomePage() {
         onChange={setInputValue}
         onSubmit={handleSubmit}
         isSending={isSending}
+        onOpenWizard={() => setWizardOpen(true)}
       />
       <ProcessBand />
       <CaseWall onUsePrefill={handleUsePrefill} />
       <VisionBand />
+      <WizardModal
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onFinish={handleWizardFinish}
+      />
     </div>
   );
 }
