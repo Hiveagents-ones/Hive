@@ -84,11 +84,9 @@ async function runSequence(
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
         // Resuming an already-running round (page refresh): land in the
-        // office. Unlike a fresh start, this round is typically past the
-        // consensus stage; the list endpoint carries no ``progress`` so we
-        // cannot cheaply tell the exact phase. Office is the safe default —
-        // the meeting room is one header tab away if consensus is still up.
-        navigate(`/workSpace/${existingRound.id}`);
+        // project shell, which derives the current stage (consensus/
+        // execute/accept/deliver) from the lifecycle endpoint.
+        navigate(`/project/${projectId}`);
         return { executionRoundId: existingRound.id };
       }
     } catch {
@@ -155,14 +153,10 @@ async function runSequence(
       message: "正在连接实时通道...",
     }));
 
-    // A freshly started round always begins with the consensus stage:
-    // ``consensus_r1..r5`` run inside the container *before* task
-    // execution. Land the user in the meeting room (/round) so they
-    // observe the roundtable consensus in real time. The office
-    // (/workSpace) is reachable via the header tab once execution
-    // begins. Landing on /workSpace here would drop the user onto an
-    // empty execution board while consensus is still running.
-    navigate(`/round/${roundId}`);
+    // Land the user in the project shell; it derives the current
+    // lifecycle stage (consensus/execute/accept/deliver) from the
+    // lifecycle endpoint rather than hardcoding a stage-specific route.
+    navigate(`/project/${projectId}`);
 
     return { executionRoundId: roundId };
   } catch (err: unknown) {
@@ -198,9 +192,9 @@ async function runSequence(
           slots: s.slots.map((slot) => ({ ...slot, status: "ready" as const })),
         }));
         // Same as the refresh path above: a 409/429 means we are
-        // reattaching to a round that is already executing, so the office
-        // is the safe landing. Meeting room remains one header tab away.
-        navigate(`/workSpace/${existingRoundId}`);
+        // reattaching to a round that is already executing. Land in the
+        // project shell so it derives the current stage from lifecycle.
+        navigate(`/project/${projectId}`);
         return { executionRoundId: existingRoundId };
       }
 
