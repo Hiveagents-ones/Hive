@@ -1,0 +1,40 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { RequirementCard } from "./RequirementCard";
+import type { Requirement } from "@/features/chat/chatStreamStore.types";
+
+const doneReq: Requirement = {
+  id: "1",
+  content: "登录功能",
+  type: "requirement",
+  isImplicit: false,
+  deliveryStandards: ["支持手机号登录"],
+};
+const pendingReq: Requirement = {
+  id: "2",
+  content: "支付功能",
+  type: "requirement",
+  isImplicit: false,
+  deliveryStandards: [],
+};
+
+describe("RequirementCard", () => {
+  it("shows remaining count and disables confirm when a requirement is unfinished", () => {
+    render(<RequirementCard items={[doneReq, pendingReq]} onConfirm={vi.fn()} />);
+    expect(screen.getByText("需求卡片")).toBeInTheDocument();
+    expect(screen.getByText("登录功能")).toBeInTheDocument();
+    expect(screen.getByText("支付功能")).toBeInTheDocument();
+    expect(screen.getByText("还差 1 项即可开工")).toBeInTheDocument();
+    expect(screen.getByText("确认并开工")).toBeDisabled();
+  });
+
+  it("enables confirm and calls onConfirm when all requirements are done", () => {
+    const onConfirm = vi.fn();
+    render(<RequirementCard items={[doneReq]} onConfirm={onConfirm} />);
+    expect(screen.getByText("可以开工了")).toBeInTheDocument();
+    const btn = screen.getByText("确认并开工");
+    expect(btn).toBeEnabled();
+    fireEvent.click(btn);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+});

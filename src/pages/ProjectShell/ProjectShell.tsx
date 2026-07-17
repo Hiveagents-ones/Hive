@@ -5,6 +5,7 @@ import { LifecycleBar } from "./LifecycleBar";
 import styles from "./ProjectShell.module.css";
 
 const ExecuteStage = lazy(() => import("./stages/execute/ExecuteStage"));
+const ClarifyStage = lazy(() => import("./stages/clarify/ClarifyStage"));
 
 export default function ProjectShell() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -52,6 +53,11 @@ export default function ProjectShell() {
           <StagePlaceholder text="验收报告" to={`/desk/${lifecycle.round.id}`} />
         ) : lifecycle.stage === "deliver" ? (
           <StagePlaceholder text="查看交付" to={`/delivery?projectId=${lifecycle.projectId}`} />
+        ) : lifecycle.stage === "clarify" && lifecycle.conversationId != null ? (
+          <ClarifyStage
+            projectId={lifecycle.projectId}
+            conversationId={lifecycle.conversationId}
+          />
         ) : (
           <StagePlaceholder text="回到对话继续澄清" to="/" />
         )}
