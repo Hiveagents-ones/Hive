@@ -44,6 +44,10 @@ import WorkSpaceProjectResolver from "@/pages/WorkSpace/WorkSpaceProjectResolver
 import ProfileCenter from "@/pages/PersonalCenter/ProfileCenter/ProfileCenter"; //个人中心
 import RoundTableMeeting from "@/pages/RoundTableMeeting/RoundTableMeeting"; // 多智能体协作圆桌(SSE 接收 skill_proposal_ready)
 import ProjectShell from "./pages/ProjectShell/ProjectShell";
+import AppChrome from "./layout/AppChrome";
+import HomePage from "./pages/Home/HomePage";
+import ProjectsPage from "./pages/Projects/ProjectsPage";
+import ExplorePage from "./pages/Explore/ExplorePage";
 
 const DEMO_FILE: PreviewFile = {
   name: "README.md",
@@ -64,7 +68,11 @@ function AppContent() {
   // location.state used by child routes via useLocation()
   void location.state;
 
-  const isProjectShell = location.pathname.startsWith("/project/");
+  const isNewShellRoute =
+    location.pathname.startsWith("/project/") ||
+    location.pathname.startsWith("/home-next") ||
+    location.pathname.startsWith("/projects") ||
+    location.pathname.startsWith("/explore");
 
   useEffect(() => {
     const hiddenDock =
@@ -72,12 +80,12 @@ function AppContent() {
       location.pathname === "/v2" ||
       location.pathname === "/overviewHistory" ||
       location.pathname === "/pricing" ||
-      location.pathname.startsWith("/project/");
+      isNewShellRoute;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
     setIsLogin(login);
-  }, [location.pathname]);
+  }, [location.pathname, isNewShellRoute]);
 
   // 登录成功后的处理函数
   const handleLoginSuccess = (isNewUser: boolean) => {
@@ -92,9 +100,9 @@ function AppContent() {
   //全局搜索
   return (
     <div ref={appRef} className="app">
-      {!isProjectShell && <TicketCreatePage />} {/* 反馈弹框 */}
+      {!isNewShellRoute && <TicketCreatePage />} {/* 反馈弹框 */}
       <ThemeInitializer />
-      {!isProjectShell && (
+      {!isNewShellRoute && (
         <InteractiveGridPattern
           width={40}
           height={40}
@@ -158,6 +166,30 @@ function AppContent() {
           {/* 办公桌:每一轮共识/执行后的验收报告归档(Manager 出具,按轮次) */}
           <Route path="/desk/:roundId" element={<Desk />} />
           <Route path="/project/:projectId" element={<ProjectShell />} />
+          <Route
+            path="/home-next"
+            element={
+              <AppChrome>
+                <HomePage />
+              </AppChrome>
+            }
+          />
+          <Route
+            path="/projects"
+            element={
+              <AppChrome>
+                <ProjectsPage />
+              </AppChrome>
+            }
+          />
+          <Route
+            path="/explore"
+            element={
+              <AppChrome>
+                <ExplorePage />
+              </AppChrome>
+            }
+          />
         </Routes>
       </ErrorBoundary>
       {/* File Preview Dialog */}
