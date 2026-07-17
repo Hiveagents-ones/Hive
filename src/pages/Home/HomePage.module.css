@@ -1,0 +1,345 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  padding: 64px 80px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.heroTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 76px;
+  line-height: 1.08;
+  color: #212536;
+  margin: 0;
+}
+
+.heroTitle span {
+  display: block;
+}
+
+.heroHighlight {
+  color: #14c9c9;
+}
+
+.heroCaption {
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #9cacc9;
+  margin: 0;
+}
+
+.heroInputCard {
+  width: 920px;
+  max-width: 100%;
+  border: 1px solid #dae3f4;
+  border-radius: 4px;
+  box-shadow: 0 12px 40px -8px rgba(33, 37, 54, 0.08);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+}
+
+.heroTextarea {
+  width: 100%;
+  min-height: 96px;
+  border: none;
+  outline: none;
+  resize: vertical;
+  font-size: 15px;
+  font-family: inherit;
+  color: #212536;
+}
+
+.heroInputFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.heroWizardEntry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 14px;
+  color: #0da5aa;
+}
+
+.heroWizardDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d4a020;
+  display: inline-block;
+}
+
+.heroSubmit {
+  border: none;
+  border-radius: 3px;
+  background: #14c9c9;
+  color: #ffffff;
+  padding: 12px 36px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.heroSubmit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- ProcessBand ---------- */
+
+.processBand {
+  padding: 28px 80px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.processCaption {
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  color: #676d8d;
+  margin: 0;
+}
+
+.processCols {
+  display: flex;
+  gap: 24px;
+}
+
+.processCol {
+  flex: 1;
+  border-top: 2px solid #dae3f4;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.processColFirst {
+  border-top-color: #14c9c9;
+}
+
+.processNum {
+  font-family: "Noto Serif SC", serif;
+  font-size: 40px;
+  color: #dae3f4;
+}
+
+.processColFirst .processNum {
+  color: #14c9c9;
+}
+
+.processTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 20px;
+  color: #212536;
+  margin: 0;
+}
+
+.processAnchor {
+  font-size: 13px;
+  color: #676d8d;
+  margin: 0;
+}
+
+/* ---------- CaseWall ---------- */
+
+.caseWall {
+  padding: 40px 80px 48px;
+  border-top: 1px solid #f4f5f5;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.caseWallHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.caseWallTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 32px;
+  color: #212536;
+  margin: 0;
+}
+
+.caseWallTabs {
+  display: flex;
+  gap: 24px;
+}
+
+.caseTab {
+  font-size: 14px;
+  color: #676d8d;
+}
+
+.caseTabActive {
+  color: #0da5aa;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.caseGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.caseCard {
+  border: 1px solid #e4e8f1;
+  border-radius: 3px;
+  box-shadow: 0 8px 24px -6px rgba(33, 37, 54, 0.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.caseImage {
+  height: 170px;
+  background-color: #eceef4;
+  background-size: cover;
+  background-position: center;
+}
+
+.caseBody {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.caseTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 22px;
+  color: #212536;
+  margin: 0;
+}
+
+.caseQuote {
+  font-size: 13px;
+  color: #676d8d;
+  margin: 0;
+}
+
+.caseMeta {
+  display: flex;
+  gap: 12px;
+  border-top: 1px solid #f4f5f5;
+  padding-top: 12px;
+  font-size: 11px;
+  color: #676d8d;
+}
+
+.caseScore {
+  color: #0da5aa;
+  font-weight: 500;
+}
+
+.caseFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.caseUseBtn {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0da5aa;
+}
+
+.caseLiveLink {
+  font-size: 13px;
+  color: #676d8d;
+  text-decoration: underline;
+}
+
+/* ---------- VisionBand ---------- */
+
+.visionBand {
+  background: #212536;
+  padding: 56px 80px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.visionTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 36px;
+  color: #ffffff;
+  margin: 0;
+}
+
+.visionText {
+  font-size: 16px;
+  color: #9cacc9;
+  max-width: 720px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.visionTiles {
+  display: flex;
+  gap: 16px;
+}
+
+.visionTile {
+  flex: 1;
+  border: 1px solid #3a4159;
+  border-radius: 2px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.visionTileTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 18px;
+  color: #ffffff;
+  margin: 0;
+}
+
+.visionTileStatus {
+  font-size: 12px;
+  font-weight: 500;
+  color: #9cacc9;
+}
+
+.visionTileStatusLive {
+  color: #18e0e0;
+}
+
+.visionTileCta {
+  background: #2f394b;
+  border: none;
+}
+
+.visionTileCtaLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: #18e0e0;
+  text-decoration: none;
+}
