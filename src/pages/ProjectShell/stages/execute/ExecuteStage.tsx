@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   subscribeToExecution,
   type AgentEvent,
@@ -123,9 +122,9 @@ export default function ExecuteStage({
               <span className={styles.collabDot} />
               圆桌协作进行中
             </span>
-            <Link to={`/round/${roundId}`} className={styles.collabLink}>
+            <span className={styles.collabLinkDisabled} title="新版圆桌视图开发中">
               旁听全程 →
-            </Link>
+            </span>
           </div>
           <p className={styles.collabBody}>
             {latestCollab.senderRole} 正在发言:{truncate(latestCollab.content, 120)}
@@ -147,8 +146,12 @@ export default function ExecuteStage({
         </ul>
       </div>
       <div className={styles.drawers}>
-        <Link to={`/round/${roundId}`}>旁听圆桌</Link>
-        <Link to="/workTree">工作树</Link>
+        <span className={styles.disabledLink} title="新版圆桌视图开发中">
+          旁听圆桌
+        </span>
+        <span className={styles.disabledLink} title="新版圆桌视图开发中">
+          工作树
+        </span>
       </div>
     </div>
   );

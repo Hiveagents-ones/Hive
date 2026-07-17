@@ -111,8 +111,20 @@ describe("ExecuteStage", () => {
 
     expect(screen.getByText("圆桌协作进行中")).toBeInTheDocument();
     expect(screen.getByText(/前端 正在发言/)).toBeInTheDocument();
-    const listenLink = screen.getByText("旁听全程 →");
-    expect(listenLink.closest("a")).toHaveAttribute("href", "/round/r-1");
+    const listenSpan = screen.getByText("旁听全程 →");
+    expect(listenSpan.closest("a")).toBeNull();
+    expect(listenSpan).toHaveAttribute("title", "新版圆桌视图开发中");
+  });
+
+  it("renders disabled drawer links for roundtable and worktree", () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    renderStage();
+    const roundtableSpan = screen.getByText("旁听圆桌");
+    const workTreeSpan = screen.getByText("工作树");
+    expect(roundtableSpan.closest("a")).toBeNull();
+    expect(workTreeSpan.closest("a")).toBeNull();
+    expect(roundtableSpan).toHaveAttribute("title", "新版圆桌视图开发中");
+    expect(workTreeSpan).toHaveAttribute("title", "新版圆桌视图开发中");
   });
 
   it("shows eta copy in calm state when etaSeconds is provided", () => {
