@@ -9,11 +9,8 @@ export {
   type DockIconProps,
   type DockPosition,
 } from "./Dock";
-export { InteractiveGridPattern } from "./InteractiveGridPattern";
 export { MenuModule, type MenuModuleProps } from "./MenuModule"; //左侧菜单栏
-export { HeaderSearch, type HeaderSearchProps } from "./HeaderSearch"; //dock 
-export { PricingModal, type PlanCardProps } from "./PricingModal"; //dock 
-export { HeaderDock, type HeaderDockProps } from "./HeaderDock"; //dock
+export { PricingModal, type PlanCardProps } from "./PricingModal"; //dock
 export { MagicCard, type MagicCardProps } from "./MagicCard";
 export { LoginComponent, type LoginComponentProps } from "./LoginComponent";
 export { InteractiveHoverButton } from "./InteractiveHoverButton";
@@ -26,10 +23,4 @@ export { PDFViewer } from "./PDFViewer";
 export { ProgressBar } from "./ProgressBar";
 export { LightRays } from "./LightRays";
 export { CapabilityPurchaseModal, type CapabilityPurchaseModalProps } from "./CapabilityPurchaseModal";
-export {
-  FilePreviewDialog,
-  type FilePreviewDialogProps,
-  type PreviewFile,
-  type FileType,
-} from "./FilePreviewDialog";
 export { DockIconButton, type DockIconButtonProps } from "./DockIconButton";

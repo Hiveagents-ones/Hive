@@ -1,1 +1,0 @@
-export { InteractiveGridPattern } from './InteractiveGridPattern';
