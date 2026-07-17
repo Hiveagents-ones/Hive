@@ -15,6 +15,8 @@
 
 产品当前无存量用户,**不需要考虑迁移兼容**:旧路由直接删除,无 redirect,无灰度开关。
 
+**重构策略(2026-07-18 定案):表现层全部重建,逻辑层复用。** 所有旧页面与旧 UI 组件(HomeV2 及其模块、WorkSpace、RoundTableMeeting、Desk、Delivery、WorkTree、OverviewHistory、Community、HeaderDock、InteractiveGridPattern、TicketCreatePage 浮球等全局 chrome)一律删除,不做"旧组件迁入新壳";新页面按设计稿全新实现。复用范围仅限逻辑层:`src/api/*`(client/execution/lifecycle/realtime)、数据 store(chatStreamStore 等)、纯数据 hooks、auth 与错误处理。创作者平台/Skills 路由为非核心流程,保留功能入口不重写。
+
 ## 核心理念
 
 信息架构从"以功能页面为中心"改为"以项目生命周期为中心"。用户全程只面对一个对象:自己的项目,视图随生命周期五阶段变形:
@@ -47,7 +49,7 @@
 /creator...      → 创作者平台(现有路由保留)
 ```
 
-**删除的路由**(组件迁入阶段模块后源文件删除):`/workSpace/*`、`/round/:roundId`、`/desk/:roundId`、`/work`、`/workTree`、`/overviewHistory`、`/delivery`、`/community`(并入 /explore)。
+**删除的路由**(UI 全新实现后源文件整体删除,不迁组件):`/workSpace/*`、`/round/:roundId`、`/desk/:roundId`、`/work`、`/workTree`、`/overviewHistory`、`/delivery`、`/community`(并入 /explore)。
 
 **ProjectShell 职责**(保持薄):
 
@@ -85,7 +87,7 @@
 三栏布局:左 chat(420px)/ 中 **设计预览主视觉** / 右 RequirementCard(320px)。
 
 - **设计预览是本阶段主视觉**,不是附属品:浏览器框内实时渲染(复用现有 SVG+HTML 预览能力),标注"随对话实时更新"。"需求卡片打勾 + 预览成型 → 提交"构成完整确认仪式,分歧在最便宜的阶段解决
-- 左侧:现有 chat 组件基本原样迁入
+- 左侧:chat UI 全新实现,复用 chatStreamStore/useChatStream 数据逻辑
 - 右侧 **RequirementCard**:消费现有 SSE 需求流事件(`requirement_start` / `requirement` / `requirement_end`),把 AA 澄清出的需求项实时打勾;底部提交按钮,需求项集齐前置灰并显示"还差 N 项"
 - 纯前端消费现有事件,后端不改
 
@@ -100,7 +102,7 @@
 
 ### Stage4/5 验收 + 交付(合并 desk + delivery)
 
-- 成果预览 iframe + 验收报告摘要(desk 组件迁入) + 访问链接与操作区(delivery 迁入)
+- 成果预览 iframe + 验收报告摘要 + 访问链接与操作区——全新 UI,复用 desk/delivery 的数据接口(artifacts/preview session/manifest)
 - 不达标自动返工时,LifecycleBar 回退到执行态并展示原因条
 
 ## 3. 数据流
