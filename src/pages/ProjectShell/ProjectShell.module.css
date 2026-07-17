@@ -1,0 +1,13 @@
+.shell { min-height: 100vh; background: #fff; position: relative; z-index: 1; }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 16px 40px; border-bottom: 1px solid #f0f0f4; }
+.logo { font-family: "Noto Serif SC", serif; font-size: 20px; font-weight: 500; color: #212536; }
+.loading { padding: 80px; color: #676d8d; }
+.error { padding: 80px; color: #676d8d; }
+.retryBtn {
+  margin-top: 16px; padding: 8px 20px; border-radius: 6px;
+  border: 1px solid #0da5aa; color: #0da5aa; background: #fff;
+  cursor: pointer; font-size: 14px;
+}
+.placeholder { padding: 80px; }
+.placeholder a { color: #0da5aa; font-size: 15px; }
+.suspenseFallback { padding: 80px; }

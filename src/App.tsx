@@ -64,12 +64,15 @@ function AppContent() {
   // location.state used by child routes via useLocation()
   void location.state;
 
+  const isProjectShell = location.pathname.startsWith("/project/");
+
   useEffect(() => {
     const hiddenDock =
       location.pathname === "/" ||
       location.pathname === "/v2" ||
       location.pathname === "/overviewHistory" ||
-      location.pathname === "/pricing";
+      location.pathname === "/pricing" ||
+      location.pathname.startsWith("/project/");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowDock(!hiddenDock);
     const login = location.pathname === "/login";
@@ -89,14 +92,16 @@ function AppContent() {
   //全局搜索
   return (
     <div ref={appRef} className="app">
-      <TicketCreatePage /> {/* 反馈弹框 */}
+      {!isProjectShell && <TicketCreatePage />} {/* 反馈弹框 */}
       <ThemeInitializer />
-      <InteractiveGridPattern
-        width={40}
-        height={40}
-        squares={[50, 30]}
-        className="app__grid "
-      />
+      {!isProjectShell && (
+        <InteractiveGridPattern
+          width={40}
+          height={40}
+          squares={[50, 30]}
+          className="app__grid "
+        />
+      )}
       {/* 头部dock */}
       {/* {!showDock && !isLogin && <HeaderSearch />} */}
       {/* Dock - Header隐藏后显示，配置与MonitoringPage一致 */}
