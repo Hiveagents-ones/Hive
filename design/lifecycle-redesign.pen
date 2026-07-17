@@ -1,0 +1,3790 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "type": "frame",
+      "id": "kiq7h",
+      "x": 0,
+      "y": 0,
+      "name": "1 首页-构想",
+      "width": 1440,
+      "fill": "#FFFFFF",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "BFkIr",
+          "name": "Nav",
+          "width": "fill_container",
+          "padding": [
+            24,
+            80
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "C0cEW",
+              "name": "logo",
+              "fill": "#212536",
+              "content": "ONES",
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 26,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "AcrKs",
+              "name": "navR",
+              "gap": 40,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "kxaFv",
+                  "name": "n1",
+                  "fill": "#212536",
+                  "content": "我的项目",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500",
+                  "letterSpacing": 1.5
+                },
+                {
+                  "type": "text",
+                  "id": "veEqu",
+                  "name": "n2",
+                  "fill": "#676d8d",
+                  "content": "探索",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500",
+                  "letterSpacing": 1.5
+                },
+                {
+                  "type": "text",
+                  "id": "fgzWu",
+                  "name": "n3",
+                  "fill": "#676d8d",
+                  "content": "创作者平台",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500",
+                  "letterSpacing": 1.5
+                },
+                {
+                  "type": "ellipse",
+                  "id": "ECKbF",
+                  "name": "av",
+                  "fill": "#cad3e4",
+                  "width": 32,
+                  "height": 32
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "k6bf8",
+          "name": "Hero",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 22,
+          "padding": [
+            64,
+            80,
+            44,
+            80
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "6KGpw",
+              "name": "h1",
+              "fill": "#212536",
+              "content": "说出需求,",
+              "lineHeight": 1.08,
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 76,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "1711q",
+              "name": "h1line2",
+              "alignItems": "end",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "ZdHxt",
+                  "name": "h1b1",
+                  "fill": "#212536",
+                  "content": "收货",
+                  "lineHeight": 1.08,
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 76,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "SwQ0O",
+                  "name": "h1b2",
+                  "fill": "#14c9c9",
+                  "content": "成品",
+                  "lineHeight": 1.08,
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 76,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "jDEwu",
+                  "name": "h1b3",
+                  "fill": "#212536",
+                  "content": "。",
+                  "lineHeight": 1.08,
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 76,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "45UUu",
+              "name": "cap",
+              "fill": "#9cacc9",
+              "content": "FROM WORDS TO DELIVERY — AI 团队自动开工、自动验收、不合格自动返工",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "letterSpacing": 2
+            },
+            {
+              "type": "frame",
+              "id": "zz2ov",
+              "name": "InputCard",
+              "width": 920,
+              "cornerRadius": 4,
+              "stroke": {
+                "align": "inside",
+                "thickness": 1,
+                "fill": "#dae3f4"
+              },
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#21253614",
+                "offset": {
+                  "x": 0,
+                  "y": 12
+                },
+                "blur": 40,
+                "spread": -8
+              },
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "4BqRn",
+                  "name": "inputTxt",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "padding": [
+                    24,
+                    24,
+                    48,
+                    24
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "woLDH",
+                      "name": "ph",
+                      "fill": "#9cacc9",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "描述你想要的东西,越具体越好。比如:给我的咖啡店做个官网 / 帮我调研华东地区的包装供应商,出一份比价报告…",
+                      "lineHeight": 1.6,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "3Dnwr",
+                  "name": "inputBar",
+                  "width": "fill_container",
+                  "padding": [
+                    12,
+                    24,
+                    20,
+                    24
+                  ],
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "UgjqH",
+                      "name": "wizard",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "cqH2v",
+                          "name": "wd",
+                          "fill": "#D4A020",
+                          "width": 10,
+                          "height": 10
+                        },
+                        {
+                          "type": "text",
+                          "id": "gIo2h",
+                          "name": "wt",
+                          "fill": "#0da5aa",
+                          "content": "不知道怎么描述?用向导三步生成需求",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "3gLYF",
+                      "name": "sendBtn",
+                      "fill": "#14c9c9",
+                      "cornerRadius": 3,
+                      "padding": [
+                        12,
+                        36
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "CPzF7",
+                          "name": "sendTxt",
+                          "fill": "#FFFFFF",
+                          "content": "开始",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 15,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "dxuV3",
+          "name": "ProcessSteps",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 20,
+          "padding": [
+            28,
+            80,
+            36,
+            80
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "u7kzl",
+              "name": "plabel",
+              "fill": "#676d8d",
+              "content": "从需求到上线,约 2~4 小时",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 14,
+              "fontWeight": "500",
+              "letterSpacing": 1.5
+            },
+            {
+              "type": "frame",
+              "id": "pWopQ",
+              "name": "prow",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "XLixO",
+                  "name": "st1",
+                  "width": "fill_container",
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": {
+                      "top": 2
+                    },
+                    "fill": "#14c9c9"
+                  },
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": [
+                    16,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Pqmbq",
+                      "name": "g1",
+                      "fill": "#14c9c9",
+                      "content": "01",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 40,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "5xf8t",
+                      "name": "st1a",
+                      "fill": "#212536",
+                      "content": "说出需求",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 20,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "Syg6E",
+                      "name": "st1b",
+                      "fill": "#676d8d",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "一句话或用向导,1 分钟",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "LdyHI",
+                  "name": "st2",
+                  "width": "fill_container",
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": {
+                      "top": 2
+                    },
+                    "fill": "#cad3e4"
+                  },
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": [
+                    16,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "wfvZ9",
+                      "name": "g2",
+                      "fill": "#dae3f4",
+                      "content": "02",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 40,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "oVmNO",
+                      "name": "st2a",
+                      "fill": "#212536",
+                      "content": "确认方向",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 20,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "o3syv",
+                      "name": "st2b",
+                      "fill": "#676d8d",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "开工前看到设计预览,分歧在最便宜处解决",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "1cQmg",
+                  "name": "st3",
+                  "width": "fill_container",
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": {
+                      "top": 2
+                    },
+                    "fill": "#cad3e4"
+                  },
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": [
+                    16,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "H4lQm",
+                      "name": "g3",
+                      "fill": "#dae3f4",
+                      "content": "03",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 40,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "0Ys8O",
+                      "name": "st3a",
+                      "fill": "#212536",
+                      "content": "团队开工",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 20,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "smBSI",
+                      "name": "st3b",
+                      "fill": "#676d8d",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "多智能体圆桌协作,你可以关掉页面",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BWOZm",
+                  "name": "st4",
+                  "width": "fill_container",
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": {
+                      "top": 2
+                    },
+                    "fill": "#cad3e4"
+                  },
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": [
+                    16,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "QL6xL",
+                      "name": "g4",
+                      "fill": "#dae3f4",
+                      "content": "04",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 40,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "NkdII",
+                      "name": "st4a",
+                      "fill": "#212536",
+                      "content": "自动验收",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 20,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "G3Hfz",
+                      "name": "st4b",
+                      "fill": "#676d8d",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "≥90% 门槛,不达标自动返工",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "HNYT7",
+                  "name": "st5",
+                  "width": "fill_container",
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": {
+                      "top": 2
+                    },
+                    "fill": "#cad3e4"
+                  },
+                  "layout": "vertical",
+                  "gap": 10,
+                  "padding": [
+                    16,
+                    0,
+                    0,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "AV5A2",
+                      "name": "g5",
+                      "fill": "#dae3f4",
+                      "content": "05",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 40,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "ZB9az",
+                      "name": "st5a",
+                      "fill": "#212536",
+                      "content": "交付上线",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 20,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "c1ByE",
+                      "name": "st5b",
+                      "fill": "#676d8d",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "拿到验收合格、可直接访问的成品",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "cevzM",
+          "name": "CaseWall",
+          "width": "fill_container",
+          "stroke": {
+            "align": "inside",
+            "thickness": {
+              "top": 1
+            },
+            "fill": "#F4F5F5"
+          },
+          "layout": "vertical",
+          "gap": 24,
+          "padding": [
+            40,
+            80,
+            48,
+            80
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "iYNCt",
+              "name": "whead",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "end",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "9G657",
+                  "name": "wtitle",
+                  "fill": "#212536",
+                  "content": "它们都是这样被做出来的",
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 32,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "e1URe",
+                  "name": "wtabs",
+                  "gap": 28,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Cj8bv",
+                      "name": "wt1",
+                      "fill": "#0da5aa",
+                      "content": "官网",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "m1mWv",
+                      "name": "wt2",
+                      "fill": "#676d8d",
+                      "content": "管理后台",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "zW0vB",
+                      "name": "wt3",
+                      "fill": "#676d8d",
+                      "content": "数据应用",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "RFqFp",
+                      "name": "wt4",
+                      "fill": "#676d8d",
+                      "content": "报告站",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "WIQc8",
+              "name": "cardGrid",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "id": "QwTtm",
+                  "type": "ref",
+                  "ref": "2gwZE",
+                  "width": "fill_container",
+                  "name": "c1",
+                  "descendants": {
+                    "Nel75": {
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "./images/generated-1784303463318.png",
+                        "mode": "fill"
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "cyYMd",
+                  "type": "ref",
+                  "ref": "2gwZE",
+                  "width": "fill_container",
+                  "name": "c2",
+                  "descendants": {
+                    "Nel75": {
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "./images/generated-1784303505715.png",
+                        "mode": "fill"
+                      }
+                    },
+                    "TZwZ8": {
+                      "content": "青禾便利 · 门店管理后台"
+                    },
+                    "ZzlSn": {
+                      "content": "\"做一个管理三家门店的后台,商品、库存、员工排班都要\""
+                    },
+                    "jdKNm": {
+                      "content": "验收 92 分"
+                    },
+                    "GqwMg": {
+                      "content": "耗时 3.4h"
+                    },
+                    "kmazL": {
+                      "content": "2 次自动返工"
+                    },
+                    "WC8xZ": {
+                      "content": "圆桌 5 轮"
+                    }
+                  }
+                },
+                {
+                  "id": "931BO",
+                  "type": "ref",
+                  "ref": "2gwZE",
+                  "width": "fill_container",
+                  "name": "c3",
+                  "descendants": {
+                    "Nel75": {
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "./images/generated-1784303516216.png",
+                        "mode": "fill"
+                      }
+                    },
+                    "TZwZ8": {
+                      "content": "行研视点 · 金融分析报告站"
+                    },
+                    "ZzlSn": {
+                      "content": "\"把我们季度行业研究做成可交互的在线报告\""
+                    },
+                    "jdKNm": {
+                      "content": "验收 94 分"
+                    },
+                    "GqwMg": {
+                      "content": "耗时 2.8h"
+                    },
+                    "kmazL": {
+                      "content": "0 次返工"
+                    },
+                    "WC8xZ": {
+                      "content": "圆桌 4 轮"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "JKJiV",
+          "name": "Vision",
+          "width": "fill_container",
+          "fill": "#212536",
+          "stroke": {
+            "align": "inside",
+            "thickness": 0
+          },
+          "layout": "vertical",
+          "gap": 20,
+          "padding": [
+            56,
+            80,
+            64,
+            80
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "Bad30",
+              "name": "vh",
+              "fill": "#FFFFFF",
+              "content": "软件,只是这支团队学会的第一件事。",
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 36,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "aSfWS",
+              "name": "vsub",
+              "fill": "#9cacc9",
+              "textGrowth": "fixed-width",
+              "width": 720,
+              "content": "团队的能力由 Skills 决定,不由我们预设。接入 MCP、自建 Skill,同一套\"澄清 → 协作 → 验收 → 交付\"的流程,就能进入任何领域。",
+              "lineHeight": 1.7,
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "DRjla",
+              "name": "domainGrid",
+              "width": "fill_container",
+              "gap": 16,
+              "padding": [
+                16,
+                0,
+                0,
+                0
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "D8ICv",
+                  "name": "dm1",
+                  "width": "fill_container",
+                  "cornerRadius": 2,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#3a4159"
+                  },
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "OloNb",
+                      "name": "dm1t",
+                      "fill": "#FFFFFF",
+                      "content": "网站与应用",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 18,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "GGvXg",
+                      "name": "dm1s",
+                      "fill": "#18e0e0",
+                      "content": "今天就能交付",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "E5P2W",
+                  "name": "dm2",
+                  "width": "fill_container",
+                  "cornerRadius": 2,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#3a4159"
+                  },
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "5NFfs",
+                      "name": "dm2t",
+                      "fill": "#FFFFFF",
+                      "content": "调研与报告",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 18,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "H6B6h",
+                      "name": "dm2s",
+                      "fill": "#18e0e0",
+                      "content": "今天就能交付",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "wjWiJ",
+                  "name": "dm3",
+                  "width": "fill_container",
+                  "cornerRadius": 2,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#3a4159"
+                  },
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "DuxmX",
+                      "name": "dm3t",
+                      "fill": "#FFFFFF",
+                      "content": "供应链调研与选型",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 18,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "EoGsO",
+                      "name": "dm3s",
+                      "fill": "#9cacc9",
+                      "content": "由 Skills 扩展 · 内测中",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "zUFvR",
+                  "name": "dm4",
+                  "width": "fill_container",
+                  "cornerRadius": 2,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#3a4159"
+                  },
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "BsUYt",
+                      "name": "dm4t",
+                      "fill": "#FFFFFF",
+                      "content": "数据分析与运营",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 18,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "9xgQC",
+                      "name": "dm4s",
+                      "fill": "#9cacc9",
+                      "content": "由 Skills 扩展 · 内测中",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "fG0lz",
+                  "name": "dm5",
+                  "width": "fill_container",
+                  "fill": "#2f394b",
+                  "cornerRadius": 2,
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "jwPeP",
+                      "name": "dm5t",
+                      "fill": "#FFFFFF",
+                      "content": "你的领域",
+                      "fontFamily": "Noto Serif SC",
+                      "fontSize": 18,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "NUK9Z",
+                      "name": "dm5s",
+                      "fill": "#18e0e0",
+                      "content": "自建 Skill,教会团队 →",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "600"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "7gCnX",
+      "x": 1560,
+      "y": 0,
+      "name": "2 澄清-预览确认",
+      "width": 1440,
+      "height": 900,
+      "fill": "#FFFFFF",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "udwBo",
+          "name": "TopBar",
+          "width": "fill_container",
+          "stroke": {
+            "align": "inside",
+            "thickness": {
+              "bottom": 1
+            },
+            "fill": "#F4F5F5"
+          },
+          "padding": [
+            16,
+            40
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "J1Qwj",
+              "name": "tl",
+              "fill": "#212536",
+              "content": "ONES",
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 20,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "lHqXU",
+              "name": "LifecycleBar",
+              "gap": 32,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "VEins",
+                  "name": "l1",
+                  "fill": "#9cacc9",
+                  "content": "① 说出需求",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "n7tdR",
+                  "name": "l2",
+                  "fill": "#0da5aa",
+                  "content": "② 确认方向",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "TRaSn",
+                  "name": "l3",
+                  "fill": "#9cacc9",
+                  "content": "③ 团队开工",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "Oloia",
+                  "name": "l4",
+                  "fill": "#9cacc9",
+                  "content": "④ 自动验收",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "M4Iql",
+                  "name": "l5",
+                  "fill": "#9cacc9",
+                  "content": "⑤ 交付上线",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "E2U4O",
+              "name": "tav",
+              "fill": "#cad3e4",
+              "width": 28,
+              "height": 28
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "p69lY",
+          "name": "Body",
+          "width": "fill_container",
+          "height": "fill_container",
+          "children": [
+            {
+              "type": "frame",
+              "id": "JG5Se",
+              "name": "ChatCol",
+              "width": 420,
+              "height": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "right": 1
+                },
+                "fill": "#F4F5F5"
+              },
+              "layout": "vertical",
+              "gap": 16,
+              "padding": [
+                24,
+                24,
+                24,
+                40
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "adGKv",
+                  "name": "userMsg",
+                  "width": "fill_container",
+                  "fill": "#f0f0f4",
+                  "cornerRadius": 2,
+                  "layout": "vertical",
+                  "padding": [
+                    14,
+                    16
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "yhaL2",
+                      "name": "m1t",
+                      "fill": "#212536",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "给我的咖啡店做个官网,展示菜单和门店位置",
+                      "lineHeight": 1.6,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "AyXtX",
+                  "name": "aaMsg",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "aG8eZ",
+                      "name": "m2a",
+                      "fill": "#9cacc9",
+                      "content": "AA · 需求助理",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal",
+                      "letterSpacing": 1.5
+                    },
+                    {
+                      "type": "text",
+                      "id": "wjtlR",
+                      "name": "m2t",
+                      "fill": "#212536",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "好的。菜单大概有多少品类?需要在线点单还是仅展示?我先按\"展示型官网\"给你出了一版设计预览,你看右边 →",
+                      "lineHeight": 1.7,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "AHikJ",
+                  "name": "userMsg2",
+                  "width": "fill_container",
+                  "fill": "#f0f0f4",
+                  "cornerRadius": 2,
+                  "layout": "vertical",
+                  "padding": [
+                    14,
+                    16
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "X6CFa",
+                      "name": "m3t",
+                      "fill": "#212536",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "仅展示就行,菜单大概 20 个品类,风格想要温暖一点",
+                      "lineHeight": 1.6,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ISN33",
+                  "name": "spacer",
+                  "width": "fill_container",
+                  "height": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "LxeYD",
+                  "name": "chatInput",
+                  "width": "fill_container",
+                  "cornerRadius": 2,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#cad3e4"
+                  },
+                  "padding": [
+                    12,
+                    16
+                  ],
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ZcORO",
+                      "name": "cint",
+                      "fill": "#9cacc9",
+                      "content": "继续补充,或直接确认预览…",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "wuboA",
+                      "name": "cinb",
+                      "fill": "#0da5aa",
+                      "content": "发送",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "500"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "m0VGI",
+              "name": "PreviewCol",
+              "width": "fill_container",
+              "height": "fill_container",
+              "fill": "#f7f8fb",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": [
+                24,
+                32
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ANhiW",
+                  "name": "ph1",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "z3ssw",
+                      "name": "pht",
+                      "fill": "#676d8d",
+                      "content": "设计预览 · 第 2 版",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "500",
+                      "letterSpacing": 1.5
+                    },
+                    {
+                      "type": "text",
+                      "id": "GDWzw",
+                      "name": "phn",
+                      "fill": "#9cacc9",
+                      "content": "随对话实时更新",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BcDFw",
+                  "name": "Browser",
+                  "clip": true,
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "nIG2W",
+                      "name": "brbar",
+                      "width": "fill_container",
+                      "stroke": {
+                        "align": "inside",
+                        "thickness": {
+                          "bottom": 1
+                        },
+                        "fill": "#F4F5F5"
+                      },
+                      "gap": 8,
+                      "padding": [
+                        10,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "tjhyP",
+                          "name": "bd1",
+                          "fill": "#dae3f4",
+                          "width": 10,
+                          "height": 10
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "GiXEA",
+                          "name": "bd2",
+                          "fill": "#dae3f4",
+                          "width": 10,
+                          "height": 10
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "Nwfim",
+                          "name": "bd3",
+                          "fill": "#dae3f4",
+                          "width": 10,
+                          "height": 10
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "DNTgd",
+                      "name": "mock",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 20,
+                      "padding": [
+                        40,
+                        48
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "C39UZ",
+                          "name": "mk1",
+                          "fill": "#4A3B2E",
+                          "content": "山屿咖啡",
+                          "fontFamily": "Noto Serif SC",
+                          "fontSize": 34,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "p6WLg",
+                          "name": "mk2",
+                          "fill": "#9C8E7E",
+                          "content": "山间的一杯手冲 · 城市里的休息处",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gSVZ1",
+                          "name": "mk3",
+                          "width": "fill_container",
+                          "height": 160,
+                          "fill": {
+                            "type": "image",
+                            "enabled": true,
+                            "url": "./images/generated-1784303493644.png",
+                            "mode": "fill"
+                          },
+                          "cornerRadius": 3
+                        },
+                        {
+                          "type": "frame",
+                          "id": "7Ukno",
+                          "name": "mkrow",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "nVpEy",
+                              "name": "mka",
+                              "width": "fill_container",
+                              "height": 90,
+                              "fill": "#F6F2EC",
+                              "cornerRadius": 3
+                            },
+                            {
+                              "type": "frame",
+                              "id": "94IKh",
+                              "name": "mkb",
+                              "width": "fill_container",
+                              "height": 90,
+                              "fill": "#F6F2EC",
+                              "cornerRadius": 3
+                            },
+                            {
+                              "type": "frame",
+                              "id": "bt5A5",
+                              "name": "mkc",
+                              "width": "fill_container",
+                              "height": 90,
+                              "fill": "#F6F2EC",
+                              "cornerRadius": 3
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "XfjgF",
+              "name": "RequirementCard",
+              "width": 320,
+              "height": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "left": 1
+                },
+                "fill": "#F4F5F5"
+              },
+              "layout": "vertical",
+              "gap": 18,
+              "padding": 24,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "HowNo",
+                  "name": "rt",
+                  "fill": "#676d8d",
+                  "content": "需求卡片",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "500",
+                  "letterSpacing": 1.5
+                },
+                {
+                  "type": "frame",
+                  "id": "dddZT",
+                  "name": "reqList",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 14,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "HdnqQ",
+                      "name": "r1",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon_font",
+                          "id": "GzlBb",
+                          "name": "r1i",
+                          "width": 16,
+                          "height": 16,
+                          "iconFontName": "circle-check",
+                          "iconFontFamily": "lucide",
+                          "fill": "#0da5aa"
+                        },
+                        {
+                          "type": "text",
+                          "id": "B7lzc",
+                          "name": "r1t",
+                          "fill": "#212536",
+                          "content": "目标:展示型咖啡店官网",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OFSKM",
+                      "name": "r2",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon_font",
+                          "id": "gfVVk",
+                          "name": "r2i",
+                          "width": 16,
+                          "height": 16,
+                          "iconFontName": "circle-check",
+                          "iconFontFamily": "lucide",
+                          "fill": "#0da5aa"
+                        },
+                        {
+                          "type": "text",
+                          "id": "IP0Bv",
+                          "name": "r2t",
+                          "fill": "#212536",
+                          "content": "页面:首页 / 菜单 / 门店位置",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Mt2Au",
+                      "name": "r3",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon_font",
+                          "id": "wKGda",
+                          "name": "r3i",
+                          "width": 16,
+                          "height": 16,
+                          "iconFontName": "circle-check",
+                          "iconFontFamily": "lucide",
+                          "fill": "#0da5aa"
+                        },
+                        {
+                          "type": "text",
+                          "id": "AI5kF",
+                          "name": "r3t",
+                          "fill": "#212536",
+                          "content": "风格:温暖 / 米色系",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "3jIwt",
+                      "name": "r4",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon_font",
+                          "id": "pAnzg",
+                          "name": "r4i",
+                          "width": 16,
+                          "height": 16,
+                          "iconFontName": "circle",
+                          "iconFontFamily": "lucide",
+                          "fill": "#cad3e4"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Pw42i",
+                          "name": "r4t",
+                          "fill": "#676d8d",
+                          "content": "内容:菜单 20 品类,待提供图片",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "hiKIT",
+                  "name": "rsp",
+                  "width": "fill_container",
+                  "height": "fill_container"
+                },
+                {
+                  "type": "text",
+                  "id": "fFoM7",
+                  "name": "rhint",
+                  "fill": "#9cacc9",
+                  "content": "还差 1 项即可开工",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "rNGec",
+                  "name": "submitBtn",
+                  "width": "fill_container",
+                  "fill": "#f0f0f4",
+                  "cornerRadius": 2,
+                  "layout": "vertical",
+                  "padding": [
+                    14,
+                    0
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "609iN",
+                      "name": "rbtnt",
+                      "fill": "#9cacc9",
+                      "content": "确认并开工",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "bJxLS",
+      "x": 3120,
+      "y": 0,
+      "name": "3 执行-默认委托态",
+      "width": 1440,
+      "height": 900,
+      "fill": "#FFFFFF",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "lpRE6",
+          "name": "TopBar",
+          "width": "fill_container",
+          "stroke": {
+            "align": "inside",
+            "thickness": {
+              "bottom": 1
+            },
+            "fill": "#F4F5F5"
+          },
+          "padding": [
+            16,
+            40
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "fHXMO",
+              "name": "t3l",
+              "fill": "#212536",
+              "content": "ONES",
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 20,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "jqVFE",
+              "name": "lb3",
+              "gap": 32,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "eebvO",
+                  "name": "la",
+                  "fill": "#9cacc9",
+                  "content": "① 说出需求",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "1u9bJ",
+                  "name": "lc",
+                  "fill": "#9cacc9",
+                  "content": "② 确认方向",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "LJH2C",
+                  "name": "ld",
+                  "fill": "#0da5aa",
+                  "content": "③ 团队开工",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "bcA38",
+                  "name": "le",
+                  "fill": "#9cacc9",
+                  "content": "④ 自动验收",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "QAACX",
+                  "name": "lf",
+                  "fill": "#9cacc9",
+                  "content": "⑤ 交付上线",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "zpWBW",
+              "name": "t3av",
+              "fill": "#cad3e4",
+              "width": 28,
+              "height": 28
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Mu3Gz",
+          "name": "CalmCenter",
+          "width": "fill_container",
+          "height": "fill_container",
+          "layout": "vertical",
+          "gap": 24,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "ellipse",
+              "id": "PiavF",
+              "name": "cd",
+              "fill": "#0da5aa",
+              "width": 14,
+              "height": 14
+            },
+            {
+              "type": "text",
+              "id": "alsUK",
+              "name": "ch",
+              "fill": "#212536",
+              "content": "AI 团队工作中",
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 44,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "2dst2",
+              "name": "csub",
+              "fill": "#676d8d",
+              "content": "预计 2 小时后完成 · 可以关闭页面,完成后通知你",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 16,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "BgJPU",
+              "name": "cpulse",
+              "gap": 10,
+              "padding": [
+                28,
+                0,
+                0,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "KINZT",
+                  "name": "cpd",
+                  "fill": "#D4A020",
+                  "width": 6,
+                  "height": 6
+                },
+                {
+                  "type": "text",
+                  "id": "bZXkV",
+                  "name": "cpt",
+                  "fill": "#9cacc9",
+                  "content": "前端 Agent 正在实现首页菜单区…",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lp3le",
+              "name": "cexp",
+              "gap": 8,
+              "padding": [
+                48,
+                0,
+                0,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "QDdHA",
+                  "name": "cext",
+                  "fill": "#0da5aa",
+                  "content": "看看团队在干嘛",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon_font",
+                  "id": "mR0gF",
+                  "name": "cexi",
+                  "width": 16,
+                  "height": 16,
+                  "iconFontName": "chevron-down",
+                  "iconFontFamily": "lucide",
+                  "fill": "#0da5aa"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "hAyzH",
+      "x": 4680,
+      "y": 0,
+      "name": "4 执行-展开围观态",
+      "width": 1440,
+      "fill": "#FFFFFF",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "T9d8P",
+          "name": "TopBar",
+          "width": "fill_container",
+          "stroke": {
+            "align": "inside",
+            "thickness": {
+              "bottom": 1
+            },
+            "fill": "#F4F5F5"
+          },
+          "padding": [
+            16,
+            40
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "QejyI",
+              "name": "t3l",
+              "fill": "#212536",
+              "content": "ONES",
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 20,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "MnQep",
+              "name": "lb3",
+              "gap": 32,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "47OSx",
+                  "name": "la",
+                  "fill": "#9cacc9",
+                  "content": "① 说出需求",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "6VwhX",
+                  "name": "lc",
+                  "fill": "#9cacc9",
+                  "content": "② 确认方向",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "6DVnP",
+                  "name": "ld",
+                  "fill": "#0da5aa",
+                  "content": "③ 团队开工",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "aUxFK",
+                  "name": "le",
+                  "fill": "#9cacc9",
+                  "content": "④ 自动验收",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "xfGSo",
+                  "name": "lf",
+                  "fill": "#9cacc9",
+                  "content": "⑤ 交付上线",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "ellipse",
+              "id": "ufR0m",
+              "name": "t3av",
+              "fill": "#cad3e4",
+              "width": 28,
+              "height": 28
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "kwh83",
+          "name": "SummaryBar",
+          "width": "fill_container",
+          "padding": [
+            24,
+            40
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "kpkw2",
+              "name": "s4l",
+              "gap": 14,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "zBaTq",
+                  "name": "s4d",
+                  "fill": "#0da5aa",
+                  "width": 12,
+                  "height": 12
+                },
+                {
+                  "type": "text",
+                  "id": "fmqWW",
+                  "name": "s4t",
+                  "fill": "#212536",
+                  "content": "AI 团队工作中 · 预计 2 小时后完成",
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 22,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "9AVFn",
+              "name": "s4r",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "oBt7G",
+                  "name": "s4rt",
+                  "fill": "#0da5aa",
+                  "content": "收起",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "icon_font",
+                  "id": "a6Lev",
+                  "name": "s4ri",
+                  "width": 16,
+                  "height": 16,
+                  "iconFontName": "chevron-up",
+                  "iconFontFamily": "lucide",
+                  "fill": "#0da5aa"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "G2MuF",
+          "name": "RoundtableWrap",
+          "width": "fill_container",
+          "layout": "vertical",
+          "padding": [
+            0,
+            40,
+            16,
+            40
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "cdLum",
+              "name": "RoundtableCard",
+              "width": "fill_container",
+              "fill": "#f0f0f4",
+              "cornerRadius": 3,
+              "layout": "vertical",
+              "gap": 12,
+              "padding": [
+                20,
+                24
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "6Kv8l",
+                  "name": "rt4h",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "aiQkU",
+                      "name": "rt4hl",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "G461y",
+                          "name": "rt4d",
+                          "fill": "#e32019",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "text",
+                          "id": "rShxo",
+                          "name": "rt4t",
+                          "fill": "#212536",
+                          "content": "圆桌会议进行中 · 第 4 轮",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "5w0Cj",
+                      "name": "rt4go",
+                      "fill": "#0da5aa",
+                      "content": "旁听全程 →",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Tw4AT",
+                  "name": "rt4b",
+                  "fill": "#676d8d",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "前端 与 QA 正在讨论:菜单区在移动端是否改为横向滑动。产品 已给出用户动线依据,预计 3 分钟内达成结论。",
+                  "lineHeight": 1.7,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "0xcsi",
+          "name": "TeamFeed",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 18,
+          "padding": [
+            8,
+            40,
+            24,
+            40
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "h3jYp",
+              "name": "fh",
+              "fill": "#676d8d",
+              "content": "团队动态",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "500",
+              "letterSpacing": 1.5
+            },
+            {
+              "type": "frame",
+              "id": "7LsnB",
+              "name": "f1",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "bottom": 1
+                },
+                "fill": "#F4F5F5"
+              },
+              "gap": 14,
+              "padding": [
+                14,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "e6K3J",
+                  "name": "f1d",
+                  "fill": "#0da5aa",
+                  "width": 8,
+                  "height": 8
+                },
+                {
+                  "type": "text",
+                  "id": "JB8rc",
+                  "name": "f1a",
+                  "fill": "#212536",
+                  "content": "后端 Agent",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "g6aCU",
+                  "name": "f1t",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "9OXbr",
+                      "name": "f1tt",
+                      "fill": "#676d8d",
+                      "content": "完成了菜单数据接口,QA 验证通过",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "0GtlT",
+                  "name": "f1m",
+                  "fill": "#9cacc9",
+                  "content": "3 分钟前",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "G7MxB",
+              "name": "f2",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "bottom": 1
+                },
+                "fill": "#F4F5F5"
+              },
+              "gap": 14,
+              "padding": [
+                14,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "3vYTV",
+                  "name": "f2d",
+                  "fill": "#D4A020",
+                  "width": 8,
+                  "height": 8
+                },
+                {
+                  "type": "text",
+                  "id": "zqNcp",
+                  "name": "f2a",
+                  "fill": "#212536",
+                  "content": "前端 Agent",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "Q3zdG",
+                  "name": "f2t",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "LmqsW",
+                      "name": "f2tt",
+                      "fill": "#676d8d",
+                      "content": "正在实现首页菜单区,已产出 menu.tsx 等 4 个文件",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "DXQmx",
+                  "name": "f2m",
+                  "fill": "#D4A020",
+                  "content": "进行中",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "0hXio",
+              "name": "f3",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "bottom": 1
+                },
+                "fill": "#F4F5F5"
+              },
+              "gap": 14,
+              "padding": [
+                14,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "Ayeds",
+                  "name": "f3d",
+                  "fill": "#808A80",
+                  "width": 8,
+                  "height": 8
+                },
+                {
+                  "type": "text",
+                  "id": "3gWBr",
+                  "name": "f3a",
+                  "fill": "#212536",
+                  "content": "UX Agent",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "frame",
+                  "id": "dryU2",
+                  "name": "f3t",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ZZQ2Y",
+                      "name": "f3tt",
+                      "fill": "#676d8d",
+                      "content": "确定了移动端断点方案,已同步给前端",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "IHm9w",
+                  "name": "f3m",
+                  "fill": "#9cacc9",
+                  "content": "12 分钟前",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "QFq1m",
+          "name": "DrawerLinks",
+          "width": "fill_container",
+          "gap": 28,
+          "padding": [
+            8,
+            40,
+            32,
+            40
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "jadYn",
+              "name": "dr1",
+              "fill": "#676d8d",
+              "content": "工作树",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "kLE09",
+              "name": "dr2",
+              "fill": "#676d8d",
+              "content": "完整日志",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "O2AsJ",
+              "name": "dr3",
+              "fill": "#676d8d",
+              "content": "产出文件",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "2gwZE",
+      "x": 0,
+      "y": 1900,
+      "name": "组件/案例卡片",
+      "reusable": true,
+      "width": 400,
+      "fill": "#FFFFFF",
+      "cornerRadius": 3,
+      "stroke": {
+        "align": "inside",
+        "thickness": 1,
+        "fill": "#e4e8f1"
+      },
+      "effect": {
+        "type": "shadow",
+        "shadowType": "outer",
+        "color": "#21253610",
+        "offset": {
+          "x": 0,
+          "y": 8
+        },
+        "blur": 24,
+        "spread": -6
+      },
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "Nel75",
+          "name": "img",
+          "width": "fill_container",
+          "height": 170,
+          "fill": {
+            "type": "image",
+            "enabled": true,
+            "url": "./images/generated-1784303463318.png",
+            "mode": "fill"
+          },
+          "layout": "vertical",
+          "justifyContent": "center",
+          "alignItems": "center"
+        },
+        {
+          "type": "frame",
+          "id": "fj0NW",
+          "name": "body",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 16,
+          "children": [
+            {
+              "type": "text",
+              "id": "TZwZ8",
+              "name": "name",
+              "fill": "#212536",
+              "textGrowth": "fixed-width",
+              "width": "fill_container",
+              "content": "山屿咖啡 · 品牌官网",
+              "lineHeight": 1.3,
+              "fontFamily": "Noto Serif SC",
+              "fontSize": 22,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "ZzlSn",
+              "name": "desc",
+              "fill": "#676d8d",
+              "textGrowth": "fixed-width",
+              "width": "fill_container",
+              "content": "\"给我的咖啡店做个官网,展示菜单、门店位置和品牌故事\"",
+              "lineHeight": 1.6,
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "ZSNkP",
+              "name": "proof",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "top": 1
+                },
+                "fill": "#F4F5F5"
+              },
+              "gap": 12,
+              "padding": [
+                12,
+                0,
+                0,
+                0
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "nRe2H",
+                  "name": "scoreWrap",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "GTWqc",
+                      "name": "cp1d",
+                      "fill": "#0da5aa",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "jdKNm",
+                      "name": "score",
+                      "fill": "#0da5aa",
+                      "content": "验收 96 分",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 11,
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "GqwMg",
+                  "name": "time",
+                  "fill": "#676d8d",
+                  "content": "耗时 2.1h",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "kmazL",
+                  "name": "rework",
+                  "fill": "#676d8d",
+                  "content": "1 次自动返工",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "WC8xZ",
+                  "name": "round",
+                  "fill": "#676d8d",
+                  "content": "圆桌 3 轮",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "CYhua",
+              "name": "foot",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "UwTfG",
+                  "name": "try",
+                  "fill": "#0da5aa",
+                  "content": "用这个开头 →",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "rC3Kt",
+                  "name": "view",
+                  "fill": "#676d8d",
+                  "content": "看成品",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "R0J9M",
+      "x": 0,
+      "y": 2600,
+      "name": "1b 需求向导弹层",
+      "width": 1440,
+      "height": 900,
+      "fill": "#212536CC",
+      "layout": "vertical",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "frame",
+          "id": "hyve4",
+          "name": "modal",
+          "width": 760,
+          "fill": "#FFFFFF",
+          "cornerRadius": 6,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#0F131C40",
+            "offset": {
+              "x": 0,
+              "y": 24
+            },
+            "blur": 64,
+            "spread": -12
+          },
+          "layout": "vertical",
+          "gap": 28,
+          "padding": [
+            40,
+            48,
+            36,
+            48
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "vX0JY",
+              "name": "mh",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "dvlk0",
+                  "name": "mht",
+                  "fill": "#212536",
+                  "content": "需求向导",
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 24,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "RBfzk",
+                  "name": "mhs",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "MPU3A",
+                      "name": "sd1",
+                      "fill": "#14c9c9",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "50xP6",
+                      "name": "sd2",
+                      "fill": "#dae3f4",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "jdva4",
+                      "name": "sd3",
+                      "fill": "#dae3f4",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "ZV9qA",
+                      "name": "sdt",
+                      "fill": "#676d8d",
+                      "content": "1 / 3 选类型",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "nM2C3",
+              "name": "mq",
+              "fill": "#212536",
+              "content": "你想要的,更接近哪一类?",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 16,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "Cwevz",
+              "name": "mg1",
+              "width": "fill_container",
+              "gap": 14,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "MZEeP",
+                  "name": "ch1",
+                  "width": "fill_container",
+                  "fill": "#f0fbfb",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 2,
+                    "fill": "#14c9c9"
+                  },
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Zidd6",
+                      "name": "ch1t",
+                      "fill": "#212536",
+                      "content": "官网 / 展示站",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "fwu7u",
+                      "name": "ch1s",
+                      "fill": "#676d8d",
+                      "content": "品牌官网、活动页、作品集",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "zHk5N",
+                  "name": "ch2",
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Plfy9",
+                      "name": "ch2t",
+                      "fill": "#212536",
+                      "content": "管理后台",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "s2m9F",
+                      "name": "ch2s",
+                      "fill": "#676d8d",
+                      "content": "库存、订单、员工、审批",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "Re63B",
+                  "name": "ch3",
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "cNHRK",
+                      "name": "ch3t",
+                      "fill": "#212536",
+                      "content": "数据应用",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "nLuHm",
+                      "name": "ch3s",
+                      "fill": "#676d8d",
+                      "content": "查询工具、看板、小应用",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "16Ygm",
+              "name": "mg2",
+              "width": "fill_container",
+              "gap": 14,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "907zY",
+                  "name": "ch4",
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ggFsy",
+                      "name": "ch4t",
+                      "fill": "#212536",
+                      "content": "报告 / 调研",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "3REDF",
+                      "name": "ch4s",
+                      "fill": "#676d8d",
+                      "content": "行业报告站、市场调研",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "FE3oX",
+                  "name": "ch5",
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "XgMry",
+                      "name": "ch5t",
+                      "fill": "#212536",
+                      "content": "供应链 / 采购",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "2Naz5",
+                      "name": "ch5s",
+                      "fill": "#676d8d",
+                      "content": "供应商调研、比价方案",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "gURpz",
+                  "name": "ch6",
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": 18,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "lsPDk",
+                      "name": "ch6t",
+                      "fill": "#212536",
+                      "content": "其他领域",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 15,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "wQgLY",
+                      "name": "ch6s",
+                      "fill": "#676d8d",
+                      "content": "描述你的领域,团队来学",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "0Kbw1",
+              "name": "mnext",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "top": 1
+                },
+                "fill": "#f0f0f4"
+              },
+              "padding": [
+                8,
+                0,
+                0,
+                0
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "3L7gJ",
+                  "name": "mskip",
+                  "fill": "#9cacc9",
+                  "content": "跳过,直接描述",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "vzvwI",
+                  "name": "mbtn",
+                  "fill": "#14c9c9",
+                  "cornerRadius": 3,
+                  "padding": [
+                    10,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "yBPh2",
+                      "name": "mbtnt",
+                      "fill": "#FFFFFF",
+                      "content": "下一步:选参考",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "600"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "kjSwE",
+      "x": 1560,
+      "y": 2600,
+      "name": "1c 向导·第2步选参考",
+      "width": 1440,
+      "height": 900,
+      "fill": "#212536CC",
+      "layout": "vertical",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "frame",
+          "id": "w05TN",
+          "name": "modal",
+          "width": 760,
+          "fill": "#FFFFFF",
+          "cornerRadius": 6,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#0F131C40",
+            "offset": {
+              "x": 0,
+              "y": 24
+            },
+            "blur": 64,
+            "spread": -12
+          },
+          "layout": "vertical",
+          "gap": 28,
+          "padding": [
+            40,
+            48,
+            36,
+            48
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "5T1se",
+              "name": "mh",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "naI48",
+                  "name": "mht",
+                  "fill": "#212536",
+                  "content": "需求向导",
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 24,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "IM2X7",
+                  "name": "mhs",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "Y03zQ",
+                      "name": "sd1",
+                      "fill": "#14c9c9",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "IBnzd",
+                      "name": "sd2",
+                      "fill": "#14c9c9",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "TBfl8",
+                      "name": "sd3",
+                      "fill": "#dae3f4",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "hlLdm",
+                      "name": "sdt",
+                      "fill": "#676d8d",
+                      "content": "2 / 3 选参考",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "ktzap",
+              "name": "mq",
+              "fill": "#212536",
+              "content": "选一个作起点,团队会参考它的结构与质感(可跳过)",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 16,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "4K0fh",
+              "name": "mg1",
+              "width": "fill_container",
+              "gap": 14,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "5O1bG",
+                  "name": "rc1",
+                  "clip": true,
+                  "width": "fill_container",
+                  "fill": "#f0fbfb",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 2,
+                    "fill": "#14c9c9"
+                  },
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "CTXH6",
+                      "name": "rc1i",
+                      "width": "fill_container",
+                      "height": 110,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "./images/generated-1784303503631.png",
+                        "mode": "fill"
+                      },
+                      "layout": "vertical",
+                      "justifyContent": "center",
+                      "alignItems": "center"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Q3Ssa",
+                      "name": "rc1b",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "padding": [
+                        12,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "pjUX0",
+                          "name": "rc1t",
+                          "fill": "#212536",
+                          "content": "山屿咖啡 · 官网",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "HgGIE",
+                          "name": "rc1s",
+                          "fill": "#0da5aa",
+                          "content": "验收 96 分 · 2.1h",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "h4f03",
+                  "name": "rc2",
+                  "clip": true,
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "5OJuZ",
+                      "name": "rc2i",
+                      "width": "fill_container",
+                      "height": 110,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "./images/generated-1784303516724.png",
+                        "mode": "fill"
+                      },
+                      "layout": "vertical",
+                      "justifyContent": "center",
+                      "alignItems": "center"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "tBYsr",
+                      "name": "rc2b",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "padding": [
+                        12,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "bf0pq",
+                          "name": "rc2t",
+                          "fill": "#212536",
+                          "content": "拾光民宿 · 预订官网",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "mx0BQ",
+                          "name": "rc2s",
+                          "fill": "#676d8d",
+                          "content": "验收 93 分 · 2.6h",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "MkxLS",
+                  "name": "rc3",
+                  "clip": true,
+                  "width": "fill_container",
+                  "cornerRadius": 4,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#dae3f4"
+                  },
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "5i1DJ",
+                      "name": "rc3i",
+                      "width": "fill_container",
+                      "height": 110,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "./images/generated-1784303535157.png",
+                        "mode": "fill"
+                      },
+                      "layout": "vertical",
+                      "justifyContent": "center",
+                      "alignItems": "center"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "9PBGO",
+                      "name": "rc3b",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 4,
+                      "padding": [
+                        12,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "gE2Fn",
+                          "name": "rc3t",
+                          "fill": "#212536",
+                          "content": "叙白摄影 · 作品集",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "DVJ84",
+                          "name": "rc3s",
+                          "fill": "#676d8d",
+                          "content": "验收 95 分 · 1.8h",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "V0XUX",
+              "name": "mnext",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "top": 1
+                },
+                "fill": "#f0f0f4"
+              },
+              "padding": [
+                8,
+                0,
+                0,
+                0
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "99gLZ",
+                  "name": "mskip",
+                  "fill": "#9cacc9",
+                  "content": "跳过这一步",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "BWiD7",
+                  "name": "mbtn",
+                  "fill": "#14c9c9",
+                  "cornerRadius": 3,
+                  "padding": [
+                    10,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "IW3r9",
+                      "name": "mbtnt",
+                      "fill": "#FFFFFF",
+                      "content": "下一步:补细节",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "600"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "LOS5B",
+      "x": 3120,
+      "y": 2600,
+      "name": "1d 向导·第3步补细节",
+      "width": 1440,
+      "height": 900,
+      "fill": "#212536CC",
+      "layout": "vertical",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "frame",
+          "id": "khER5",
+          "name": "modal",
+          "width": 760,
+          "fill": "#FFFFFF",
+          "cornerRadius": 6,
+          "effect": {
+            "type": "shadow",
+            "shadowType": "outer",
+            "color": "#0F131C40",
+            "offset": {
+              "x": 0,
+              "y": 24
+            },
+            "blur": 64,
+            "spread": -12
+          },
+          "layout": "vertical",
+          "gap": 28,
+          "padding": [
+            40,
+            48,
+            36,
+            48
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "WzQsR",
+              "name": "mh",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "hjHqL",
+                  "name": "mht",
+                  "fill": "#212536",
+                  "content": "需求向导",
+                  "fontFamily": "Noto Serif SC",
+                  "fontSize": 24,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "vakCX",
+                  "name": "mhs",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "ellipse",
+                      "id": "izubd",
+                      "name": "sd1",
+                      "fill": "#14c9c9",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "x4C9W",
+                      "name": "sd2",
+                      "fill": "#14c9c9",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "ellipse",
+                      "id": "icxuu",
+                      "name": "sd3",
+                      "fill": "#14c9c9",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "5tXVX",
+                      "name": "sdt",
+                      "fill": "#676d8d",
+                      "content": "3 / 3 补细节",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "VC3FK",
+              "name": "mq",
+              "fill": "#212536",
+              "content": "两个问题,补全关键信息",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 16,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "IEmOL",
+              "name": "q1",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "YyaKy",
+                  "name": "q1l",
+                  "fill": "#212536",
+                  "content": "这是给谁用的?",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "frame",
+                  "id": "HJIHt",
+                  "name": "q1i",
+                  "width": "fill_container",
+                  "cornerRadius": 3,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#cad3e4"
+                  },
+                  "layout": "vertical",
+                  "padding": [
+                    12,
+                    16
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "UqirB",
+                      "name": "q1it",
+                      "fill": "#212536",
+                      "content": "到店顾客为主,也希望新客通过搜索找到我们",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "K2rH4",
+              "name": "q2",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 10,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "cQ830",
+                  "name": "q2l",
+                  "fill": "#212536",
+                  "content": "要包含什么内容?",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "frame",
+                  "id": "nEzEq",
+                  "name": "q2i",
+                  "width": "fill_container",
+                  "cornerRadius": 3,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 1,
+                    "fill": "#cad3e4"
+                  },
+                  "layout": "vertical",
+                  "padding": [
+                    12,
+                    16,
+                    24,
+                    16
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "FtubL",
+                      "name": "q2it",
+                      "fill": "#212536",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "菜单(约 20 个品类,带图)、三家门店的位置和营业时间、品牌故事",
+                      "lineHeight": 1.6,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "deKH8",
+              "name": "draft",
+              "width": "fill_container",
+              "fill": "#f0fbfb",
+              "cornerRadius": 3,
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "left": 3
+                },
+                "fill": "#14c9c9"
+              },
+              "layout": "vertical",
+              "gap": 10,
+              "padding": [
+                16,
+                20
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "OVzlo",
+                  "name": "drl",
+                  "fill": "#0da5aa",
+                  "content": "生成的需求初稿(可再编辑)",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "500",
+                  "letterSpacing": 1.5
+                },
+                {
+                  "type": "text",
+                  "id": "isPCD",
+                  "name": "drt",
+                  "fill": "#212536",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "做一个咖啡店官网(参考\"山屿咖啡\"的结构):面向到店顾客与搜索新客;包含菜单(约 20 品类,带图)、三家门店位置与营业时间、品牌故事;风格温暖。",
+                  "lineHeight": 1.7,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "IzU7h",
+              "name": "mnext",
+              "width": "fill_container",
+              "stroke": {
+                "align": "inside",
+                "thickness": {
+                  "top": 1
+                },
+                "fill": "#f0f0f4"
+              },
+              "padding": [
+                8,
+                0,
+                0,
+                0
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "8hmZt",
+                  "name": "mskip",
+                  "fill": "#9cacc9",
+                  "content": "上一步",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "dNS2i",
+                  "name": "mbtn",
+                  "fill": "#14c9c9",
+                  "cornerRadius": 3,
+                  "padding": [
+                    10,
+                    32
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "IL033",
+                      "name": "mbtnt",
+                      "fill": "#FFFFFF",
+                      "content": "填入输入框,开始对话",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "600"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
