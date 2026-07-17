@@ -1,0 +1,48 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.community {
+  padding: 40px 80px 64px;
+  border-top: 1px solid #f4f5f5;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.communityTitle {
+  font-family: "Noto Serif SC", serif;
+  font-size: 32px;
+  color: #212536;
+  margin: 0;
+}
+
+.communityGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.communityCard {
+  border: 1px solid #e4e8f1;
+  border-radius: 3px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.communityName {
+  font-family: "Noto Serif SC", serif;
+  font-size: 18px;
+  color: #212536;
+  margin: 0;
+}
+
+.communityDesc {
+  font-size: 13px;
+  color: #676d8d;
+  margin: 0;
+}

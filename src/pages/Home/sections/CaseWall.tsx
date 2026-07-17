@@ -1,35 +1,63 @@
-import { HOME_CASES } from "../cases";
+import { useState } from "react";
+import { HOME_CASES, type HomeCase } from "../cases";
 import styles from "../HomePage.module.css";
 
 interface CaseWallProps {
   onUsePrefill: (text: string) => void;
+  /**
+   * When true, tabs become clickable and filter caseGrid by `group`.
+   * Default (homepage) keeps the original non-interactive display: first
+   * tab shown active, all cases rendered, no click handling.
+   */
+  interactive?: boolean;
 }
 
-// 本期纯展示,点击不筛选;R6 探索页做真筛选(见任务简报)
-const TABS = ["官网", "管理后台", "数据应用", "报告站"];
+const TAB_GROUPS: { label: string; group: HomeCase["group"] }[] = [
+  { label: "官网", group: "site" },
+  { label: "管理后台", group: "admin" },
+  { label: "数据应用", group: "data" },
+  { label: "报告站", group: "report" },
+];
 
-export function CaseWall({ onUsePrefill }: CaseWallProps) {
+export function CaseWall({ onUsePrefill, interactive = false }: CaseWallProps) {
+  const [activeGroup, setActiveGroup] = useState<HomeCase["group"]>(
+    TAB_GROUPS[0].group,
+  );
+  const visibleCases = interactive
+    ? HOME_CASES.filter((c) => c.group === activeGroup)
+    : HOME_CASES;
+
   return (
     <section className={styles.caseWall}>
       <div className={styles.caseWallHead}>
         <h2 className={styles.caseWallTitle}>它们都是这样被做出来的</h2>
         <div className={styles.caseWallTabs}>
-          {TABS.map((tab, i) => (
-            <span
-              key={tab}
-              className={
-                i === 0
-                  ? `${styles.caseTab} ${styles.caseTabActive}`
-                  : styles.caseTab
-              }
-            >
-              {tab}
-            </span>
-          ))}
+          {TAB_GROUPS.map((tab, i) => {
+            const isActive = interactive
+              ? tab.group === activeGroup
+              : i === 0;
+            return (
+              <span
+                key={tab.group}
+                className={
+                  isActive
+                    ? `${styles.caseTab} ${styles.caseTabActive}`
+                    : styles.caseTab
+                }
+                onClick={
+                  interactive ? () => setActiveGroup(tab.group) : undefined
+                }
+                role={interactive ? "button" : undefined}
+                style={interactive ? { cursor: "pointer" } : undefined}
+              >
+                {tab.label}
+              </span>
+            );
+          })}
         </div>
       </div>
       <div className={styles.caseGrid}>
-        {HOME_CASES.map((c) => (
+        {visibleCases.map((c) => (
           <div key={c.id} className={styles.caseCard}>
             <div
               className={styles.caseImage}

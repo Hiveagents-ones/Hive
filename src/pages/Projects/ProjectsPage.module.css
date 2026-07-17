@@ -1,0 +1,104 @@
+.root {
+  padding: 40px 80px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+
+.title {
+  font-family: "Noto Serif SC", serif;
+  font-size: 28px;
+  color: #212536;
+  margin: 0;
+}
+
+.newLink {
+  font-size: 14px;
+  color: #0da5aa;
+  text-decoration: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid #f4f5f5;
+  text-decoration: none;
+  color: inherit;
+}
+
+.name {
+  flex: 1;
+  font-size: 16px;
+  color: #212536;
+}
+
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tagDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.updatedAt {
+  font-size: 13px;
+  color: #9cacc9;
+  min-width: 88px;
+  text-align: right;
+}
+
+.empty {
+  padding: 120px 0;
+  text-align: center;
+}
+
+.emptyLink {
+  font-size: 15px;
+  color: #676d8d;
+  text-decoration: none;
+}
+
+.emptyLink:hover {
+  color: #0da5aa;
+}
+
+.loading {
+  padding: 80px;
+  color: #676d8d;
+}
+
+.error {
+  padding: 80px;
+  color: #676d8d;
+}
+
+.retryBtn {
+  margin-top: 16px;
+  padding: 8px 20px;
+  border-radius: 6px;
+  border: 1px solid #0da5aa;
+  color: #0da5aa;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}

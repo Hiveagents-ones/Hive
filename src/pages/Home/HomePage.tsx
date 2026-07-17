@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import * as conversationApi from "@/api/conversation";
 import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { useChatStream } from "@/features/chat/useChatStream";
@@ -48,6 +48,15 @@ export default function HomePage() {
   const [inputValue, setInputValue] = useState("");
   const [wizardOpen, setWizardOpen] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // 来源: src/pages/Explore/ExplorePage.tsx —— "用这个开头" 通过
+  // navigate(`/?prefill=...`) 传值,此处在挂载时读回填入输入框。
+  useEffect(() => {
+    const prefill = searchParams.get("prefill");
+    if (prefill) setInputValue(prefill);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // 来源: src/features/chat/chatStreamStore.ts:71 (setConversationId) / 174-176
   const conversationId = useChatStreamStore((s) => s.conversation.id);
   const setConversationId = useChatStreamStore((s) => s.setConversationId);
