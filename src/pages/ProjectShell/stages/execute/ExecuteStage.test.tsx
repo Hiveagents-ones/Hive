@@ -6,10 +6,16 @@ vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
   getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 1, progress: null })),
   getAgentUsage: vi.fn(() => Promise.reject(new Error("no usage endpoint"))),
+  getExecutionArtifacts: vi.fn(() => Promise.resolve([])),
+}));
+
+vi.mock("@/api/collab", () => ({
+  listCollaborations: vi.fn(() => Promise.resolve([])),
 }));
 
 import ExecuteStage, { formatEta, formatRelativeTime } from "./ExecuteStage";
-import { subscribeToExecution, getExecutionStatus, getAgentUsage } from "@/api/execution";
+import { subscribeToExecution, getExecutionStatus, getAgentUsage, getExecutionArtifacts } from "@/api/execution";
+import { listCollaborations } from "@/api/collab";
 import { useLifecycleStore } from "../../store/lifecycleStore";
 
 type SubscribeHandlers = Parameters<typeof subscribeToExecution>[1];
@@ -182,6 +188,80 @@ describe("ExecuteStage", () => {
     renderStage();
     await screen.findByText("团队动态");
     expect(screen.queryByText(/本轮成本/)).not.toBeInTheDocument();
+  });
+
+  it("merges backfilled artifacts/collaborations into an empty feed", async () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    vi.mocked(getExecutionArtifacts).mockResolvedValueOnce([
+      {
+        id: "a1",
+        execution_round: "r-1",
+        artifact_type: "code",
+        file_path: "src/App.tsx",
+        file_name: "App.tsx",
+        language: "tsx",
+        content_hash: "",
+        size_bytes: 10,
+        s3_key: "",
+        storage_type: "database",
+        download_url: null,
+        generated_by_agent: null,
+        generated_by_agent_name: null,
+        created_at: "2026-07-18T01:00:00.000Z",
+        updated_at: "",
+        author_agent_name: "前端 Agent",
+      },
+    ] as never);
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      {
+        id: 1,
+        content: "采用 REST 而非 GraphQL",
+        tag: "decision",
+        agentNo: "后端 Agent",
+        innerRoundNumber: 1,
+        createdAt: "2026-07-18T02:00:00.000Z",
+      },
+    ]);
+    renderStage();
+    expect(await screen.findByText("产出了 App.tsx")).toBeInTheDocument();
+    expect(await screen.findByText(/达成决策/)).toBeInTheDocument();
+  });
+
+  it("does not merge backfill once realtime events have already populated the feed", async () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    vi.mocked(getExecutionArtifacts).mockResolvedValueOnce([
+      {
+        id: "a1",
+        execution_round: "r-1",
+        artifact_type: "code",
+        file_path: "src/App.tsx",
+        file_name: "App.tsx",
+        language: "tsx",
+        content_hash: "",
+        size_bytes: 10,
+        s3_key: "",
+        storage_type: "database",
+        download_url: null,
+        generated_by_agent: null,
+        generated_by_agent_name: null,
+        created_at: "2026-07-18T01:00:00.000Z",
+        updated_at: "",
+        author_agent_name: "前端 Agent",
+      },
+    ] as never);
+
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onAgentStart?.({
+        executionRoundId: "r-1",
+        agentName: "前端 Agent",
+        task: "构建组件",
+      });
+    });
+
+    await screen.findByText(/开始工作/);
+    expect(screen.queryByText("产出了 App.tsx")).not.toBeInTheDocument();
   });
 });
 

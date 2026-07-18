@@ -3,6 +3,7 @@ import {
   milestoneFromEvent,
   phaseToText,
   seedMilestoneFromProgress,
+  synthesizeBackfill,
 } from "./milestones";
 
 describe("milestoneFromEvent", () => {
@@ -76,5 +77,60 @@ describe("seedMilestoneFromProgress", () => {
     expect(seedMilestoneFromProgress({ currentPhase: "executing", currentAgent: "后端 Agent" })!.agentName)
       .toBe("后端 Agent");
     expect(seedMilestoneFromProgress({ currentPhase: "executing" })!.agentName).toBeNull();
+  });
+});
+
+describe("synthesizeBackfill", () => {
+  it("turns artifacts into done milestones carrying the file name for a chip", () => {
+    const [m] = synthesizeBackfill(
+      [{ file_name: "App.tsx", author_agent_name: "前端 Agent", created_at: "2026-07-18T01:00:00.000Z" }],
+      [],
+    );
+    expect(m).toMatchObject({
+      tone: "done",
+      agentName: "前端 Agent",
+      text: "产出了 App.tsx",
+      fileName: "App.tsx",
+    });
+  });
+
+  it("turns decision-tagged collabs into info milestones, truncated to 40 chars", () => {
+    const longContent = "x".repeat(60);
+    const [m] = synthesizeBackfill(
+      [],
+      [{ content: longContent, agentNo: "后端 Agent", tag: "decision", createdAt: "2026-07-18T01:00:00.000Z" }],
+    );
+    expect(m.tone).toBe("info");
+    expect(m.agentName).toBe("后端 Agent");
+    expect(m.text).toBe(`达成决策:${longContent.slice(0, 40)}`);
+  });
+
+  it("drops discussion and output tagged collabs", () => {
+    const items = synthesizeBackfill(
+      [],
+      [
+        { content: "闲聊", agentNo: "a", tag: "discussion", createdAt: "2026-07-18T01:00:00.000Z" },
+        { content: "输出", agentNo: "b", tag: "output", createdAt: "2026-07-18T01:00:00.000Z" },
+      ],
+    );
+    expect(items).toEqual([]);
+  });
+
+  it("merges artifacts and decisions sorted newest-first", () => {
+    const items = synthesizeBackfill(
+      [{ file_name: "old.ts", author_agent_name: "a", created_at: "2026-07-18T01:00:00.000Z" }],
+      [{ content: "决策", agentNo: "b", tag: "decision", createdAt: "2026-07-18T02:00:00.000Z" }],
+    );
+    expect(items.map((i) => i.text)).toEqual(["达成决策:决策", "产出了 old.ts"]);
+  });
+
+  it("caps results at the given limit", () => {
+    const artifacts = Array.from({ length: 30 }, (_, i) => ({
+      file_name: `f${i}.ts`,
+      author_agent_name: "a",
+      created_at: new Date(2026, 6, 18, 0, 0, i).toISOString(),
+    }));
+    expect(synthesizeBackfill(artifacts, []).length).toBe(20);
+    expect(synthesizeBackfill(artifacts, [], 5).length).toBe(5);
   });
 });

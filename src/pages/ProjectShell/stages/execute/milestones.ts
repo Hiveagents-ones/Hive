@@ -4,6 +4,8 @@ export interface Milestone {
   text: string;
   tone: "done" | "active" | "info";
   at: number;
+  /** Artifact file name for backfilled artifact milestones, used to render a chip. */
+  fileName?: string | null;
 }
 
 const IGNORED_EVENTS = new Set([
@@ -91,6 +93,78 @@ export function seedMilestoneFromProgress(
     tone: "active",
     at,
   };
+}
+
+/** Minimal artifact shape needed to synthesize a backfilled "produced file" milestone. */
+export interface BackfillArtifactInput {
+  file_name: string;
+  author_agent_name: string;
+  created_at: string;
+}
+
+/** Minimal collaboration message shape needed to synthesize a backfilled decision milestone. */
+export interface BackfillCollabInput {
+  content: string;
+  agentNo: string;
+  tag: string;
+  createdAt: string;
+}
+
+/**
+ * Synthesize historical activity-feed milestones from artifacts and
+ * collaboration messages, for backfilling the feed when a page load (or
+ * mid-execution join) has no realtime history to show.
+ *
+ * Artifacts become ``done`` "produced {file_name}" milestones. Collaboration
+ * messages tagged ``decision`` become ``info`` "达成决策:..." milestones
+ * (content truncated to 40 chars); ``discussion``/``output`` tagged messages
+ * are dropped — they're too noisy for the feed. Results are merged and
+ * sorted newest-first, capped at ``limit`` (default 20).
+ */
+export function synthesizeBackfill(
+  artifacts: BackfillArtifactInput[],
+  collabs: BackfillCollabInput[],
+  limit: number = 20,
+): Milestone[] {
+  const items: Milestone[] = [];
+
+  for (const a of artifacts) {
+    const parsed = Date.parse(a.created_at);
+    items.push({
+      key: `backfill-artifact-${a.file_name}-${a.created_at}`,
+      agentName: a.author_agent_name || null,
+      text: `产出了 ${a.file_name}`,
+      tone: "done",
+      at: Number.isNaN(parsed) ? 0 : parsed,
+      fileName: a.file_name,
+    });
+  }
+
+  for (const c of collabs) {
+    if (c.tag !== "decision") continue;
+    const parsed = Date.parse(c.createdAt);
+    items.push({
+      key: `backfill-collab-${c.agentNo}-${c.createdAt}`,
+      agentName: c.agentNo || null,
+      text: `达成决策:${c.content.slice(0, 40)}`,
+      tone: "info",
+      at: Number.isNaN(parsed) ? 0 : parsed,
+    });
+  }
+
+  items.sort((a, b) => b.at - a.at);
+  return items.slice(0, limit);
+}
+
+/**
+ * Format a timestamp as a short Chinese relative-time string ("刚刚",
+ * "N 分钟前", "N 小时前"), used by the activity feed rows.
+ */
+export function formatRelativeTime(at: number, now: number = Date.now()): string {
+  const diffMin = Math.floor((now - at) / 60000);
+  if (diffMin < 1) return "刚刚";
+  if (diffMin < 60) return `${diffMin} 分钟前`;
+  return `${Math.floor(diffMin / 60)} 小时前`;
 }
 
 let _seq = 0;

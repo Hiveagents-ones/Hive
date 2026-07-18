@@ -3,6 +3,7 @@ import {
   subscribeToExecution,
   getExecutionStatus,
   getAgentUsage,
+  getExecutionArtifacts,
   type AgentEvent,
   type ArtifactEvent,
   type CollaborationEvent,
@@ -11,15 +12,21 @@ import {
   type RequirementChangedEvent,
   type RoundCompletedEvent,
 } from "@/api/execution";
+import { listCollaborations } from "@/api/collab";
 import { useLifecycleStore } from "../../store/lifecycleStore";
 import {
+  formatRelativeTime,
   milestoneFromEvent,
   phaseToText,
   seedMilestoneFromProgress,
+  synthesizeBackfill,
   type Milestone,
 } from "./milestones";
 import TrustHeader from "./TrustHeader";
+import ActivityFeed from "./ActivityFeed";
 import styles from "./ExecuteStage.module.css";
+
+export { formatRelativeTime };
 
 interface TrustState {
   roundNumber: number;
@@ -42,13 +49,6 @@ export function formatEta(etaSeconds: number | null): string | null {
   return `预计 ${Math.ceil(hours)} 小时后完成`;
 }
 
-export function formatRelativeTime(at: number, now: number = Date.now()): string {
-  const diffMin = Math.floor((now - at) / 60000);
-  if (diffMin < 1) return "刚刚";
-  if (diffMin < 60) return `${diffMin} 分钟前`;
-  return `${Math.floor(diffMin / 60)} 小时前`;
-}
-
 export default function ExecuteStage({
   roundId,
   projectId,
@@ -65,6 +65,7 @@ export default function ExecuteStage({
   const [latestCollab, setLatestCollab] = useState<CollaborationEvent | null>(null);
   const [trust, setTrust] = useState<TrustState | null>(null);
   const [totalCost, setTotalCost] = useState<number | null>(null);
+  const [agentCosts, setAgentCosts] = useState<Record<string, number>>({});
 
   // Backfill one "current activity" milestone on mount. The realtime feed only
   // shows events that arrive AFTER subscribing (recovered:false, no replay), so
@@ -104,15 +105,60 @@ export default function ExecuteStage({
     let cancelled = false;
     void getAgentUsage(roundId)
       .then((usage) => {
-        if (!cancelled) setTotalCost(usage.round_total_cost);
+        if (cancelled) return;
+        setTotalCost(usage.round_total_cost);
+        const costs: Record<string, number> = {};
+        for (const agent of usage.agents) {
+          costs[agent.agent_name] = agent.cost;
+        }
+        setAgentCosts(costs);
       })
       .catch(() => {
-        /* no usage data available — cost row stays hidden */
+        /* no usage data available — cost row and cost badges stay hidden */
       });
     return () => {
       cancelled = true;
     };
   }, [roundId]);
+
+  // Backfill historical feed rows from persisted artifacts + collaboration
+  // decisions. Fetched once on mount and merged only when the realtime feed
+  // hasn't produced anything of its own yet (empty, or just the progress
+  // seed) — once live events start arriving they take priority and this
+  // backfill is never re-applied.
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      getExecutionArtifacts(roundId).catch(() => []),
+      listCollaborations(projectId).catch(() => []),
+    ]).then(([artifacts, collabs]) => {
+      if (cancelled) return;
+      const synthesized = synthesizeBackfill(
+        artifacts.map((a) => ({
+          file_name: a.file_name,
+          author_agent_name: a.author_agent_name ?? "",
+          created_at: a.created_at,
+        })),
+        collabs.map((c) => ({
+          content: c.content,
+          agentNo: c.agentNo,
+          tag: c.tag,
+          createdAt: c.createdAt,
+        })),
+      );
+      if (synthesized.length === 0) return;
+      setMilestones((prev) => {
+        const onlySeed =
+          prev.length === 0 ||
+          (prev.length === 1 && prev[0].key.startsWith("progress-seed-"));
+        if (!onlySeed) return prev;
+        return [...prev, ...synthesized];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId, projectId]);
 
   useEffect(() => {
     // ExecutionHandlers 是按事件分派的具名回调(见 src/api/execution.ts:1081-1108),
@@ -228,17 +274,7 @@ export default function ExecuteStage({
       )}
       <div className={styles.feed}>
         <p className={styles.feedLabel}>团队动态</p>
-        <ul className={styles.feedList}>
-          {milestones.map((m) => (
-            <li key={m.key} className={styles.feedItem} data-tone={m.tone}>
-              <span className={styles.toneIndicator} />
-              <div className={styles.feedContent}>
-                {m.agentName && <strong>{m.agentName}</strong>} {m.text}
-              </div>
-              <span className={styles.relativeTime}>{formatRelativeTime(m.at)}</span>
-            </li>
-          ))}
-        </ul>
+        <ActivityFeed milestones={milestones} agentCosts={agentCosts} />
       </div>
       <div className={styles.drawers}>
         <span className={styles.disabledLink} title="新版圆桌视图开发中">
