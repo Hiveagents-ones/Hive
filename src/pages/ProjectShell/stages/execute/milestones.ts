@@ -33,6 +33,66 @@ const RULES: Record<string, MilestoneRule> = {
   delivery_ready: { tone: "done", text: () => "交付物已就绪" },
 };
 
+/**
+ * Map a machine phase tag to a human-readable one-liner.
+ *
+ * Uses prefix buckets (not exact matches) because ``current_phase`` has 30+
+ * granular variants (``consensus_r1`` … ``consensus_r5_5``, ``acceptance_ux`` …)
+ * that keep growing; prefix matching degrades gracefully for new variants.
+ * Terminal states are checked first, then prefixes.
+ */
+export function phaseToText(phase: string): string {
+  const p = (phase || "").toLowerCase();
+  if (!p) return "AI 团队工作中…";
+  if (p === "completed") return "已完成";
+  if (p === "failed") return "执行遇到问题";
+  if (p.startsWith("consensus")) return "团队圆桌共识中…";
+  if (p.startsWith("task_graph") || p === "planning") return "正在规划任务图…";
+  if (p === "executing" || p === "agents_running") return "AI 团队开发中…";
+  if (p.startsWith("acceptance")) return "自动验收中…";
+  if (p === "merging" || p === "committing" || p === "finalizing")
+    return "正在合并与收尾…";
+  if (p === "queued" || p === "launching" || p.startsWith("ecs_"))
+    return "正在启动云端工作环境…";
+  return "AI 团队工作中…";
+}
+
+/** Minimal ExecutionProgress shape needed to seed the current-state milestone. */
+export interface ProgressSeedInput {
+  currentPhase?: string | null;
+  currentTask?: string | null;
+  currentAgent?: string | null;
+  updatedAt?: string | null;
+}
+
+/**
+ * Build a single "current activity" milestone from ExecutionProgress, used to
+ * backfill the feed on mount so a mid-execution join isn't blank.
+ *
+ * Prefers ``currentTask`` (already human-readable Chinese written by the
+ * backend, e.g. "共识完成,正在规划任务图…"); falls back to a phase bucket when
+ * it's empty. Returns null when neither yields text.
+ */
+export function seedMilestoneFromProgress(
+  progress: ProgressSeedInput | null | undefined,
+  now: number = Date.now(),
+): Milestone | null {
+  if (!progress) return null;
+  const task = (progress.currentTask ?? "").trim();
+  const phase = (progress.currentPhase ?? "").trim();
+  const text = task || (phase ? phaseToText(phase) : "");
+  if (!text) return null;
+  const parsed = progress.updatedAt ? Date.parse(progress.updatedAt) : NaN;
+  const at = Number.isNaN(parsed) ? now : parsed;
+  return {
+    key: `progress-seed-${at}`,
+    agentName: (progress.currentAgent ?? "").trim() || null,
+    text,
+    tone: "active",
+    at,
+  };
+}
+
 let _seq = 0;
 
 export function milestoneFromEvent(

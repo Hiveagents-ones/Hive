@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
+  getExecutionStatus: vi.fn(() => Promise.resolve({ progress: null })),
 }));
 
 import ExecuteStage, { formatEta, formatRelativeTime } from "./ExecuteStage";

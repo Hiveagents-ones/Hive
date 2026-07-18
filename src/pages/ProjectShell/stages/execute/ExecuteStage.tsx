@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   subscribeToExecution,
+  getExecutionStatus,
   type AgentEvent,
   type ArtifactEvent,
   type CollaborationEvent,
@@ -9,7 +10,11 @@ import {
   type RoundCompletedEvent,
 } from "@/api/execution";
 import { useLifecycleStore } from "../../store/lifecycleStore";
-import { milestoneFromEvent, type Milestone } from "./milestones";
+import {
+  milestoneFromEvent,
+  seedMilestoneFromProgress,
+  type Milestone,
+} from "./milestones";
 import styles from "./ExecuteStage.module.css";
 
 const EXPANDED_KEY = "project-shell:execute-expanded";
@@ -46,6 +51,30 @@ export default function ExecuteStage({
   );
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [latestCollab, setLatestCollab] = useState<CollaborationEvent | null>(null);
+
+  // Backfill one "current activity" milestone on mount. The realtime feed only
+  // shows events that arrive AFTER subscribing (recovered:false, no replay), so
+  // joining mid-execution — or being in a phase that emits no agent/artifact
+  // events (consensus/planning) — would otherwise show a blank feed. Seed from
+  // ExecutionProgress, which carries meaningful state at every phase.
+  useEffect(() => {
+    let cancelled = false;
+    void getExecutionStatus(roundId)
+      .then((status) => {
+        if (cancelled) return;
+        const seed = seedMilestoneFromProgress(status.progress);
+        if (seed) {
+          // Only seed when no realtime event has landed yet, so live events win.
+          setMilestones((prev) => (prev.length === 0 ? [seed] : prev));
+        }
+      })
+      .catch(() => {
+        /* status fetch failed — realtime stream still populates the feed */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId]);
 
   useEffect(() => {
     // ExecutionHandlers 是按事件分派的具名回调(见 src/api/execution.ts:1081-1108),

@@ -15,7 +15,10 @@ vi.mock("@/api/lifecycle", () => ({
   }),
 }));
 
-vi.mock("@/api/execution", () => ({ subscribeToExecution: vi.fn(() => () => {}) }));
+vi.mock("@/api/execution", () => ({
+  subscribeToExecution: vi.fn(() => () => {}),
+  getExecutionStatus: vi.fn(() => Promise.resolve({ progress: null })),
+}));
 
 import { getProjectLifecycle, type ProjectLifecycle } from "@/api/lifecycle";
 import ProjectShell from "./ProjectShell";
