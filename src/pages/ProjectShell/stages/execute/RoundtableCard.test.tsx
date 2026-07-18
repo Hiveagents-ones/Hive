@@ -24,53 +24,130 @@ describe("RoundtableCard", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders backfilled messages (up to 3, newest-first) with round number and a clickable replay link", async () => {
-    // API is queried with ordering=-created_at, so the mocked response
-    // reflects the newest-first order the backend now returns.
+  it("dedupes participant chips by agentNo, capped at 6", async () => {
     vi.mocked(listCollaborations).mockResolvedValueOnce([
-      { id: 4, content: "第四条讨论", tag: "discussion", agentNo: "QA Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:03:00.000Z" },
-      { id: 3, content: "第三条讨论", tag: "output", agentNo: "UX Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:02:00.000Z" },
-      { id: 2, content: "第二条讨论", tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:01:00.000Z" },
-      { id: 1, content: "第一条讨论,不该出现", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
-    ]);
-    renderCard();
-
-    expect(await screen.findByText("圆桌协作进行中 · 第 2 轮")).toBeInTheDocument();
-    expect(screen.getByText(/QA Agent :第四条讨论/)).toBeInTheDocument();
-    expect(screen.getByText(/UX Agent :第三条讨论/)).toBeInTheDocument();
-    expect(screen.getByText(/后端 Agent :第二条讨论/)).toBeInTheDocument();
-    expect(screen.queryByText(/前端 Agent/)).not.toBeInTheDocument();
-
-    const link = screen.getByText("旁听全程 →");
-    expect(link.closest("a")).toHaveAttribute("href", "/project/7/replay");
-  });
-
-  it("prefixes decision-tagged backfill entries with 【决策】", async () => {
-    vi.mocked(listCollaborations).mockResolvedValueOnce([
-      { id: 1, content: "采用 REST", tag: "decision", agentNo: "后端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
-    ]);
-    renderCard();
-    expect(await screen.findByText(/【决策】/)).toBeInTheDocument();
-  });
-
-  it("truncates message content to 80 characters", async () => {
-    const longContent = "a".repeat(120);
-    vi.mocked(listCollaborations).mockResolvedValueOnce([
-      { id: 1, content: longContent, tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+      { id: 6, content: "内容六", tag: "discussion", agentNo: "Agent A", innerRoundNumber: 1, createdAt: "2026-07-18T01:06:00.000Z" },
+      { id: 5, content: "内容五", tag: "discussion", agentNo: "Agent A", innerRoundNumber: 1, createdAt: "2026-07-18T01:05:00.000Z" },
+      { id: 4, content: "内容四", tag: "discussion", agentNo: "Agent B", innerRoundNumber: 1, createdAt: "2026-07-18T01:04:00.000Z" },
+      { id: 3, content: "内容三", tag: "discussion", agentNo: "Agent C", innerRoundNumber: 1, createdAt: "2026-07-18T01:03:00.000Z" },
+      { id: 2, content: "内容二", tag: "discussion", agentNo: "Agent D", innerRoundNumber: 1, createdAt: "2026-07-18T01:02:00.000Z" },
+      { id: 1, content: "内容一", tag: "discussion", agentNo: "Agent E", innerRoundNumber: 1, createdAt: "2026-07-18T01:01:00.000Z" },
     ]);
     const { container } = renderCard();
-    await waitFor(() =>
-      expect(container.textContent).toContain("前端 Agent :" + "a".repeat(80) + "…"),
+
+    await screen.findByText("参与讨论");
+    const chipNames = Array.from(container.querySelectorAll('[class*="chipName"]')).map(
+      (el) => el.textContent,
     );
-    expect(container.textContent).not.toContain("a".repeat(81));
+    // Agent A appears in two messages but must be deduped to a single chip;
+    // total chip count is capped at 6.
+    expect(chipNames.filter((n) => n === "Agent A")).toHaveLength(1);
+    expect(chipNames).toContain("Agent B");
+    expect(chipNames).toContain("Agent E");
+    expect(chipNames.length).toBeLessThanOrEqual(6);
   });
 
-  it("prepends a realtime message and dedupes it against backfill", async () => {
+  it("renders at most 2 viewpoint sub-cards from the most recent prose messages", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 3, content: "第三条观点，内容较长会被截断展示三行", tag: "discussion", agentNo: "QA Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:03:00.000Z" },
+      { id: 2, content: "第二条观点", tag: "output", agentNo: "UX Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:02:00.000Z" },
+      { id: 1, content: "第一条观点，不该出现", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText(/第三条观点/)).toBeInTheDocument();
+    expect(screen.getByText("第二条观点")).toBeInTheDocument();
+    expect(screen.queryByText(/第一条观点，不该出现/)).not.toBeInTheDocument();
+  });
+
+  it("skips structured JSON messages when picking viewpoint sub-cards", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 2, content: '{"tool": "write_file"}', tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:01:00.000Z" },
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText("普通讨论内容")).toBeInTheDocument();
+    // "后端 Agent" may still appear as a participant chip (chips are derived
+    // from all messages), but never as a viewpoint sub-card name/body.
+    expect(screen.queryByText('{"tool": "write_file"}')).not.toBeInTheDocument();
+    expect(screen.getAllByText("后端 Agent")).toHaveLength(1);
+  });
+
+  it("shows the AA moderator region when a manager message is present", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 3, content: "第三条与主持人内容不同", tag: "discussion", agentNo: "QA Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:03:00.000Z" },
+      { id: 2, content: "归纳一下大家的共识", tag: "discussion", agentNo: "manager", innerRoundNumber: 1, createdAt: "2026-07-18T01:02:00.000Z" },
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText("AA 主持人 · 正在归纳")).toBeInTheDocument();
+    const managerRegion = screen.getByText("AA 主持人 · 正在归纳").closest('[class*="managerRegion"]');
+    expect(managerRegion).not.toBeNull();
+    expect(managerRegion).toHaveTextContent("归纳一下大家的共识");
+  });
+
+  it("hides the AA moderator region when there is no manager message", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    await screen.findByText("普通讨论内容");
+    expect(screen.queryByText("AA 主持人 · 正在归纳")).not.toBeInTheDocument();
+  });
+
+  it("shows topic progress with x/y round header and consensus count when phase is present", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 2, content: "达成一致意见", tag: "decision", agentNo: "后端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:02:00.000Z", phase: "consensus_r2" },
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z", phase: "consensus_r1" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText("圆桌会议进行中 · 第 2 / 6 轮")).toBeInTheDocument();
+    expect(screen.getByText("议题进度")).toBeInTheDocument();
+    expect(screen.getByText("已达成 1 项共识")).toBeInTheDocument();
+  });
+
+  it("shows '讨论进行中' when no decision-tagged messages exist yet", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z", phase: "consensus_r1" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText("讨论进行中")).toBeInTheDocument();
+  });
+
+  it("falls back to legacy '第 N 轮' text and hides progress row when phase is absent (old data)", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 2, content: "第二条讨论", tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:01:00.000Z" },
+      { id: 1, content: "第一条讨论", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText("圆桌会议进行中 · 第 2 轮")).toBeInTheDocument();
+    expect(screen.queryByText("议题进度")).not.toBeInTheDocument();
+  });
+
+  it("omits the round suffix when there is no backfill data", async () => {
+    renderCard({
+      executionRoundId: "r-1",
+      senderAgentId: "a1",
+      senderRole: "前端",
+      msgType: "broadcast",
+      content: "实时消息",
+    });
+    expect(await screen.findByText("圆桌会议进行中")).toBeInTheDocument();
+    expect(screen.queryByText(/第 \d+ 轮/)).not.toBeInTheDocument();
+  });
+
+  it("prepends a realtime message and dedupes it against backfill in viewpoints", async () => {
     vi.mocked(listCollaborations).mockResolvedValueOnce([
       { id: 1, content: "讨论菜单区移动端布局", tag: "discussion", agentNo: "前端", innerRoundNumber: 3, createdAt: "2026-07-18T01:00:00.000Z" },
     ]);
     const { rerender } = renderCard();
-    await screen.findByText(/前端 :讨论菜单区移动端布局/);
+    await screen.findByText("讨论菜单区移动端布局");
 
     rerender(
       <MemoryRouter>
@@ -88,30 +165,18 @@ describe("RoundtableCard", () => {
       </MemoryRouter>,
     );
 
-    const matches = screen.getAllByText(/前端 :讨论菜单区移动端布局/);
+    const matches = screen.getAllByText("讨论菜单区移动端布局");
     expect(matches).toHaveLength(1);
   });
 
-  it("skips structured JSON messages entirely", async () => {
+  it("renders a clickable replay link", async () => {
     vi.mocked(listCollaborations).mockResolvedValueOnce([
-      { id: 2, content: '{"tool": "write_file"}', tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:01:00.000Z" },
       { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
     ]);
     renderCard();
+    await screen.findByText("普通讨论内容");
 
-    expect(await screen.findByText(/前端 Agent :普通讨论内容/)).toBeInTheDocument();
-    expect(screen.queryByText(/后端 Agent/)).not.toBeInTheDocument();
-  });
-
-  it("omits the round suffix when there is no backfill data", async () => {
-    renderCard({
-      executionRoundId: "r-1",
-      senderAgentId: "a1",
-      senderRole: "前端",
-      msgType: "broadcast",
-      content: "实时消息",
-    });
-    expect(await screen.findByText("圆桌协作进行中")).toBeInTheDocument();
-    expect(screen.queryByText(/第 \d+ 轮/)).not.toBeInTheDocument();
+    const link = screen.getByText("旁听全程 →");
+    expect(link.closest("a")).toHaveAttribute("href", "/project/7/replay");
   });
 });
