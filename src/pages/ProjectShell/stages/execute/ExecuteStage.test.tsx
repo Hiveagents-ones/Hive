@@ -175,7 +175,7 @@ describe("ExecuteStage", () => {
       });
     });
 
-    expect(screen.getByText("圆桌协作进行中")).toBeInTheDocument();
+    expect(screen.getByText(/圆桌会议进行中/)).toBeInTheDocument();
     expect(screen.getByText(/前端 :讨论菜单区移动端布局/)).toBeInTheDocument();
     const listenLink = screen.getByText("旁听全程 →");
     expect(listenLink.closest("a")).toHaveAttribute("href", "/project/7/replay");
