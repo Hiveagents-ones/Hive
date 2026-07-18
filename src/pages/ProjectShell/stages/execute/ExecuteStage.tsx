@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   subscribeToExecution,
   getExecutionStatus,
+  getAgentUsage,
   type AgentEvent,
   type ArtifactEvent,
   type CollaborationEvent,
+  type ExecutionProgressEvent,
   type ExecutionStatus,
   type RequirementChangedEvent,
   type RoundCompletedEvent,
@@ -12,10 +14,20 @@ import {
 import { useLifecycleStore } from "../../store/lifecycleStore";
 import {
   milestoneFromEvent,
+  phaseToText,
   seedMilestoneFromProgress,
   type Milestone,
 } from "./milestones";
+import TrustHeader from "./TrustHeader";
 import styles from "./ExecuteStage.module.css";
+
+interface TrustState {
+  roundNumber: number;
+  passed: number;
+  total: number;
+  phase: string;
+  progressPercent: number;
+}
 
 const EXPANDED_KEY = "project-shell:execute-expanded";
 
@@ -51,6 +63,8 @@ export default function ExecuteStage({
   );
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [latestCollab, setLatestCollab] = useState<CollaborationEvent | null>(null);
+  const [trust, setTrust] = useState<TrustState | null>(null);
+  const [totalCost, setTotalCost] = useState<number | null>(null);
 
   // Backfill one "current activity" milestone on mount. The realtime feed only
   // shows events that arrive AFTER subscribing (recovered:false, no replay), so
@@ -67,9 +81,33 @@ export default function ExecuteStage({
           // Only seed when no realtime event has landed yet, so live events win.
           setMilestones((prev) => (prev.length === 0 ? [seed] : prev));
         }
+        setTrust({
+          roundNumber: status.roundNumber,
+          passed: status.progress?.completedRequirements ?? 0,
+          total: status.progress?.totalRequirements ?? 0,
+          phase: status.progress?.currentPhase ?? "",
+          progressPercent: status.progress?.progressPercent ?? 0,
+        });
       })
       .catch(() => {
         /* status fetch failed — realtime stream still populates the feed */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId]);
+
+  // Round-level cost is not part of the realtime progress stream — fetched
+  // once on mount. Older rounds (or a backend that hasn't shipped the
+  // agent-usage endpoint yet) fail silently and the cost row stays hidden.
+  useEffect(() => {
+    let cancelled = false;
+    void getAgentUsage(roundId)
+      .then((usage) => {
+        if (!cancelled) setTotalCost(usage.round_total_cost);
+      })
+      .catch(() => {
+        /* no usage data available — cost row stays hidden */
       });
     return () => {
       cancelled = true;
@@ -87,6 +125,15 @@ export default function ExecuteStage({
     };
 
     const cleanup = subscribeToExecution(roundId, {
+      onProgress: (data: ExecutionProgressEvent) => {
+        setTrust((prev) => ({
+          roundNumber: prev?.roundNumber ?? 0,
+          passed: data.completedRequirements ?? prev?.passed ?? 0,
+          total: data.totalRequirements ?? prev?.total ?? 0,
+          phase: data.phase || prev?.phase || "",
+          progressPercent: data.progressPercent ?? prev?.progressPercent ?? 0,
+        }));
+      },
       onAgentStart: (data: AgentEvent) => push("agent_started", data.agentName ?? null),
       onAgentComplete: (data: AgentEvent) => push("agent_completed", data.agentName ?? null),
       onAgentError: (data: AgentEvent) => push("agent_error", data.agentName ?? null),
@@ -121,17 +168,25 @@ export default function ExecuteStage({
   const eta = formatEta(etaSeconds);
 
   if (!expanded) {
+    const progressPercent = trust?.progressPercent ?? 0;
     return (
       <div className={styles.calm}>
-        <span className={styles.dot} />
+        <span className={styles.phasePill}>{phaseToText(trust?.phase ?? "")}</span>
         <h1 className={styles.title}>AI 团队工作中</h1>
+        <div className={styles.progressRow}>
+          <div className={styles.progressBar}>
+            <div className={styles.progressFill} style={{ width: `${progressPercent}%` }} />
+          </div>
+          <span className={styles.progressPercent}>{Math.round(progressPercent)}%</span>
+        </div>
         <p className={styles.subtitle}>
-          {eta ? `${eta} · 可以关闭页面,完成后通知你` : "可以关闭页面,完成后通知你"}
+          {eta ? `${eta} · 可以关闭页面,完成后通知你 · 不达标自动返工` : "可以关闭页面,完成后通知你 · 不达标自动返工"}
         </p>
         {pulse && <p className={styles.pulse}>{pulse.text}</p>}
         <button type="button" className={styles.expandBtn} onClick={toggle}>
           看看团队在干嘛 ↓
         </button>
+        <p className={styles.footer}>完成后我们会通知你,不合格会自动返工</p>
       </div>
     );
   }
@@ -139,11 +194,22 @@ export default function ExecuteStage({
   return (
     <div className={styles.open}>
       <div className={styles.summaryBar}>
-        <h2 className={styles.summaryTitle}>{eta ? `AI 团队工作中 · ${eta}` : "AI 团队工作中"}</h2>
+        <span className={styles.summaryTitleLeft}>
+          <span className={styles.dot} />
+          <h2 className={styles.summaryTitle}>{eta ? `AI 团队工作中 · ${eta}` : "AI 团队工作中"}</h2>
+        </span>
         <button type="button" className={styles.expandBtn} onClick={toggle}>
           收起 ↑
         </button>
       </div>
+      <TrustHeader
+        roundNumber={trust?.roundNumber ?? 0}
+        passed={trust?.passed ?? 0}
+        total={trust?.total ?? 0}
+        etaText={eta}
+        phase={trust?.phase ?? ""}
+        totalCost={totalCost}
+      />
       {latestCollab && (
         <div className={styles.collabCard}>
           <div className={styles.collabHeader}>

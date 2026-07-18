@@ -4,11 +4,12 @@ import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
-  getExecutionStatus: vi.fn(() => Promise.resolve({ progress: null })),
+  getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 1, progress: null })),
+  getAgentUsage: vi.fn(() => Promise.reject(new Error("no usage endpoint"))),
 }));
 
 import ExecuteStage, { formatEta, formatRelativeTime } from "./ExecuteStage";
-import { subscribeToExecution } from "@/api/execution";
+import { subscribeToExecution, getExecutionStatus, getAgentUsage } from "@/api/execution";
 import { useLifecycleStore } from "../../store/lifecycleStore";
 
 type SubscribeHandlers = Parameters<typeof subscribeToExecution>[1];
@@ -132,6 +133,55 @@ describe("ExecuteStage", () => {
     localStorage.removeItem("project-shell:execute-expanded");
     renderStage(7200);
     expect(screen.getByText(/预计 2 小时后完成/)).toBeInTheDocument();
+  });
+
+  it("renders TrustHeader with round/requirement progress from getExecutionStatus seed", async () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    vi.mocked(getExecutionStatus).mockResolvedValueOnce({
+      id: "r-1",
+      status: "running",
+      roundNumber: 3,
+      startedAt: null,
+      completedAt: null,
+      durationSeconds: null,
+      summary: "",
+      errorMessage: "",
+      usage: { totalTokens: 0, totalCostUsd: 0, totalLlmCalls: 0 },
+      progress: {
+        currentPhase: "executing",
+        currentAgent: "",
+        currentTask: "",
+        progressPercent: 40,
+        completedTasks: 2,
+        totalTasks: 5,
+        completedRequirements: 2,
+        totalRequirements: 5,
+        lastEvent: "",
+        lastEventData: {},
+        updatedAt: "",
+      },
+    });
+    renderStage();
+    expect(await screen.findByText("第 3 轮 · 已完成 2/5 项需求")).toBeInTheDocument();
+    expect(screen.getByText("开发").closest("div")).toHaveAttribute("data-state", "current");
+  });
+
+  it("shows the round-total cost row when getAgentUsage resolves", async () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    vi.mocked(getAgentUsage).mockResolvedValueOnce({
+      agents: [{ agent_name: "前端 Agent", total_tokens: 1000, cost: 3.2 }],
+      round_total_cost: 8.4,
+    });
+    renderStage();
+    expect(await screen.findByText("本轮成本 ¥8.40")).toBeInTheDocument();
+  });
+
+  it("hides the cost row when getAgentUsage fails", async () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    vi.mocked(getAgentUsage).mockRejectedValueOnce(new Error("no usage"));
+    renderStage();
+    await screen.findByText("团队动态");
+    expect(screen.queryByText(/本轮成本/)).not.toBeInTheDocument();
   });
 });
 

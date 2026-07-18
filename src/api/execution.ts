@@ -165,6 +165,14 @@ export interface ExecutionArtifact {
   generated_by_agent_name: string | null;
   created_at: string;
   updated_at: string;
+  /** Diff change type against the previous version, when known. */
+  change_type?: 'added' | 'modified' | 'deleted' | null;
+  /** Lines added, when a diff was computed. */
+  additions?: number | null;
+  /** Lines deleted, when a diff was computed. */
+  deletions?: number | null;
+  /** Human-readable name of the agent that authored this artifact. */
+  author_agent_name?: string | null;
 }
 
 export interface ExecutionArtifactListItem {
@@ -177,6 +185,14 @@ export interface ExecutionArtifactListItem {
   storage_type: 's3' | 'database';
   download_url: string | null;
   created_at: string;
+  /** Diff change type against the previous version, when known. */
+  change_type?: 'added' | 'modified' | 'deleted' | null;
+  /** Lines added, when a diff was computed. */
+  additions?: number | null;
+  /** Lines deleted, when a diff was computed. */
+  deletions?: number | null;
+  /** Human-readable name of the agent that authored this artifact. */
+  author_agent_name?: string | null;
 }
 
 export interface ArtifactContentResponse {
@@ -569,6 +585,33 @@ export async function getExecutionRound(roundId: string): Promise<ExecutionRound
  */
 export async function getExecutionStatus(roundId: string): Promise<ExecutionStatus> {
   const response = await apiClient.get<ExecutionStatus>(`/execution/rounds/${roundId}/status/`);
+  return response.data;
+}
+
+/**
+ * Get the unified diff patch for an execution round
+ */
+export async function getRoundPatch(roundId: string): Promise<{ patch: string }> {
+  const response = await apiClient.get<{ patch: string }>(`/execution/rounds/${roundId}/patch/`);
+  return response.data;
+}
+
+export interface AgentUsageEntry {
+  agent_name: string;
+  total_tokens: number;
+  cost: number;
+}
+
+export interface AgentUsageResponse {
+  agents: AgentUsageEntry[];
+  round_total_cost: number;
+}
+
+/**
+ * Get per-agent token/cost usage breakdown for an execution round
+ */
+export async function getAgentUsage(roundId: string): Promise<AgentUsageResponse> {
+  const response = await apiClient.get<AgentUsageResponse>(`/execution/rounds/${roundId}/agent-usage/`);
   return response.data;
 }
 
@@ -1408,5 +1451,7 @@ export default {
   getAgentDecisions,
   getExecutionArtifacts,
   getExecutionLogs,
+  getRoundPatch,
+  getAgentUsage,
   subscribeToExecution,
 };

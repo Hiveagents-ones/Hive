@@ -1,0 +1,16 @@
+.header { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.left { font-size: 13px; color: #676d8d; }
+.right { font-size: 13px; color: #676d8d; }
+.trackRow { display: flex; align-items: center; gap: 8px; }
+.startupLabel { font-size: 12px; color: #14c9c9; white-space: nowrap; }
+.track { flex: 1; display: flex; gap: 4px; }
+.segment { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.segmentBar { display: block; width: 100%; height: 4px; border-radius: 2px; background: #f0f0f4; }
+.segmentLabel { font-size: 12px; color: #9cacc9; text-align: center; }
+.segment[data-state="done"] .segmentBar { background: #14c9c9; }
+.segment[data-state="done"] .segmentLabel { color: #9cacc9; }
+.segment[data-state="current"] .segmentBar { background: rgba(20, 201, 201, 0.5); }
+.segment[data-state="current"] .segmentLabel { color: #14c9c9; }
+.segment[data-state="future"] .segmentBar { background: #f0f0f4; }
+.segment[data-state="future"] .segmentLabel { color: #9cacc9; }

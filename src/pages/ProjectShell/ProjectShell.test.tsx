@@ -17,7 +17,8 @@ vi.mock("@/api/lifecycle", () => ({
 
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
-  getExecutionStatus: vi.fn(() => Promise.resolve({ progress: null })),
+  getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 0, progress: null })),
+  getAgentUsage: vi.fn(() => Promise.reject(new Error("no usage endpoint"))),
 }));
 
 import { getProjectLifecycle, type ProjectLifecycle } from "@/api/lifecycle";
