@@ -127,7 +127,7 @@ export default function ExecuteStage({
     let cancelled = false;
     void Promise.all([
       getExecutionArtifacts(roundId).catch(() => []),
-      listCollaborations(projectId).catch(() => []),
+      listCollaborations(projectId, undefined, "-created_at").catch(() => []),
     ]).then(([artifacts, collabs]) => {
       if (cancelled) return;
       const synthesized = synthesizeBackfill(

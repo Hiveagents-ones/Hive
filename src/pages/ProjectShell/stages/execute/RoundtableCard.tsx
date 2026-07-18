@@ -32,7 +32,7 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
 
   useEffect(() => {
     let cancelled = false;
-    void listCollaborations(projectId)
+    void listCollaborations(projectId, undefined, "-created_at")
       .then((messages) => {
         if (cancelled) return;
         setBackfill(messages);

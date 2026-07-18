@@ -21,10 +21,14 @@ export interface CollabMessage {
 export async function listCollaborations(
   projectId: number | string,
   innerRound?: number,
+  ordering?: string,
 ): Promise<CollabMessage[]> {
   const params: Record<string, string | number> = { project: projectId };
   if (innerRound !== undefined) {
     params.inner_round_number = innerRound;
+  }
+  if (ordering !== undefined) {
+    params.ordering = ordering;
   }
   const response = await apiClient.get('/agent-collaborations/', { params });
   const data = response.data as CollabMessage[] | { results?: CollabMessage[] };

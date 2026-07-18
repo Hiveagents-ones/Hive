@@ -24,20 +24,22 @@ describe("RoundtableCard", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders backfilled messages (up to 3) with round number and a clickable replay link", async () => {
+  it("renders backfilled messages (up to 3, newest-first) with round number and a clickable replay link", async () => {
+    // API is queried with ordering=-created_at, so the mocked response
+    // reflects the newest-first order the backend now returns.
     vi.mocked(listCollaborations).mockResolvedValueOnce([
-      { id: 1, content: "第一条讨论", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
-      { id: 2, content: "第二条讨论", tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:01:00.000Z" },
+      { id: 4, content: "第四条讨论", tag: "discussion", agentNo: "QA Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:03:00.000Z" },
       { id: 3, content: "第三条讨论", tag: "output", agentNo: "UX Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:02:00.000Z" },
-      { id: 4, content: "第四条讨论,不该出现", tag: "discussion", agentNo: "QA Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:03:00.000Z" },
+      { id: 2, content: "第二条讨论", tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:01:00.000Z" },
+      { id: 1, content: "第一条讨论,不该出现", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
     ]);
     renderCard();
 
     expect(await screen.findByText("圆桌协作进行中 · 第 2 轮")).toBeInTheDocument();
-    expect(screen.getByText(/前端 Agent :第一条讨论/)).toBeInTheDocument();
-    expect(screen.getByText(/后端 Agent :第二条讨论/)).toBeInTheDocument();
+    expect(screen.getByText(/QA Agent :第四条讨论/)).toBeInTheDocument();
     expect(screen.getByText(/UX Agent :第三条讨论/)).toBeInTheDocument();
-    expect(screen.queryByText(/QA Agent/)).not.toBeInTheDocument();
+    expect(screen.getByText(/后端 Agent :第二条讨论/)).toBeInTheDocument();
+    expect(screen.queryByText(/前端 Agent/)).not.toBeInTheDocument();
 
     const link = screen.getByText("旁听全程 →");
     expect(link.closest("a")).toHaveAttribute("href", "/project/7/replay");
