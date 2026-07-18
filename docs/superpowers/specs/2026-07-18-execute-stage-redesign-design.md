@@ -23,7 +23,7 @@
 - **信任头**:标题 + "第 N 轮 · 已完成 x/y 项需求" + ETA + 阶段进度轨(五段:共识/规划/开发/验收/收尾,当前段高亮,由 `phaseToText` 同源的前缀分桶驱动)
 - **圆桌辩论卡**:最近 2-3 条 `AgentCollaboration`(挂载回填 + `collaboration_message` 实时追加),"旁听全程 →" 进完整日志
 - **团队动态 feed**:`EddmG` 动态条组件(头像色点 + agent 名 + 描述 + 右侧产物 chip + 相对时间);实时事件 + 进度种子(已实现)+ 挂载回填最近 N 条(数据源:agent 事件无历史,回填用 artifacts 最近产出 + 圆桌最近消息合成)
-- **整轮总成本/token**(替代设计稿中 per-agent ¥ 徽标,见"砍掉/延期")
+- **per-agent ¥ 成本徽标**(动态条右侧,数据见"一并修复";另在信任头显示整轮总成本)
 - **底部三卡**:工作树 / 完整日志 / 产出文件(路由入口)
 
 数据:`AgentCollaboration`(有 model + inner_round_number,需新增列表端点或复用现有)/ `TeamMember.status` / artifacts 列表 / `ExecutionRound.total_cost_usd`(注意:值为 ¥)。
@@ -36,7 +36,7 @@
 ### 4. 完整日志 / 决策回放
 按 `inner_round_number` 分轮的时间线;每条:时间 + agent + 标签(讨论/产出/决策)+ 内容;顶部播放条 = 纯前端按 `created_at` 时间轴回放(可调倍速)。
 
-数据:`AgentCollaboration` 全量列表。标签一期用**前端启发式**(内容含"决策/决定/采用/锁定"→决策;该 agent 同期有 artifact →产出;默认→讨论)。
+数据:`AgentCollaboration` 全量列表 + 新增 `tag` 字段(见"一并修复");老数据前端启发式兜底。
 
 ### 5. 产出文件
 左目录树(按 `file_path` 前缀构建)+ 右文件列表(名称/路径/新增-修改徽标/大小/相对时间/下载)+ 下载全部 + "在工作树查看改动"。
@@ -51,10 +51,10 @@
 2. **backend**:`ExecutionArtifact` 加 3 字段(`change_type` CharField、`additions`/`deletions` IntegerField,默认空/0)+ 迁移;artifact 回调接收新字段;artifacts 列表序列化透出;`AgentCollaboration` 列表复用现有 `/agent-collaborations/` ViewSet(api/views.py:1753,支持 project 过滤;如缺 inner_round_number 过滤则补 filterset);单文件 patch 读取端点(OSS 代理或 difflib 兜底)。
 3. **兜底**:容器未上报 diff 字段(老 round / 上报失败)→ 前端不显示徽标与 +/- ,其余功能不受影响。
 
-## 砍掉 / 延期(二期)
+## 一并修复(同一次 bundle 发版顺路做,不分期)
 
-- **per-agent ¥ 成本徽标**:`UsageRecord` 成本真实但归属全是 "ClaudeCode (chunk)"(v163 A2A usage sub-bug),修复需动容器 usage 上报链路。一期改为**整轮总成本**;二期修归属后恢复。
-- **圆桌标签落库**:一期前端启发式,二期 `AgentCollaboration` 加 tag 字段并在 pubsub 写入。
+- **per-agent ¥ 成本徽标**:修复 v163 A2A usage 归属 sub-bug——sidecar usage 上报带上真实 `agent_no`/`agent_name`(当前全是 "ClaudeCode (chunk)"、tokens=0),backend `UsageRecord` 字段已齐,ingest 在 observability/views.py:129 无需改表。围观态按设计稿显示 per-agent 成本;聚合兜底:归属仍缺失的记录归入"团队共用"。
+- **圆桌标签落库**:`AgentCollaboration` 加 `tag` CharField(discussion/output/decision,默认 discussion)+ 迁移;pubsub 写入点透传;老数据无标签时前端启发式兜底(内容含"决策/决定/采用/锁定"→决策)。
 
 ## 前端结构
 
