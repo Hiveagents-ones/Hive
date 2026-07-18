@@ -163,8 +163,16 @@ export default function ExecuteStage({
     // ExecutionHandlers 是按事件分派的具名回调(见 src/api/execution.ts:1081-1108),
     // 而非单一 onEvent(type, data)。这里把每个回调重新映射回
     // milestoneFromEvent 期望的 (eventType, { agent_name }) 形状。
-    const push = (eventType: string, agentName: string | null) => {
-      const m = milestoneFromEvent(eventType, { agent_name: agentName });
+    const push = (
+      eventType: string,
+      agentName: string | null,
+      detail?: { task?: string | null; fileName?: string | null },
+    ) => {
+      const m = milestoneFromEvent(eventType, {
+        agent_name: agentName,
+        task: detail?.task ?? null,
+        file_name: detail?.fileName ?? null,
+      });
       if (m) setMilestones((prev) => [m, ...prev].slice(0, 50));
       useLifecycleStore.applyExecutionEvent(eventType);
     };
@@ -179,10 +187,13 @@ export default function ExecuteStage({
           progressPercent: data.progressPercent ?? prev?.progressPercent ?? 0,
         }));
       },
-      onAgentStart: (data: AgentEvent) => push("agent_started", data.agentName ?? null),
-      onAgentComplete: (data: AgentEvent) => push("agent_completed", data.agentName ?? null),
+      onAgentStart: (data: AgentEvent) =>
+        push("agent_started", data.agentName ?? null, { task: data.task ?? null }),
+      onAgentComplete: (data: AgentEvent) =>
+        push("agent_completed", data.agentName ?? null, { task: data.task ?? null }),
       onAgentError: (data: AgentEvent) => push("agent_error", data.agentName ?? null),
-      onArtifactCreated: (data: ArtifactEvent) => push("artifact_created", data.generatedBy ?? null),
+      onArtifactCreated: (data: ArtifactEvent) =>
+        push("artifact_created", data.generatedBy ?? null, { fileName: data.fileName ?? null }),
       onRequirementChanged: (_data: RequirementChangedEvent) => push("requirement_changed", null),
       onCollaborationMessage: (data: CollaborationEvent) => setLatestCollab(data),
       onRoundCompleted: (_data: RoundCompletedEvent) => {

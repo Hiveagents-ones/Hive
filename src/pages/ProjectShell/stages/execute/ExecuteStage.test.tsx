@@ -63,10 +63,44 @@ describe("ExecuteStage", () => {
     });
 
     expect(screen.getAllByText(/前端 Agent/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/开始工作/)).toBeInTheDocument();
+    expect(screen.getByText(/开始:构建组件/)).toBeInTheDocument();
     expect(applySpy).toHaveBeenCalledWith("agent_started");
 
     applySpy.mockRestore();
+  });
+
+  it("forwards the agent event's task text into the rendered milestone detail", () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onAgentComplete?.({
+        executionRoundId: "r-1",
+        agentName: "后端 Agent",
+        task: "实现登录接口",
+      });
+    });
+
+    expect(screen.getByText(/后端 Agent 完成了:实现登录接口/)).toBeInTheDocument();
+  });
+
+  it("renders an artifact_created event as a file-name chip row", () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onArtifactCreated?.({
+        executionRoundId: "r-1",
+        artifactType: "code",
+        filePath: "src/App.tsx",
+        fileName: "App.tsx",
+        language: "tsx",
+        sizeBytes: 100,
+        generatedBy: "前端 Agent",
+      });
+    });
+
+    expect(screen.getByText(/前端 Agent 产出了 App\.tsx/)).toBeInTheDocument();
   });
 
   it("reloads lifecycle when round_completed arrives", async () => {
@@ -262,7 +296,7 @@ describe("ExecuteStage", () => {
       });
     });
 
-    await screen.findByText(/开始工作/);
+    await screen.findByText(/前端 Agent 开始:构建组件/);
     expect(screen.queryByText("产出了 App.tsx")).not.toBeInTheDocument();
   });
 });

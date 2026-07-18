@@ -26,6 +26,41 @@ describe("milestoneFromEvent", () => {
     const m = milestoneFromEvent("round_completed", {}, 1000);
     expect(m).toMatchObject({ tone: "info", agentName: null });
   });
+  it("agent_started renders task detail when present, truncated to 60 chars", () => {
+    const longTask = "x".repeat(80);
+    const m = milestoneFromEvent("agent_started", { agent_name: "前端 Agent", task: longTask }, 1000);
+    expect(m!.text).toBe(`前端 Agent 开始:${longTask.slice(0, 60)}…`);
+  });
+  it("agent_started falls back to generic text when task is absent", () => {
+    const m = milestoneFromEvent("agent_started", { agent_name: "前端 Agent" }, 1000);
+    expect(m!.text).toBe("前端 Agent 开始工作");
+  });
+  it("agent_completed renders task detail when present", () => {
+    const m = milestoneFromEvent(
+      "agent_completed",
+      { agent_name: "后端 Agent", task: "实现登录接口" },
+      1000,
+    );
+    expect(m!.text).toBe("后端 Agent 完成了:实现登录接口");
+  });
+  it("agent_completed falls back to generic text when task is absent", () => {
+    const m = milestoneFromEvent("agent_completed", { agent_name: "后端 Agent" }, 1000);
+    expect(m!.text).toBe("后端 Agent 完成了当前任务");
+  });
+  it("artifact_created renders file name and sets Milestone.fileName", () => {
+    const m = milestoneFromEvent(
+      "artifact_created",
+      { agent_name: "前端 Agent", file_name: "App.tsx" },
+      1000,
+    );
+    expect(m!.text).toBe("前端 Agent 产出了 App.tsx");
+    expect(m!.fileName).toBe("App.tsx");
+  });
+  it("artifact_created falls back to generic text when file_name is absent", () => {
+    const m = milestoneFromEvent("artifact_created", { agent_name: "团队" }, 1000);
+    expect(m!.text).toBe("团队 产出了新文件");
+    expect(m!.fileName).toBeUndefined();
+  });
 });
 
 describe("phaseToText", () => {
@@ -77,6 +112,21 @@ describe("seedMilestoneFromProgress", () => {
     expect(seedMilestoneFromProgress({ currentPhase: "executing", currentAgent: "后端 Agent" })!.agentName)
       .toBe("后端 Agent");
     expect(seedMilestoneFromProgress({ currentPhase: "executing" })!.agentName).toBeNull();
+  });
+  it("ignores raw English machine currentTask (no CJK) and falls back to phase bucket", () => {
+    const m = seedMilestoneFromProgress(
+      { currentPhase: "executing", currentTask: "Board execution started for 2 agent(s)" },
+      1000,
+    );
+    expect(m!.text).toBe("AI 团队开发中…");
+  });
+  it("ignores English machine currentTask with no phase and returns null", () => {
+    expect(
+      seedMilestoneFromProgress({
+        currentPhase: "",
+        currentTask: "Planning complete: 1 agent(s), 3 requirement(s)",
+      }),
+    ).toBeNull();
   });
 });
 

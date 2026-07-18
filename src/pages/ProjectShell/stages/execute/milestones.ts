@@ -19,15 +19,42 @@ const IGNORED_EVENTS = new Set([
 
 interface MilestoneRule {
   tone: Milestone["tone"];
-  text: (agentName: string | null) => string;
+  text: (agentName: string | null, detail: EventDetail) => string;
+}
+
+/** Extra fields forwarded alongside agent_name to render task/file detail. */
+interface EventDetail {
+  task?: string | null;
+  fileName?: string | null;
+}
+
+const TASK_TRUNCATE_LEN = 60;
+
+function truncate(text: string, len: number): string {
+  return text.length > len ? `${text.slice(0, len)}…` : text;
 }
 
 const RULES: Record<string, MilestoneRule> = {
   execution_started: { tone: "info", text: () => "团队已开工" },
-  agent_started: { tone: "active", text: (a) => `${a ?? "Agent"} 开始工作` },
-  agent_completed: { tone: "done", text: (a) => `${a ?? "Agent"} 完成了当前任务` },
+  agent_started: {
+    tone: "active",
+    text: (a, d) =>
+      d.task
+        ? `${a ?? "Agent"} 开始:${truncate(d.task, TASK_TRUNCATE_LEN)}`
+        : `${a ?? "Agent"} 开始工作`,
+  },
+  agent_completed: {
+    tone: "done",
+    text: (a, d) =>
+      d.task
+        ? `${a ?? "Agent"} 完成了:${truncate(d.task, TASK_TRUNCATE_LEN)}`
+        : `${a ?? "Agent"} 完成了当前任务`,
+  },
   agent_error: { tone: "info", text: (a) => `${a ?? "Agent"} 遇到问题,正在重试` },
-  artifact_created: { tone: "done", text: (a) => `${a ?? "团队"} 产出了新文件` },
+  artifact_created: {
+    tone: "done",
+    text: (a, d) => (d.fileName ? `${a ?? "团队"} 产出了 ${d.fileName}` : `${a ?? "团队"} 产出了新文件`),
+  },
   requirement_changed: { tone: "info", text: () => "需求进度更新" },
   round_completed: { tone: "info", text: () => "本轮工作完成,进入验收" },
   execution_completed: { tone: "info", text: () => "执行完成" },
@@ -71,10 +98,15 @@ export interface ProgressSeedInput {
  * Build a single "current activity" milestone from ExecutionProgress, used to
  * backfill the feed on mount so a mid-execution join isn't blank.
  *
- * Prefers ``currentTask`` (already human-readable Chinese written by the
- * backend, e.g. "共识完成,正在规划任务图…"); falls back to a phase bucket when
- * it's empty. Returns null when neither yields text.
+ * Prefers ``currentTask`` when it contains Chinese characters (i.e. it's the
+ * human-readable text the backend sometimes writes, e.g.
+ * "共识完成,正在规划任务图…"); backend also writes raw English machine strings
+ * for this field (e.g. "Board execution started for 2 agent(s)") which are
+ * not fit to show verbatim, so those fall back to a Chinese phase bucket.
+ * Returns null when neither yields text.
  */
+const CJK_RE = /[一-鿿]/;
+
 export function seedMilestoneFromProgress(
   progress: ProgressSeedInput | null | undefined,
   now: number = Date.now(),
@@ -82,7 +114,7 @@ export function seedMilestoneFromProgress(
   if (!progress) return null;
   const task = (progress.currentTask ?? "").trim();
   const phase = (progress.currentPhase ?? "").trim();
-  const text = task || (phase ? phaseToText(phase) : "");
+  const text = (task && CJK_RE.test(task) ? task : "") || (phase ? phaseToText(phase) : "");
   if (!text) return null;
   const parsed = progress.updatedAt ? Date.parse(progress.updatedAt) : NaN;
   const at = Number.isNaN(parsed) ? now : parsed;
@@ -179,12 +211,15 @@ export function milestoneFromEvent(
   if (!rule) return null;
   const agentName =
     typeof data.agent_name === "string" ? data.agent_name : null;
+  const task = typeof data.task === "string" ? data.task : null;
+  const fileName = typeof data.file_name === "string" ? data.file_name : null;
   _seq += 1;
   return {
     key: `${eventType}-${now}-${_seq}`,
     agentName,
-    text: rule.text(agentName),
+    text: rule.text(agentName, { task, fileName }),
     tone: rule.tone,
     at: now,
+    ...(fileName ? { fileName } : {}),
   };
 }
