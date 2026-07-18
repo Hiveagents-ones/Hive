@@ -24,6 +24,7 @@ import {
 } from "./milestones";
 import TrustHeader from "./TrustHeader";
 import ActivityFeed from "./ActivityFeed";
+import RoundtableCard from "./RoundtableCard";
 import styles from "./ExecuteStage.module.css";
 
 export { formatRelativeTime };
@@ -37,10 +38,6 @@ interface TrustState {
 }
 
 const EXPANDED_KEY = "project-shell:execute-expanded";
-
-function truncate(text: string, maxLength: number): string {
-  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
-}
 
 export function formatEta(etaSeconds: number | null): string | null {
   if (etaSeconds == null) return null;
@@ -256,22 +253,11 @@ export default function ExecuteStage({
         phase={trust?.phase ?? ""}
         totalCost={totalCost}
       />
-      {latestCollab && (
-        <div className={styles.collabCard}>
-          <div className={styles.collabHeader}>
-            <span className={styles.collabHeaderLeft}>
-              <span className={styles.collabDot} />
-              圆桌协作进行中
-            </span>
-            <span className={styles.collabLinkDisabled} title="新版圆桌视图开发中">
-              旁听全程 →
-            </span>
-          </div>
-          <p className={styles.collabBody}>
-            {latestCollab.senderRole} 正在发言:{truncate(latestCollab.content, 120)}
-          </p>
-        </div>
-      )}
+      <RoundtableCard
+        projectId={projectId}
+        latestRealtime={latestCollab}
+        replayHref={`/project/${projectId}/replay`}
+      />
       <div className={styles.feed}>
         <p className={styles.feedLabel}>团队动态</p>
         <ActivityFeed milestones={milestones} agentCosts={agentCosts} />

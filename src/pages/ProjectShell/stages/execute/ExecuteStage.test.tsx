@@ -118,10 +118,9 @@ describe("ExecuteStage", () => {
     });
 
     expect(screen.getByText("圆桌协作进行中")).toBeInTheDocument();
-    expect(screen.getByText(/前端 正在发言/)).toBeInTheDocument();
-    const listenSpan = screen.getByText("旁听全程 →");
-    expect(listenSpan.closest("a")).toBeNull();
-    expect(listenSpan).toHaveAttribute("title", "新版圆桌视图开发中");
+    expect(screen.getByText(/前端 :讨论菜单区移动端布局/)).toBeInTheDocument();
+    const listenLink = screen.getByText("旁听全程 →");
+    expect(listenLink.closest("a")).toHaveAttribute("href", "/project/7/replay");
   });
 
   it("renders disabled drawer links for roundtable and worktree", () => {
@@ -212,7 +211,10 @@ describe("ExecuteStage", () => {
         author_agent_name: "前端 Agent",
       },
     ] as never);
-    vi.mocked(listCollaborations).mockResolvedValueOnce([
+    // Both ExecuteStage's own backfill fetch and RoundtableCard's fetch call
+    // listCollaborations independently, so use a non-once resolution to
+    // satisfy every call rather than just the first.
+    vi.mocked(listCollaborations).mockResolvedValue([
       {
         id: 1,
         content: "采用 REST 而非 GraphQL",

@@ -27,10 +27,3 @@
 .drawers { display: flex; gap: 28px; padding-top: 16px; }
 .drawers a { color: #676d8d; font-size: 13px; text-decoration: underline; }
 .disabledLink { color: #9cacc9; font-size: 13px; cursor: not-allowed; }
-.collabCard { display: flex; flex-direction: column; gap: 12px; background: #f0f0f4; border-radius: 3px; padding: 20px 24px; margin-bottom: 20px; }
-.collabHeader { display: flex; justify-content: space-between; align-items: center; }
-.collabHeaderLeft { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #212536; }
-.collabDot { width: 8px; height: 8px; border-radius: 50%; background: #e32019; }
-.collabLink { font-size: 13px; font-weight: 500; color: #0da5aa; text-decoration: none; }
-.collabLinkDisabled { font-size: 13px; font-weight: 500; color: #9cacc9; text-decoration: none; cursor: not-allowed; }
-.collabBody { margin: 0; font-size: 14px; color: #676d8d; line-height: 1.7; }
