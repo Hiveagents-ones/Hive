@@ -597,6 +597,17 @@ export async function chatStream(
     );
     if (response.ok) {
       postOk = true;
+      // The backend creates the project synchronously and returns project_id in
+      // this response, so navigation can happen immediately — no waiting on the
+      // Celery task or a (possibly-missed) realtime project_attached event.
+      try {
+        const body = (await response.json()) as { project_id?: number };
+        if (body?.project_id != null) {
+          callbacks.onProjectAttached?.({ projectId: body.project_id, name: "" });
+        }
+      } catch {
+        /* body parse failure is non-fatal — realtime event / poll still cover it */
+      }
     } else {
       const error = await response.text();
       callbacks.onError?.(`HTTP ${response.status}: ${error}`);
