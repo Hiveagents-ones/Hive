@@ -1,35 +1,47 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { listCollaborations, type CollabMessage } from "@/api/collab";
+import { fetchCollaborationsPage, type CollabMessage } from "@/api/collab";
 import { buildTimeline, playheadIndex } from "./replayTimeline";
 import SubpageChrome from "./SubpageChrome";
 import styles from "./ReplayPage.module.css";
 
-const PAGE_SIZE = 20;
 const MAX_PAGES = 10;
-const MAX_MESSAGES = MAX_PAGES * PAGE_SIZE;
+const MAX_MESSAGES = 200;
 const SPEEDS = [1, 2, 4] as const;
 const TICK_MS = 250;
 
 /**
  * Fetch all collaboration messages for a project, ascending by createdAt.
  *
- * `listCollaborations` is paginated (page_size 20 server-side); this loops
- * pages until a short page is returned or the MAX_PAGES/MAX_MESSAGES cap is
- * hit, to bound worst-case history size.
+ * Follows the DRF `next` cursor rather than assuming a fixed server page
+ * size, so an exact-multiple total count doesn't overrun into a 404 on the
+ * next page. Bounded by MAX_PAGES to cap worst-case history size. Any fetch
+ * error is swallowed after keeping whichever pages already loaded (partial
+ * results are still useful), with `error` reported for empty-state display.
  */
 async function fetchAllCollaborations(projectId: string): Promise<{
   messages: CollabMessage[];
   truncated: boolean;
+  error: boolean;
 }> {
   const all: CollabMessage[] = [];
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const batch = await listCollaborations(projectId, undefined, "created_at", page);
-    all.push(...batch);
-    if (batch.length < PAGE_SIZE) break;
+  let error = false;
+  let page: number | undefined = 1;
+  let pagesFetched = 0;
+  while (page !== undefined && pagesFetched < MAX_PAGES) {
+    try {
+      const { results, next } = await fetchCollaborationsPage(projectId, undefined, "created_at", page);
+      all.push(...results);
+      pagesFetched += 1;
+      if (!next) break;
+      page += 1;
+    } catch {
+      error = true;
+      break;
+    }
   }
   const truncated = all.length > MAX_MESSAGES;
-  return { messages: truncated ? all.slice(0, MAX_MESSAGES) : all, truncated };
+  return { messages: truncated ? all.slice(0, MAX_MESSAGES) : all, truncated, error };
 }
 
 function formatClock(ms: number): string {
@@ -58,6 +70,7 @@ export default function ReplayPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const [messages, setMessages] = useState<CollabMessage[]>([]);
   const [truncated, setTruncated] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [offsetMs, setOffsetMs] = useState(0);
@@ -65,9 +78,10 @@ export default function ReplayPage() {
 
   useEffect(() => {
     if (!projectId) return;
-    void fetchAllCollaborations(projectId).then(({ messages: msgs, truncated: wasTruncated }) => {
+    void fetchAllCollaborations(projectId).then(({ messages: msgs, truncated: wasTruncated, error }) => {
       setMessages(msgs);
       setTruncated(wasTruncated);
+      setFetchError(error);
     });
   }, [projectId]);
 
@@ -157,7 +171,11 @@ export default function ReplayPage() {
         </button>
       </div>
 
-      {flatMessages.length === 0 && <div className={styles.empty}>暂无协作记录</div>}
+      {flatMessages.length === 0 && (
+        <div className={styles.empty}>
+          {fetchError ? "加载协作记录失败" : "暂无协作记录"}
+        </div>
+      )}
 
       <div className={styles.body}>
         {timeline.rounds.map((round) => (

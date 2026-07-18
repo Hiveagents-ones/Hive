@@ -3,11 +3,15 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 vi.mock("@/api/collab", () => ({
-  listCollaborations: vi.fn(),
+  fetchCollaborationsPage: vi.fn(),
 }));
 
 import ReplayPage from "./ReplayPage";
-import { listCollaborations } from "@/api/collab";
+import { fetchCollaborationsPage } from "@/api/collab";
+
+function page(results: unknown[], next: string | null = null) {
+  return { results, next, count: results.length };
+}
 
 function renderPage() {
   return render(
@@ -48,15 +52,15 @@ const baseMessages = [
 
 describe("ReplayPage", () => {
   beforeEach(() => {
-    vi.mocked(listCollaborations).mockReset();
+    vi.mocked(fetchCollaborationsPage).mockReset();
   });
 
   it("renders rounds and items grouped by round with tag badges", async () => {
-    vi.mocked(listCollaborations).mockResolvedValueOnce(baseMessages as never);
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
 
     renderPage();
 
-    await waitFor(() => expect(listCollaborations).toHaveBeenCalledWith("7", undefined, "created_at", 1));
+    await waitFor(() => expect(fetchCollaborationsPage).toHaveBeenCalledWith("7", undefined, "created_at", 1));
     expect(await screen.findByText("第 1 轮")).toBeInTheDocument();
     expect(await screen.findByText("第 2 轮")).toBeInTheDocument();
 
@@ -68,23 +72,73 @@ describe("ReplayPage", () => {
   });
 
   it("shows empty state when there are no collaboration messages", async () => {
-    vi.mocked(listCollaborations).mockResolvedValueOnce([] as never);
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page([]) as never);
 
     renderPage();
 
     expect(await screen.findByText("暂无协作记录")).toBeInTheDocument();
   });
 
-  it("stops paginating once a short page is returned", async () => {
-    vi.mocked(listCollaborations).mockResolvedValueOnce(baseMessages as never);
+  it("stops paginating once next is null after the first page", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages, null) as never);
 
     renderPage();
 
-    await waitFor(() => expect(listCollaborations).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetchCollaborationsPage).toHaveBeenCalledTimes(1));
+  });
+
+  it("follows the next cursor across pages instead of assuming a fixed page size", async () => {
+    const twentyRows = Array.from({ length: 20 }, (_, i) => ({
+      id: i + 1,
+      content: `msg ${i + 1}`,
+      tag: "discussion",
+      agentNo: "backend-1",
+      innerRoundNumber: 1,
+      createdAt: `2026-07-18T10:${String(i).padStart(2, "0")}:00Z`,
+    }));
+    vi.mocked(fetchCollaborationsPage)
+      .mockResolvedValueOnce(page(twentyRows, "http://x/?page=2") as never)
+      .mockResolvedValueOnce(page([], null) as never);
+
+    renderPage();
+
+    await waitFor(() => expect(fetchCollaborationsPage).toHaveBeenCalledTimes(2));
+    expect(fetchCollaborationsPage).toHaveBeenNthCalledWith(2, "7", undefined, "created_at", 2);
+    const items = await screen.findAllByTestId("replay-item");
+    expect(items).toHaveLength(20);
+  });
+
+  it("keeps already-fetched rows and shows an error line when a later page 404s", async () => {
+    const twentyRows = Array.from({ length: 20 }, (_, i) => ({
+      id: i + 1,
+      content: `msg ${i + 1}`,
+      tag: "discussion",
+      agentNo: "backend-1",
+      innerRoundNumber: 1,
+      createdAt: `2026-07-18T10:${String(i).padStart(2, "0")}:00Z`,
+    }));
+    vi.mocked(fetchCollaborationsPage)
+      .mockResolvedValueOnce(page(twentyRows, "http://x/?page=2") as never)
+      .mockRejectedValueOnce(new Error("404 Not Found"));
+
+    renderPage();
+
+    await waitFor(() => expect(fetchCollaborationsPage).toHaveBeenCalledTimes(2));
+    const items = await screen.findAllByTestId("replay-item");
+    expect(items).toHaveLength(20);
+    expect(screen.queryByText("加载协作记录失败")).not.toBeInTheDocument();
+  });
+
+  it("shows an error line when the very first page fails", async () => {
+    vi.mocked(fetchCollaborationsPage).mockRejectedValueOnce(new Error("network error"));
+
+    renderPage();
+
+    expect(await screen.findByText("加载协作记录失败")).toBeInTheDocument();
   });
 
   it("toggles play/pause via the play button", async () => {
-    vi.mocked(listCollaborations).mockResolvedValueOnce(baseMessages as never);
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
 
     renderPage();
 
@@ -95,7 +149,7 @@ describe("ReplayPage", () => {
   });
 
   it("seeks on track click", async () => {
-    vi.mocked(listCollaborations).mockResolvedValueOnce(baseMessages as never);
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
 
     renderPage();
 
