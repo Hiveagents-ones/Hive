@@ -29,6 +29,15 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* MarkdownText (src/components/MarkdownText/MarkdownText.tsx) renders its own
+   wrapper div + <p>; its module CSS only sets `font-size: inherit` (no forced
+   size) so 13px keeps flowing down naturally. We only need to neutralize the
+   <p>'s own margin/display so -webkit-line-clamp on this container still
+   clamps to 3 lines like the plain-text version did. */
+.viewpointBody :global(p) {
+  margin: 0 !important;
+  display: inline !important;
+}
 
 .managerRegion { display: flex; flex-direction: column; gap: 8px; }
 .managerHeader { display: flex; align-items: center; gap: 8px; }
@@ -43,6 +52,12 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* Same rationale as .viewpointBody above — neutralize MarkdownText's <p>
+   margin/display so line-clamp: 2 keeps working. */
+.managerBody :global(p) {
+  margin: 0 !important;
+  display: inline !important;
 }
 
 .progressRow { display: flex; align-items: center; gap: 10px; }

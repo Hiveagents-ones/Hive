@@ -6,8 +6,13 @@ vi.mock("@/api/collab", () => ({
   listCollaborations: vi.fn(() => Promise.resolve([])),
 }));
 
+vi.mock("@/api/project", () => ({
+  getProjectTeam: vi.fn(() => Promise.resolve([])),
+}));
+
 import RoundtableCard from "./RoundtableCard";
 import { listCollaborations } from "@/api/collab";
+import { getProjectTeam } from "@/api/project";
 
 function renderCard(latestRealtime: Parameters<typeof RoundtableCard>[0]["latestRealtime"] = null) {
   return render(
@@ -178,5 +183,40 @@ describe("RoundtableCard", () => {
 
     const link = screen.getByText("旁听全程 →");
     expect(link.closest("a")).toHaveAttribute("href", "/project/7/replay");
+  });
+
+  it("renders markdown bold syntax in viewpoint body as <strong>", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 1, content: "**立场: 同意** 这一点没有争议", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    const { container } = renderCard();
+
+    await screen.findByText(/立场/);
+    const strong = container.querySelector('[class*="viewpointBody"] strong');
+    expect(strong).not.toBeNull();
+    expect(strong).toHaveTextContent("立场: 同意");
+  });
+
+  it("resolves chip/viewpoint agent numbers to team display names", async () => {
+    vi.mocked(getProjectTeam).mockResolvedValueOnce([
+      {
+        id: 1,
+        agent: { id: 1, name: "李四", agentNo: "agent-10-1-a9f9b6", duty: "前端", costPerMin: 0, description: "" },
+        role: "前端",
+        status: "Working",
+        timeSpent: "0",
+        cost: 0,
+        progress: 0,
+        progressTotal: 100,
+        joinedAt: "2026-07-18T00:00:00.000Z",
+      },
+    ]);
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 1, content: "讨论内容", tag: "discussion", agentNo: "agent-10-1-a9f9b6", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    expect(await screen.findAllByText("李四")).not.toHaveLength(0);
+    expect(screen.queryByText("agent-10-1-a9f9b6")).not.toBeInTheDocument();
   });
 });

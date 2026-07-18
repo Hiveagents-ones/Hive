@@ -140,3 +140,9 @@
   color: #676d8d;
   line-height: 1.7;
 }
+/* MarkdownText (font-size: inherit, no forced sizing) wraps content in its
+   own <p>; drop that paragraph's default margin so single-line replay items
+   keep the original flush-text layout. */
+.itemContent :global(p) {
+  margin: 0 !important;
+}

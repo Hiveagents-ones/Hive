@@ -6,8 +6,13 @@ vi.mock("@/api/collab", () => ({
   fetchCollaborationsPage: vi.fn(),
 }));
 
+vi.mock("@/api/project", () => ({
+  getProjectTeam: vi.fn(() => Promise.resolve([])),
+}));
+
 import ReplayPage from "./ReplayPage";
 import { fetchCollaborationsPage } from "@/api/collab";
+import { getProjectTeam } from "@/api/project";
 
 function page(results: unknown[], next: string | null = null) {
   return { results, next, count: results.length };
@@ -53,6 +58,8 @@ const baseMessages = [
 describe("ReplayPage", () => {
   beforeEach(() => {
     vi.mocked(fetchCollaborationsPage).mockReset();
+    vi.mocked(getProjectTeam).mockReset();
+    vi.mocked(getProjectTeam).mockResolvedValue([]);
   });
 
   it("renders rounds and items grouped by round with tag badges", async () => {
@@ -183,5 +190,49 @@ describe("ReplayPage", () => {
       const items = screen.getAllByTestId("replay-item");
       items.forEach((item) => expect(item).toHaveStyle({ opacity: "1" }));
     });
+  });
+
+  it("renders markdown bold syntax in message content as <strong>", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(
+      page([
+        {
+          id: 1,
+          content: "**立场: 同意** 这一点没有争议",
+          tag: "discussion",
+          agentNo: "backend-1",
+          innerRoundNumber: 1,
+          createdAt: "2026-07-18T10:00:00Z",
+        },
+      ]) as never,
+    );
+
+    const { container } = renderPage();
+
+    await screen.findByText(/立场/);
+    const strong = container.querySelector('[class*="itemContent"] strong');
+    expect(strong).not.toBeNull();
+    expect(strong).toHaveTextContent("立场: 同意");
+  });
+
+  it("resolves speaker agent numbers to team display names", async () => {
+    vi.mocked(getProjectTeam).mockResolvedValueOnce([
+      {
+        id: 1,
+        agent: { id: 1, name: "王五", agentNo: "backend-1", duty: "后端", costPerMin: 0, description: "" },
+        role: "后端",
+        status: "Working",
+        timeSpent: "0",
+        cost: 0,
+        progress: 0,
+        progressTotal: 100,
+        joinedAt: "2026-07-18T00:00:00.000Z",
+      },
+    ] as never);
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
+
+    renderPage();
+
+    expect(await screen.findAllByText("王五")).not.toHaveLength(0);
+    expect(screen.queryByText("backend-1")).not.toBeInTheDocument();
   });
 });

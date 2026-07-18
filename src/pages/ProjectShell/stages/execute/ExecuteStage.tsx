@@ -27,6 +27,7 @@ import {
 import TrustHeader, { phaseToSegment } from "./TrustHeader";
 import ActivityFeed from "./ActivityFeed";
 import RoundtableCard from "./RoundtableCard";
+import { useAgentNames, resolveAgentName } from "./useAgentNames";
 import styles from "./ExecuteStage.module.css";
 
 export { formatRelativeTime };
@@ -65,6 +66,7 @@ export default function ExecuteStage({
   const [trust, setTrust] = useState<TrustState | null>(null);
   const [totalCost, setTotalCost] = useState<number | null>(null);
   const [agentCosts, setAgentCosts] = useState<Record<string, number>>({});
+  const agentNames = useAgentNames(String(projectId));
 
   // Backfill one "current activity" milestone on mount. The realtime feed only
   // shows events that arrive AFTER subscribing (recovered:false, no replay), so
@@ -140,7 +142,7 @@ export default function ExecuteStage({
         })),
         collabs.map((c) => ({
           content: c.content,
-          agentNo: c.agentNo,
+          agentNo: resolveAgentName(agentNames, c.agentNo),
           tag: c.tag,
           createdAt: c.createdAt,
         })),
@@ -157,7 +159,7 @@ export default function ExecuteStage({
     return () => {
       cancelled = true;
     };
-  }, [roundId, projectId]);
+  }, [roundId, projectId, agentNames]);
 
   useEffect(() => {
     // ExecutionHandlers 是按事件分派的具名回调(见 src/api/execution.ts:1081-1108),

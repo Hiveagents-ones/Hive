@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { listCollaborations, type CollabMessage } from "@/api/collab";
 import type { CollaborationEvent } from "@/api/execution";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import { humanizeCollabContent } from "./collabText";
+import { useAgentNames, resolveAgentName } from "./useAgentNames";
 import styles from "./RoundtableCard.module.css";
 
 /** Known consensus/planning sub-round sequence, in chronological order. */
@@ -49,6 +51,7 @@ export interface RoundtableCardProps {
  */
 export default function RoundtableCard({ projectId, latestRealtime, replayHref }: RoundtableCardProps) {
   const [backfill, setBackfill] = useState<CollabMessage[]>([]);
+  const agentNames = useAgentNames(String(projectId));
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +155,7 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
             {participants.map((agent, index) => (
               <span key={agent} className={styles.chip}>
                 <span className={styles.chipDot} style={{ background: participantColor(index) }} />
-                <span className={styles.chipName}>{agent}</span>
+                <span className={styles.chipName}>{resolveAgentName(agentNames, agent)}</span>
               </span>
             ))}
           </div>
@@ -172,9 +175,9 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
               >
                 <div className={styles.viewpointHeader}>
                   <span className={styles.viewpointDot} style={{ background: color }} />
-                  <span className={styles.viewpointName}>{v.agent}</span>
+                  <span className={styles.viewpointName}>{resolveAgentName(agentNames, v.agent)}</span>
                 </div>
-                <p className={styles.viewpointBody}>{v.content}</p>
+                <MarkdownText className={styles.viewpointBody} text={v.content} />
               </div>
             );
           })}
@@ -187,7 +190,7 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
             <span className={styles.managerDot} />
             <span className={styles.managerTitle}>AA 主持人 · 正在归纳</span>
           </div>
-          <p className={styles.managerBody}>{managerMessage.content}</p>
+          <MarkdownText className={styles.managerBody} text={managerMessage.content} />
         </div>
       )}
 

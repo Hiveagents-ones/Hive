@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { fetchCollaborationsPage, type CollabMessage } from "@/api/collab";
+import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import { humanizeCollabContent } from "../collabText";
+import { useAgentNames, resolveAgentName } from "../useAgentNames";
 import { buildTimeline, playheadIndex } from "./replayTimeline";
 import SubpageChrome from "./SubpageChrome";
 import styles from "./ReplayPage.module.css";
@@ -69,6 +71,7 @@ function tagBadgeClass(tag: CollabMessage["tag"]): string {
 /** ReplayPage - decision replay: plays back a project's collaboration history with a timeline scrubber. */
 export default function ReplayPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const agentNames = useAgentNames(projectId ?? "");
   const [messages, setMessages] = useState<CollabMessage[]>([]);
   const [truncated, setTruncated] = useState(false);
   const [fetchError, setFetchError] = useState(false);
@@ -199,7 +202,7 @@ export default function ReplayPage() {
                   <span className={styles.itemTime}>
                     {new Date(item.createdAt).toISOString().slice(11, 16)}
                   </span>
-                  <span className={styles.itemAgent}>{item.agentNo}</span>
+                  <span className={styles.itemAgent}>{resolveAgentName(agentNames, item.agentNo)}</span>
                   <span className={`${styles.badge} ${tagBadgeClass(item.tag)}`}>
                     {tagLabel(item.tag)}
                   </span>
@@ -211,7 +214,7 @@ export default function ReplayPage() {
                       {humanized.text}
                     </div>
                   ) : (
-                    <div className={styles.itemContent}>{humanized.text}</div>
+                    <MarkdownText className={styles.itemContent} text={humanized.text} />
                   )}
                 </div>
               );
