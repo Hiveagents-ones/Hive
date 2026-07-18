@@ -2,22 +2,41 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   getExecutionArtifacts,
-  getAgentDecisions,
   getRoundPatch,
-  type ExecutionArtifact,
-  type AgentSelectionDecision,
+  type ExecutionArtifactListItem,
 } from "@/api/execution";
+import { getProjectTeam } from "@/api/project";
+import type { TeamMember, MemberStatus } from "@/api/types";
 import { useLifecycleStore } from "../../../store/lifecycleStore";
 import { parsePatch, type PatchFile } from "./patchParser";
 import SubpageChrome from "./SubpageChrome";
 import styles from "./WorktreePage.module.css";
 
+/** Status dot color, matching the real TeamMember.status values (no fake/placeholder colors). */
+const STATUS_COLOR: Record<MemberStatus, string> = {
+  Working: "#0da5aa",
+  Complete: "#14c9c9",
+  Error: "#e32019",
+  Await: "#9cacc9",
+};
+
+/** Same visual treatment as FilesPage's ChangeBadge — new/modified pill, nothing for empty/deleted. */
+function ChangeBadge({ changeType }: { changeType: ExecutionArtifactListItem["change_type"] }) {
+  if (changeType === "added") {
+    return <span className={`${styles.badge} ${styles.badgeAdded}`}>新增</span>;
+  }
+  if (changeType === "modified") {
+    return <span className={`${styles.badge} ${styles.badgeModified}`}>修改</span>;
+  }
+  return null;
+}
+
 /** WorktreePage - git-diff style view of a round's changed files, with an agent roster sidebar. */
 export default function WorktreePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { lifecycle } = useLifecycleStore();
-  const [artifacts, setArtifacts] = useState<ExecutionArtifact[]>([]);
-  const [agents, setAgents] = useState<AgentSelectionDecision[]>([]);
+  const [artifacts, setArtifacts] = useState<ExecutionArtifactListItem[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
   const [patchFiles, setPatchFiles] = useState<PatchFile[]>([]);
   const [hasPatch, setHasPatch] = useState(true);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -33,7 +52,6 @@ export default function WorktreePage() {
   useEffect(() => {
     if (!roundId) return;
     void getExecutionArtifacts(roundId).then(setArtifacts);
-    void getAgentDecisions(roundId).then(setAgents);
     getRoundPatch(roundId)
       .then((res) => {
         setPatchFiles(parsePatch(res.patch));
@@ -44,6 +62,11 @@ export default function WorktreePage() {
         setHasPatch(false);
       });
   }, [roundId]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    void getProjectTeam(Number(projectId)).then(setTeam);
+  }, [projectId]);
 
   const sortedArtifacts = useMemo(
     () => [...artifacts].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
@@ -59,13 +82,13 @@ export default function WorktreePage() {
     <SubpageChrome title="工作树">
       <div className={styles.layout}>
         <div className={styles.roster}>
-          {agents.map((agent) => (
-            <div key={agent.id} className={styles.rosterItem}>
-              <span className={styles.dot} />
-              <span className={styles.rosterName}>{agent.agentName}</span>
+          {team.map((member) => (
+            <div key={member.id} className={styles.rosterItem}>
+              <span className={styles.dot} style={{ background: STATUS_COLOR[member.status] }} />
+              <span className={styles.rosterName}>{member.agent.name}</span>
             </div>
           ))}
-          {agents.length === 0 && <div className={styles.rosterEmpty}>暂无花名册数据</div>}
+          {team.length === 0 && <div className={styles.rosterEmpty}>暂无花名册数据</div>}
         </div>
         <div className={styles.main}>
           <div className={styles.fileList}>
@@ -82,14 +105,15 @@ export default function WorktreePage() {
                 onClick={() => setSelectedFile(artifact.file_path)}
               >
                 <span className={styles.filePath}>{artifact.file_path}</span>
+                <ChangeBadge changeType={artifact.change_type} />
                 {typeof artifact.additions === "number" && artifact.additions > 0 && (
                   <span className={styles.additions}>+{artifact.additions}</span>
                 )}
                 {typeof artifact.deletions === "number" && artifact.deletions > 0 && (
                   <span className={styles.deletions}>-{artifact.deletions}</span>
                 )}
-                {artifact.generated_by_agent_name && (
-                  <span className={styles.author}>{artifact.generated_by_agent_name}</span>
+                {artifact.author_agent_name && (
+                  <span className={styles.author}>{artifact.author_agent_name}</span>
                 )}
               </div>
             ))}
@@ -101,7 +125,10 @@ export default function WorktreePage() {
             {hasPatch && !selectedPatch && (
               <div className={styles.noPatch}>选择一个文件查看变更</div>
             )}
-            {hasPatch && selectedPatch && (
+            {hasPatch && selectedPatch && selectedPatch.hunks.length === 0 && (
+              <div className={styles.noPatch}>该文件无行级变更(重命名或二进制)</div>
+            )}
+            {hasPatch && selectedPatch && selectedPatch.hunks.length > 0 && (
               <div className={styles.diffScroll}>
                 {selectedPatch.hunks.map((hunk, hunkIdx) => (
                   <div key={`${hunk.header}-${hunkIdx}`} className={styles.hunk}>

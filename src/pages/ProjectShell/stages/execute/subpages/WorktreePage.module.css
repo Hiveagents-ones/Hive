@@ -20,7 +20,6 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #14c9c9;
   flex-shrink: 0;
 }
 
@@ -70,6 +69,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.badge {
+  flex-shrink: 0;
+  font-size: 12px;
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+.badgeAdded {
+  background: rgba(20, 201, 201, 0.1);
+  color: #14c9c9;
+}
+.badgeModified {
+  background: rgba(212, 160, 32, 0.1);
+  color: #d4a020;
 }
 
 .additions {

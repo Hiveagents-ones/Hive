@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getExecutionArtifacts, type ExecutionArtifact } from "@/api/execution";
+import { getExecutionArtifacts, type ExecutionArtifactListItem } from "@/api/execution";
 import { useLifecycleStore } from "../../../store/lifecycleStore";
 import { buildDirTree } from "./artifactsTree";
 import SubpageChrome from "./SubpageChrome";
@@ -21,7 +21,7 @@ function formatRelative(isoAt: string, now: number = Date.now()): string {
   return `${Math.floor(diffMin / 60)} 小时前`;
 }
 
-function ChangeBadge({ changeType }: { changeType: ExecutionArtifact["change_type"] }) {
+function ChangeBadge({ changeType }: { changeType: ExecutionArtifactListItem["change_type"] }) {
   if (changeType === "added") {
     return <span className={`${styles.badge} ${styles.badgeAdded}`}>新增</span>;
   }
@@ -35,7 +35,7 @@ function ChangeBadge({ changeType }: { changeType: ExecutionArtifact["change_typ
 export default function FilesPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { lifecycle } = useLifecycleStore();
-  const [artifacts, setArtifacts] = useState<ExecutionArtifact[]>([]);
+  const [artifacts, setArtifacts] = useState<ExecutionArtifactListItem[]>([]);
   const [selectedPrefix, setSelectedPrefix] = useState("");
 
   useEffect(() => {

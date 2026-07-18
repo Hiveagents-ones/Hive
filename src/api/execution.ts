@@ -675,15 +675,22 @@ export async function getAgentDecisions(roundId: string): Promise<AgentSelection
 export async function getExecutionArtifacts(
   roundId: string,
   artifactType?: string
-): Promise<ExecutionArtifact[]> {
+): Promise<ExecutionArtifactListItem[]> {
   // page_size 必须显式传大值:后端用 DRF 默认 PageNumberPagination,
   // 不传会截到 20 条。一个 7-agent 轮次有 60+ 交付物,默认分页会让交付页
   // 的文件树/源代码 tab 只显示前 20 个文件。
+  //
+  // NOTE: this endpoint is backed by ExecutionArtifactListSerializer, which
+  // only serializes the ExecutionArtifactListItem field set (e.g.
+  // `author_agent_name`, not `generated_by_agent_name` — that field only
+  // exists on the detail serializer used by getArtifact()). Callers must not
+  // assume ExecutionArtifact-only fields (content, generated_by_agent_name,
+  // execution_round, s3_key, ...) are present on the results.
   const params: Record<string, string | number> = { round: roundId, page_size: 500 };
   if (artifactType) {
     params.type = artifactType;
   }
-  const response = await apiClient.get<{ count: number; results: ExecutionArtifact[] }>(
+  const response = await apiClient.get<{ count: number; results: ExecutionArtifactListItem[] }>(
     `/execution/artifacts/`,
     { params }
   );

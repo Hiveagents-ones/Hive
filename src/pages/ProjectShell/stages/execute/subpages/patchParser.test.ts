@@ -74,6 +74,31 @@ describe("parsePatch", () => {
     expect(parsePatch("this is not a diff at all\njust some text")).toEqual([]);
   });
 
+  it("keeps a rename/binary-only block with no hunks instead of dropping it", () => {
+    const RENAME_ONLY = `diff --git a/old-name.ts b/new-name.ts
+similarity index 100%
+rename from old-name.ts
+rename to new-name.ts
+diff --git a/logo.png b/logo.png
+index 1111111..2222222 100644
+Binary files a/logo.png and b/logo.png differ
+diff --git a/a.ts b/a.ts
+--- a/a.ts
++++ b/a.ts
+@@ -1,1 +1,1 @@
+-old
++new
+`;
+    const result = parsePatch(RENAME_ONLY);
+    expect(result).toHaveLength(3);
+    expect(result[0].file).toBe("new-name.ts");
+    expect(result[0].hunks).toEqual([]);
+    expect(result[1].file).toBe("logo.png");
+    expect(result[1].hunks).toEqual([]);
+    expect(result[2].file).toBe("a.ts");
+    expect(result[2].hunks).toHaveLength(1);
+  });
+
   it("tolerates non-string input without throwing", () => {
     // @ts-expect-error - intentionally passing an invalid type to test tolerance
     expect(parsePatch(null)).toEqual([]);

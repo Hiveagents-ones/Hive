@@ -22,6 +22,11 @@ export interface PatchFile {
  * (unexpected input, exception) results in an empty array rather than a throw, so
  * callers can render a graceful "no diff data" fallback.
  *
+ * Files that appear in the patch but carry no `@@` hunks (pure renames, mode
+ * changes, or binary-only diffs) are still returned, with an empty `hunks`
+ * array — callers should render a "no line-level changes" message for these
+ * rather than silently omitting the file from the list.
+ *
  * Args:
  *     patch (`string`):
  *         The raw unified diff text.
@@ -89,7 +94,9 @@ export function parsePatch(patch: string): PatchFile[] {
       // newline) is ignored rather than treated as diff content.
     }
 
-    return files.filter((f) => f.hunks.length > 0);
+    // Keep files with no hunks (rename/binary-only diff blocks) instead of
+    // silently dropping them — see doc comment above.
+    return files;
   } catch {
     return [];
   }

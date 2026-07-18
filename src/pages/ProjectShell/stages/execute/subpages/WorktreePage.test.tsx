@@ -4,8 +4,11 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 vi.mock("@/api/execution", () => ({
   getExecutionArtifacts: vi.fn(),
-  getAgentDecisions: vi.fn(),
   getRoundPatch: vi.fn(),
+}));
+
+vi.mock("@/api/project", () => ({
+  getProjectTeam: vi.fn(),
 }));
 
 vi.mock("../../../store/lifecycleStore", () => {
@@ -21,7 +24,8 @@ vi.mock("../../../store/lifecycleStore", () => {
 });
 
 import WorktreePage from "./WorktreePage";
-import { getExecutionArtifacts, getAgentDecisions, getRoundPatch } from "@/api/execution";
+import { getExecutionArtifacts, getRoundPatch } from "@/api/execution";
+import { getProjectTeam } from "@/api/project";
 import { useLifecycleStore } from "../../../store/lifecycleStore";
 
 function renderPage() {
@@ -45,7 +49,7 @@ const baseArtifacts = [
     change_type: "modified",
     additions: 5,
     deletions: 2,
-    generated_by_agent_name: "Backend Agent",
+    author_agent_name: "Backend Agent",
   },
   {
     id: "a2",
@@ -57,13 +61,33 @@ const baseArtifacts = [
     change_type: "added",
     additions: 10,
     deletions: 0,
-    generated_by_agent_name: "Frontend Agent",
+    author_agent_name: "Frontend Agent",
   },
 ];
 
-const baseAgents = [
-  { id: 1, agent: 1, agentName: "Backend Agent", roleAssigned: "backend" },
-  { id: 2, agent: 2, agentName: "Frontend Agent", roleAssigned: "frontend" },
+const baseTeam = [
+  {
+    id: 1,
+    agent: { id: 1, name: "Backend Agent", agentNo: "A1", duty: "backend", costPerMin: 0, description: "" },
+    role: "backend",
+    status: "Working",
+    timeSpent: "1h",
+    cost: 0,
+    progress: 1,
+    progressTotal: 2,
+    joinedAt: "2026-07-18T08:00:00Z",
+  },
+  {
+    id: 2,
+    agent: { id: 2, name: "Frontend Agent", agentNo: "A2", duty: "frontend", costPerMin: 0, description: "" },
+    role: "frontend",
+    status: "Complete",
+    timeSpent: "2h",
+    cost: 0,
+    progress: 2,
+    progressTotal: 2,
+    joinedAt: "2026-07-18T08:00:00Z",
+  },
 ];
 
 const SAMPLE_PATCH = `diff --git a/src/api/execution.ts b/src/api/execution.ts
@@ -73,24 +97,29 @@ const SAMPLE_PATCH = `diff --git a/src/api/execution.ts b/src/api/execution.ts
  ctx line
 +added line
 -removed line
+diff --git a/renamed.ts b/renamed.ts
+similarity index 100%
+rename from old.ts
+rename to renamed.ts
 `;
 
 describe("WorktreePage", () => {
   beforeEach(() => {
     vi.mocked(getExecutionArtifacts).mockReset();
-    vi.mocked(getAgentDecisions).mockReset();
+    vi.mocked(getProjectTeam).mockReset();
     vi.mocked(getRoundPatch).mockReset();
     vi.mocked(useLifecycleStore.load).mockReset();
   });
 
-  it("renders roster and file list, and shows diff on click", async () => {
+  it("renders roster with real status colors and file list with author/change badges, and shows diff on click", async () => {
     vi.mocked(getExecutionArtifacts).mockResolvedValue(baseArtifacts as never);
-    vi.mocked(getAgentDecisions).mockResolvedValue(baseAgents as never);
+    vi.mocked(getProjectTeam).mockResolvedValue(baseTeam as never);
     vi.mocked(getRoundPatch).mockResolvedValue({ patch: SAMPLE_PATCH });
 
     renderPage();
 
     await waitFor(() => expect(getExecutionArtifacts).toHaveBeenCalledWith("r-1"));
+    await waitFor(() => expect(getProjectTeam).toHaveBeenCalledWith(7));
     expect(await screen.findAllByText("Backend Agent")).not.toHaveLength(0);
     expect(screen.getAllByText("Frontend Agent")).not.toHaveLength(0);
 
@@ -100,6 +129,8 @@ describe("WorktreePage", () => {
     expect(rows[0]).toHaveTextContent("+5");
     expect(rows[0]).toHaveTextContent("-2");
     expect(rows[0]).toHaveTextContent("Backend Agent");
+    expect(rows[0]).toHaveTextContent("修改");
+    expect(rows[1]).toHaveTextContent("新增");
 
     fireEvent.click(rows[0]);
 
@@ -108,9 +139,38 @@ describe("WorktreePage", () => {
     expect(screen.getByText(/removed line/)).toBeInTheDocument();
   });
 
+  it("shows a hunkless-file message for rename/binary-only diff blocks instead of dropping them", async () => {
+    vi.mocked(getExecutionArtifacts).mockResolvedValue([
+      {
+        id: "a3",
+        file_path: "renamed.ts",
+        file_name: "renamed.ts",
+        size_bytes: 100,
+        created_at: "2026-07-18T11:00:00Z",
+        download_url: null,
+        change_type: null,
+        additions: null,
+        deletions: null,
+        author_agent_name: null,
+      },
+    ] as never);
+    vi.mocked(getProjectTeam).mockResolvedValue([] as never);
+    vi.mocked(getRoundPatch).mockResolvedValue({ patch: SAMPLE_PATCH });
+
+    renderPage();
+
+    const rows = await screen.findAllByTestId("worktree-file-row");
+    expect(rows).toHaveLength(1);
+    fireEvent.click(rows[0]);
+
+    expect(
+      await screen.findByText("该文件无行级变更(重命名或二进制)"),
+    ).toBeInTheDocument();
+  });
+
   it("shows fallback message when patch fetch fails, but keeps the file list", async () => {
     vi.mocked(getExecutionArtifacts).mockResolvedValue(baseArtifacts as never);
-    vi.mocked(getAgentDecisions).mockResolvedValue(baseAgents as never);
+    vi.mocked(getProjectTeam).mockResolvedValue(baseTeam as never);
     vi.mocked(getRoundPatch).mockRejectedValue(new Error("404"));
 
     renderPage();
@@ -123,7 +183,7 @@ describe("WorktreePage", () => {
   it("loads lifecycle when store is empty", async () => {
     vi.mocked(useLifecycleStore).mockReturnValueOnce({ lifecycle: null } as never);
     vi.mocked(getExecutionArtifacts).mockResolvedValue([]);
-    vi.mocked(getAgentDecisions).mockResolvedValue([]);
+    vi.mocked(getProjectTeam).mockResolvedValue([]);
     vi.mocked(getRoundPatch).mockResolvedValue({ patch: "" });
 
     renderPage();
