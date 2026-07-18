@@ -92,6 +92,17 @@ describe("RoundtableCard", () => {
     expect(matches).toHaveLength(1);
   });
 
+  it("skips structured JSON messages entirely", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 2, content: '{"tool": "write_file"}', tag: "discussion", agentNo: "后端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:01:00.000Z" },
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z" },
+    ]);
+    renderCard();
+
+    expect(await screen.findByText(/前端 Agent :普通讨论内容/)).toBeInTheDocument();
+    expect(screen.queryByText(/后端 Agent/)).not.toBeInTheDocument();
+  });
+
   it("omits the round suffix when there is no backfill data", async () => {
     renderCard({
       executionRoundId: "r-1",

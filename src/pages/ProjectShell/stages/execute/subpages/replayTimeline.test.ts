@@ -70,6 +70,39 @@ describe("buildTimeline", () => {
   });
 });
 
+describe("buildTimeline phase grouping", () => {
+  it("groups by phase in first-appearance order with mapped topics when any message has a phase", () => {
+    const msgs = [
+      msg({ id: 1, innerRoundNumber: 1, phase: "consensus_r1", createdAt: "2026-07-18T10:00:00Z" }),
+      msg({ id: 2, innerRoundNumber: 1, phase: "consensus_r1", createdAt: "2026-07-18T10:00:01Z" }),
+      msg({ id: 3, innerRoundNumber: 2, phase: "consensus_r4", createdAt: "2026-07-18T10:00:02Z" }),
+      msg({ id: 4, innerRoundNumber: 3, phase: "planning", createdAt: "2026-07-18T10:00:03Z" }),
+    ];
+
+    const timeline = buildTimeline(msgs);
+
+    expect(timeline.rounds).toHaveLength(3);
+    expect(timeline.rounds[0].title).toBe("第 1 轮 · 发起讨论");
+    expect(timeline.rounds[0].items.map((m) => m.id)).toEqual([1, 2]);
+    expect(timeline.rounds[1].title).toBe("第 2 轮 · 任务规划");
+    expect(timeline.rounds[2].title).toBe("第 3 轮 · 任务图规划");
+  });
+
+  it("keeps legacy innerRoundNumber grouping and titles when every message has an empty phase", () => {
+    const msgs = [
+      msg({ id: 1, innerRoundNumber: 2, phase: "", createdAt: "2026-07-18T10:00:00Z" }),
+      msg({ id: 2, innerRoundNumber: 1, phase: "", createdAt: "2026-07-18T10:00:01Z" }),
+    ];
+
+    const timeline = buildTimeline(msgs);
+
+    expect(timeline.rounds).toHaveLength(2);
+    expect(timeline.rounds[0].round).toBe(1);
+    expect(timeline.rounds[0].title).toBe("第 1 轮");
+    expect(timeline.rounds[1].title).toBe("第 2 轮");
+  });
+});
+
 describe("playheadIndex", () => {
   const msgs = [
     msg({ id: 1, createdAt: "2026-07-18T10:00:00Z" }),

@@ -12,6 +12,11 @@ export interface CollabMessage {
   agentNo: string;
   innerRoundNumber: number;
   createdAt: string;
+  /**
+   * Machine-readable collaboration phase (e.g. consensus_r1, planning).
+   * Empty string on legacy rows that predate this field.
+   */
+  phase?: string;
 }
 
 /**

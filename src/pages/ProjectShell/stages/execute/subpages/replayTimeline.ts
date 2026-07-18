@@ -14,6 +14,20 @@ export interface Timeline {
 
 const DECISION_KEYWORDS = /决策|决定|采用|锁定/;
 
+const PHASE_TOPICS: Record<string, string> = {
+  consensus_r1: "发起讨论",
+  consensus_r2: "方案综合",
+  consensus_r3: "分歧与权衡",
+  consensus_r3_final: "达成共识",
+  consensus_r4: "任务规划",
+  planning: "任务图规划",
+};
+
+/** Map a non-empty phase value to its display topic; unmapped phases fall back to "讨论". */
+function phaseTopic(phase: string): string {
+  return PHASE_TOPICS[phase] ?? "讨论";
+}
+
 /**
  * Reclassify a discussion-tagged message as "decision" when its content
  * matches a decision keyword. Only used as a fallback heuristic for legacy
@@ -50,23 +64,49 @@ export function buildTimeline(msgs: CollabMessage[]): Timeline {
     ? sorted.map((m) => ({ ...m, tag: heuristicTag(m) }))
     : sorted;
 
-  const roundMap = new Map<number, CollabMessage[]>();
-  for (const msg of effective) {
-    const bucket = roundMap.get(msg.innerRoundNumber);
-    if (bucket) {
-      bucket.push(msg);
-    } else {
-      roundMap.set(msg.innerRoundNumber, [msg]);
-    }
-  }
+  const hasPhaseData = effective.some((m) => !!m.phase);
 
-  const rounds: TimelineRound[] = [...roundMap.keys()]
-    .sort((a, b) => a - b)
-    .map((round) => ({
-      round,
-      title: `第 ${round} 轮`,
-      items: roundMap.get(round) as CollabMessage[],
+  let rounds: TimelineRound[];
+  if (hasPhaseData) {
+    // Group by phase, in first-appearance order. Messages with an empty
+    // phase (mixed legacy rows) fall into their own "讨论" bucket keyed by
+    // the empty string so they don't collide with a mapped phase.
+    const phaseOrder: string[] = [];
+    const phaseMap = new Map<string, CollabMessage[]>();
+    for (const msg of effective) {
+      const key = msg.phase ?? "";
+      const bucket = phaseMap.get(key);
+      if (bucket) {
+        bucket.push(msg);
+      } else {
+        phaseOrder.push(key);
+        phaseMap.set(key, [msg]);
+      }
+    }
+    rounds = phaseOrder.map((phase, idx) => ({
+      round: idx + 1,
+      title: `第 ${idx + 1} 轮 · ${phaseTopic(phase)}`,
+      items: phaseMap.get(phase) as CollabMessage[],
     }));
+  } else {
+    const roundMap = new Map<number, CollabMessage[]>();
+    for (const msg of effective) {
+      const bucket = roundMap.get(msg.innerRoundNumber);
+      if (bucket) {
+        bucket.push(msg);
+      } else {
+        roundMap.set(msg.innerRoundNumber, [msg]);
+      }
+    }
+
+    rounds = [...roundMap.keys()]
+      .sort((a, b) => a - b)
+      .map((round) => ({
+        round,
+        title: `第 ${round} 轮`,
+        items: roundMap.get(round) as CollabMessage[],
+      }));
+  }
 
   return {
     rounds,

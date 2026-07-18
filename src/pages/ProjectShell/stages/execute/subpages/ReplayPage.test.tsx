@@ -137,6 +137,26 @@ describe("ReplayPage", () => {
     expect(await screen.findByText("加载协作记录失败")).toBeInTheDocument();
   });
 
+  it("folds structured JSON message content into a grey placeholder", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(
+      page([
+        {
+          id: 1,
+          content: '{"tool": "write_file", "path": "a.ts"}',
+          tag: "discussion",
+          agentNo: "backend-1",
+          innerRoundNumber: 1,
+          createdAt: "2026-07-18T10:00:00Z",
+        },
+      ]) as never,
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("[结构化协调数据]")).toBeInTheDocument();
+    expect(screen.queryByText(/write_file/)).not.toBeInTheDocument();
+  });
+
   it("toggles play/pause via the play button", async () => {
     vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
 

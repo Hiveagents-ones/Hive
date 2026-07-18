@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { listCollaborations, type CollabMessage } from "@/api/collab";
 import type { CollaborationEvent } from "@/api/execution";
+import { humanizeCollabContent } from "./collabText";
 import styles from "./RoundtableCard.module.css";
 
 function truncate(text: string, maxLength: number): string {
@@ -46,12 +47,14 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
   }, [projectId]);
 
   const entries = useMemo<DisplayEntry[]>(() => {
-    const backfillEntries: DisplayEntry[] = backfill.map((m) => ({
-      key: `backfill-${m.id}`,
-      agent: m.agentNo,
-      content: m.content,
-      isDecision: m.tag === "decision",
-    }));
+    const backfillEntries: DisplayEntry[] = backfill
+      .filter((m) => !humanizeCollabContent(m.content).structured)
+      .map((m) => ({
+        key: `backfill-${m.id}`,
+        agent: m.agentNo,
+        content: m.content,
+        isDecision: m.tag === "decision",
+      }));
 
     let merged = backfillEntries;
     if (latestRealtime) {

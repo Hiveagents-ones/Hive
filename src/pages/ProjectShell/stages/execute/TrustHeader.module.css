@@ -10,7 +10,7 @@
 .segmentLabel { font-size: 12px; color: #9cacc9; text-align: center; }
 .segment[data-state="done"] .segmentBar { background: #14c9c9; }
 .segment[data-state="done"] .segmentLabel { color: #9cacc9; }
-.segment[data-state="current"] .segmentBar { background: rgba(20, 201, 201, 0.5); }
-.segment[data-state="current"] .segmentLabel { color: #14c9c9; }
+.segment[data-state="current"] .segmentBar { background: #d4a02033; }
+.segment[data-state="current"] .segmentLabel { color: #d4a020; }
 .segment[data-state="future"] .segmentBar { background: #f0f0f4; }
 .segment[data-state="future"] .segmentLabel { color: #9cacc9; }

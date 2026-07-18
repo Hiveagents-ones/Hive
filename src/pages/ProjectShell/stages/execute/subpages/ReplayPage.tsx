@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { fetchCollaborationsPage, type CollabMessage } from "@/api/collab";
+import { humanizeCollabContent } from "../collabText";
 import { buildTimeline, playheadIndex } from "./replayTimeline";
 import SubpageChrome from "./SubpageChrome";
 import styles from "./ReplayPage.module.css";
@@ -118,7 +119,7 @@ export default function ReplayPage() {
   const currentRoundIdx = useMemo(() => {
     if (flatMessages.length === 0) return 0;
     const currentMsg = flatMessages[Math.max(0, visibleCount - 1)];
-    const idx = timeline.rounds.findIndex((r) => r.round === currentMsg?.innerRoundNumber);
+    const idx = timeline.rounds.findIndex((r) => r.items.includes(currentMsg));
     return idx >= 0 ? idx : 0;
   }, [flatMessages, visibleCount, timeline.rounds]);
 
@@ -187,6 +188,7 @@ export default function ReplayPage() {
             {round.items.map((item) => {
               const globalIdx = flatMessages.indexOf(item);
               const revealed = globalIdx < visibleCount;
+              const humanized = humanizeCollabContent(item.content);
               return (
                 <div
                   key={item.id}
@@ -201,7 +203,16 @@ export default function ReplayPage() {
                   <span className={`${styles.badge} ${tagBadgeClass(item.tag)}`}>
                     {tagLabel(item.tag)}
                   </span>
-                  <div className={styles.itemContent}>{item.content}</div>
+                  {humanized.structured ? (
+                    <div
+                      className={styles.itemContent}
+                      style={{ fontSize: "13px", color: "#9cacc9" }}
+                    >
+                      {humanized.text}
+                    </div>
+                  ) : (
+                    <div className={styles.itemContent}>{humanized.text}</div>
+                  )}
                 </div>
               );
             })}
