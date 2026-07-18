@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { listCollaborations, type CollabMessage } from "@/api/collab";
 import type { CollaborationEvent } from "@/api/execution";
@@ -34,6 +34,24 @@ interface UnifiedMessage {
   agent: string;
   content: string;
   tag?: string;
+  createdAt?: string;
+}
+
+/** Human-readable label + swatch styling for a viewpoint tag badge. */
+const TAG_META: Record<string, { label: string; className: string }> = {
+  decision: { label: "决策", className: "tagDecision" },
+  output: { label: "产出", className: "tagOutput" },
+  discussion: { label: "讨论", className: "tagDiscussion" },
+};
+
+/** Formats an ISO timestamp as "HH:MM"; returns empty string if unparsable. */
+function formatTime(iso: string | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 export interface RoundtableCardProps {
@@ -51,7 +69,19 @@ export interface RoundtableCardProps {
  */
 export default function RoundtableCard({ projectId, latestRealtime, replayHref }: RoundtableCardProps) {
   const [backfill, setBackfill] = useState<CollabMessage[]>([]);
+  const [detailMessage, setDetailMessage] = useState<UnifiedMessage | null>(null);
   const agentNames = useAgentNames(String(projectId));
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!detailMessage) return;
+    closeButtonRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDetailMessage(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [detailMessage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +104,7 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
       agent: m.agentNo,
       content: m.content,
       tag: m.tag,
+      createdAt: m.createdAt,
     }));
 
     if (!latestRealtime) return backfillUnified;
@@ -176,6 +207,13 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
                 <div className={styles.viewpointHeader}>
                   <span className={styles.viewpointDot} style={{ background: color }} />
                   <span className={styles.viewpointName}>{resolveAgentName(agentNames, v.agent)}</span>
+                  <button
+                    type="button"
+                    className={styles.detailButton}
+                    onClick={() => setDetailMessage(v)}
+                  >
+                    详情
+                  </button>
                 </div>
                 <MarkdownText className={styles.viewpointBody} text={v.content} />
               </div>
@@ -212,6 +250,47 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
           <span className={styles.progressLabel}>
             {decisionCount > 0 ? `已达成 ${decisionCount} 项共识` : "讨论进行中"}
           </span>
+        </div>
+      )}
+
+      {detailMessage && (
+        <div className={styles.modalOverlay} onClick={() => setDetailMessage(null)}>
+          <div
+            className={styles.modalDialog}
+            role="dialog"
+            aria-modal="true"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <span
+                className={styles.modalDot}
+                style={{
+                  background: participantColor(
+                    Math.max(participants.indexOf(detailMessage.agent), 0),
+                  ),
+                }}
+              />
+              <span className={styles.modalName}>{resolveAgentName(agentNames, detailMessage.agent)}</span>
+              {detailMessage.tag && TAG_META[detailMessage.tag] && (
+                <span className={`${styles.modalTag} ${styles[TAG_META[detailMessage.tag].className]}`}>
+                  {TAG_META[detailMessage.tag].label}
+                </span>
+              )}
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setDetailMessage(null)}
+                ref={closeButtonRef}
+                aria-label="关闭"
+              >
+                ×
+              </button>
+            </div>
+            {detailMessage.createdAt && (
+              <div className={styles.modalTime}>{formatTime(detailMessage.createdAt)}</div>
+            )}
+            <MarkdownText className={styles.modalBody} text={detailMessage.content} />
+          </div>
         </div>
       )}
     </div>

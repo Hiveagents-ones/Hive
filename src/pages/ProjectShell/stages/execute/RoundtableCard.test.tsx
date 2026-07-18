@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/api/collab", () => ({
@@ -218,5 +218,70 @@ describe("RoundtableCard", () => {
 
     expect(await screen.findAllByText("李四")).not.toHaveLength(0);
     expect(screen.queryByText("agent-10-1-a9f9b6")).not.toBeInTheDocument();
+  });
+
+  describe("viewpoint detail modal", () => {
+    const longContent =
+      "第一段较长的发言内容，用于验证详情弹窗展示完整正文而不是被三行截断。".repeat(4) +
+      "这句结尾文字只应出现在弹窗完整正文中，不应出现在被 clamp 的子卡摘要里。";
+
+    function mockLongViewpoint() {
+      vi.mocked(listCollaborations).mockResolvedValueOnce([
+        {
+          id: 1,
+          content: longContent,
+          tag: "decision",
+          agentNo: "前端 Agent",
+          innerRoundNumber: 1,
+          createdAt: "2026-07-18T01:23:00.000Z",
+        },
+      ]);
+    }
+
+    it("opens a dialog with the full message content when '详情' is clicked", async () => {
+      mockLongViewpoint();
+      renderCard();
+
+      const detailButton = await screen.findByRole("button", { name: "详情" });
+      fireEvent.click(detailButton);
+
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("这句结尾文字只应出现在弹窗完整正文中，不应出现在被 clamp 的子卡摘要里。");
+    });
+
+    it("renders the decision tag badge inside the dialog", async () => {
+      mockLongViewpoint();
+      renderCard();
+
+      fireEvent.click(await screen.findByRole("button", { name: "详情" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("决策");
+    });
+
+    it("closes the dialog when the overlay is clicked", async () => {
+      mockLongViewpoint();
+      const { container } = renderCard();
+
+      fireEvent.click(await screen.findByRole("button", { name: "详情" }));
+      await screen.findByRole("dialog");
+
+      const overlay = container.querySelector('[class*="modalOverlay"]');
+      expect(overlay).not.toBeNull();
+      fireEvent.click(overlay as Element);
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("closes the dialog on Escape key press", async () => {
+      mockLongViewpoint();
+      renderCard();
+
+      fireEvent.click(await screen.findByRole("button", { name: "详情" }));
+      await screen.findByRole("dialog");
+
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
   });
 });
