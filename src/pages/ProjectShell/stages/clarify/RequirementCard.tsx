@@ -11,11 +11,20 @@ function isDone(req: Requirement): boolean {
 export interface RequirementCardProps {
   items: Requirement[];
   onConfirm: () => void;
+  /** True while confirmTeam + startExecution is in flight. */
+  launching?: boolean;
+  /** Launch error message, shown in place of the ready hint. */
+  error?: string | null;
 }
 
-export function RequirementCard({ items, onConfirm }: RequirementCardProps) {
+export function RequirementCard({
+  items,
+  onConfirm,
+  launching = false,
+  error = null,
+}: RequirementCardProps) {
   const remaining = items.filter((r) => !isDone(r)).length;
-  const canConfirm = items.length > 0 && remaining === 0;
+  const canConfirm = items.length > 0 && remaining === 0 && !launching;
 
   return (
     <div className={styles.reqCol}>
@@ -40,18 +49,25 @@ export function RequirementCard({ items, onConfirm }: RequirementCardProps) {
       <div className={styles.reqColFooter}>
         <div
           className={
-            items.length === 0
-              ? styles.reqHintEmpty
-              : remaining > 0
-                ? styles.reqHint
-                : styles.reqHintReady
+            error
+              ? styles.reqHint
+              : items.length === 0
+                ? styles.reqHintEmpty
+                : remaining > 0
+                  ? styles.reqHint
+                  : styles.reqHintReady
           }
+          style={error ? { color: "#e32019" } : undefined}
         >
-          {items.length === 0
-            ? "AA 正在帮你梳理需求…"
-            : remaining > 0
-              ? `还差 ${remaining} 项即可开工`
-              : "可以开工了"}
+          {error
+            ? error
+            : launching
+              ? "正在组建团队并启动执行…"
+              : items.length === 0
+                ? "AA 正在帮你梳理需求…"
+                : remaining > 0
+                  ? `还差 ${remaining} 项即可开工`
+                  : "可以开工了"}
         </div>
         <button
           type="button"
@@ -59,7 +75,7 @@ export function RequirementCard({ items, onConfirm }: RequirementCardProps) {
           disabled={!canConfirm}
           onClick={onConfirm}
         >
-          确认并开工
+          {launching ? "正在开工…" : "确认并开工"}
         </button>
       </div>
     </div>

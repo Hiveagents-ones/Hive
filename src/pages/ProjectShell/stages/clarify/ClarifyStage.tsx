@@ -7,6 +7,7 @@ import { DesignStreamViewer } from "@/components/DesignStreamViewer";
 import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import type { DesignPhase } from "@/api/design";
 import { RequirementCard } from "./RequirementCard";
+import { useLifecycleStore } from "../../store/lifecycleStore";
 import styles from "./ClarifyStage.module.css";
 
 // 来源: src/pages/HomeV2/modules/tabs/tabs/preview.tsx:6-17(mapToViewerPhase)
@@ -49,15 +50,21 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
     void send(content);
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     // requirementText 组装方式来源: src/pages/HomeV2/modules/coupling/CouplingModule.tsx:114
     const requirementText = messages.map((m) => m.content).join("\n");
-    void launch.run({
+    const { executionRoundId } = await launch.run({
       projectId: Number(projectId),
       conversationId,
       requirementText,
       slotCards: [],
     });
+    // launch 内部 navigate 到当前 /project/:id 是 no-op(URL 未变),无法触发壳
+    // 重新拉 lifecycle。开工成功后后端已建 execution round,主动 reload 让壳
+    // 从澄清阶段切到执行阶段(拿到 round → 渲染 ExecuteStage)。
+    if (executionRoundId) {
+      await useLifecycleStore.load(Number(projectId));
+    }
   };
 
   return (
@@ -127,7 +134,16 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
         </div>
       </div>
 
-      <RequirementCard items={items} onConfirm={handleConfirm} />
+      <RequirementCard
+        items={items}
+        onConfirm={handleConfirm}
+        launching={
+          launch.phase === "confirming" ||
+          launch.phase === "starting" ||
+          launch.phase === "subscribing"
+        }
+        error={launch.error}
+      />
     </div>
   );
 }
