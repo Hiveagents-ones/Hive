@@ -24,7 +24,7 @@ import {
   synthesizeBackfill,
   type Milestone,
 } from "./milestones";
-import TrustHeader from "./TrustHeader";
+import TrustHeader, { phaseToSegment } from "./TrustHeader";
 import ActivityFeed from "./ActivityFeed";
 import RoundtableCard from "./RoundtableCard";
 import styles from "./ExecuteStage.module.css";
@@ -179,13 +179,28 @@ export default function ExecuteStage({
 
     const cleanup = subscribeToExecution(roundId, {
       onProgress: (data: ExecutionProgressEvent) => {
-        setTrust((prev) => ({
-          roundNumber: prev?.roundNumber ?? 0,
-          passed: data.completedRequirements ?? prev?.passed ?? 0,
-          total: data.totalRequirements ?? prev?.total ?? 0,
-          phase: data.phase || prev?.phase || "",
-          progressPercent: data.progressPercent ?? prev?.progressPercent ?? 0,
-        }));
+        setTrust((prev) => {
+          // The realtime stream interleaves transient activity tags
+          // (cli_activity / usage_update, fired every few seconds while an
+          // agent runs) into `phase`. Those map to no stage-track segment and
+          // would knock the track back to the all-grey startup state — only
+          // adopt phases that carry stage semantics, keep the previous
+          // meaningful phase otherwise.
+          const incoming = (data.phase || "").toLowerCase();
+          const meaningful =
+            incoming &&
+            (phaseToSegment(incoming) >= 0 ||
+              incoming === "queued" ||
+              incoming === "launching" ||
+              incoming.startsWith("ecs_"));
+          return {
+            roundNumber: prev?.roundNumber ?? 0,
+            passed: data.completedRequirements ?? prev?.passed ?? 0,
+            total: data.totalRequirements ?? prev?.total ?? 0,
+            phase: meaningful ? incoming : prev?.phase ?? "",
+            progressPercent: data.progressPercent ?? prev?.progressPercent ?? 0,
+          };
+        });
       },
       onAgentStart: (data: AgentEvent) =>
         push("agent_started", data.agentName ?? null, { task: data.task ?? null }),

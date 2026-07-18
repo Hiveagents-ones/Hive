@@ -45,6 +45,30 @@ describe("ExecuteStage", () => {
     expect(localStorage.getItem("project-shell:execute-expanded")).toBe("1");
   });
 
+  it("keeps the meaningful stage phase when transient activity tags arrive", () => {
+    localStorage.setItem("project-shell:execute-expanded", "1");
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+    act(() => {
+      handlers.onProgress?.({
+        executionRoundId: "r-1", status: "running", phase: "executing",
+        currentAgent: "", currentTask: "", progressPercent: 30,
+        completedTasks: 1, totalTasks: 3, message: "",
+      });
+    });
+    expect(screen.getByText("开发").closest("div")).toHaveAttribute("data-state", "current");
+    act(() => {
+      handlers.onProgress?.({
+        executionRoundId: "r-1", status: "running", phase: "cli_activity",
+        currentAgent: "", currentTask: "", progressPercent: 31,
+        completedTasks: 1, totalTasks: 3, message: "",
+      });
+    });
+    // transient tag must NOT knock the track back to the all-grey startup state
+    expect(screen.getByText("开发").closest("div")).toHaveAttribute("data-state", "current");
+    expect(screen.queryByText("环境启动中")).not.toBeInTheDocument();
+  });
+
   it("wires a named ExecutionHandlers callback to milestone push and lifecycle stage advance", () => {
     localStorage.setItem("project-shell:execute-expanded", "1");
     const applySpy = vi.spyOn(useLifecycleStore, "applyExecutionEvent");
