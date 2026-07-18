@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { GitBranch, ScrollText, FolderOpen } from "lucide-react";
 import {
   subscribeToExecution,
   getExecutionStatus,
@@ -262,13 +264,22 @@ export default function ExecuteStage({
         <p className={styles.feedLabel}>团队动态</p>
         <ActivityFeed milestones={milestones} agentCosts={agentCosts} />
       </div>
-      <div className={styles.drawers}>
-        <span className={styles.disabledLink} title="新版圆桌视图开发中">
-          旁听圆桌
-        </span>
-        <span className={styles.disabledLink} title="新版圆桌视图开发中">
-          工作树
-        </span>
+      <div className={styles.entryCards}>
+        <Link to={`/project/${projectId}/worktree`} className={styles.entryCard}>
+          <GitBranch size={16} className={styles.entryIcon} />
+          <span className={styles.entryName}>工作树</span>
+          <span className={styles.entrySub}>查看代码变更与分支</span>
+        </Link>
+        <Link to={`/project/${projectId}/replay`} className={styles.entryCard}>
+          <ScrollText size={16} className={styles.entryIcon} />
+          <span className={styles.entryName}>完整日志</span>
+          <span className={styles.entrySub}>旁听团队协作全过程</span>
+        </Link>
+        <Link to={`/project/${projectId}/files`} className={styles.entryCard}>
+          <FolderOpen size={16} className={styles.entryIcon} />
+          <span className={styles.entryName}>产出文件</span>
+          <span className={styles.entrySub}>查看已生成的交付物</span>
+        </Link>
       </div>
     </div>
   );

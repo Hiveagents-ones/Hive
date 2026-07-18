@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { App as AntdApp } from "antd";
 import { LoginPage, StartUsingPage, PricingPage } from "./pages";
@@ -19,6 +20,16 @@ import AppChrome from "./layout/AppChrome";
 import HomePage from "./pages/Home/HomePage";
 import ProjectsPage from "./pages/Projects/ProjectsPage";
 import ExplorePage from "./pages/Explore/ExplorePage";
+
+const WorktreePage = lazy(
+  () => import("./pages/ProjectShell/stages/execute/subpages/WorktreePage"),
+);
+const ReplayPage = lazy(
+  () => import("./pages/ProjectShell/stages/execute/subpages/ReplayPage"),
+);
+const FilesPage = lazy(
+  () => import("./pages/ProjectShell/stages/execute/subpages/FilesPage"),
+);
 
 /**
  * AppContent - 包含路由的应用内容
@@ -118,6 +129,30 @@ function AppContent() {
             }
           />
           <Route path="/project/:projectId" element={<ProjectShell />} />
+          <Route
+            path="/project/:projectId/worktree"
+            element={
+              <Suspense fallback={<div />}>
+                <WorktreePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/project/:projectId/replay"
+            element={
+              <Suspense fallback={<div />}>
+                <ReplayPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/project/:projectId/files"
+            element={
+              <Suspense fallback={<div />}>
+                <FilesPage />
+              </Suspense>
+            }
+          />
           <Route
             path="/projects"
             element={

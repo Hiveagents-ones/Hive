@@ -123,15 +123,15 @@ describe("ExecuteStage", () => {
     expect(listenLink.closest("a")).toHaveAttribute("href", "/project/7/replay");
   });
 
-  it("renders disabled drawer links for roundtable and worktree", () => {
+  it("renders entry cards linking to worktree, replay and files subpages", () => {
     localStorage.setItem("project-shell:execute-expanded", "1");
     renderStage();
-    const roundtableSpan = screen.getByText("旁听圆桌");
-    const workTreeSpan = screen.getByText("工作树");
-    expect(roundtableSpan.closest("a")).toBeNull();
-    expect(workTreeSpan.closest("a")).toBeNull();
-    expect(roundtableSpan).toHaveAttribute("title", "新版圆桌视图开发中");
-    expect(workTreeSpan).toHaveAttribute("title", "新版圆桌视图开发中");
+    const workTree = screen.getByText("工作树");
+    const logs = screen.getByText("完整日志");
+    const files = screen.getByText("产出文件");
+    expect(workTree.closest("a")).toHaveAttribute("href", "/project/7/worktree");
+    expect(logs.closest("a")).toHaveAttribute("href", "/project/7/replay");
+    expect(files.closest("a")).toHaveAttribute("href", "/project/7/files");
   });
 
   it("shows eta copy in calm state when etaSeconds is provided", () => {
