@@ -1,0 +1,142 @@
+.roundIndicator { color: #676d8d; font-size: 14px; }
+
+.truncatedNotice {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: #f0f0f4;
+  color: #676d8d;
+  font-size: 12px;
+  border-radius: 3px;
+}
+
+.playbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f0f4;
+  margin-bottom: 16px;
+}
+
+.playButton {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #14c9c9;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.playButton:disabled {
+  background: #dae3f4;
+  cursor: not-allowed;
+}
+
+.track {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #f0f0f4;
+  position: relative;
+  cursor: pointer;
+}
+
+.trackFilled {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: #14c9c9;
+}
+
+.clock {
+  font-family: ui-monospace, "SFMono-Regular", monospace;
+  font-size: 12px;
+  color: #676d8d;
+  white-space: nowrap;
+}
+
+.speedButton {
+  border: 1px solid #dae3f4;
+  background: #fff;
+  color: #212536;
+  font-size: 12px;
+  border-radius: 3px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.empty {
+  color: #9cacc9;
+  font-size: 14px;
+  padding: 24px 0;
+}
+
+.roundSection { margin-bottom: 24px; }
+
+.roundHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.roundDiamond {
+  width: 8px;
+  height: 8px;
+  background: #14c9c9;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.roundTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: #212536;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  transition: opacity 0.2s ease;
+}
+
+.itemTime {
+  font-family: ui-monospace, "SFMono-Regular", monospace;
+  font-size: 12px;
+  color: #9cacc9;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.itemAgent {
+  font-size: 14px;
+  font-weight: 600;
+  color: #212536;
+  flex-shrink: 0;
+}
+
+.badge {
+  font-size: 11px;
+  border-radius: 2px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+}
+
+.badgeDiscussion { background: #f0f0f4; color: #676d8d; }
+.badgeOutput { background: rgba(20, 201, 201, 0.1); color: #14c9c9; }
+.badgeDecision { background: #14c9c9; color: #fff; }
+
+.itemContent {
+  font-size: 14px;
+  color: #676d8d;
+  line-height: 1.7;
+}

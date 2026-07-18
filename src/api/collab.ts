@@ -22,6 +22,7 @@ export async function listCollaborations(
   projectId: number | string,
   innerRound?: number,
   ordering?: string,
+  page?: number,
 ): Promise<CollabMessage[]> {
   const params: Record<string, string | number> = { project: projectId };
   if (innerRound !== undefined) {
@@ -29,6 +30,9 @@ export async function listCollaborations(
   }
   if (ordering !== undefined) {
     params.ordering = ordering;
+  }
+  if (page !== undefined) {
+    params.page = page;
   }
   const response = await apiClient.get('/agent-collaborations/', { params });
   const data = response.data as CollabMessage[] | { results?: CollabMessage[] };
