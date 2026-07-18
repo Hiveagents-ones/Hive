@@ -3,6 +3,7 @@
  */
 
 import apiClient from './client';
+import { keysToCamelCase } from './utils';
 
 // ============ Types ============
 
@@ -585,7 +586,11 @@ export async function getExecutionRound(roundId: string): Promise<ExecutionRound
  */
 export async function getExecutionStatus(roundId: string): Promise<ExecutionStatus> {
   const response = await apiClient.get<ExecutionStatus>(`/execution/rounds/${roundId}/status/`);
-  return response.data;
+  // The endpoint returns snake_case (round_number, progress.current_phase, …)
+  // while ExecutionStatus/ExecutionProgress declare camelCase — without this
+  // conversion TrustHeader round/requirement counts and the progress seed all
+  // read undefined in production (verified live 2026-07-18).
+  return keysToCamelCase<ExecutionStatus>(response.data);
 }
 
 /**
