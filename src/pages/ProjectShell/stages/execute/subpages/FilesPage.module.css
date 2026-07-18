@@ -1,0 +1,171 @@
+.stats {
+  color: #9cacc9;
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: 16px;
+}
+
+.worktreeLink {
+  color: #14c9c9;
+  font-size: 13px;
+  text-decoration: none;
+}
+.worktreeLink:hover {
+  color: #0da5aa;
+}
+
+.downloadAllBtn {
+  background: #14c9c9;
+  color: #fff;
+  border: none;
+  border-radius: 3px;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.downloadAllBtn:hover {
+  background: #0da5aa;
+}
+.downloadAllBtn:disabled {
+  background: #dae3f4;
+  cursor: not-allowed;
+}
+
+.layout {
+  display: flex;
+  gap: 24px;
+}
+
+.sidebar {
+  width: 200px;
+  flex-shrink: 0;
+}
+
+.dirItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  font-size: 13px;
+  color: #212536;
+  cursor: pointer;
+}
+.dirItem:hover {
+  background: #f4f5f5;
+}
+.dirItemActive {
+  color: #14c9c9;
+}
+
+.dirIcon {
+  flex-shrink: 0;
+}
+
+.dirName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dirCount {
+  color: #9cacc9;
+  font-size: 12px;
+}
+
+.list {
+  flex: 1;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f4f5f5;
+}
+
+.fileIcon {
+  flex-shrink: 0;
+  color: #9cacc9;
+}
+
+.fileMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.fileName {
+  font-family: "SFMono-Regular", "Menlo", "Consolas", monospace;
+  font-size: 13px;
+  color: #212536;
+  white-space: nowrap;
+}
+
+.filePath {
+  font-size: 12px;
+  color: #9cacc9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex-shrink: 0;
+  font-size: 12px;
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+.badgeAdded {
+  background: rgba(20, 201, 201, 0.1);
+  color: #14c9c9;
+}
+.badgeModified {
+  background: rgba(212, 160, 32, 0.1);
+  color: #d4a020;
+}
+
+.size {
+  flex-shrink: 0;
+  color: #9cacc9;
+  font-size: 12px;
+  width: 64px;
+  text-align: right;
+}
+
+.time {
+  flex-shrink: 0;
+  color: #9cacc9;
+  font-size: 12px;
+  width: 72px;
+  text-align: right;
+}
+
+.downloadBtn {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: #9cacc9;
+  cursor: pointer;
+  padding: 4px;
+}
+.downloadBtn:hover {
+  color: #14c9c9;
+}
+
+.empty {
+  color: #9cacc9;
+  font-size: 14px;
+  padding: 40px 0;
+  text-align: center;
+}
