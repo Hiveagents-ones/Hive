@@ -109,6 +109,9 @@ describe("WorktreePage", () => {
     vi.mocked(getProjectTeam).mockReset();
     vi.mocked(getRoundPatch).mockReset();
     vi.mocked(useLifecycleStore.load).mockReset();
+    vi.mocked(useLifecycleStore).mockReturnValue({
+      lifecycle: { round: { id: "r-1" } },
+    } as never);
   });
 
   it("renders roster with real status colors and file list with author/change badges, and shows diff on click", async () => {
@@ -165,6 +168,43 @@ describe("WorktreePage", () => {
 
     expect(
       await screen.findByText("该文件无行级变更(重命名或二进制)"),
+    ).toBeInTheDocument();
+  });
+
+  it("renders live badge and patch-derived file rows when artifacts are empty mid-round", async () => {
+    vi.mocked(useLifecycleStore).mockReturnValue({
+      lifecycle: { round: { id: "r-1" }, stage: "execute" },
+    } as never);
+    vi.mocked(getExecutionArtifacts).mockResolvedValue([]);
+    vi.mocked(getProjectTeam).mockResolvedValue([]);
+    vi.mocked(getRoundPatch).mockResolvedValue({ patch: SAMPLE_PATCH, live: true });
+
+    renderPage();
+
+    expect(await screen.findByText("实时同步中")).toBeInTheDocument();
+    // File rows come from the patch itself while ExecutionArtifact rows
+    // don't exist yet.
+    const rows = await screen.findAllByTestId("worktree-file-row");
+    expect(rows.length).toBeGreaterThan(0);
+    fireEvent.click(rows[0]);
+    expect(document.querySelector('[class*="hunkHeader"]')).not.toBeNull();
+  });
+
+  it("shows the syncing empty-state while executing without any patch yet", async () => {
+    vi.mocked(useLifecycleStore).mockReturnValue({
+      lifecycle: { round: { id: "r-1" }, stage: "execute" },
+    } as never);
+    vi.mocked(getExecutionArtifacts).mockResolvedValue([]);
+    vi.mocked(getProjectTeam).mockResolvedValue([]);
+    vi.mocked(getRoundPatch).mockRejectedValue(new Error("404"));
+
+    renderPage();
+
+    expect(
+      await screen.findByText("工作树实时同步中,首个快照约 1 分钟内出现"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("等待首个工作树快照,团队提交代码后自动出现"),
     ).toBeInTheDocument();
   });
 

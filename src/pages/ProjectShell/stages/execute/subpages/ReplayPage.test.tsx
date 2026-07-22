@@ -71,11 +71,65 @@ describe("ReplayPage", () => {
     expect(await screen.findByText("第 1 轮")).toBeInTheDocument();
     expect(await screen.findByText("第 2 轮")).toBeInTheDocument();
 
+    // Default view: only the latest round (round 2, 1 item) is expanded;
+    // earlier rounds start collapsed.
     const items = screen.getAllByTestId("replay-item");
-    expect(items).toHaveLength(3);
-    expect(screen.getByText("决策回放 · 第 1/2 轮")).toBeInTheDocument();
-    expect(screen.getByText("决策")).toBeInTheDocument();
+    expect(items).toHaveLength(1);
+    expect(screen.getByText("2 条 · 已折叠")).toBeInTheDocument();
     expect(screen.getByText("产出")).toBeInTheDocument();
+    // Playhead parks at the end, so the latest item is fully revealed.
+    expect(items[0].style.opacity).toBe("1");
+    expect(screen.getByText("决策回放 · 第 2/2 轮")).toBeInTheDocument();
+  });
+
+  it("expands a round as an accordion, auto-collapsing the others", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
+
+    renderPage();
+
+    await screen.findByText("第 1 轮");
+    // Default: round 1 collapsed, round 2 (latest) expanded.
+    expect(screen.getAllByTestId("replay-item")).toHaveLength(1);
+
+    const toggles = screen.getAllByTestId("replay-round-toggle");
+    // Expanding round 1 (2 items) auto-collapses round 2.
+    fireEvent.click(toggles[0]);
+    expect(screen.getAllByTestId("replay-item")).toHaveLength(2);
+    expect(screen.getByText("1 条 · 已折叠")).toBeInTheDocument();
+
+    // Collapsing the open round is allowed — all groups closed.
+    fireEvent.click(toggles[0]);
+    expect(screen.queryAllByTestId("replay-item")).toHaveLength(0);
+  });
+
+  it("renders decision key-node markers on the playback track", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
+
+    renderPage();
+
+    await screen.findByText("第 1 轮");
+    const markers = screen.getAllByTestId("replay-keynode");
+    // baseMessages contains exactly one decision-tagged message at 10s of 20s → 50%.
+    expect(markers).toHaveLength(1);
+    expect(markers[0].style.left).toBe("50%");
+  });
+
+  it("hides the phase legend on legacy data without phase", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
+    renderPage();
+    await screen.findByText("第 1 轮");
+    expect(screen.queryByText("阶段")).not.toBeInTheDocument();
+  });
+
+  it("shows the phase legend when phase data exists", async () => {
+    vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(
+      page(baseMessages.map((m) => ({ ...m, phase: m.id < 3 ? "consensus_r1" : "consensus_r2" }))) as never,
+    );
+    renderPage();
+    expect(await screen.findByText("阶段")).toBeInTheDocument();
+    expect(screen.getByText("发起讨论")).toBeInTheDocument();
+    expect(screen.getByText("方案综合")).toBeInTheDocument();
+    expect(screen.getByText("关键决策节点")).toBeInTheDocument();
   });
 
   it("shows empty state when there are no collaboration messages", async () => {
@@ -231,6 +285,10 @@ describe("ReplayPage", () => {
     vi.mocked(fetchCollaborationsPage).mockResolvedValueOnce(page(baseMessages) as never);
 
     renderPage();
+
+    // backend-1 speaks in round 1, which starts collapsed — expand it first.
+    await screen.findByText("第 1 轮");
+    fireEvent.click(screen.getAllByTestId("replay-round-toggle")[0]);
 
     expect(await screen.findAllByText("王五")).not.toHaveLength(0);
     expect(screen.queryByText("backend-1")).not.toBeInTheDocument();

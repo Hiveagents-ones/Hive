@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   getExecutionArtifacts,
@@ -48,20 +48,37 @@ export default function WorktreePage() {
   }, [lifecycle, projectId]);
 
   const roundId = lifecycle?.round?.id;
+  const executing = lifecycle?.stage === "execute";
+  const [live, setLive] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     if (!roundId) return;
     void getExecutionArtifacts(roundId).then(setArtifacts);
     getRoundPatch(roundId)
       .then((res) => {
         setPatchFiles(parsePatch(res.patch));
         setHasPatch(true);
+        setLive(res.live === true);
       })
       .catch(() => {
         setPatchFiles([]);
         setHasPatch(false);
+        setLive(false);
       });
   }, [roundId]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  // While the round is executing, the container overwrites a live patch
+  // snapshot roughly every 30s — poll to pick it up (and to flip from
+  // live to final once the round completes).
+  useEffect(() => {
+    if (!executing) return;
+    const timer = setInterval(refresh, 45_000);
+    return () => clearInterval(timer);
+  }, [executing, refresh]);
 
   useEffect(() => {
     if (!projectId) return;
@@ -78,8 +95,28 @@ export default function WorktreePage() {
     [patchFiles, selectedFile],
   );
 
+  // Mid-round there are no ExecutionArtifact rows yet (they land at round
+  // end) — fall back to a file list derived from the live patch itself.
+  const patchDerivedRows = useMemo(() => {
+    if (sortedArtifacts.length > 0) return [];
+    return patchFiles.map((f) => {
+      let additions = 0;
+      let deletions = 0;
+      for (const hunk of f.hunks) {
+        for (const line of hunk.lines) {
+          if (line.kind === "add") additions += 1;
+          else if (line.kind === "del") deletions += 1;
+        }
+      }
+      return { file: f.file, additions, deletions };
+    });
+  }, [sortedArtifacts, patchFiles]);
+
   return (
-    <SubpageChrome title="工作树">
+    <SubpageChrome
+      title="工作树"
+      right={live ? <span className={styles.liveBadge}>实时同步中</span> : undefined}
+    >
       <div className={styles.layout}>
         <div className={styles.roster}>
           {team.map((member) => (
@@ -92,7 +129,29 @@ export default function WorktreePage() {
         </div>
         <div className={styles.main}>
           <div className={styles.fileList}>
-            {sortedArtifacts.length === 0 && <div className={styles.empty}>暂无文件</div>}
+            {sortedArtifacts.length === 0 && patchDerivedRows.length === 0 && (
+              <div className={styles.empty}>
+                {executing
+                  ? "工作树实时同步中,首个快照约 1 分钟内出现"
+                  : "暂无文件"}
+              </div>
+            )}
+            {patchDerivedRows.map((row) => (
+              <div
+                key={row.file}
+                role="button"
+                tabIndex={0}
+                data-testid="worktree-file-row"
+                className={`${styles.fileRow} ${
+                  selectedFile === row.file ? styles.fileRowActive : ""
+                }`}
+                onClick={() => setSelectedFile(row.file)}
+              >
+                <span className={styles.filePath}>{row.file}</span>
+                {row.additions > 0 && <span className={styles.additions}>+{row.additions}</span>}
+                {row.deletions > 0 && <span className={styles.deletions}>-{row.deletions}</span>}
+              </div>
+            ))}
             {sortedArtifacts.map((artifact) => (
               <div
                 key={artifact.id}
@@ -120,7 +179,11 @@ export default function WorktreePage() {
           </div>
           <div className={styles.diffView}>
             {!hasPatch && (
-              <div className={styles.noPatch}>该轮次无 diff 数据(旧版本执行)</div>
+              <div className={styles.noPatch}>
+                {executing
+                  ? "等待首个工作树快照,团队提交代码后自动出现"
+                  : "该轮次无 diff 数据(旧版本执行)"}
+              </div>
             )}
             {hasPatch && !selectedPatch && (
               <div className={styles.noPatch}>选择一个文件查看变更</div>

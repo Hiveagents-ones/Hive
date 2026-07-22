@@ -3,6 +3,8 @@ import type { CollabMessage } from "@/api/collab";
 export interface TimelineRound {
   round: number;
   title: string;
+  /** Phase key of the group ("" for legacy innerRoundNumber grouping). */
+  phase: string;
   items: CollabMessage[];
 }
 
@@ -24,8 +26,67 @@ const PHASE_TOPICS: Record<string, string> = {
 };
 
 /** Map a non-empty phase value to its display topic; unmapped phases fall back to "讨论". */
-function phaseTopic(phase: string): string {
+export function phaseTopic(phase: string): string {
   return PHASE_TOPICS[phase] ?? "讨论";
+}
+
+/**
+ * Phase group colors matching the lifecycle-redesign spec's replay page:
+ * neutral (kickoff) → working (synthesis) → conflict → resolved. Later
+ * consensus/planning phases inherit the "resolved" teal.
+ */
+const PHASE_COLORS: Record<string, string> = {
+  consensus_r1: "#808A80",
+  consensus_r2: "#D4A020",
+  consensus_r3: "#e32019",
+  consensus_r3_final: "#0da5aa",
+  consensus_r4: "#0da5aa",
+  planning: "#0da5aa",
+};
+
+const FALLBACK_PHASE_COLOR = "#808A80";
+
+/** Group accent color for a phase key; legacy/unknown phases get neutral grey. */
+export function phaseColor(phase: string): string {
+  return PHASE_COLORS[phase] ?? FALLBACK_PHASE_COLOR;
+}
+
+export interface KeyNodeMarker {
+  /** Message id of the decision event this marker represents. */
+  id: number;
+  /** Position on the playback track, 0..1 of total duration. */
+  ratio: number;
+  /** Accent color of the round the decision belongs to. */
+  color: string;
+  /** Short tooltip: round title. */
+  title: string;
+}
+
+/**
+ * Extract decision-tagged messages as playback-track markers.
+ *
+ * @param timeline - Result of buildTimeline.
+ * @returns `KeyNodeMarker[]` - one marker per decision message, positioned
+ *   by its timestamp ratio within the timeline span. Empty when the
+ *   timeline has no duration (0 or 1 message) — a marker position would be
+ *   meaningless.
+ */
+export function decisionMarkers(timeline: Timeline): KeyNodeMarker[] {
+  const duration = timeline.endMs - timeline.startMs;
+  if (duration <= 0) return [];
+  const markers: KeyNodeMarker[] = [];
+  for (const round of timeline.rounds) {
+    for (const item of round.items) {
+      if (item.tag !== "decision") continue;
+      markers.push({
+        id: item.id,
+        ratio: (Date.parse(item.createdAt) - timeline.startMs) / duration,
+        color: phaseColor(round.phase),
+        title: round.title,
+      });
+    }
+  }
+  return markers;
 }
 
 /**
@@ -86,6 +147,7 @@ export function buildTimeline(msgs: CollabMessage[]): Timeline {
     rounds = phaseOrder.map((phase, idx) => ({
       round: idx + 1,
       title: `第 ${idx + 1} 轮 · ${phaseTopic(phase)}`,
+      phase,
       items: phaseMap.get(phase) as CollabMessage[],
     }));
   } else {
@@ -104,6 +166,7 @@ export function buildTimeline(msgs: CollabMessage[]): Timeline {
       .map((round) => ({
         round,
         title: `第 ${round} 轮`,
+        phase: "",
         items: roundMap.get(round) as CollabMessage[],
       }));
   }

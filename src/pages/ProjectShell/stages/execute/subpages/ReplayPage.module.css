@@ -55,6 +55,47 @@
   background: #14c9c9;
 }
 
+.keyNode {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1.5px solid #fff;
+  pointer-events: none;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.legendLabel { font-size: 12px; color: #9cacc9; }
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #676d8d;
+}
+
+.legendDiamond {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.legendKeyNode { background: #0da5aa; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #dfe0e7; }
+
+.legendDivider { width: 1px; height: 14px; background: #f0f0f4; }
+
 .clock {
   font-family: ui-monospace, "SFMono-Regular", monospace;
   font-size: 12px;
@@ -85,6 +126,12 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
 .roundDiamond {
@@ -94,6 +141,17 @@
   transform: rotate(45deg);
   flex-shrink: 0;
 }
+
+.roundMeta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #9cacc9;
+}
+
+.roundChevron { flex-shrink: 0; }
 
 .roundTitle {
   font-size: 14px;

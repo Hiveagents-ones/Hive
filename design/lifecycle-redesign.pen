@@ -2926,7 +2926,7 @@
                                   "id": "dW8b3",
                                   "name": "t",
                                   "fill": "#212536",
-                                  "content": "前端 · 正方",
+                                  "content": "前端 Agent",
                                   "fontFamily": "Noto Sans SC",
                                   "fontSize": 13,
                                   "fontWeight": "600"
@@ -2937,7 +2937,7 @@
                               "type": "frame",
                               "id": "rnTnr",
                               "name": "pill",
-                              "fill": "#fbf1d9",
+                              "fill": "#e7f4f4",
                               "cornerRadius": 3,
                               "padding": [
                                 3,
@@ -2948,8 +2948,8 @@
                                   "type": "text",
                                   "id": "bijju",
                                   "name": "t",
-                                  "fill": "#D4A020",
-                                  "content": "发言中",
+                                  "fill": "#0da5aa",
+                                  "content": "详情",
                                   "fontFamily": "Noto Sans SC",
                                   "fontSize": 11,
                                   "fontWeight": "500"
@@ -3015,10 +3015,33 @@
                                   "id": "eLrSV",
                                   "name": "t",
                                   "fill": "#212536",
-                                  "content": "QA · 反方",
+                                  "content": "QA Agent",
                                   "fontFamily": "Noto Sans SC",
                                   "fontSize": 13,
                                   "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mZ4gp",
+                              "name": "pill",
+                              "fill": "#e7f4f4",
+                              "cornerRadius": 3,
+                              "padding": [
+                                3,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "s5ORQs",
+                                  "name": "t",
+                                  "fill": "#0da5aa",
+                                  "content": "详情",
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
                                 }
                               ]
                             }
@@ -3083,7 +3106,7 @@
                       "fill": "#676d8d",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "综合双方观点:移动端采用横向滑动并保留分类锚点,兼顾首屏空间与可发现性。产品已提供用户动线依据,预计 3 分钟内达成结论。",
+                      "content": "综合各位成员观点:移动端采用横向滑动并保留分类锚点,兼顾首屏空间与可发现性。产品已提供用户动线依据,预计 3 分钟内达成结论。",
                       "lineHeight": 1.7,
                       "fontFamily": "Noto Sans SC",
                       "fontSize": 14,
@@ -7829,6 +7852,66 @@
                       "name": "sp",
                       "width": "fill_container",
                       "height": 1
+                    },
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "yGMQT",
+                      "layoutPosition": "absolute",
+                      "x": 60,
+                      "y": -3,
+                      "name": "keynode",
+                      "fill": "#808A80",
+                      "width": 8,
+                      "height": 8,
+                      "stroke": "#FFFFFF",
+                      "strokeWidth": 1.5,
+                      "strokeAlignment": "outer"
+                    },
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "i06IsV",
+                      "layoutPosition": "absolute",
+                      "x": 250,
+                      "y": -3,
+                      "name": "keynode",
+                      "fill": "#D4A020",
+                      "width": 8,
+                      "height": 8,
+                      "stroke": "#FFFFFF",
+                      "strokeWidth": 1.5,
+                      "strokeAlignment": "outer"
+                    },
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "bpqvR",
+                      "layoutPosition": "absolute",
+                      "x": 480,
+                      "y": -3,
+                      "name": "keynode",
+                      "fill": "#e32019",
+                      "width": 8,
+                      "height": 8,
+                      "stroke": "#FFFFFF",
+                      "strokeWidth": 1.5,
+                      "strokeAlignment": "outer"
+                    },
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "N5TYf",
+                      "layoutPosition": "absolute",
+                      "x": 640,
+                      "y": -3,
+                      "name": "keynode",
+                      "fill": "#0da5aa",
+                      "width": 8,
+                      "height": 8,
+                      "stroke": "#FFFFFF",
+                      "strokeWidth": 1.5,
+                      "strokeAlignment": "outer"
                     }
                   ]
                 },
@@ -7872,6 +7955,177 @@
             },
             {
               "type": "frame",
+              "id": "canv2",
+              "name": "PhaseLegend",
+              "width": "fill_container",
+              "gap": 16,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "c1FH0v",
+                  "name": "ll",
+                  "fill": "#9cacc9",
+                  "content": "阶段",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "Ne4b9",
+                  "name": "lg_发起讨论",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "MNzRk",
+                      "name": "d",
+                      "fill": "#808A80",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "KVJp7",
+                      "name": "t",
+                      "fill": "#676d8d",
+                      "content": "发起讨论",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BRExp",
+                  "name": "lg_方案评估",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "l4oRR",
+                      "name": "d",
+                      "fill": "#D4A020",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "ka1ul",
+                      "name": "t",
+                      "fill": "#676d8d",
+                      "content": "方案评估",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "y6TJ9m",
+                  "name": "lg_分歧与权衡",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "TzmmX",
+                      "name": "d",
+                      "fill": "#e32019",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "x7Pb7m",
+                      "name": "t",
+                      "fill": "#676d8d",
+                      "content": "分歧与权衡",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "PR9fO",
+                  "name": "lg_达成共识",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "T37EAT",
+                      "name": "d",
+                      "fill": "#0da5aa",
+                      "width": 8,
+                      "height": 8
+                    },
+                    {
+                      "type": "text",
+                      "id": "sQDoV",
+                      "name": "t",
+                      "fill": "#676d8d",
+                      "content": "达成共识",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "fkDrF",
+                  "name": "div",
+                  "fill": "#E6E7EC",
+                  "width": 1,
+                  "height": 14
+                },
+                {
+                  "type": "frame",
+                  "id": "sqQYb",
+                  "name": "lg_key",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "cornerRadius": 4,
+                      "id": "drjDq",
+                      "name": "d",
+                      "fill": "#0da5aa",
+                      "width": 8,
+                      "height": 8,
+                      "stroke": "#FFFFFF",
+                      "strokeWidth": 1.5,
+                      "strokeAlignment": "outer"
+                    },
+                    {
+                      "type": "text",
+                      "id": "f1847",
+                      "name": "t",
+                      "fill": "#676d8d",
+                      "content": "关键决策节点",
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
               "id": "WINlP",
               "name": "Timeline",
               "width": "fill_container",
@@ -7898,45 +8152,87 @@
                         6,
                         0
                       ],
+                      "justifyContent": "space_between",
                       "alignItems": "center",
                       "children": [
                         {
                           "type": "frame",
-                          "id": "qPsuG",
-                          "name": "rail",
-                          "width": 14,
-                          "justifyContent": "center",
+                          "id": "D8k7DT",
+                          "name": "hl",
+                          "gap": 12,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "rectangle",
-                              "cornerRadius": 2,
-                              "id": "TdRlV",
-                              "name": "node",
-                              "rotation": 45,
+                              "type": "frame",
+                              "id": "qPsuG",
+                              "name": "rail",
+                              "width": 14,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 2,
+                                  "id": "TdRlV",
+                                  "name": "node",
+                                  "rotation": 45,
+                                  "fill": "#808A80",
+                                  "width": 9,
+                                  "height": 9
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "LFjf6",
+                              "name": "gt",
                               "fill": "#212536",
-                              "width": 9,
-                              "height": 9
+                              "content": "第 1 轮 · 发起需求",
+                              "fontFamily": "Noto Serif SC",
+                              "fontSize": 14,
+                              "fontWeight": "500"
                             }
                           ]
                         },
                         {
-                          "type": "text",
-                          "id": "LFjf6",
-                          "name": "gt",
-                          "fill": "#212536",
-                          "content": "第 1 轮 · 发起需求",
-                          "fontFamily": "Noto Serif SC",
-                          "fontSize": 14,
-                          "fontWeight": "500"
+                          "type": "frame",
+                          "id": "qnIt3",
+                          "name": "hr",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "SJIIR",
+                              "name": "cnt",
+                              "fill": "#9cacc9",
+                              "content": "2 条 · 已折叠",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "QJVoC",
+                              "name": "chev",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "#9cacc9"
+                            }
+                          ]
                         }
                       ]
                     },
                     {
                       "type": "frame",
                       "id": "PTxnc",
+                      "x": 0,
+                      "y": 0,
                       "name": "Ev0_0",
-                      "width": "fill_container",
+                      "enabled": false,
+                      "width": 1360,
                       "gap": 12,
                       "children": [
                         {
@@ -8054,8 +8350,11 @@
                     {
                       "type": "frame",
                       "id": "Yw6Tf",
+                      "x": 0,
+                      "y": 44,
                       "name": "Ev0_1",
-                      "width": "fill_container",
+                      "enabled": false,
+                      "width": 1360,
                       "gap": 12,
                       "children": [
                         {
@@ -8197,37 +8496,76 @@
                         6,
                         0
                       ],
+                      "justifyContent": "space_between",
                       "alignItems": "center",
                       "children": [
                         {
                           "type": "frame",
-                          "id": "PVTmA",
-                          "name": "rail",
-                          "width": 14,
-                          "justifyContent": "center",
+                          "id": "I7YL9",
+                          "name": "hl",
+                          "gap": 12,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "rectangle",
-                              "cornerRadius": 2,
-                              "id": "tJD8Y",
-                              "name": "node",
-                              "rotation": 45,
+                              "type": "frame",
+                              "id": "PVTmA",
+                              "name": "rail",
+                              "width": 14,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 2,
+                                  "id": "tJD8Y",
+                                  "name": "node",
+                                  "rotation": 45,
+                                  "fill": "#D4A020",
+                                  "width": 9,
+                                  "height": 9
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "KVUph",
+                              "name": "gt",
                               "fill": "#212536",
-                              "width": 9,
-                              "height": 9
+                              "content": "第 2 轮 · 方案评估",
+                              "fontFamily": "Noto Serif SC",
+                              "fontSize": 14,
+                              "fontWeight": "500"
                             }
                           ]
                         },
                         {
-                          "type": "text",
-                          "id": "KVUph",
-                          "name": "gt",
-                          "fill": "#212536",
-                          "content": "第 2 轮 · 方案评估",
-                          "fontFamily": "Noto Serif SC",
-                          "fontSize": 14,
-                          "fontWeight": "500"
+                          "type": "frame",
+                          "id": "zCTdW",
+                          "name": "hr",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "qikXi",
+                              "name": "cnt",
+                              "fill": "#9cacc9",
+                              "content": "3 条",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "i4Q93",
+                              "name": "chev",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "chevron-up",
+                              "library": "lucide",
+                              "fill": "#9cacc9"
+                            }
+                          ]
                         }
                       ]
                     },
@@ -8615,37 +8953,76 @@
                         6,
                         0
                       ],
+                      "justifyContent": "space_between",
                       "alignItems": "center",
                       "children": [
                         {
                           "type": "frame",
-                          "id": "c1ahRm",
-                          "name": "rail",
-                          "width": 14,
-                          "justifyContent": "center",
+                          "id": "JrVgS",
+                          "name": "hl",
+                          "gap": 12,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "rectangle",
-                              "cornerRadius": 2,
-                              "id": "WIFLB",
-                              "name": "node",
-                              "rotation": 45,
+                              "type": "frame",
+                              "id": "c1ahRm",
+                              "name": "rail",
+                              "width": 14,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 2,
+                                  "id": "WIFLB",
+                                  "name": "node",
+                                  "rotation": 45,
+                                  "fill": "#e32019",
+                                  "width": 9,
+                                  "height": 9
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "UnzTF",
+                              "name": "gt",
                               "fill": "#212536",
-                              "width": 9,
-                              "height": 9
+                              "content": "第 3 轮 · 分歧与权衡",
+                              "fontFamily": "Noto Serif SC",
+                              "fontSize": 14,
+                              "fontWeight": "500"
                             }
                           ]
                         },
                         {
-                          "type": "text",
-                          "id": "UnzTF",
-                          "name": "gt",
-                          "fill": "#212536",
-                          "content": "第 3 轮 · 分歧与权衡",
-                          "fontFamily": "Noto Serif SC",
-                          "fontSize": 14,
-                          "fontWeight": "500"
+                          "type": "frame",
+                          "id": "D5QT0",
+                          "name": "hr",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "idFpl",
+                              "name": "cnt",
+                              "fill": "#9cacc9",
+                              "content": "3 条",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "Gav0s",
+                              "name": "chev",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "chevron-up",
+                              "library": "lucide",
+                              "fill": "#9cacc9"
+                            }
+                          ]
                         }
                       ]
                     },
@@ -9033,37 +9410,76 @@
                         6,
                         0
                       ],
+                      "justifyContent": "space_between",
                       "alignItems": "center",
                       "children": [
                         {
                           "type": "frame",
-                          "id": "diTf9",
-                          "name": "rail",
-                          "width": 14,
-                          "justifyContent": "center",
+                          "id": "t0cjC",
+                          "name": "hl",
+                          "gap": 12,
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "rectangle",
-                              "cornerRadius": 2,
-                              "id": "wsw22",
-                              "name": "node",
-                              "rotation": 45,
+                              "type": "frame",
+                              "id": "diTf9",
+                              "name": "rail",
+                              "width": 14,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "cornerRadius": 2,
+                                  "id": "wsw22",
+                                  "name": "node",
+                                  "rotation": 45,
+                                  "fill": "#0da5aa",
+                                  "width": 9,
+                                  "height": 9
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "Q1MyQO",
+                              "name": "gt",
                               "fill": "#212536",
-                              "width": 9,
-                              "height": 9
+                              "content": "第 4 轮 · 达成共识",
+                              "fontFamily": "Noto Serif SC",
+                              "fontSize": 14,
+                              "fontWeight": "500"
                             }
                           ]
                         },
                         {
-                          "type": "text",
-                          "id": "Q1MyQO",
-                          "name": "gt",
-                          "fill": "#212536",
-                          "content": "第 4 轮 · 达成共识",
-                          "fontFamily": "Noto Serif SC",
-                          "fontSize": 14,
-                          "fontWeight": "500"
+                          "type": "frame",
+                          "id": "EMBKv",
+                          "name": "hr",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "G9Qdc",
+                              "name": "cnt",
+                              "fill": "#9cacc9",
+                              "content": "3 条",
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "QcBWN",
+                              "name": "chev",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "chevron-up",
+                              "library": "lucide",
+                              "fill": "#9cacc9"
+                            }
+                          ]
                         }
                       ]
                     },
@@ -11518,6 +11934,556 @@
                   ]
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "WKnxl",
+      "x": 4680,
+      "y": 1243,
+      "name": "组件/圆桌卡-已结束态",
+      "width": 1360,
+      "fill": "#f0f0f4",
+      "cornerRadius": 3,
+      "layout": "vertical",
+      "gap": 12,
+      "padding": [
+        20,
+        24
+      ],
+      "children": [
+        {
+          "type": "frame",
+          "id": "yLCdu",
+          "name": "rt4h",
+          "width": "fill_container",
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "m4LhR",
+              "name": "rt4hl",
+              "gap": 10,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "DbEZg",
+                  "name": "rt4d",
+                  "fill": "#0da5aa",
+                  "width": 8,
+                  "height": 8
+                },
+                {
+                  "type": "text",
+                  "id": "aXB2O",
+                  "name": "rt4t",
+                  "fill": "#212536",
+                  "content": "圆桌会议已结束 · 共 6 轮",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "tKUit",
+              "name": "rt4go",
+              "fill": "#0da5aa",
+              "content": "查看回放 →",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 13,
+              "fontWeight": "500"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "T7wvES",
+          "name": "ParticipantsRow",
+          "width": "fill_container",
+          "gap": 8,
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "nAKCE",
+              "name": "prLabel",
+              "fill": "#9cacc9",
+              "content": "参与讨论",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "OXqpm",
+              "name": "chip_产品",
+              "fill": "#FFFFFF",
+              "cornerRadius": 3,
+              "gap": 6,
+              "padding": [
+                4,
+                10
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "cDAZl",
+                  "name": "d",
+                  "fill": "#0da5aa",
+                  "width": 7,
+                  "height": 7
+                },
+                {
+                  "type": "text",
+                  "id": "LVj8D",
+                  "name": "t",
+                  "fill": "#212536",
+                  "content": "产品",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "j6MKn",
+              "name": "chip_UX",
+              "fill": "#FFFFFF",
+              "cornerRadius": 3,
+              "gap": 6,
+              "padding": [
+                4,
+                10
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "Kt6E9",
+                  "name": "d",
+                  "fill": "#808A80",
+                  "width": 7,
+                  "height": 7
+                },
+                {
+                  "type": "text",
+                  "id": "q2qVD",
+                  "name": "t",
+                  "fill": "#212536",
+                  "content": "UX",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "x9uTF",
+              "name": "chip_前端",
+              "fill": "#FFFFFF",
+              "cornerRadius": 3,
+              "gap": 6,
+              "padding": [
+                4,
+                10
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "i1i6A",
+                  "name": "d",
+                  "fill": "#D4A020",
+                  "width": 7,
+                  "height": 7
+                },
+                {
+                  "type": "text",
+                  "id": "Z5NwX5",
+                  "name": "t",
+                  "fill": "#212536",
+                  "content": "前端",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "SDscN",
+              "name": "chip_QA",
+              "fill": "#FFFFFF",
+              "cornerRadius": 3,
+              "gap": 6,
+              "padding": [
+                4,
+                10
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "q2DO7",
+                  "name": "d",
+                  "fill": "#e32019",
+                  "width": 7,
+                  "height": 7
+                },
+                {
+                  "type": "text",
+                  "id": "A5ATuh",
+                  "name": "t",
+                  "fill": "#212536",
+                  "content": "QA",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "r9xNG",
+          "x": 24,
+          "y": 89,
+          "name": "ViewpointsRow",
+          "enabled": false,
+          "width": 1312,
+          "gap": 12,
+          "children": [
+            {
+              "type": "frame",
+              "id": "V1fWr",
+              "name": "view_前端",
+              "width": "fill_container",
+              "fill": "#FFFFFF",
+              "cornerRadius": 3,
+              "layout": "vertical",
+              "gap": 8,
+              "padding": [
+                14,
+                16
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "It6l7",
+                  "name": "vh",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "G8XT8",
+                      "name": "vhl",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "crHkb",
+                          "name": "d",
+                          "fill": "#D4A020",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "text",
+                          "id": "Vn3u3",
+                          "name": "t",
+                          "fill": "#212536",
+                          "content": "前端 Agent",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b73jZx",
+                      "name": "pill",
+                      "fill": "#e7f4f4",
+                      "cornerRadius": 3,
+                      "padding": [
+                        3,
+                        8
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "fnG4b",
+                          "name": "t",
+                          "fill": "#0da5aa",
+                          "content": "详情",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "olWkY",
+                  "name": "body",
+                  "fill": "#676d8d",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "主张移动端菜单改为横向滑动:减少纵向占用,首屏能露出更多内容,操作贴合拇指热区。",
+                  "lineHeight": 1.6,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "csZUw",
+              "name": "view_QA",
+              "width": "fill_container",
+              "fill": "#FFFFFF",
+              "cornerRadius": 3,
+              "layout": "vertical",
+              "gap": 8,
+              "padding": [
+                14,
+                16
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ugIca",
+                  "name": "vh",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "O1x7S0",
+                      "name": "vhl",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "CMBdy",
+                          "name": "d",
+                          "fill": "#e32019",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "text",
+                          "id": "q793Q",
+                          "name": "t",
+                          "fill": "#212536",
+                          "content": "QA Agent",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 13,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "e7OfQ",
+                      "name": "pill",
+                      "fill": "#e7f4f4",
+                      "cornerRadius": 3,
+                      "padding": [
+                        3,
+                        8
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "vDagf",
+                          "name": "t",
+                          "fill": "#0da5aa",
+                          "content": "详情",
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "S15Rf",
+                  "name": "body",
+                  "fill": "#676d8d",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "担心低端机型横向滑动易误触,分类超过 8 项时可发现性下降,建议保留纵向并加锚点。",
+                  "lineHeight": 1.6,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Z6gdg6",
+          "name": "Moderator",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 6,
+          "children": [
+            {
+              "type": "frame",
+              "id": "Z6GzQS",
+              "name": "mh",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "ellipse",
+                  "id": "EX0s3",
+                  "name": "d",
+                  "fill": "#0da5aa",
+                  "width": 8,
+                  "height": 8
+                },
+                {
+                  "type": "text",
+                  "id": "MNUAZ",
+                  "name": "t",
+                  "fill": "#212536",
+                  "content": "AA 主持人 · 会议结论",
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 13,
+                  "fontWeight": "600"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "ojgK7",
+              "name": "mbody",
+              "fill": "#676d8d",
+              "textGrowth": "fixed-width",
+              "width": "fill_container",
+              "content": "最终结论:移动端菜单采用横向滑动并保留分类锚点,兼顾首屏空间与可发现性。相关任务已进入开发阶段。",
+              "lineHeight": 1.7,
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "dQN1u",
+          "name": "RoundProgress",
+          "width": "fill_container",
+          "gap": 12,
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "Zna1Z",
+              "name": "rpl",
+              "fill": "#9cacc9",
+              "content": "议题进度",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "TF8ll",
+              "name": "rpSegs",
+              "width": "fill_container",
+              "gap": 4,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "wbVZX",
+                  "name": "r1",
+                  "fill": "#0da5aa",
+                  "width": "fill_container",
+                  "height": 4
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "R6qNGF",
+                  "name": "r2",
+                  "fill": "#0da5aa",
+                  "width": "fill_container",
+                  "height": 4
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "E4zap",
+                  "name": "r3",
+                  "fill": "#0da5aa",
+                  "width": "fill_container",
+                  "height": 4
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "zEu4Z",
+                  "name": "r4",
+                  "fill": "#0da5aa",
+                  "width": "fill_container",
+                  "height": 4
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "hBEPC",
+                  "name": "r5",
+                  "fill": "#0da5aa",
+                  "width": "fill_container",
+                  "height": 4
+                },
+                {
+                  "type": "rectangle",
+                  "cornerRadius": 2,
+                  "id": "D5TCTk",
+                  "name": "r6",
+                  "fill": "#0da5aa",
+                  "width": "fill_container",
+                  "height": 4
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "WTPiy",
+              "name": "rpr",
+              "fill": "#676d8d",
+              "content": "已达成 6 项共识",
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 12,
+              "fontWeight": "normal"
             }
           ]
         }

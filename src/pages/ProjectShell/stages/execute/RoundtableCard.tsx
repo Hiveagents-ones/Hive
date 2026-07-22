@@ -4,6 +4,7 @@ import { listCollaborations, type CollabMessage } from "@/api/collab";
 import type { CollaborationEvent } from "@/api/execution";
 import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import { humanizeCollabContent } from "./collabText";
+import { phaseToSegment } from "./TrustHeader";
 import { useAgentNames, resolveAgentName } from "./useAgentNames";
 import styles from "./RoundtableCard.module.css";
 
@@ -58,6 +59,8 @@ export interface RoundtableCardProps {
   projectId: number | string;
   latestRealtime: CollaborationEvent | null;
   replayHref: string;
+  /** Current round phase; past the consensus segment the card renders its concluded state. */
+  phase?: string;
 }
 
 /**
@@ -67,7 +70,7 @@ export interface RoundtableCardProps {
  * up to two viewpoint sub-cards, an AA moderator region, and a topic
  * progress bar. Hides itself entirely when there is no data at all.
  */
-export default function RoundtableCard({ projectId, latestRealtime, replayHref }: RoundtableCardProps) {
+export default function RoundtableCard({ projectId, latestRealtime, replayHref, phase = "" }: RoundtableCardProps) {
   const [backfill, setBackfill] = useState<CollabMessage[]>([]);
   const [detailMessage, setDetailMessage] = useState<UnifiedMessage | null>(null);
   const agentNames = useAgentNames(String(projectId));
@@ -159,23 +162,29 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
   if (merged.length === 0) return null;
 
   const hasPhase = maxPhaseIndex > 0;
+  const concluded = phaseToSegment(phase) > 0;
+  const roundSuffix = hasPhase
+    ? concluded
+      ? ` · 共 ${maxPhaseIndex} 轮`
+      : ` · 第 ${maxPhaseIndex} / ${TOTAL_PHASES} 轮`
+    : legacyRoundNumber != null
+      ? concluded
+        ? ` · 共 ${legacyRoundNumber} 轮`
+        : ` · 第 ${legacyRoundNumber} 轮`
+      : "";
 
   return (
     <div className={styles.card}>
       <div className={styles.header}>
         <span className={styles.headerLeft}>
-          <span className={styles.dot} />
+          <span className={concluded ? styles.dotConcluded : styles.dot} />
           <span className={styles.title}>
-            圆桌会议进行中
-            {hasPhase
-              ? ` · 第 ${maxPhaseIndex} / ${TOTAL_PHASES} 轮`
-              : legacyRoundNumber != null
-                ? ` · 第 ${legacyRoundNumber} 轮`
-                : ""}
+            {concluded ? "圆桌会议已结束" : "圆桌会议进行中"}
+            {roundSuffix}
           </span>
         </span>
         <Link to={replayHref} className={styles.link}>
-          旁听全程 →
+          {concluded ? "查看回放 →" : "旁听全程 →"}
         </Link>
       </div>
 
@@ -193,7 +202,7 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
         </div>
       )}
 
-      {viewpoints.length > 0 && (
+      {!concluded && viewpoints.length > 0 && (
         <div className={styles.viewpointsRow}>
           {viewpoints.map((v) => {
             const participantIndex = participants.indexOf(v.agent);
@@ -226,7 +235,9 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
         <div className={styles.managerRegion}>
           <div className={styles.managerHeader}>
             <span className={styles.managerDot} />
-            <span className={styles.managerTitle}>AA 主持人 · 正在归纳</span>
+            <span className={styles.managerTitle}>
+              {concluded ? "AA 主持人 · 会议结论" : "AA 主持人 · 正在归纳"}
+            </span>
           </div>
           <MarkdownText className={styles.managerBody} text={managerMessage.content} />
         </div>
@@ -238,8 +249,9 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
           <div className={styles.progressBars}>
             {Array.from({ length: TOTAL_PHASES }, (_, i) => {
               const step = i + 1;
-              const segClass =
-                step < maxPhaseIndex
+              const segClass = concluded
+                ? styles.progressDone
+                : step < maxPhaseIndex
                   ? styles.progressDone
                   : step === maxPhaseIndex
                     ? styles.progressCurrent
@@ -248,7 +260,11 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref }
             })}
           </div>
           <span className={styles.progressLabel}>
-            {decisionCount > 0 ? `已达成 ${decisionCount} 项共识` : "讨论进行中"}
+            {decisionCount > 0
+              ? `已达成 ${decisionCount} 项共识`
+              : concluded
+                ? "会议已结束"
+                : "讨论进行中"}
           </span>
         </div>
       )}

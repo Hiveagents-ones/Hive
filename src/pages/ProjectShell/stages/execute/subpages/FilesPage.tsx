@@ -45,11 +45,22 @@ export default function FilesPage() {
   }, [lifecycle, projectId]);
 
   const roundId = lifecycle?.round?.id;
+  const executing = lifecycle?.stage === "execute";
 
   useEffect(() => {
     if (!roundId) return;
     void getExecutionArtifacts(roundId).then(setArtifacts);
   }, [roundId]);
+
+  // Artifacts only land at round end — while executing, poll so the list
+  // flips from the guidance empty-state to real files without a reload.
+  useEffect(() => {
+    if (!roundId || !executing) return;
+    const timer = setInterval(() => {
+      void getExecutionArtifacts(roundId).then(setArtifacts);
+    }, 45_000);
+    return () => clearInterval(timer);
+  }, [roundId, executing]);
 
   const dirTree = useMemo(() => buildDirTree(artifacts), [artifacts]);
 
@@ -112,7 +123,23 @@ export default function FilesPage() {
           ))}
         </div>
         <div className={styles.list}>
-          {filteredArtifacts.length === 0 && <div className={styles.empty}>暂无文件</div>}
+          {filteredArtifacts.length === 0 && (
+            <div className={styles.empty}>
+              {executing ? (
+                <>
+                  产出文件将在本轮完成后生成
+                  {projectId && (
+                    <>
+                      ,执行中可
+                      <Link to={`/project/${projectId}/worktree`}>在工作树查看实时改动</Link>
+                    </>
+                  )}
+                </>
+              ) : (
+                "暂无文件"
+              )}
+            </div>
+          )}
           {filteredArtifacts.map((artifact) => (
             <div key={artifact.id} className={styles.row} data-testid="artifact-row">
               <span className={styles.fileIcon}>📄</span>

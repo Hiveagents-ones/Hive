@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { fetchCollaborationsPage, type CollabMessage } from "@/api/collab";
 import { MarkdownText } from "@/components/MarkdownText/MarkdownText";
 import { humanizeCollabContent } from "../collabText";
 import { useAgentNames, resolveAgentName } from "../useAgentNames";
-import { buildTimeline, playheadIndex } from "./replayTimeline";
+import {
+  buildTimeline,
+  decisionMarkers,
+  phaseColor,
+  phaseTopic,
+  playheadIndex,
+} from "./replayTimeline";
 import SubpageChrome from "./SubpageChrome";
 import styles from "./ReplayPage.module.css";
 
@@ -78,6 +85,7 @@ export default function ReplayPage() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
   const [offsetMs, setOffsetMs] = useState(0);
+  const [collapsedRounds, setCollapsedRounds] = useState<ReadonlySet<number>>(new Set());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -86,12 +94,48 @@ export default function ReplayPage() {
       setMessages(msgs);
       setTruncated(wasTruncated);
       setFetchError(error);
+      // Default view = the latest state: playhead parked at the end (all
+      // messages revealed) and only the newest round expanded.
+      const loaded = buildTimeline(msgs);
+      setOffsetMs(Math.max(0, loaded.endMs - loaded.startMs));
+      setCollapsedRounds(new Set(loaded.rounds.slice(0, -1).map((r) => r.round)));
     });
   }, [projectId]);
 
   const timeline = useMemo(() => buildTimeline(messages), [messages]);
   const flatMessages = useMemo(() => timeline.rounds.flatMap((r) => r.items), [timeline]);
   const durationMs = Math.max(0, timeline.endMs - timeline.startMs);
+  const markers = useMemo(() => decisionMarkers(timeline), [timeline]);
+
+  // Unique (color, topic) pairs of the phases actually present, in round order.
+  const legendPhases = useMemo(() => {
+    const seen = new Set<string>();
+    const result: { color: string; label: string }[] = [];
+    for (const round of timeline.rounds) {
+      if (!round.phase) continue;
+      const color = phaseColor(round.phase);
+      const label = phaseTopic(round.phase);
+      const key = `${color}:${label}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({ color, label });
+    }
+    return result;
+  }, [timeline.rounds]);
+
+  // Accordion behavior: expanding a round collapses every other round;
+  // collapsing the open round is allowed (all groups closed).
+  const toggleRound = useCallback(
+    (round: number) => {
+      setCollapsedRounds((prev) => {
+        if (prev.has(round)) {
+          return new Set(timeline.rounds.filter((r) => r.round !== round).map((r) => r.round));
+        }
+        return new Set([...prev, round]);
+      });
+    },
+    [timeline.rounds],
+  );
 
   useEffect(() => {
     if (!playing) {
@@ -146,7 +190,7 @@ export default function ReplayPage() {
 
   return (
     <SubpageChrome
-      title="旁听全程"
+      title="完整日志"
       right={
         <span className={styles.roundIndicator}>
           决策回放 · 第 {timeline.rounds.length === 0 ? 0 : currentRoundIdx + 1}/{timeline.rounds.length} 轮
@@ -159,13 +203,26 @@ export default function ReplayPage() {
           type="button"
           className={styles.playButton}
           data-testid="replay-play-toggle"
-          onClick={() => setPlaying((p) => !p)}
+          onClick={() => {
+            // Pressing play while parked at the end restarts from the top.
+            if (!playing && durationMs > 0 && offsetMs >= durationMs) setOffsetMs(0);
+            setPlaying((p) => !p);
+          }}
           disabled={flatMessages.length === 0}
         >
           {playing ? "⏸" : "▶"}
         </button>
         <div className={styles.track} data-testid="replay-track" onClick={handleSeek}>
           <div className={styles.trackFilled} style={{ width: `${progressRatio * 100}%` }} />
+          {markers.map((marker) => (
+            <span
+              key={marker.id}
+              data-testid="replay-keynode"
+              className={styles.keyNode}
+              style={{ left: `${marker.ratio * 100}%`, background: marker.color }}
+              title={`关键决策 · ${marker.title}`}
+            />
+          ))}
         </div>
         <span className={styles.clock}>
           {formatClock(offsetMs)} / {formatClock(durationMs)}
@@ -175,6 +232,27 @@ export default function ReplayPage() {
         </button>
       </div>
 
+      {legendPhases.length > 0 && (
+        <div className={styles.legend}>
+          <span className={styles.legendLabel}>阶段</span>
+          {legendPhases.map((p) => (
+            <span key={`${p.color}:${p.label}`} className={styles.legendItem}>
+              <span className={styles.legendDiamond} style={{ background: p.color }} />
+              {p.label}
+            </span>
+          ))}
+          {markers.length > 0 && (
+            <>
+              <span className={styles.legendDivider} />
+              <span className={styles.legendItem}>
+                <span className={`${styles.legendDiamond} ${styles.legendKeyNode}`} />
+                关键决策节点
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
       {flatMessages.length === 0 && (
         <div className={styles.empty}>
           {fetchError ? "加载协作记录失败" : "暂无协作记录"}
@@ -182,13 +260,32 @@ export default function ReplayPage() {
       )}
 
       <div className={styles.body}>
-        {timeline.rounds.map((round) => (
+        {timeline.rounds.map((round) => {
+          const isCollapsed = collapsedRounds.has(round.round);
+          return (
           <div key={round.round} className={styles.roundSection}>
-            <div className={styles.roundHeader}>
-              <span className={styles.roundDiamond} />
+            <button
+              type="button"
+              className={styles.roundHeader}
+              data-testid="replay-round-toggle"
+              onClick={() => toggleRound(round.round)}
+              aria-expanded={!isCollapsed}
+            >
+              <span
+                className={styles.roundDiamond}
+                style={{ background: phaseColor(round.phase) }}
+              />
               <span className={styles.roundTitle}>{round.title}</span>
-            </div>
-            {round.items.map((item) => {
+              <span className={styles.roundMeta}>
+                {isCollapsed ? `${round.items.length} 条 · 已折叠` : `${round.items.length} 条`}
+                {isCollapsed ? (
+                  <ChevronRight size={14} className={styles.roundChevron} />
+                ) : (
+                  <ChevronDown size={14} className={styles.roundChevron} />
+                )}
+              </span>
+            </button>
+            {!isCollapsed && round.items.map((item) => {
               const globalIdx = flatMessages.indexOf(item);
               const revealed = globalIdx < visibleCount;
               const humanized = humanizeCollabContent(item.content);
@@ -220,7 +317,8 @@ export default function ReplayPage() {
               );
             })}
           </div>
-        ))}
+          );
+        })}
       </div>
     </SubpageChrome>
   );

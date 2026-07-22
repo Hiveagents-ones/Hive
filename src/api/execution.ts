@@ -596,8 +596,12 @@ export async function getExecutionStatus(roundId: string): Promise<ExecutionStat
 /**
  * Get the unified diff patch for an execution round
  */
-export async function getRoundPatch(roundId: string): Promise<{ patch: string }> {
-  const response = await apiClient.get<{ patch: string }>(`/execution/rounds/${roundId}/patch/`);
+export async function getRoundPatch(
+  roundId: string,
+): Promise<{ patch: string; live?: boolean }> {
+  const response = await apiClient.get<{ patch: string; live?: boolean }>(
+    `/execution/rounds/${roundId}/patch/`,
+  );
   return response.data;
 }
 

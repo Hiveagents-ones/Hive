@@ -287,6 +287,7 @@ export default function ExecuteStage({
         projectId={projectId}
         latestRealtime={latestCollab}
         replayHref={`/project/${projectId}/replay`}
+        phase={trust?.phase ?? ""}
       />
       <div className={styles.feed}>
         <p className={styles.feedLabel}>团队动态</p>

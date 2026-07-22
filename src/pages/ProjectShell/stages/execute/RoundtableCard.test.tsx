@@ -14,10 +14,18 @@ import RoundtableCard from "./RoundtableCard";
 import { listCollaborations } from "@/api/collab";
 import { getProjectTeam } from "@/api/project";
 
-function renderCard(latestRealtime: Parameters<typeof RoundtableCard>[0]["latestRealtime"] = null) {
+function renderCard(
+  latestRealtime: Parameters<typeof RoundtableCard>[0]["latestRealtime"] = null,
+  phase = "",
+) {
   return render(
     <MemoryRouter>
-      <RoundtableCard projectId="7" latestRealtime={latestRealtime} replayHref="/project/7/replay" />
+      <RoundtableCard
+        projectId="7"
+        latestRealtime={latestRealtime}
+        replayHref="/project/7/replay"
+        phase={phase}
+      />
     </MemoryRouter>,
   );
 }
@@ -113,6 +121,30 @@ describe("RoundtableCard", () => {
     expect(await screen.findByText("圆桌会议进行中 · 第 2 / 6 轮")).toBeInTheDocument();
     expect(screen.getByText("议题进度")).toBeInTheDocument();
     expect(screen.getByText("已达成 1 项共识")).toBeInTheDocument();
+  });
+
+  it("renders concluded state when phase is past the consensus segment", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 2, content: "达成一致意见", tag: "decision", agentNo: "后端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:02:00.000Z", phase: "consensus_r2" },
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z", phase: "consensus_r1" },
+    ]);
+    renderCard(null, "executing");
+
+    expect(await screen.findByText("圆桌会议已结束 · 共 2 轮")).toBeInTheDocument();
+    expect(screen.getByText("查看回放 →")).toBeInTheDocument();
+    expect(screen.getByText("已达成 1 项共识")).toBeInTheDocument();
+    // Viewpoint sub-cards are hidden once the roundtable is over.
+    expect(screen.queryByText("普通讨论内容")).not.toBeInTheDocument();
+  });
+
+  it("stays in in-progress state during consensus phases", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 1, content: "普通讨论内容", tag: "discussion", agentNo: "前端 Agent", innerRoundNumber: 1, createdAt: "2026-07-18T01:00:00.000Z", phase: "consensus_r1" },
+    ]);
+    renderCard(null, "consensus_r1");
+
+    expect(await screen.findByText("圆桌会议进行中 · 第 1 / 6 轮")).toBeInTheDocument();
+    expect(screen.getByText("旁听全程 →")).toBeInTheDocument();
   });
 
   it("shows '讨论进行中' when no decision-tagged messages exist yet", async () => {

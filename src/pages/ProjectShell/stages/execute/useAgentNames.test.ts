@@ -69,8 +69,20 @@ describe("resolveAgentName", () => {
     expect(resolveAgentName(map, "aa")).toBe("AA 主持人");
   });
 
-  it("falls back to the original agentNo when nothing matches", () => {
-    expect(resolveAgentName(map, "unknown-agent-99")).toBe("unknown-agent-99");
+  it("does not prefix-match across a segment boundary", () => {
+    const wide = { "agent-10-11-abcdef": "王五", ...map };
+    expect(resolveAgentName(wide, "agent-10-1")).toBe("李四");
+    expect(resolveAgentName(wide, "agent-10-11")).toBe("王五");
+  });
+
+  it("de-hashes an unresolved runtime id instead of showing it raw", () => {
+    expect(resolveAgentName(map, "agent-12-3-b7c8d9")).toBe("Agent 12-3");
+    expect(resolveAgentName(map, "agent-7-2")).toBe("Agent 7-2");
+  });
+
+  it("returns non-runtime-id strings (already display names) unchanged", () => {
+    expect(resolveAgentName(map, "前端 Agent")).toBe("前端 Agent");
+    expect(resolveAgentName(map, "unknown-role")).toBe("unknown-role");
   });
 
   it("falls back to the original agentNo for an empty input", () => {
