@@ -68,6 +68,44 @@
   color: #0da5aa;
   cursor: pointer;
 }
+.attachBtn {
+  border: none;
+  background: none;
+  font-size: 15px;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.attachBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.attachChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 16px;
+}
+.attachChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #212536;
+  background: #eef1f7;
+  border: 1px solid #cad3e4;
+  border-radius: 2px;
+  padding: 3px 8px;
+}
+.attachChipRemove {
+  border: none;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+  line-height: 1;
+}
 
 /* ---- PreviewCol ---- */
 .previewCol {

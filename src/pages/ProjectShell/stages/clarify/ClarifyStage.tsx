@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { uploadFile } from "@/api/file";
 import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { useChatStream } from "@/features/chat/useChatStream";
 import { useLaunchSequence } from "@/hooks/useLaunchSequence";
@@ -38,6 +39,30 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   const { send, isSending } = useChatStream();
   const launch = useLaunchSequence({ navigate });
   const [inputValue, setInputValue] = useState("");
+  // 待发送附件:先经 uploadFile 传到 S3/OSS 拿 file id,发送时随消息带上
+  const [pendingFiles, setPendingFiles] = useState<
+    { id: number; name: string }[]
+  >([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePickFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+    setUploading(true);
+    try {
+      for (const f of files) {
+        // 来源: src/api/file.ts:518 (uploadFile) / src/api/types.ts:353 (File.id)
+        const uploaded = await uploadFile(f);
+        setPendingFiles((prev) => [...prev, { id: uploaded.id, name: uploaded.name }]);
+      }
+    } catch (err) {
+      console.error("[ClarifyStage] 附件上传失败", err);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   useEffect(() => {
     if (conversationId != null) setConversationId(conversationId);
@@ -45,9 +70,11 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
 
   const handleSend = () => {
     const content = inputValue.trim();
-    if (!content || isSending) return;
+    if (!content || isSending || uploading) return;
     setInputValue("");
-    void send(content);
+    const fileIds = pendingFiles.map((f) => f.id);
+    setPendingFiles([]);
+    void send(content, fileIds.length ? fileIds : undefined);
   };
 
   const handleConfirm = async () => {
@@ -90,7 +117,43 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
             </div>
           )}
         </div>
+        {pendingFiles.length > 0 && (
+          <div className={styles.attachChips}>
+            {pendingFiles.map((f) => (
+              <span key={f.id} className={styles.attachChip}>
+                {f.name}
+                <button
+                  type="button"
+                  className={styles.attachChipRemove}
+                  aria-label={`移除附件 ${f.name}`}
+                  onClick={() =>
+                    setPendingFiles((prev) => prev.filter((p) => p.id !== f.id))
+                  }
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
         <div className={styles.chatInputBar}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            style={{ display: "none" }}
+            onChange={handlePickFiles}
+          />
+          <button
+            type="button"
+            className={styles.attachBtn}
+            disabled={uploading}
+            aria-label="添加附件"
+            title={uploading ? "上传中…" : "添加附件"}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {uploading ? "⋯" : "📎"}
+          </button>
           <input
             className={styles.chatInput}
             value={inputValue}

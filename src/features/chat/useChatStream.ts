@@ -19,7 +19,7 @@ export function useChatStream(_props: UseChatStreamProps = {} as UseChatStreamPr
   // same tick is picked up. Otherwise the closure captures the stale id from
   // the previous render and the first send after createConversation always
   // markError's out before reaching chatStream.
-  const send = useCallback(async (content: string) => {
+  const send = useCallback(async (content: string, fileIds?: number[]) => {
     const store = useChatStreamStore.getState();
     store.startSend(content);
 
@@ -30,7 +30,8 @@ export function useChatStream(_props: UseChatStreamProps = {} as UseChatStreamPr
     }
 
     try {
-      await chatStream(cid, content, buildEventRouter());
+      // 来源: src/api/conversation.ts:482-497 (chatStream 第 4 参 fileIds → file_ids)
+      await chatStream(cid, content, buildEventRouter(), fileIds);
     } catch (err) {
       store.markError(err instanceof Error ? err.message : String(err));
     }
