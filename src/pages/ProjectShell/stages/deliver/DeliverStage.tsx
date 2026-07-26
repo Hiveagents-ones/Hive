@@ -34,6 +34,8 @@ interface RawAcceptanceMap {
   checks: AcceptanceCheck[];
   recommendations: string[];
   user_experience: { score: number };
+  /** 后端确认熔断标记(round 800-3 起):要求先经用户确认却未确认的需求 id */
+  confirmation_blocked?: string[];
 }
 
 export interface DeliverStageProps {
@@ -118,9 +120,16 @@ export function DeliverStage({
       : [];
   const checksList = Array.isArray(acceptance?.checks) ? acceptance.checks : [];
 
+  const confirmationBlocked = Array.isArray(acceptance?.confirmation_blocked)
+    ? acceptance.confirmation_blocked
+    : [];
+  const isPartial = acceptance?.status === "partial";
+
   const statusText =
     mode === "deliver"
-      ? "交付完成"
+      ? isPartial
+        ? "部分完成 · 存在未达标项"
+        : "交付完成"
       : acceptance
         ? "验收完成,等待你确认"
         : "自动验收中";
@@ -136,6 +145,13 @@ export function DeliverStage({
       {reworking && (
         <div className={styles.reworkBanner}>
           本轮未达标,团队自动返工中——不合格不交付
+        </div>
+      )}
+      {confirmationBlocked.length > 0 && (
+        <div className={styles.confirmationBlockedBanner}>
+          ⚠️ 有 {confirmationBlocked.length} 项内容按你的要求需要先经你确认，
+          但本轮未完成确认流程——相关内容未通过验收。可点击"继续迭代"
+          重新发起，团队将通过确认卡向你确认后再实施。
         </div>
       )}
       <div className={styles.head}>

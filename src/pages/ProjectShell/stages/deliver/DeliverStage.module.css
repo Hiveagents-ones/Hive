@@ -13,6 +13,14 @@
   color: #e32019; font-size: 14px;
 }
 
+.confirmationBlockedBanner {
+  padding: 12px 16px; margin-bottom: 20px;
+  background: var(--color-status-warning-bg);
+  border-left: 3px solid var(--color-status-warning);
+  color: var(--color-status-warning); font-size: 14px;
+  line-height: 1.6;
+}
+
 .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 24px; }
 .headLeft { display: flex; align-items: baseline; gap: 12px; }
 .statusText { font-family: "Noto Serif SC", serif; font-size: 22px; color: #212536; }
