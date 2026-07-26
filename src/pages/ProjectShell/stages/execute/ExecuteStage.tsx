@@ -364,7 +364,7 @@ export default function ExecuteStage({
         <>
           <p className={styles.gateReplied}>已回复,等待团队继续…</p>
           <p className={styles.gateDisclaimer}>
-            等待确认期间按执行环境时长计费（约 ¥2/小时），无等待时限；余额耗尽后本轮自动结束
+            执行环境按时长计费（约 ¥2/小时），等待确认同样计费、不设时限；余额耗尽后本轮自动结束
           </p>
         </>
       ) : (
@@ -389,7 +389,7 @@ export default function ExecuteStage({
           </div>
           {gateError && <p className={styles.gateError}>{gateError}</p>}
           <p className={styles.gateDisclaimer}>
-            等待确认期间按执行环境时长计费（约 ¥2/小时），无等待时限；余额耗尽后本轮自动结束
+            执行环境按时长计费（约 ¥2/小时），等待确认同样计费、不设时限；余额耗尽后本轮自动结束
           </p>
         </>
       )}
