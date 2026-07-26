@@ -78,8 +78,13 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   };
 
   const handleConfirm = async () => {
-    // requirementText 组装方式来源: src/pages/HomeV2/modules/coupling/CouplingModule.tsx:114
-    const requirementText = messages.map((m) => m.content).join("\n");
+    // 只拼接用户消息。AA 的回复(尤其是它的开放式追问)混进 requirement_text
+    // 会被原样传给执行容器,诱导任务范围扩散(project 800 round 2 实证:
+    // AA 追问"图片素材/预约功能"导致单点文案改动膨胀出 Tailwind/Header 任务)。
+    const requirementText = messages
+      .filter((m) => m.role === "user")
+      .map((m) => m.content)
+      .join("\n");
     const { executionRoundId } = await launch.run({
       projectId: Number(projectId),
       conversationId,
