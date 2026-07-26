@@ -9,12 +9,26 @@ import { keysToCamelCase } from './utils';
 
 import type { ParsedRequirement, AcceptanceMap } from '@/type/projectMonitoring';
 
+/**
+ * Pending confirmation request persisted on a waiting_user round
+ * (backend: execution/serializers.py get_user_gate — reads
+ * ecs_context['user_gate']; null for non-waiting rounds).
+ */
+export interface PersistedUserGate {
+  question: string;
+  agent_id: string;
+  task_id: string;
+  request_id: string;
+  requested_at: string;
+}
+
 export interface ExecutionRound {
   id: string;
   project: number;
   project_name: string;
   round_number: number;
   status: 'pending' | 'running' | 'waiting_user' | 'completed' | 'failed' | 'cancelled';
+  user_gate?: PersistedUserGate | null;
   started_at: string | null;
   completed_at: string | null;
   duration_seconds: number | null;

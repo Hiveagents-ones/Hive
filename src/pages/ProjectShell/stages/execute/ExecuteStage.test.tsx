@@ -5,8 +5,12 @@ import { MemoryRouter } from "react-router-dom";
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
   getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 1, progress: null })),
+  getExecutionRound: vi.fn(() =>
+    Promise.resolve({ status: "running", user_gate: null }),
+  ),
   getAgentUsage: vi.fn(() => Promise.reject(new Error("no usage endpoint"))),
   getExecutionArtifacts: vi.fn(() => Promise.resolve([])),
+  postUserGateReply: vi.fn(() => Promise.resolve({})),
 }));
 
 vi.mock("@/api/collab", () => ({
@@ -324,6 +328,26 @@ describe("ExecuteStage", () => {
 
     await screen.findByText(/前端 Agent 开始:构建组件/);
     expect(screen.queryByText("产出了 App.tsx")).not.toBeInTheDocument();
+  });
+
+  it("hydrates a pending user gate from the round detail after reload", async () => {
+    const { getExecutionRound } = await import("@/api/execution");
+    vi.mocked(getExecutionRound).mockResolvedValueOnce({
+      status: "waiting_user",
+      user_gate: {
+        question: "要采用方案 A 吗?",
+        agent_id: "builder-1",
+        task_id: "t-9",
+        request_id: "req-abc",
+        requested_at: "2026-07-26T00:00:00Z",
+      },
+    } as never);
+
+    renderStage();
+    await screen.findByText("要采用方案 A 吗?");
+    expect(
+      screen.getByText(/等待确认期间执行环境持续计费/),
+    ).toBeInTheDocument();
   });
 });
 

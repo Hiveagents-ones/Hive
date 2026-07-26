@@ -55,7 +55,13 @@ export default function ProjectShell() {
     <div className={styles.shell}>
       <header className={styles.header}>
         <span className={styles.logo}>ONES</span>
-        <LifecycleBar stage={lifecycle.stage} />
+        <LifecycleBar
+          stage={
+            forceClarify && lifecycle.conversationId != null
+              ? "clarify"
+              : lifecycle.stage
+          }
+        />
         <span className={styles.avatar} />
       </header>
       <Suspense fallback={<div className={styles.suspenseFallback}>…</div>}>

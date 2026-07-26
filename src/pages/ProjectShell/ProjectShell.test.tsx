@@ -25,8 +25,12 @@ vi.mock("./stages/clarify/ClarifyStage", () => ({
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
   getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 0, progress: null })),
+  getExecutionRound: vi.fn(() =>
+    Promise.resolve({ status: "running", user_gate: null }),
+  ),
   getAgentUsage: vi.fn(() => Promise.reject(new Error("no usage endpoint"))),
   getExecutionArtifacts: vi.fn(() => Promise.resolve([])),
+  postUserGateReply: vi.fn(() => Promise.resolve({})),
 }));
 
 vi.mock("@/api/collab", () => ({

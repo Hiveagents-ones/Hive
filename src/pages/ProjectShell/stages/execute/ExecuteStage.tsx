@@ -4,6 +4,7 @@ import { GitBranch, ScrollText, FolderOpen } from "lucide-react";
 import {
   subscribeToExecution,
   getExecutionStatus,
+  getExecutionRound,
   getAgentUsage,
   getExecutionArtifacts,
   postUserGateReply,
@@ -254,6 +255,37 @@ export default function ExecuteStage({
     });
     return cleanup;
   }, [roundId, projectId]);
+
+  // P3 user-gate hydration: the SSE request event is ephemeral, so after a
+  // page reload the pending confirmation would vanish while the round stays
+  // waiting_user. Re-hydrate from the persisted gate on the round detail
+  // (backend keeps it in ecs_context until the user replies). The live SSE
+  // event stays authoritative — hydration never overwrites an existing gate.
+  useEffect(() => {
+    let cancelled = false;
+    getExecutionRound(roundId)
+      .then((round) => {
+        if (cancelled) return;
+        const gate = round.user_gate;
+        if (round.status !== "waiting_user" || !gate?.question) return;
+        setUserGate((prev) =>
+          prev ?? {
+            executionRoundId: roundId,
+            question: gate.question,
+            agentId: gate.agent_id || "",
+            agentName: "",
+            taskId: gate.task_id || "",
+            requestId: gate.request_id || "",
+          },
+        );
+      })
+      .catch(() => {
+        // Best-effort: a failed hydration fetch must not break the stream UI.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId]);
 
   // P3 user-gate: flag the browser tab while a confirmation is pending so the
   // user notices even when this tab isn't focused. Cleared as soon as they
