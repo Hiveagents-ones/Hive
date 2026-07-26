@@ -16,6 +16,7 @@ vi.mock("@/api/scheduledRounds", () => ({
   pauseScheduledRound: vi.fn(),
   resumeScheduledRound: vi.fn(),
   removeScheduledRound: vi.fn(),
+  listScheduleTemplates: vi.fn(() => Promise.resolve([])),
 }));
 
 import {

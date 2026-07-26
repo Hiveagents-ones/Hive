@@ -8,6 +8,7 @@ vi.mock("@/api/scheduledRounds", () => ({
   pauseScheduledRound: vi.fn(),
   resumeScheduledRound: vi.fn(),
   removeScheduledRound: vi.fn(),
+  listScheduleTemplates: vi.fn(() => Promise.resolve([])),
 }));
 
 import {
@@ -15,7 +16,9 @@ import {
   createScheduledRound,
   pauseScheduledRound,
   resumeScheduledRound,
+  listScheduleTemplates,
   type ScheduledRound,
+  type ScheduleTemplate,
 } from "@/api/scheduledRounds";
 import ScheduleCard from "./ScheduleCard";
 
@@ -129,5 +132,38 @@ describe("ScheduleCard", () => {
     await user.click(screen.getByRole("button", { name: "恢复" }));
 
     await waitFor(() => expect(resumeScheduledRound).toHaveBeenCalledWith("s-1"));
+  });
+
+  it("点击模板 chip 填充表单字段", async () => {
+    vi.mocked(listScheduledRounds).mockResolvedValue([]);
+    const tmpl: ScheduleTemplate = {
+      key: "weekly-report",
+      name: "每周经营周报",
+      description: "每周自动生成经营周报",
+      requirement_template: "产出一份结构化的《本周经营周报》",
+      interval_minutes: 10080,
+      options: {},
+    };
+    vi.mocked(listScheduleTemplates).mockResolvedValue([tmpl]);
+    const user = userEvent.setup();
+
+    render(<ScheduleCard projectId={7} />);
+    await waitFor(() =>
+      expect(screen.getByText(/还没有周期任务/)).toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByText("+ 新建周期任务"));
+    // 模板 chip 渲染(注意 "+ 新建" 按钮已切换为 "取消",chip 是唯一的模板名)
+    const chip = await screen.findByRole("button", { name: "每周经营周报" });
+    await user.click(chip);
+
+    expect((screen.getByPlaceholderText("任务名称") as HTMLInputElement).value).toBe(
+      "每周经营周报",
+    );
+    expect(
+      (screen.getByPlaceholderText(/需求模板/) as HTMLTextAreaElement).value,
+    ).toBe("产出一份结构化的《本周经营周报》");
+    // interval_minutes 10080 → 预设匹配到 "每周"
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("weekly");
   });
 });

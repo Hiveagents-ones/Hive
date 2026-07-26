@@ -55,6 +55,21 @@ export interface ScheduledRoundCreate {
 export type ScheduledRoundPatch = Partial<ScheduledRoundCreate>;
 
 /**
+ * An operational-scenario preset used to prefill the create form.
+ *
+ * Source: backend execution/schedule_templates.py (static catalogue served
+ * verbatim by the ``templates`` action — no pagination/serializer).
+ */
+export interface ScheduleTemplate {
+  key: string;
+  name: string;
+  description: string;
+  requirement_template: string;
+  interval_minutes: number;
+  options: Record<string, unknown>;
+}
+
+/**
  * List a project's scheduled rounds.
  *
  * The endpoint uses DRF pagination but may also return a bare array; both
@@ -99,4 +114,15 @@ export async function pauseScheduledRound(id: string): Promise<ScheduledRound> {
 export async function resumeScheduledRound(id: string): Promise<ScheduledRound> {
   const response = await apiClient.post<ScheduledRound>(`${BASE}${id}/resume/`);
   return response.data;
+}
+
+/**
+ * List the operational-scenario schedule templates.
+ *
+ * The endpoint returns a bare array (no DRF pagination); callers use these
+ * to prefill the create form.
+ */
+export async function listScheduleTemplates(): Promise<ScheduleTemplate[]> {
+  const response = await apiClient.get<ScheduleTemplate[]>(`${BASE}templates/`);
+  return Array.isArray(response.data) ? response.data : [];
 }

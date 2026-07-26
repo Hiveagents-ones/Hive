@@ -5,7 +5,9 @@ import {
   pauseScheduledRound,
   resumeScheduledRound,
   removeScheduledRound,
+  listScheduleTemplates,
   type ScheduledRound,
+  type ScheduleTemplate,
 } from "@/api/scheduledRounds";
 import styles from "./ScheduleCard.module.css";
 
@@ -49,6 +51,17 @@ function formatNextRun(iso: string | null): string {
   return d.toLocaleString();
 }
 
+/** Map an interval in minutes back onto a form preset (custom when no match). */
+function presetFromMinutes(minutes: number): {
+  preset: IntervalPreset;
+  custom: number;
+} {
+  if (minutes === PRESET_MINUTES.weekly) return { preset: "weekly", custom: 60 };
+  if (minutes === PRESET_MINUTES.daily) return { preset: "daily", custom: 60 };
+  if (minutes === PRESET_MINUTES["12h"]) return { preset: "12h", custom: 60 };
+  return { preset: "custom", custom: minutes };
+}
+
 /**
  * Project settings card for recurring (interval-based) execution schedules.
  *
@@ -72,6 +85,23 @@ export function ScheduleCard({ projectId }: ScheduleCardProps) {
   const [customMinutes, setCustomMinutes] = useState(60);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<ScheduleTemplate[]>([]);
+
+  // Load the operational-scenario templates once; on failure the chips row
+  // simply stays hidden (templates remains empty).
+  useEffect(() => {
+    let cancelled = false;
+    listScheduleTemplates()
+      .then((rows) => {
+        if (!cancelled) setTemplates(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setTemplates([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Render-phase reset (React's documented alternative to a reset effect):
   // show the loading state again when the project or reload token changes,
@@ -129,6 +159,15 @@ export function ScheduleCard({ projectId }: ScheduleCardProps) {
     return PRESET_MINUTES[preset];
   }
 
+  function applyTemplate(t: ScheduleTemplate): void {
+    setName(t.name);
+    setTemplate(t.requirement_template);
+    const { preset: p, custom } = presetFromMinutes(t.interval_minutes);
+    setPreset(p);
+    if (p === "custom") setCustomMinutes(custom);
+    setFormError(null);
+  }
+
   async function handleCreate(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const minutes = computeMinutes();
@@ -181,6 +220,21 @@ export function ScheduleCard({ projectId }: ScheduleCardProps) {
 
       {expanded && (
         <form className={styles.form} onSubmit={handleCreate}>
+          {templates.length > 0 && (
+            <div className={styles.chips}>
+              {templates.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className={styles.chip}
+                  title={t.description}
+                  onClick={() => applyTemplate(t)}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             className={styles.input}
             placeholder="任务名称"

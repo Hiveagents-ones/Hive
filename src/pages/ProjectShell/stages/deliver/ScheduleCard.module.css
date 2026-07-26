@@ -17,6 +17,13 @@
   padding: 16px; margin-bottom: 16px;
   background: #f8f9fc; border: 1px solid #dae3f4; border-radius: 6px;
 }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 4px 12px; border-radius: 14px;
+  border: 1px solid #dae3f4; background: #fff;
+  color: #0da5aa; font-size: 12px; cursor: pointer;
+}
+.chip:hover { border-color: #0da5aa; background: #f0fdfd; }
 .input, .textarea, .select, .numberInput {
   border: 1px solid #dae3f4; border-radius: 4px;
   padding: 8px 10px; font-size: 13px; color: #212536; background: #fff;
