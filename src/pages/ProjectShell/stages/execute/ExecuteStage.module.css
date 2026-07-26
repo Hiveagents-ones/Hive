@@ -36,3 +36,33 @@
 .entryIcon { color: #14c9c9; }
 .entryName { font-size: 14px; color: #212536; font-weight: 500; }
 .entrySub { font-size: 12px; color: #9cacc9; }
+
+/* P3 user-gate confirmation card */
+.gateCard {
+  width: 100%;
+  max-width: 560px;
+  align-self: center;
+  border: 1px solid #f0d79a;
+  border-left: 3px solid #d4a020;
+  border-radius: 6px;
+  background: rgba(212, 160, 32, 0.06);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.gateHeader { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gateDot { width: 8px; height: 8px; border-radius: 50%; background: #d4a020; flex-shrink: 0; }
+.gateTitle { font-size: 14px; color: #212536; font-weight: 600; }
+.gateAgent { font-size: 12px; color: #9cacc9; margin-left: auto; }
+.gateQuestion { font-size: 14px; color: #212536; line-height: 1.6; margin: 0 0 14px; white-space: pre-wrap; }
+.gateActions { display: flex; gap: 12px; }
+.gateConfirm {
+  padding: 8px 20px; border: none; border-radius: 4px;
+  background: #14c9c9; color: #ffffff; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.gateConfirm:disabled { opacity: 0.5; cursor: not-allowed; }
+.gateReject {
+  padding: 8px 20px; border: 1px solid #dae3f4; border-radius: 4px;
+  background: #ffffff; color: #676d8d; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.gateReject:disabled { opacity: 0.5; cursor: not-allowed; }
+.gateReplied { font-size: 13px; color: #676d8d; margin: 0; }

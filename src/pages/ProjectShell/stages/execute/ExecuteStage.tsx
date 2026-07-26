@@ -6,6 +6,7 @@ import {
   getExecutionStatus,
   getAgentUsage,
   getExecutionArtifacts,
+  postUserGateReply,
   type AgentEvent,
   type ArtifactEvent,
   type CollaborationEvent,
@@ -13,6 +14,8 @@ import {
   type ExecutionStatus,
   type RequirementChangedEvent,
   type RoundCompletedEvent,
+  type UserGateRequestEvent,
+  type UserGateResolvedEvent,
 } from "@/api/execution";
 import { listCollaborations } from "@/api/collab";
 import { useLifecycleStore } from "../../store/lifecycleStore";
@@ -66,6 +69,12 @@ export default function ExecuteStage({
   const [trust, setTrust] = useState<TrustState | null>(null);
   const [totalCost, setTotalCost] = useState<number | null>(null);
   const [agentCosts, setAgentCosts] = useState<Record<string, number>>({});
+  // P3 user-gate: an agent paused to ask the user a yes/no question. `userGate`
+  // holds the pending request; `gateReplied` flips to the "waiting for resume"
+  // state after the user answers, until the round emits user_gate_resolved.
+  const [userGate, setUserGate] = useState<UserGateRequestEvent | null>(null);
+  const [gateReplied, setGateReplied] = useState(false);
+  const [gateSubmitting, setGateSubmitting] = useState(false);
   const agentNames = useAgentNames(String(projectId));
 
   // Backfill one "current activity" milestone on mount. The realtime feed only
@@ -212,6 +221,19 @@ export default function ExecuteStage({
       onArtifactCreated: (data: ArtifactEvent) =>
         push("artifact_created", data.generatedBy ?? null, { fileName: data.fileName ?? null }),
       onRequirementChanged: (_data: RequirementChangedEvent) => push("requirement_changed", null),
+      onUserGateRequest: (data: UserGateRequestEvent) => {
+        setUserGate(data);
+        setGateReplied(false);
+        setGateSubmitting(false);
+      },
+      onUserGateResolved: (data: UserGateResolvedEvent) => {
+        // Only clear the gate that was actually resolved.
+        setUserGate((prev) =>
+          prev && prev.requestId === data.requestId ? null : prev,
+        );
+        setGateReplied(false);
+        setGateSubmitting(false);
+      },
       onCollaborationMessage: (data: CollaborationEvent) => setLatestCollab(data),
       onRoundCompleted: (_data: RoundCompletedEvent) => {
         push("round_completed", null);
@@ -238,12 +260,72 @@ export default function ExecuteStage({
     localStorage.setItem(EXPANDED_KEY, next ? "1" : "0");
   };
 
+  const replyGate = async (answer: "yes" | "no") => {
+    if (!userGate || gateSubmitting) return;
+    setGateSubmitting(true);
+    try {
+      await postUserGateReply(roundId, {
+        answer,
+        requestId: userGate.requestId,
+        agentId: userGate.agentId,
+        taskId: userGate.taskId,
+      });
+      // Switch to the "replied, waiting for resume" state; the card clears
+      // for good once the round emits user_gate_resolved.
+      setGateReplied(true);
+    } catch (err) {
+      console.error("[ExecuteStage] user-gate reply failed:", err);
+      // Keep the card so the user can retry.
+      setGateSubmitting(false);
+    }
+  };
+
+  const gateAgentName = userGate
+    ? userGate.agentName ||
+      resolveAgentName(agentNames, userGate.agentId) ||
+      "AI 团队"
+    : "";
+
+  const gateCard = userGate ? (
+    <div className={styles.gateCard} role="alertdialog" aria-live="assertive">
+      <div className={styles.gateHeader}>
+        <span className={styles.gateDot} />
+        <span className={styles.gateTitle}>等待你的确认</span>
+        <span className={styles.gateAgent}>{gateAgentName}</span>
+      </div>
+      <p className={styles.gateQuestion}>{userGate.question}</p>
+      {gateReplied ? (
+        <p className={styles.gateReplied}>已回复,等待团队继续…</p>
+      ) : (
+        <div className={styles.gateActions}>
+          <button
+            type="button"
+            className={styles.gateConfirm}
+            disabled={gateSubmitting}
+            onClick={() => void replyGate("yes")}
+          >
+            确认
+          </button>
+          <button
+            type="button"
+            className={styles.gateReject}
+            disabled={gateSubmitting}
+            onClick={() => void replyGate("no")}
+          >
+            拒绝
+          </button>
+        </div>
+      )}
+    </div>
+  ) : null;
+
   const eta = formatEta(etaSeconds);
 
   if (!expanded) {
     const progressPercent = trust?.progressPercent ?? 0;
     return (
       <div className={styles.calm}>
+        {gateCard}
         <span className={styles.phasePill}>{phaseToText(trust?.phase ?? "")}</span>
         <h1 className={styles.title}>AI 团队工作中</h1>
         <div className={styles.progressRow}>
@@ -266,6 +348,7 @@ export default function ExecuteStage({
 
   return (
     <div className={styles.open}>
+      {gateCard}
       <div className={styles.summaryBar}>
         <span className={styles.summaryTitleLeft}>
           <span className={styles.dot} />

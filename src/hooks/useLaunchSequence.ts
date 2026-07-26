@@ -73,7 +73,7 @@ async function runSequence(
     // but execution is already running.
     try {
       const existingRound = await getLatestExecutionRound(projectId);
-      if (existingRound && (existingRound.status === "running" || existingRound.status === "pending")) {
+      if (existingRound && (existingRound.status === "running" || existingRound.status === "pending" || existingRound.status === "waiting_user")) {
         console.log("[LaunchSequence] Found existing execution, skipping launch:", existingRound.id);
         setState((s) => ({
           ...s,
@@ -173,7 +173,7 @@ async function runSequence(
       if (!existingRoundId) {
         try {
           const latestRound = await getLatestExecutionRound(projectId);
-          if (latestRound && (latestRound.status === "running" || latestRound.status === "pending")) {
+          if (latestRound && (latestRound.status === "running" || latestRound.status === "pending" || latestRound.status === "waiting_user")) {
             existingRoundId = latestRound.id;
           }
         } catch {

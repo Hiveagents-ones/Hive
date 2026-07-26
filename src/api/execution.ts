@@ -14,7 +14,7 @@ export interface ExecutionRound {
   project: number;
   project_name: string;
   round_number: number;
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  status: 'pending' | 'running' | 'waiting_user' | 'completed' | 'failed' | 'cancelled';
   started_at: string | null;
   completed_at: string | null;
   duration_seconds: number | null;
@@ -280,6 +280,8 @@ export type SSEEventType =
   | 'topology_update'
   | 'requirement_changed'
   | 'filetree_updated'
+  | 'agent_user_gate_request'
+  | 'user_gate_resolved'
   | 'delivery_ready'
   | 'heartbeat'
   | 'error';
@@ -535,6 +537,40 @@ export interface AAProposalEvent {
   changes: AAProposalChange[];
 }
 
+/**
+ * User-gate request (P3): an agent paused execution to ask the user a
+ * yes/no question. Emitted as ``agent_user_gate_request`` and mirrors the
+ * backend payload (orchestration/sse_bridge.py:on_user_gate_request).
+ */
+export interface UserGateRequestEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** The question surfaced to the user (max 2000 chars) */
+  question: string;
+  /** Agent ID that raised the confirmation */
+  agentId: string;
+  /** Human-readable agent name resolved by the backend */
+  agentName: string;
+  /** The blocked task's board id */
+  taskId: string;
+  /** Unique id of this confirmation request */
+  requestId: string;
+}
+
+/**
+ * User-gate resolved (P3): the user's reply reached the agent and the gate
+ * closed. Emitted as ``user_gate_resolved``
+ * (orchestration/sse_bridge.py:on_user_gate_resolved).
+ */
+export interface UserGateResolvedEvent {
+  /** Execution round ID */
+  executionRoundId: string;
+  /** Unique id of the resolved confirmation request */
+  requestId: string;
+  /** The user's decision text forwarded to the agent */
+  answer: string;
+}
+
 // ============ API Functions ============
 
 /**
@@ -632,6 +668,45 @@ export async function cancelExecution(roundId: string): Promise<{ status: string
     `/execution/rounds/${roundId}/cancel/`
   );
   return response.data;
+}
+
+/**
+ * Payload for answering a P3 user-gate confirmation.
+ */
+export interface UserGateReplyPayload {
+  /** The user's answer: "yes" | "no" | free text */
+  answer: string;
+  /** The gate request id (recommended so the correct gate is unblocked) */
+  requestId?: string;
+  /** The agent that raised the confirmation */
+  agentId?: string;
+  /** The blocked task id */
+  taskId?: string;
+}
+
+/**
+ * Answer an agent's user-gate confirmation (P3).
+ *
+ * Backend contract: execution/views.py:user_gate_reply — the round must be in
+ * ``waiting_user``; the body keys are snake_case (``answer``, ``request_id``,
+ * ``agent_id``, ``task_id``). apiClient has no request-body transform, so the
+ * snake_case keys are written explicitly (mirrors ``confirmProposal``); the
+ * snake_case response is normalised via ``keysToCamelCase``.
+ */
+export async function postUserGateReply(
+  roundId: string,
+  payload: UserGateReplyPayload,
+): Promise<{ id: string; status: string; requestId: string; answer: string }> {
+  const response = await apiClient.post(
+    `/execution/rounds/${roundId}/user-gate-reply/`,
+    {
+      answer: payload.answer,
+      request_id: payload.requestId ?? '',
+      agent_id: payload.agentId ?? '',
+      task_id: payload.taskId ?? '',
+    },
+  );
+  return keysToCamelCase(response.data);
 }
 
 /**
@@ -1117,6 +1192,25 @@ function transformFiletreeUpdatedData(data: Record<string, unknown>): FiletreeUp
   };
 }
 
+function transformUserGateRequestData(data: Record<string, unknown>): UserGateRequestEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    question: String(data.question || ''),
+    agentId: String(data.agent_id || ''),
+    agentName: String(data.agent_name || ''),
+    taskId: String(data.task_id || ''),
+    requestId: String(data.request_id || ''),
+  };
+}
+
+function transformUserGateResolvedData(data: Record<string, unknown>): UserGateResolvedEvent {
+  return {
+    executionRoundId: String(data.execution_round_id || ''),
+    requestId: String(data.request_id || ''),
+    answer: String(data.answer || ''),
+  };
+}
+
 /**
  * Subscribe to execution progress via SSE
  *
@@ -1162,6 +1256,8 @@ type ExecutionHandlers = {
     onFiletreeUpdated?: (data: FiletreeUpdatedEvent) => void;
     onAAProposal?: (data: AAProposalEvent) => void;
     onAAChatToken?: (data: { token: string }) => void;
+    onUserGateRequest?: (data: UserGateRequestEvent) => void;
+    onUserGateResolved?: (data: UserGateResolvedEvent) => void;
     onError?: (error: Error) => void;
     onHeartbeat?: () => void;
 };
@@ -1261,6 +1357,12 @@ function dispatchCentrifugoMessage(
         break;
       case 'filetree_updated':
         handlers.onFiletreeUpdated?.(transformFiletreeUpdatedData(rawData));
+        break;
+      case 'agent_user_gate_request':
+        handlers.onUserGateRequest?.(transformUserGateRequestData(rawData));
+        break;
+      case 'user_gate_resolved':
+        handlers.onUserGateResolved?.(transformUserGateResolvedData(rawData));
         break;
       case 'aa_proposal':
         handlers.onAAProposal?.(rawData as unknown as AAProposalEvent);
