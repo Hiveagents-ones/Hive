@@ -9,6 +9,15 @@ vi.mock("@/api/execution", () => ({
   getArtifactContent: vi.fn(),
 }));
 
+// ScheduleCard (mounted on deliver mode) fetches on mount; keep it inert here.
+vi.mock("@/api/scheduledRounds", () => ({
+  listScheduledRounds: vi.fn(() => Promise.resolve([])),
+  createScheduledRound: vi.fn(),
+  pauseScheduledRound: vi.fn(),
+  resumeScheduledRound: vi.fn(),
+  removeScheduledRound: vi.fn(),
+}));
+
 import {
   getExecutionRound,
   getExecutionPreview,

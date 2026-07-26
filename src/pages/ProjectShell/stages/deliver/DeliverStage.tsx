@@ -7,6 +7,7 @@ import {
   type PreviewSession,
 } from "@/api/execution";
 import { DocumentDelivery } from "./DocumentDelivery";
+import { ScheduleCard } from "./ScheduleCard";
 import styles from "./DeliverStage.module.css";
 
 // 实际后端 acceptance_map 数据结构(来自 AcceptanceValidator)
@@ -59,7 +60,6 @@ export function DeliverStage({
   artifactType,
   onContinue,
 }: DeliverStageProps) {
-  void projectId;
   const [round, setRound] = useState<ExecutionRound | null>(null);
   const [preview, setPreview] = useState<PreviewSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -249,6 +249,8 @@ export function DeliverStage({
           ))}
         </ul>
       )}
+
+      {mode === "deliver" && <ScheduleCard projectId={projectId} />}
     </div>
   );
 }
