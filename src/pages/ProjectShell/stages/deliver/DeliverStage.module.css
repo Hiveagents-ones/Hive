@@ -14,7 +14,20 @@
 }
 
 .head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 24px; }
+.headLeft { display: flex; align-items: baseline; gap: 12px; }
 .statusText { font-family: "Noto Serif SC", serif; font-size: 22px; color: #212536; }
+.roundBadge {
+  font-size: 13px; color: #676d8d;
+  padding: 2px 10px; border-radius: 10px; background: #f0f0f4;
+}
+
+.actions { margin-bottom: 20px; }
+.continueBtn {
+  padding: 8px 20px; border-radius: 6px;
+  border: 1px solid #dae3f4; color: #676d8d; background: #fff;
+  cursor: pointer; font-size: 14px;
+}
+.continueBtn:hover { border-color: #0da5aa; color: #0da5aa; }
 .scoreGood { font-family: "Noto Serif SC", serif; font-size: 44px; color: #14c9c9; }
 .scoreBad { font-family: "Noto Serif SC", serif; font-size: 44px; color: #d4a020; }
 

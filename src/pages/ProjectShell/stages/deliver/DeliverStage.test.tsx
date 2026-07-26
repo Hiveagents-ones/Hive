@@ -1,12 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("@/api/execution", () => ({
   getExecutionRound: vi.fn(),
   getExecutionPreview: vi.fn(),
+  getExecutionArtifacts: vi.fn(),
+  getArtifactContent: vi.fn(),
 }));
 
-import { getExecutionRound, getExecutionPreview } from "@/api/execution";
+import {
+  getExecutionRound,
+  getExecutionPreview,
+  getExecutionArtifacts,
+  getArtifactContent,
+} from "@/api/execution";
 import DeliverStage from "./DeliverStage";
 
 const baseRound = {
@@ -131,5 +139,118 @@ describe("DeliverStage", () => {
 
     await waitFor(() => expect(screen.getByText("交付完成")).toBeInTheDocument());
     expect(screen.getByText("成品部署中…")).toBeInTheDocument();
+  });
+
+  it("round_number>1:轮次徽标显示增量", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      round_number: 2,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue(null);
+
+    render(<DeliverStage roundId="r-1" projectId={7} mode="deliver" previewUrl={null} />);
+
+    await waitFor(() =>
+      expect(screen.getByText("第 2 轮 · 增量")).toBeInTheDocument(),
+    );
+  });
+
+  it("deliver 模式 + onContinue:渲染继续迭代按钮并回调", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue(null);
+    const onContinue = vi.fn();
+
+    const user = userEvent.setup();
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="deliver"
+        previewUrl={null}
+        onContinue={onContinue}
+      />,
+    );
+
+    const btn = await screen.findByRole("button", { name: "继续迭代" });
+    await user.click(btn);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it("artifactType=document:渲染文档列表与内联预览,不渲染 iframe", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue(null);
+    vi.mocked(getExecutionArtifacts).mockResolvedValue([
+      {
+        id: "a1",
+        artifact_type: "document",
+        file_path: "README.md",
+        file_name: "README.md",
+        language: "markdown",
+        size_bytes: 2048,
+        storage_type: "database",
+        download_url: null,
+        created_at: "",
+      },
+      {
+        id: "a2",
+        artifact_type: "document",
+        file_path: "data.csv",
+        file_name: "data.csv",
+        language: "",
+        size_bytes: 4096,
+        storage_type: "s3",
+        download_url: "https://cdn.example.com/data.csv",
+        created_at: "",
+      },
+      {
+        id: "a3",
+        artifact_type: "other",
+        file_path: ".hivecore/ledger.json",
+        file_name: "ledger.json",
+        language: "json",
+        size_bytes: 100,
+        storage_type: "database",
+        download_url: null,
+        created_at: "",
+      },
+    ] as unknown as import("@/api/execution").ExecutionArtifactListItem[]);
+    vi.mocked(getArtifactContent).mockResolvedValue({
+      id: "a1",
+      file_path: "README.md",
+      content: "# 项目文档\n\n正文内容",
+      content_hash: "",
+      size_bytes: 2048,
+    });
+
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="deliver"
+        previewUrl="https://preview.example.com/live"
+        artifactType="document"
+      />,
+    );
+
+    // 文档预览(来自 detail content)
+    await waitFor(() =>
+      expect(screen.getByText("项目文档")).toBeInTheDocument(),
+    );
+    // 文件列表包含真实文件,过滤掉 .hivecore/ 内部文件
+    expect(screen.getByText("data.csv")).toBeInTheDocument();
+    expect(screen.queryByText("ledger.json")).not.toBeInTheDocument();
+    // document 模式不渲染 preview iframe / 访问成品
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(screen.queryByText("访问成品 ↗")).not.toBeInTheDocument();
+    // download_url 存在的文件用锚点直链
+    const dl = screen.getAllByText("下载 ↓");
+    expect(dl.length).toBeGreaterThan(0);
   });
 });

@@ -63,6 +63,49 @@ describe("ProjectsPage", () => {
     expect(screen.getByText("已交付")).toBeInTheDocument();
   });
 
+  it("shows a waiting-confirmation badge when the round is paused on a user gate", async () => {
+    vi.mocked(getProjects).mockResolvedValue([
+      makeProject({
+        id: 4,
+        name: "等待确认的项目",
+        executionSnapshot: {
+          executionRoundId: "r-4",
+          roundNumber: 2,
+          status: "waiting_user",
+          startedAt: null,
+          completedAt: null,
+          durationSeconds: null,
+          summary: "",
+          totalTokens: 0,
+          totalCostUsd: "0",
+          totalLlmCalls: 0,
+          progress: null,
+          executionRecords: [],
+          timelineEvents: [],
+          artifacts: [],
+          agentSelections: [],
+          capturedAt: null,
+        },
+      }),
+    ]);
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("等待确认的项目")).toBeInTheDocument());
+    expect(screen.getByText("等待确认")).toBeInTheDocument();
+  });
+
+  it("does not show the waiting-confirmation badge for a running round", async () => {
+    vi.mocked(getProjects).mockResolvedValue([
+      makeProject({ id: 5, name: "运行中的项目" }),
+    ]);
+
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("运行中的项目")).toBeInTheDocument());
+    expect(screen.queryByText("等待确认")).not.toBeInTheDocument();
+  });
+
   it("shows empty state copy when there are no projects", async () => {
     vi.mocked(getProjects).mockResolvedValue([]);
 

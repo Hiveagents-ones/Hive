@@ -12,7 +12,14 @@ vi.mock("@/api/lifecycle", () => ({
       passedRequirements: 0, totalRequirements: 5 },
     previewUrl: null,
     etaSeconds: null,
+    artifactType: "web",
   }),
+}));
+
+// Stub the lazy clarify stage so the "继续迭代" re-entry test does not pull in
+// the full chat-stream dependency tree.
+vi.mock("./stages/clarify/ClarifyStage", () => ({
+  default: () => <div>澄清阶段占位</div>,
 }));
 
 vi.mock("@/api/execution", () => ({
@@ -37,6 +44,7 @@ const mockLifecycle: ProjectLifecycle = {
     passedRequirements: 0, totalRequirements: 5 },
   previewUrl: null,
   etaSeconds: null,
+  artifactType: "web",
 };
 
 describe("ProjectShell", () => {
@@ -100,5 +108,33 @@ describe("ProjectShell", () => {
     await waitFor(() => expect(screen.getByText("项目已交付")).toBeInTheDocument());
     const link = screen.getByText("访问成品 ↗") as HTMLAnchorElement;
     expect(link.href).toBe("https://preview.example.com/live");
+  });
+
+  it("deliver fallback 的继续迭代按钮切换到澄清阶段", async () => {
+    const mocked = vi.mocked(getProjectLifecycle);
+    mocked.mockReset();
+    mocked.mockResolvedValue({
+      ...mockLifecycle,
+      stage: "deliver",
+      round: null,
+      conversationId: 3,
+      previewUrl: null,
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/project/7"]}>
+        <Routes>
+          <Route path="/project/:projectId" element={<ProjectShell />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const continueBtn = await screen.findByRole("button", { name: "继续迭代" });
+    await user.click(continueBtn);
+
+    await waitFor(() =>
+      expect(screen.getByText("澄清阶段占位")).toBeInTheDocument(),
+    );
   });
 });

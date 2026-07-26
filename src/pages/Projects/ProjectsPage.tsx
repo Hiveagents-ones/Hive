@@ -108,6 +108,9 @@ export default function ProjectsPage() {
                 className={styles.row}
               >
                 <span className={styles.name}>{project.name}</span>
+                {project.executionSnapshot?.status === "waiting_user" && (
+                  <span className={styles.waitingBadge}>等待确认</span>
+                )}
                 <span className={styles.tag}>
                   <span
                     className={styles.tagDot}

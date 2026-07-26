@@ -12,3 +12,9 @@
 .placeholder { padding: 80px; }
 .placeholder a { color: #0da5aa; font-size: 15px; }
 .suspenseFallback { padding: 80px; }
+.continueBtn {
+  display: inline-block; margin-top: 16px; padding: 8px 20px; border-radius: 6px;
+  border: 1px solid #dae3f4; color: #676d8d; background: #fff;
+  cursor: pointer; font-size: 14px;
+}
+.continueBtn:hover { border-color: #0da5aa; color: #0da5aa; }

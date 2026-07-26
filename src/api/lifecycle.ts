@@ -28,6 +28,12 @@ export interface ProjectLifecycle {
   round: LifecycleRoundSummary | null;
   previewUrl: string | null;
   etaSeconds: number | null;
+  /**
+   * Deliverable kind inferred by the backend ("web" | "document" | "code" |
+   * "design" | ""). Drives the deliver-stage view split (document projects get
+   * a file-list view instead of a preview iframe).
+   */
+  artifactType: string;
 }
 
 export async function getProjectLifecycle(

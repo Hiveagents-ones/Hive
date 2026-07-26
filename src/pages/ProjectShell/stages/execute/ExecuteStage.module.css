@@ -66,3 +66,15 @@
 }
 .gateReject:disabled { opacity: 0.5; cursor: not-allowed; }
 .gateReplied { font-size: 13px; color: #676d8d; margin: 0; }
+.gateDisclaimer { font-size: 12px; color: var(--color-text-secondary); margin: 8px 0 0; }
+
+/* Round-number badge shown in the page header (calm + expanded views) */
+.roundBadge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--color-brand-secondary-lightest);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}

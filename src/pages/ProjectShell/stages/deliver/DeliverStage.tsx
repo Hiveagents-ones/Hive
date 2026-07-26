@@ -6,6 +6,7 @@ import {
   type ExecutionRound,
   type PreviewSession,
 } from "@/api/execution";
+import { DocumentDelivery } from "./DocumentDelivery";
 import styles from "./DeliverStage.module.css";
 
 // 实际后端 acceptance_map 数据结构(来自 AcceptanceValidator)
@@ -39,6 +40,10 @@ export interface DeliverStageProps {
   projectId: number | string;
   mode: "accept" | "deliver";
   previewUrl: string | null;
+  /** Deliverable kind from lifecycle; "document" swaps in the file-list view. */
+  artifactType?: string;
+  /** When set, renders a "继续迭代" entry that re-opens clarify on this project. */
+  onContinue?: (() => void) | null;
 }
 
 function isReworking(round: ExecutionRound, acceptance: RawAcceptanceMap | null): boolean {
@@ -46,7 +51,14 @@ function isReworking(round: ExecutionRound, acceptance: RawAcceptanceMap | null)
   return acceptance?.status === "failed";
 }
 
-export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverStageProps) {
+export function DeliverStage({
+  roundId,
+  projectId,
+  mode,
+  previewUrl,
+  artifactType,
+  onContinue,
+}: DeliverStageProps) {
   void projectId;
   const [round, setRound] = useState<ExecutionRound | null>(null);
   const [preview, setPreview] = useState<PreviewSession | null>(null);
@@ -113,6 +125,12 @@ export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverSt
         ? "验收完成,等待你确认"
         : "自动验收中";
 
+  const roundNumber = round.round_number;
+  const showRoundBadge = typeof roundNumber === "number" && roundNumber > 0;
+  const roundBadgeText =
+    roundNumber > 1 ? `第 ${roundNumber} 轮 · 增量` : `第 ${roundNumber} 轮`;
+  const isDocument = artifactType === "document";
+
   return (
     <div className={styles.stage}>
       {reworking && (
@@ -121,34 +139,51 @@ export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverSt
         </div>
       )}
       <div className={styles.head}>
-        <div className={styles.statusText}>{statusText}</div>
+        <div className={styles.headLeft}>
+          <div className={styles.statusText}>{statusText}</div>
+          {showRoundBadge && (
+            <span className={styles.roundBadge}>{roundBadgeText}</span>
+          )}
+        </div>
         {score != null && (
           <div className={scoreOk ? styles.scoreGood : styles.scoreBad}>{score}</div>
         )}
       </div>
 
-      <div className={styles.previewSection}>
-        {resolvedPreviewUrl ? (
-          <>
-            <a
-              href={resolvedPreviewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.previewLink}
-            >
-              访问成品 ↗
-            </a>
-            <iframe
-              src={resolvedPreviewUrl}
-              title="成品预览"
-              className={styles.previewFrame}
-              sandbox="allow-scripts allow-same-origin"
-            />
-          </>
-        ) : (
-          <div className={styles.previewPlaceholder}>成品部署中…</div>
-        )}
-      </div>
+      {mode === "deliver" && onContinue && (
+        <div className={styles.actions}>
+          <button type="button" className={styles.continueBtn} onClick={onContinue}>
+            继续迭代
+          </button>
+        </div>
+      )}
+
+      {isDocument ? (
+        <DocumentDelivery roundId={roundId} />
+      ) : (
+        <div className={styles.previewSection}>
+          {resolvedPreviewUrl ? (
+            <>
+              <a
+                href={resolvedPreviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.previewLink}
+              >
+                访问成品 ↗
+              </a>
+              <iframe
+                src={resolvedPreviewUrl}
+                title="成品预览"
+                className={styles.previewFrame}
+                sandbox="allow-scripts allow-same-origin"
+              />
+            </>
+          ) : (
+            <div className={styles.previewPlaceholder}>成品部署中…</div>
+          )}
+        </div>
+      )}
 
       {acceptance && (
         <div className={styles.acceptanceSection}>

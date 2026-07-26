@@ -56,10 +56,16 @@ export default function ExecuteStage({
   roundId,
   projectId,
   etaSeconds,
+  roundNumber = null,
 }: {
   roundId: string;
   projectId: number | string;
   etaSeconds: number | null;
+  /** Optional round-number badge shown in the page header. `null`/omitted
+   * keeps current behavior (no badge). Caller passes `>1` to flag a
+   * continuation ("增量") round; the value is display-only and independent
+   * of the `trust.roundNumber` fetched internally for TrustHeader. */
+  roundNumber?: number | null;
 }) {
   const [expanded, setExpanded] = useState(
     () => localStorage.getItem(EXPANDED_KEY) === "1",
@@ -249,6 +255,19 @@ export default function ExecuteStage({
     return cleanup;
   }, [roundId, projectId]);
 
+  // P3 user-gate: flag the browser tab while a confirmation is pending so the
+  // user notices even when this tab isn't focused. Cleared as soon as they
+  // reply (gateReplied) or the component unmounts, restoring whatever title
+  // was in place before we touched it.
+  useEffect(() => {
+    if (!userGate || gateReplied) return;
+    const original = document.title;
+    document.title = `【等待确认】${original}`;
+    return () => {
+      document.title = original;
+    };
+  }, [userGate, gateReplied]);
+
   const pulse = useMemo(
     () => milestones.find((m) => m.tone === "active") ?? milestones[0] ?? null,
     [milestones],
@@ -295,31 +314,47 @@ export default function ExecuteStage({
       </div>
       <p className={styles.gateQuestion}>{userGate.question}</p>
       {gateReplied ? (
-        <p className={styles.gateReplied}>已回复,等待团队继续…</p>
+        <>
+          <p className={styles.gateReplied}>已回复,等待团队继续…</p>
+          <p className={styles.gateDisclaimer}>
+            等待确认期间执行环境持续计费；45 分钟未回复将自动结束本轮
+          </p>
+        </>
       ) : (
-        <div className={styles.gateActions}>
-          <button
-            type="button"
-            className={styles.gateConfirm}
-            disabled={gateSubmitting}
-            onClick={() => void replyGate("yes")}
-          >
-            确认
-          </button>
-          <button
-            type="button"
-            className={styles.gateReject}
-            disabled={gateSubmitting}
-            onClick={() => void replyGate("no")}
-          >
-            拒绝
-          </button>
-        </div>
+        <>
+          <div className={styles.gateActions}>
+            <button
+              type="button"
+              className={styles.gateConfirm}
+              disabled={gateSubmitting}
+              onClick={() => void replyGate("yes")}
+            >
+              确认
+            </button>
+            <button
+              type="button"
+              className={styles.gateReject}
+              disabled={gateSubmitting}
+              onClick={() => void replyGate("no")}
+            >
+              拒绝
+            </button>
+          </div>
+          <p className={styles.gateDisclaimer}>
+            等待确认期间执行环境持续计费；45 分钟未回复将自动结束本轮
+          </p>
+        </>
       )}
     </div>
   ) : null;
 
   const eta = formatEta(etaSeconds);
+  // Display-only round badge for the page header; independent of the
+  // internally-fetched `trust.roundNumber` shown inside TrustHeader.
+  const roundBadgeText =
+    roundNumber != null
+      ? `第 ${roundNumber} 轮${roundNumber > 1 ? " · 增量" : ""}`
+      : null;
 
   if (!expanded) {
     const progressPercent = trust?.progressPercent ?? 0;
@@ -327,6 +362,7 @@ export default function ExecuteStage({
       <div className={styles.calm}>
         {gateCard}
         <span className={styles.phasePill}>{phaseToText(trust?.phase ?? "")}</span>
+        {roundBadgeText && <span className={styles.roundBadge}>{roundBadgeText}</span>}
         <h1 className={styles.title}>AI 团队工作中</h1>
         <div className={styles.progressRow}>
           <div className={styles.progressBar}>
@@ -353,6 +389,7 @@ export default function ExecuteStage({
         <span className={styles.summaryTitleLeft}>
           <span className={styles.dot} />
           <h2 className={styles.summaryTitle}>{eta ? `AI 团队工作中 · ${eta}` : "AI 团队工作中"}</h2>
+          {roundBadgeText && <span className={styles.roundBadge}>{roundBadgeText}</span>}
         </span>
         <button type="button" className={styles.expandBtn} onClick={toggle}>
           收起 ↑
