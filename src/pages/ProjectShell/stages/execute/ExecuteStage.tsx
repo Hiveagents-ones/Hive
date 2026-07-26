@@ -82,6 +82,7 @@ export default function ExecuteStage({
   const [userGate, setUserGate] = useState<UserGateRequestEvent | null>(null);
   const [gateReplied, setGateReplied] = useState(false);
   const [gateSubmitting, setGateSubmitting] = useState(false);
+  const [gateError, setGateError] = useState<string | null>(null);
   const agentNames = useAgentNames(String(projectId));
 
   // Backfill one "current activity" milestone on mount. The realtime feed only
@@ -314,6 +315,7 @@ export default function ExecuteStage({
   const replyGate = async (answer: "yes" | "no") => {
     if (!userGate || gateSubmitting) return;
     setGateSubmitting(true);
+    setGateError(null);
     try {
       await postUserGateReply(roundId, {
         answer,
@@ -326,7 +328,20 @@ export default function ExecuteStage({
       setGateReplied(true);
     } catch (err) {
       console.error("[ExecuteStage] user-gate reply failed:", err);
-      // Keep the card so the user can retry.
+      // A reply is rejected (400) when the gate went stale — the round was
+      // cancelled, swept, or resumed elsewhere. Re-check and drop the card
+      // instead of leaving a dead button; otherwise surface a retryable error.
+      try {
+        const round = await getExecutionRound(roundId);
+        if (round.status !== "waiting_user") {
+          setUserGate(null);
+          setGateSubmitting(false);
+          return;
+        }
+      } catch {
+        // Status check failed too (network) — fall through to retry state.
+      }
+      setGateError("提交失败，请重试");
       setGateSubmitting(false);
     }
   };
@@ -372,6 +387,7 @@ export default function ExecuteStage({
               拒绝
             </button>
           </div>
+          {gateError && <p className={styles.gateError}>{gateError}</p>}
           <p className={styles.gateDisclaimer}>
             等待确认期间执行环境持续计费；45 分钟未回复将自动结束本轮
           </p>

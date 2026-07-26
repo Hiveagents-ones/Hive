@@ -67,6 +67,7 @@
 .gateReject:disabled { opacity: 0.5; cursor: not-allowed; }
 .gateReplied { font-size: 13px; color: #676d8d; margin: 0; }
 .gateDisclaimer { font-size: 12px; color: var(--color-text-secondary); margin: 8px 0 0; }
+.gateError { font-size: 13px; color: var(--color-status-error); margin: 8px 0 0; }
 
 /* Round-number badge shown in the page header (calm + expanded views) */
 .roundBadge {

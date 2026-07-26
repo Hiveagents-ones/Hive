@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/api/execution", () => ({
@@ -348,6 +348,52 @@ describe("ExecuteStage", () => {
     expect(
       screen.getByText(/等待确认期间执行环境持续计费/),
     ).toBeInTheDocument();
+  });
+
+  it("drops the gate card when the reply fails because the gate went stale", async () => {
+    const { getExecutionRound, postUserGateReply } = await import("@/api/execution");
+    vi.mocked(getExecutionRound).mockResolvedValueOnce({
+      status: "waiting_user",
+      user_gate: {
+        question: "过期的确认?",
+        agent_id: "a", task_id: "t", request_id: "r",
+        requested_at: "2026-07-26T00:00:00Z",
+      },
+    } as never);
+    vi.mocked(postUserGateReply).mockRejectedValueOnce(new Error("400"));
+    // Status re-check after the failed reply: round moved on.
+    vi.mocked(getExecutionRound).mockResolvedValueOnce({
+      status: "cancelled", user_gate: null,
+    } as never);
+
+    renderStage();
+    await screen.findByText("过期的确认?");
+    fireEvent.click(screen.getByText("确认"));
+    await waitFor(() =>
+      expect(screen.queryByText("过期的确认?")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText("提交失败，请重试")).not.toBeInTheDocument();
+  });
+
+  it("shows a retryable error when the reply fails but the gate is still live", async () => {
+    const { getExecutionRound, postUserGateReply } = await import("@/api/execution");
+    const gateRound = {
+      status: "waiting_user",
+      user_gate: {
+        question: "还在等的确认?",
+        agent_id: "a", task_id: "t", request_id: "r",
+        requested_at: "2026-07-26T00:00:00Z",
+      },
+    } as never;
+    vi.mocked(getExecutionRound).mockResolvedValue(gateRound);
+    vi.mocked(postUserGateReply).mockRejectedValueOnce(new Error("network"));
+
+    renderStage();
+    await screen.findByText("还在等的确认?");
+    fireEvent.click(screen.getByText("确认"));
+    await screen.findByText("提交失败，请重试");
+    expect(screen.getByText("还在等的确认?")).toBeInTheDocument();
+    expect(screen.getByText("确认")).not.toBeDisabled();
   });
 });
 
