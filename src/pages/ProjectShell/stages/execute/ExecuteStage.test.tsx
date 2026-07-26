@@ -346,7 +346,7 @@ describe("ExecuteStage", () => {
     renderStage();
     await screen.findByText("要采用方案 A 吗?");
     expect(
-      screen.getByText(/执行环境按时长计费/),
+      screen.getByText(/执行环境按实际规格与时长计费/),
     ).toBeInTheDocument();
   });
 
