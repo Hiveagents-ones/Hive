@@ -345,3 +345,84 @@
   color: #18e0e0;
   text-decoration: none;
 }
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 44px 20px 28px;
+  }
+
+  .heroTitle {
+    font-size: 54px;
+  }
+
+  .heroCaption {
+    line-height: 1.7;
+  }
+
+  .heroInputCard {
+    box-sizing: border-box;
+  }
+
+  .heroInputFooter {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .heroWizardEntry {
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  .heroSubmit {
+    padding: 12px 24px;
+  }
+
+  .processBand {
+    padding: 24px 20px 32px;
+  }
+
+  .processCols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+
+  .processCol {
+    min-width: 0;
+  }
+
+  .caseWall {
+    padding: 32px 20px 40px;
+  }
+
+  .caseWallHead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .caseWallTitle {
+    font-size: 30px;
+  }
+
+  .caseWallTabs {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+
+  .caseGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .visionBand {
+    padding: 44px 20px 48px;
+  }
+
+  .visionTitle {
+    font-size: 30px;
+  }
+
+  .visionTiles {
+    flex-direction: column;
+  }
+}

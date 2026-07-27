@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   timeout: 300_000,
   use: {
-    baseURL: "https://bit.yisuitec.com",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "https://bit.yisuitec.com",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

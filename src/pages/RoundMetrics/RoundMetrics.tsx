@@ -7,6 +7,52 @@ import type { ExecutionRound } from "@/api/execution";
 import { useAppContext } from "@/contexts/AppContext";
 import "./RoundMetrics.css";
 
+interface RequirementMetricRow {
+  id: string;
+  passRate: number;
+  isPassed: boolean;
+  passedCount: number;
+  totalCount: number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requirementMetricRows(acceptanceMap: unknown): RequirementMetricRow[] {
+  if (!isRecord(acceptanceMap)) return [];
+
+  const currentResults = acceptanceMap.per_requirement;
+  if (isRecord(currentResults)) {
+    return Object.entries(currentResults).flatMap(([id, rawResult]) => {
+      if (!isRecord(rawResult)) return [];
+      const isPassed = rawResult.passed === true;
+      const score = typeof rawResult.score === "number" ? rawResult.score : 0;
+      return [{
+        id,
+        passRate: score,
+        isPassed,
+        passedCount: isPassed ? 1 : 0,
+        totalCount: 1,
+      }];
+    });
+  }
+
+  return Object.entries(acceptanceMap).flatMap(([id, rawResult]) => {
+    if (!isRecord(rawResult) || !Array.isArray(rawResult.criteria_results)) {
+      return [];
+    }
+    const criteria = rawResult.criteria_results.filter(isRecord);
+    return [{
+      id,
+      passRate: typeof rawResult.pass_rate === "number" ? rawResult.pass_rate : 0,
+      isPassed: rawResult.is_passed === true,
+      passedCount: criteria.filter((criterion) => criterion.passed === true).length,
+      totalCount: criteria.length,
+    }];
+  });
+}
+
 /**
  * v106 T5 MVP — Round metrics dashboard.
  *
@@ -41,7 +87,7 @@ export function RoundMetrics() {
     return () => {
       alive = false;
     };
-  }, [roundId]);
+  }, [roundId, handleApiError]);
 
   useEffect(() => {
     if (!round || !donutRef.current) return;
@@ -89,8 +135,7 @@ export function RoundMetrics() {
     );
   }
 
-  const acceptance = round.acceptance_map || {};
-  const reqEntries = Object.entries(acceptance);
+  const reqRows = requirementMetricRows(round.acceptance_map);
 
   return (
     <div className="round-metrics-page">
@@ -134,27 +179,23 @@ export function RoundMetrics() {
         </Card>
 
         <Card title="Per-requirement pass rate" className="round-metrics-bars">
-          {reqEntries.length === 0 ? (
+          {reqRows.length === 0 ? (
             <Empty description="acceptance_map 为空" />
           ) : (
             <ul className="round-metrics-reqlist">
-              {reqEntries.map(([rid, r]) => {
-                const pct = Math.round((r.pass_rate || 0) * 100);
-                const passedCount = r.criteria_results.filter(
-                  (c) => c.passed,
-                ).length;
-                const totalCount = r.criteria_results.length;
+              {reqRows.map((row) => {
+                const pct = Math.round(row.passRate * 100);
                 return (
-                  <li key={rid} className="round-metrics-req">
+                  <li key={row.id} className="round-metrics-req">
                     <div className="round-metrics-req-head">
-                      <code>{rid}</code>
+                      <code>{row.id}</code>
                       <span>
-                        {passedCount}/{totalCount} criteria
+                        {row.passedCount}/{row.totalCount} criteria
                       </span>
                     </div>
                     <Progress
                       percent={pct}
-                      status={r.is_passed ? "success" : "exception"}
+                      status={row.isPassed ? "success" : "exception"}
                       size="small"
                     />
                   </li>
