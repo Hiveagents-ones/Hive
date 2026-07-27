@@ -33,6 +33,7 @@ describe('useChatStream', () => {
       1,
       'hello',
       expect.any(Object),
+      undefined,
     );
     expect(useChatStreamStore.getState().conversation.status).toBe('done');
   });

@@ -42,7 +42,8 @@ function renderStage() {
 describe("ClarifyStage", () => {
   beforeEach(() => {
     useChatStreamStore.setState({ ...INITIAL_STATE }, true);
-    runMock.mockClear();
+    runMock.mockReset();
+    runMock.mockResolvedValue({ executionRoundId: null });
   });
 
   it("renders the three-column layout with chat, preview placeholder and requirement card", () => {

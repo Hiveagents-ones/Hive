@@ -22,6 +22,23 @@ vi.mock("./stages/clarify/ClarifyStage", () => ({
   default: () => <div>澄清阶段占位</div>,
 }));
 
+// ProjectShell only owns stage selection and prop wiring. Keep its tests
+// deterministic instead of waiting for the full lazy ExecuteStage graph.
+vi.mock("./stages/execute/ExecuteStage", () => ({
+  default: ({ roundNumber }: { roundNumber?: number | null }) => (
+    <div>
+      <span>AI 团队工作中</span>
+      {typeof roundNumber === "number" && roundNumber > 0 && (
+        <span>
+          {roundNumber > 1
+            ? `第 ${roundNumber} 轮 · 增量`
+            : `第 ${roundNumber} 轮`}
+        </span>
+      )}
+    </div>
+  ),
+}));
+
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
   getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 0, progress: null })),
