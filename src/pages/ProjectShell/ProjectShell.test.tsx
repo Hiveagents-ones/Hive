@@ -63,7 +63,10 @@ describe("ProjectShell", () => {
     await waitFor(() =>
       expect(screen.getByText("AI 团队工作中")).toBeInTheDocument(),
     );
-    expect(screen.getByText("③ 团队开工")).toBeInTheDocument();
+    expect(screen.getByText("团队开工").parentElement).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
   });
 
   it("shows the lifecycle round number for an incremental execute round", async () => {

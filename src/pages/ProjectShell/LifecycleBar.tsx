@@ -1,27 +1,27 @@
 import type { LifecycleStage } from "@/api/lifecycle";
+import styles from "./ProjectShell.module.css";
 
-const STEPS: Array<{ stage: LifecycleStage; label: string }> = [
-  { stage: "ideate", label: "① 说出需求" },
-  { stage: "clarify", label: "② 确认方向" },
-  { stage: "execute", label: "③ 团队开工" },
-  { stage: "accept", label: "④ 自动验收" },
-  { stage: "deliver", label: "⑤ 交付上线" },
+const STEPS: Array<{ stage: LifecycleStage; number: string; label: string }> = [
+  { stage: "ideate", number: "①", label: "说出需求" },
+  { stage: "clarify", number: "②", label: "确认方向" },
+  { stage: "execute", number: "③", label: "团队开工" },
+  { stage: "accept", number: "④", label: "自动验收" },
+  { stage: "deliver", number: "⑤", label: "交付上线" },
 ];
 
 export function LifecycleBar({ stage }: { stage: LifecycleStage }) {
   return (
-    <nav style={{ display: "flex", gap: 32, alignItems: "center" }}>
-      {STEPS.map((s) => (
+    <nav className={styles.lifecycleBar} aria-label="项目进度">
+      {STEPS.map((step) => (
         <span
-          key={s.stage}
-          style={{
-            fontSize: 13,
-            color: s.stage === stage ? "#0da5aa" : "#9cacc9",
-            fontWeight: s.stage === stage ? 600 : 400,
-            textDecoration: s.stage === stage ? "underline" : "none",
-          }}
+          key={step.stage}
+          className={`${styles.lifecycleStep} ${
+            step.stage === stage ? styles.lifecycleStepActive : ""
+          }`}
+          aria-current={step.stage === stage ? "step" : undefined}
         >
-          {s.label}
+          <span>{step.number}</span>
+          <span className={styles.lifecycleStepLabel}>{step.label}</span>
         </span>
       ))}
     </nav>
