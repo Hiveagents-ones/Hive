@@ -263,6 +263,39 @@ describe("DeliverStage", () => {
     expect(screen.queryByText("成品部署中…")).not.toBeInTheDocument();
   });
 
+  it("正在停止的预览立即隐藏旧 URL，且不可继续延期", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue({
+      status: "stopping",
+      preview_type: "frontend",
+      preview_hash: "stopping-preview",
+      preview_url: null,
+      container_ip: "10.0.0.8",
+      port: 5173,
+      expires_at: "2026-07-29T08:00:00Z",
+      is_expired: false,
+      started_at: "2026-07-27T08:00:00Z",
+      status_message: "Preview stopping",
+      entry_files: [],
+    });
+
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="deliver"
+        previewUrl="https://preview.example.com/stale-lifecycle"
+      />,
+    );
+
+    expect(await screen.findByText("成品预览正在停止…")).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(screen.queryByRole("button", { name: "延长 24 小时" })).toBeNull();
+  });
+
   it("round payload 集合字段形状不符(仅含 id/status)时不崩溃", async () => {
     vi.mocked(getExecutionRound).mockResolvedValue({
       id: "r-2",

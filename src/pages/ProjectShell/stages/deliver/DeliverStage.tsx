@@ -118,9 +118,10 @@ export function DeliverStage({
   const reworking = isReworking(round, acceptance);
   const previewExpired = preview?.is_expired === true;
   const previewCanExtend = preview?.status === "running";
+  const previewStopping = preview?.status === "stopping";
   const previewStopped = preview?.status === "stopped";
   const previewFailed = preview?.status === "error";
-  const resolvedPreviewUrl = previewExpired || previewStopped || previewFailed
+  const resolvedPreviewUrl = previewExpired || previewStopping || previewStopped || previewFailed
     ? null
     : previewUrl ?? preview?.preview_url ?? null;
   const perReqEntries =
@@ -241,6 +242,8 @@ export function DeliverStage({
             </>
           ) : previewExpired ? (
             <div className={styles.previewPlaceholder}>成品预览已过期</div>
+          ) : previewStopping ? (
+            <div className={styles.previewPlaceholder}>成品预览正在停止…</div>
           ) : previewStopped ? (
             <div className={styles.previewPlaceholder}>成品预览已停止</div>
           ) : previewFailed ? (

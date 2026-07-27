@@ -259,7 +259,7 @@ export interface PreviewServiceEntry {
 }
 
 export interface PreviewSession {
-  status: 'pending' | 'building' | 'running' | 'stopped' | 'error';
+  status: 'pending' | 'building' | 'running' | 'stopping' | 'stopped' | 'error';
   preview_type: 'static' | 'frontend' | 'backend' | 'fullstack';
   preview_hash: string;
   preview_url: string | null;
