@@ -60,6 +60,20 @@ describe("RoundtableCard", () => {
     expect(chipNames.length).toBeLessThanOrEqual(6);
   });
 
+  it("dedupes historical runtime ids that resolve to the same agent slot", async () => {
+    vi.mocked(listCollaborations).mockResolvedValueOnce([
+      { id: 2, content: "本轮讨论", tag: "discussion", agentNo: "Agent-800-1-b5b87f", innerRoundNumber: 1, createdAt: "2026-07-27T15:40:00.000Z" },
+      { id: 1, content: "上轮讨论", tag: "discussion", agentNo: "Agent-800-1-660aa8", innerRoundNumber: 1, createdAt: "2026-07-27T15:20:00.000Z" },
+    ]);
+
+    const { container } = renderCard();
+    await screen.findByText("本轮讨论");
+    const chipNames = Array.from(container.querySelectorAll('[class*="chipName"]')).map(
+      (el) => el.textContent,
+    );
+    expect(chipNames.filter((name) => name === "Agent 800-1")).toHaveLength(1);
+  });
+
   it("renders at most 2 viewpoint sub-cards from the most recent prose messages", async () => {
     vi.mocked(listCollaborations).mockResolvedValueOnce([
       { id: 3, content: "第三条观点，内容较长会被截断展示三行", tag: "discussion", agentNo: "QA Agent", innerRoundNumber: 2, createdAt: "2026-07-18T01:03:00.000Z" },

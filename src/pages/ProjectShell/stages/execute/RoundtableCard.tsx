@@ -127,13 +127,15 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref, 
     const seen = new Set<string>();
     const result: string[] = [];
     for (const m of merged) {
-      if (!m.agent || seen.has(m.agent)) continue;
-      seen.add(m.agent);
-      result.push(m.agent);
+      if (!m.agent) continue;
+      const displayName = resolveAgentName(agentNames, m.agent);
+      if (seen.has(displayName)) continue;
+      seen.add(displayName);
+      result.push(displayName);
       if (result.length >= 6) break;
     }
     return result;
-  }, [merged]);
+  }, [agentNames, merged]);
 
   const viewpoints = useMemo(() => {
     return merged.filter((m) => !humanizeCollabContent(m.content).structured).slice(0, 2);
@@ -195,7 +197,7 @@ export default function RoundtableCard({ projectId, latestRealtime, replayHref, 
             {participants.map((agent, index) => (
               <span key={agent} className={styles.chip}>
                 <span className={styles.chipDot} style={{ background: participantColor(index) }} />
-                <span className={styles.chipName}>{resolveAgentName(agentNames, agent)}</span>
+                <span className={styles.chipName}>{agent}</span>
               </span>
             ))}
           </div>
