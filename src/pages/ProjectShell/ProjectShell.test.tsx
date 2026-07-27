@@ -66,6 +66,28 @@ describe("ProjectShell", () => {
     expect(screen.getByText("③ 团队开工")).toBeInTheDocument();
   });
 
+  it("shows the lifecycle round number for an incremental execute round", async () => {
+    const mocked = vi.mocked(getProjectLifecycle);
+    mocked.mockReset();
+    mocked.mockResolvedValueOnce({
+      ...mockLifecycle,
+      round: {
+        ...mockLifecycle.round!,
+        roundNumber: 14,
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/project/7"]}>
+        <Routes>
+          <Route path="/project/:projectId" element={<ProjectShell />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("第 14 轮 · 增量")).toBeInTheDocument();
+  });
+
   it("shows a retry state when the lifecycle fetch fails, and recovers on retry", async () => {
     const mocked = vi.mocked(getProjectLifecycle);
     mocked.mockReset();

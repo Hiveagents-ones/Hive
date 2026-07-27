@@ -75,6 +75,7 @@ export default function ProjectShell() {
             roundId={lifecycle.round.id}
             projectId={lifecycle.projectId}
             etaSeconds={lifecycle.etaSeconds ?? null}
+            roundNumber={lifecycle.round.roundNumber}
           />
         ) : lifecycle.stage === "accept" && lifecycle.round ? (
           <DeliverStage
