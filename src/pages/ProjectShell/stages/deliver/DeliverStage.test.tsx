@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/api/execution", () => ({
   getExecutionRound: vi.fn(),
   getExecutionPreview: vi.fn(),
+  extendExecutionPreview: vi.fn(),
   getExecutionArtifacts: vi.fn(),
   getArtifactContent: vi.fn(),
 }));
@@ -22,6 +23,7 @@ vi.mock("@/api/scheduledRounds", () => ({
 import {
   getExecutionRound,
   getExecutionPreview,
+  extendExecutionPreview,
   getExecutionArtifacts,
   getArtifactContent,
 } from "@/api/execution";
@@ -65,6 +67,14 @@ const baseRound = {
 };
 
 describe("DeliverStage", () => {
+  beforeEach(() => {
+    vi.mocked(getExecutionRound).mockReset();
+    vi.mocked(getExecutionPreview).mockReset();
+    vi.mocked(extendExecutionPreview).mockReset();
+    vi.mocked(getExecutionArtifacts).mockReset();
+    vi.mocked(getArtifactContent).mockReset();
+  });
+
   it("accept 模式高分:展示分数、通过项,无返工条", async () => {
     vi.mocked(getExecutionRound).mockResolvedValue({
       ...baseRound,
@@ -136,6 +146,88 @@ describe("DeliverStage", () => {
     const iframe = document.querySelector("iframe");
     expect(iframe).toHaveAttribute("src", "https://preview.example.com/live");
     expect(screen.getByText("前端应用")).toBeInTheDocument();
+  });
+
+  it("过期状态覆盖旧 lifecycle URL，不再渲染失效 iframe", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue({
+      status: "running",
+      preview_type: "frontend",
+      preview_hash: "expired-preview",
+      preview_url: "https://preview.example.com/expired",
+      container_ip: "10.0.0.8",
+      port: 5173,
+      expires_at: "2026-07-27T00:00:00Z",
+      is_expired: true,
+      started_at: "2026-07-26T00:00:00Z",
+      status_message: "",
+      entry_files: [],
+    });
+
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="deliver"
+        previewUrl="https://preview.example.com/stale-lifecycle"
+      />,
+    );
+
+    expect(await screen.findByText("成品预览已过期")).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(screen.queryByText("访问成品 ↗")).not.toBeInTheDocument();
+  });
+
+  it("运行中的预览可延长 24 小时并刷新到期状态", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    const activePreview = {
+      status: "running" as const,
+      preview_type: "frontend" as const,
+      preview_hash: "active-preview",
+      preview_url: "https://preview.example.com/live",
+      container_ip: "10.0.0.8",
+      port: 5173,
+      expires_at: "2026-07-28T08:00:00Z",
+      is_expired: false,
+      started_at: "2026-07-27T08:00:00Z",
+      status_message: "",
+      entry_files: [],
+    };
+    vi.mocked(getExecutionPreview)
+      .mockResolvedValueOnce(activePreview)
+      .mockResolvedValueOnce({
+        ...activePreview,
+        expires_at: "2026-07-29T08:00:00Z",
+      });
+    vi.mocked(extendExecutionPreview).mockResolvedValue({
+      status: "extended",
+      expires_at: "2026-07-29T08:00:00Z",
+      new_expires_at: "2026-07-29T08:00:00Z",
+    });
+    const user = userEvent.setup();
+
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="deliver"
+        previewUrl={null}
+      />,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "延长 24 小时" }),
+    );
+    await waitFor(() => {
+      expect(extendExecutionPreview).toHaveBeenCalledWith("r-1", 24);
+      expect(getExecutionPreview).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("round payload 集合字段形状不符(仅含 id/status)时不崩溃", async () => {

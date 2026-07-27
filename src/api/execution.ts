@@ -856,8 +856,12 @@ export async function stopExecutionPreview(roundId: string): Promise<{ status: s
 export async function extendExecutionPreview(
   roundId: string,
   hours?: number
-): Promise<{ status: string; new_expires_at: string }> {
-  const response = await apiClient.post<{ status: string; new_expires_at: string }>(
+): Promise<{ status: string; expires_at: string; new_expires_at: string }> {
+  const response = await apiClient.post<{
+    status: string;
+    expires_at: string;
+    new_expires_at: string;
+  }>(
     `/execution/rounds/${roundId}/preview/extend/`,
     hours ? { hours } : undefined
   );

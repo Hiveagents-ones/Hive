@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleX } from "lucide-react";
 import {
+  extendExecutionPreview,
   getExecutionRound,
   getExecutionPreview,
   type ExecutionRound,
@@ -68,6 +69,8 @@ export function DeliverStage({
   const [error, setError] = useState<string | null>(null);
   const [checksExpanded, setChecksExpanded] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  const [extendingPreview, setExtendingPreview] = useState(false);
+  const [previewActionError, setPreviewActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,7 +116,11 @@ export function DeliverStage({
   const score = acceptance ? Math.round(acceptance.score * 100) : null;
   const scoreOk = score != null && score >= 90;
   const reworking = isReworking(round, acceptance);
-  const resolvedPreviewUrl = previewUrl ?? preview?.preview_url ?? null;
+  const previewExpired = preview?.is_expired === true;
+  const previewCanExtend = preview?.status === "running";
+  const resolvedPreviewUrl = previewExpired
+    ? null
+    : previewUrl ?? preview?.preview_url ?? null;
   const perReqEntries =
     acceptance && acceptance.per_requirement && typeof acceptance.per_requirement === "object"
       ? Object.entries(acceptance.per_requirement)
@@ -139,6 +146,21 @@ export function DeliverStage({
   const roundBadgeText =
     roundNumber > 1 ? `第 ${roundNumber} 轮 · 增量` : `第 ${roundNumber} 轮`;
   const isDocument = artifactType === "document";
+
+  const handleExtendPreview = async () => {
+    setExtendingPreview(true);
+    setPreviewActionError(null);
+    try {
+      await extendExecutionPreview(roundId, 24);
+      setReloadToken((token) => token + 1);
+    } catch (err: unknown) {
+      setPreviewActionError(
+        err instanceof Error ? err.message : "延长预览失败，请稍后重试",
+      );
+    } finally {
+      setExtendingPreview(false);
+    }
+  };
 
   return (
     <div className={styles.stage}>
@@ -178,6 +200,26 @@ export function DeliverStage({
         <DocumentDelivery roundId={roundId} />
       ) : (
         <div className={styles.previewSection}>
+          {previewCanExtend && (
+            <div className={styles.previewToolbar}>
+              {preview?.expires_at && !previewExpired && (
+                <span className={styles.previewExpiry}>
+                  有效期至 {new Date(preview.expires_at).toLocaleString("zh-CN")}
+                </span>
+              )}
+              <button
+                type="button"
+                className={styles.extendPreviewBtn}
+                disabled={extendingPreview}
+                onClick={handleExtendPreview}
+              >
+                {extendingPreview ? "正在延长…" : "延长 24 小时"}
+              </button>
+            </div>
+          )}
+          {previewActionError && (
+            <div className={styles.previewActionError}>{previewActionError}</div>
+          )}
           {resolvedPreviewUrl ? (
             <>
               <a
@@ -195,6 +237,8 @@ export function DeliverStage({
                 sandbox="allow-scripts allow-same-origin"
               />
             </>
+          ) : previewExpired ? (
+            <div className={styles.previewPlaceholder}>成品预览已过期</div>
           ) : (
             <div className={styles.previewPlaceholder}>成品部署中…</div>
           )}
