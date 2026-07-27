@@ -19,6 +19,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function normalizePassRate(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  const unitScale = value > 1 ? value / 100 : value;
+  return Math.min(1, Math.max(0, unitScale));
+}
+
 function requirementMetricRows(acceptanceMap: unknown): RequirementMetricRow[] {
   if (!isRecord(acceptanceMap)) return [];
 
@@ -26,11 +32,13 @@ function requirementMetricRows(acceptanceMap: unknown): RequirementMetricRow[] {
   if (isRecord(currentResults)) {
     return Object.entries(currentResults).flatMap(([id, rawResult]) => {
       if (!isRecord(rawResult)) return [];
-      const isPassed = rawResult.passed === true;
-      const score = typeof rawResult.score === "number" ? rawResult.score : 0;
+      const isPassed =
+        typeof rawResult.passed === "boolean"
+          ? rawResult.passed
+          : rawResult.status === "passed";
       return [{
         id,
-        passRate: score,
+        passRate: normalizePassRate(rawResult.score),
         isPassed,
         passedCount: isPassed ? 1 : 0,
         totalCount: 1,
@@ -45,7 +53,7 @@ function requirementMetricRows(acceptanceMap: unknown): RequirementMetricRow[] {
     const criteria = rawResult.criteria_results.filter(isRecord);
     return [{
       id,
-      passRate: typeof rawResult.pass_rate === "number" ? rawResult.pass_rate : 0,
+      passRate: normalizePassRate(rawResult.pass_rate),
       isPassed: rawResult.is_passed === true,
       passedCount: criteria.filter((criterion) => criterion.passed === true).length,
       totalCount: criteria.length,

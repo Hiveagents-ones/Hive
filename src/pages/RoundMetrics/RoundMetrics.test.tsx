@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExecutionRound } from "@/api/execution";
@@ -99,5 +99,49 @@ describe("RoundMetrics", () => {
     expect(await screen.findByText("req-legacy")).toBeInTheDocument();
     expect(screen.getByText("1/2 criteria")).toBeInTheDocument();
     expect(getExecutionRound).toHaveBeenCalledTimes(1);
+  });
+
+  it("normalizes status-only and 0-100 acceptance scores", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      id: "mixed-scale-round",
+      status: "completed",
+      total_requirements: 3,
+      passed_requirements: 2,
+      failed_requirements: 1,
+      total_tokens: 0,
+      total_cost_usd: 0,
+      total_llm_calls: 0,
+      acceptance_map: {
+        per_requirement: {
+          "req-status": { status: "passed", score: 95 },
+          "req-negative": { passed: false, score: -5 },
+          "req-overflow": { passed: true, score: 150 },
+        },
+      },
+    } as unknown as ExecutionRound);
+
+    await act(async () => {
+      renderMetrics();
+    });
+
+    const statusRow = screen.getByText("req-status").closest("li");
+    const negativeRow = screen.getByText("req-negative").closest("li");
+    const overflowRow = screen.getByText("req-overflow").closest("li");
+    expect(statusRow).not.toBeNull();
+    expect(negativeRow).not.toBeNull();
+    expect(overflowRow).not.toBeNull();
+    expect(within(statusRow!).getByText("1/1 criteria")).toBeInTheDocument();
+    expect(within(statusRow!).getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "95",
+    );
+    expect(within(negativeRow!).getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    expect(within(overflowRow!).getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
   });
 });
