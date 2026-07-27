@@ -350,6 +350,26 @@ describe("ExecuteStage", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders the orchestrator gate owner as a user-facing AA name", () => {
+    renderStage();
+    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
+
+    act(() => {
+      handlers.onUserGateRequest?.({
+        executionRoundId: "r-1",
+        question: "允许开始修改吗?",
+        agentId: "orchestrator",
+        agentName: "orchestrator",
+        taskId: "task-1",
+        requestId: "request-1",
+      });
+    });
+
+    expect(screen.getByText("允许开始修改吗?")).toBeInTheDocument();
+    expect(screen.getByText("AA 主持人")).toBeInTheDocument();
+    expect(screen.queryByText("orchestrator")).not.toBeInTheDocument();
+  });
+
   it("drops the gate card when the reply fails because the gate went stale", async () => {
     const { getExecutionRound, postUserGateReply } = await import("@/api/execution");
     vi.mocked(getExecutionRound).mockResolvedValueOnce({

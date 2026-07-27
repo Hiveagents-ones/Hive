@@ -11,6 +11,8 @@ function isDone(req: Requirement): boolean {
 export interface RequirementCardProps {
   items: Requirement[];
   onConfirm: () => void;
+  /** True while the latest clarification response is still streaming. */
+  isSending?: boolean;
   /** True while confirmTeam + startExecution is in flight. */
   launching?: boolean;
   /** Launch error message, shown in place of the ready hint. */
@@ -20,11 +22,13 @@ export interface RequirementCardProps {
 export function RequirementCard({
   items,
   onConfirm,
+  isSending = false,
   launching = false,
   error = null,
 }: RequirementCardProps) {
   const remaining = items.filter((r) => !isDone(r)).length;
-  const canConfirm = items.length > 0 && remaining === 0 && !launching;
+  const canConfirm =
+    items.length > 0 && remaining === 0 && !isSending && !launching;
 
   return (
     <div className={styles.reqCol}>
@@ -51,6 +55,8 @@ export function RequirementCard({
           className={
             error
               ? styles.reqHint
+              : isSending
+                ? styles.reqHint
               : items.length === 0
                 ? styles.reqHintEmpty
                 : remaining > 0
@@ -63,6 +69,8 @@ export function RequirementCard({
             ? error
             : launching
               ? "正在组建团队并启动执行…"
+              : isSending
+                ? "AA 正在更新需求，完成后即可开工"
               : items.length === 0
                 ? "AA 正在帮你梳理需求…"
                 : remaining > 0
@@ -75,7 +83,7 @@ export function RequirementCard({
           disabled={!canConfirm}
           onClick={onConfirm}
         >
-          {launching ? "正在开工…" : "确认并开工"}
+          {launching ? "正在开工…" : isSending ? "需求更新中…" : "确认并开工"}
         </button>
       </div>
     </div>

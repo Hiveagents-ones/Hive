@@ -79,7 +79,8 @@ function runtimeAgentSlot(agentNo: string): string | null {
  *      (e.g. caller has "agent-10-1" but the map key is
  *      "agent-10-1-a9f9b6") in either direction, without letting
  *      "agent-10-1" collide with "agent-10-11-…".
- *   4. Special-case "manager" / "aa" (case-insensitive) → "AA 主持人".
+ *   4. Special-case orchestration identities ("manager" / "aa" /
+ *      "orchestrator", case-insensitive) → "AA 主持人".
  *   5. Fallback for unresolved runtime ids ("agent-10-1-a9f9b6"):
  *      a de-hashed human form ("Agent 10-1") — raw runtime ids must never
  *      be shown as a display name.
@@ -107,7 +108,7 @@ export function resolveAgentName(map: Record<string, string>, agentNo: string): 
     }
   }
 
-  if (lower === "manager" || lower === "aa") {
+  if (lower === "manager" || lower === "aa" || lower === "orchestrator") {
     return "AA 主持人";
   }
 

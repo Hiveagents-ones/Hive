@@ -101,4 +101,29 @@ describe("ClarifyStage", () => {
       slotCards: [],
     });
   });
+
+  it("keeps a completed old requirement locked while a new response is streaming", () => {
+    useChatStreamStore.setState({
+      conversation: {
+        ...INITIAL_STATE.conversation,
+        id: 42,
+        status: "streaming",
+      },
+      requirements: { ...INITIAL_STATE.requirements, items: [doneReq] },
+      dialog: {
+        ...INITIAL_STATE.dialog,
+        messages: [
+          { id: "u-1", role: "user", content: "旧需求", createdAt: 1 },
+          { id: "u-2", role: "user", content: "再补充一个新需求", createdAt: 2 },
+        ],
+      },
+    });
+
+    renderStage();
+
+    const button = screen.getByRole("button", { name: "需求更新中…" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(runMock).not.toHaveBeenCalled();
+  });
 });

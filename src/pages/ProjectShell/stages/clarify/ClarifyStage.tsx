@@ -78,6 +78,7 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   };
 
   const handleConfirm = async () => {
+    if (isSending) return;
     // 只拼接用户消息。AA 的回复(尤其是它的开放式追问)混进 requirement_text
     // 会被原样传给执行容器,诱导任务范围扩散(project 800 round 2 实证:
     // AA 追问"图片素材/预约功能"导致单点文案改动膨胀出 Tailwind/Header 任务)。
@@ -205,6 +206,7 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
       <RequirementCard
         items={items}
         onConfirm={handleConfirm}
+        isSending={isSending}
         launching={
           launch.phase === "confirming" ||
           launch.phase === "starting" ||

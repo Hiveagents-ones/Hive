@@ -347,8 +347,10 @@ export default function ExecuteStage({
   };
 
   const gateAgentName = userGate
-    ? userGate.agentName ||
-      resolveAgentName(agentNames, userGate.agentId) ||
+    ? resolveAgentName(
+        agentNames,
+        userGate.agentName || userGate.agentId,
+      ) ||
       "AI 团队"
     : "";
 

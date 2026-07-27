@@ -79,3 +79,16 @@
   font-size: 12px;
   white-space: nowrap;
 }
+
+@media (max-width: 700px) {
+  .open { padding: 20px 16px; }
+  .summaryBar { align-items: flex-start; gap: 12px; }
+  .summaryTitleLeft { min-width: 0; flex-wrap: wrap; }
+  .summaryTitle { white-space: nowrap; }
+  .expandBtn {
+    flex: 0 0 auto; margin-top: 0; padding: 4px 0; white-space: nowrap;
+  }
+  .gateCard { padding: 14px 16px; }
+  .entryCards { flex-direction: column; gap: 10px; }
+  .entryCard { padding: 14px 16px; }
+}
