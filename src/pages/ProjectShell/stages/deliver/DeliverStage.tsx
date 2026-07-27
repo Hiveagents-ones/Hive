@@ -166,7 +166,7 @@ export function DeliverStage({
         )}
       </div>
 
-      {mode === "deliver" && onContinue && (
+      {onContinue && (
         <div className={styles.actions}>
           <button type="button" className={styles.continueBtn} onClick={onContinue}>
             继续迭代

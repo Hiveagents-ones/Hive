@@ -190,6 +190,30 @@ describe("DeliverStage", () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
+  it("accept 模式 + onContinue:渲染继续迭代按钮并回调", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue(null);
+    const onContinue = vi.fn();
+
+    const user = userEvent.setup();
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="accept"
+        previewUrl={null}
+        onContinue={onContinue}
+      />,
+    );
+
+    const btn = await screen.findByRole("button", { name: "继续迭代" });
+    await user.click(btn);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
   it("artifactType=document:渲染文档列表与内联预览,不渲染 iframe", async () => {
     vi.mocked(getExecutionRound).mockResolvedValue({
       ...baseRound,
