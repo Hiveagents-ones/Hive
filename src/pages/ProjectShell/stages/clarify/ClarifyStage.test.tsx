@@ -5,6 +5,14 @@ import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { INITIAL_STATE } from "@/features/chat/chatStreamStore.types";
 
 const runMock = vi.fn();
+const { getConversationMock } = vi.hoisted(() => ({
+  getConversationMock: vi.fn(),
+}));
+
+vi.mock("@/api/conversation", () => ({
+  getConversation: getConversationMock,
+}));
+
 vi.mock("@/hooks/useLaunchSequence", () => ({
   useLaunchSequence: () => ({ run: runMock }),
   default: () => ({ run: runMock }),
@@ -44,6 +52,7 @@ describe("ClarifyStage", () => {
     useChatStreamStore.setState({ ...INITIAL_STATE }, true);
     runMock.mockReset();
     runMock.mockResolvedValue({ executionRoundId: null });
+    getConversationMock.mockReset();
   });
 
   it("renders the three-column layout with chat, preview placeholder and requirement card", () => {
@@ -125,5 +134,43 @@ describe("ClarifyStage", () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(runMock).not.toHaveBeenCalled();
+  });
+
+  it("hydrates the conversation and requirements after a direct project reload", async () => {
+    getConversationMock.mockResolvedValueOnce({
+      id: 42,
+      project: 7,
+      linkedProjectId: 7,
+      title: "咖啡项目",
+      createdAt: "2026-07-28T00:00:00Z",
+      updatedAt: "2026-07-28T00:00:00Z",
+      messages: [
+        {
+          id: 1,
+          type: "user",
+          content: "P0P4-R15-0728：花香耶加雪菲已上新",
+          createdAt: "2026-07-28T00:00:00Z",
+        },
+      ],
+      requirements: [
+        {
+          id: 10,
+          content: "展示三张咖啡豆卡片",
+          type: "requirement",
+          deliveryStandards: [{ id: 1, content: "三张卡片可见", order: 1 }],
+          createdAt: "2026-07-28T00:00:00Z",
+        },
+      ],
+    });
+
+    renderStage();
+
+    expect(getConversationMock).toHaveBeenCalledOnce();
+    expect(getConversationMock).toHaveBeenCalledWith(42);
+    expect(
+      await screen.findByText("P0P4-R15-0728：花香耶加雪菲已上新"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("展示三张咖啡豆卡片")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "确认并开工" })).toBeEnabled();
   });
 });

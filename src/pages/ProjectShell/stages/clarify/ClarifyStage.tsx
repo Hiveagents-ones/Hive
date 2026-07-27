@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getConversation } from "@/api/conversation";
 import { uploadFile } from "@/api/file";
 import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { useChatStream } from "@/features/chat/useChatStream";
@@ -65,7 +66,45 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   };
 
   useEffect(() => {
-    if (conversationId != null) setConversationId(conversationId);
+    if (conversationId == null) return;
+    setConversationId(conversationId);
+
+    const snapshot = useChatStreamStore.getState();
+    const hasLocalConversation =
+      snapshot.dialog.messages.length > 0 ||
+      snapshot.requirements.items.length > 0 ||
+      snapshot.design.sessionId != null;
+    if (
+      hasLocalConversation ||
+      snapshot.conversation.status === "sending" ||
+      snapshot.conversation.status === "streaming"
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    void getConversation(conversationId)
+      .then((conversation) => {
+        if (cancelled) return;
+        const current = useChatStreamStore.getState();
+        if (
+          current.conversation.id !== conversationId ||
+          current.conversation.status === "sending" ||
+          current.conversation.status === "streaming"
+        ) {
+          return;
+        }
+        current.hydrateFromConversation(conversation);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("[ClarifyStage] 恢复历史对话失败", err);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [conversationId, setConversationId]);
 
   const handleSend = () => {
