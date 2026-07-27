@@ -15,8 +15,15 @@ export interface LoginPageProps {
   onClose?: () => void;
   /** 登录成功后的回调函数，可以在这里执行页面刷新等操作 */
   onLoginSuccess?: (isNewUser: boolean) => void;
+  /** 是否允许通过遮罩或 Escape 关闭弹窗，默认为 true */
+  dismissible?: boolean;
 }
-export function LoginPage({ open, onClose, onLoginSuccess }: LoginPageProps) {
+export function LoginPage({
+  open,
+  onClose,
+  onLoginSuccess,
+  dismissible = true,
+}: LoginPageProps) {
   const [, contextHolder] = messageAnt.useMessage();
 
   const [, setIsDark] = useState(false);
@@ -103,11 +110,13 @@ useEffect(() => {
       {contextHolder}
       <Modal
         closable={false}
+        keyboard={dismissible}
+        maskClosable={dismissible}
         open={modalOpen}
         onOk={handleOk}
         width={650}
         footer={null}
-        onCancel={handleCancel}
+        onCancel={dismissible ? handleCancel : undefined}
         styles={modalStyles}
         centered
       >

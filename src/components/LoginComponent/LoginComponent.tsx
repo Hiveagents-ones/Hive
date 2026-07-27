@@ -344,20 +344,22 @@ export function LoginComponent({ onLoginSuccess }: LoginComponentProps) {
     }
   };
 
-  const setUserInfo = async (isNewUser: boolean) => {
-    try {
-      const updatedProfile = await userApi.updateProfile({});
-      console.log("Updated profile:", updatedProfile);
-      if (onLoginSuccess) {
-        onLoginSuccess(isNewUser);
-      } else {
-        navigate("/", {
-          state: { messages, requirements, is_new_user: isNewUser },
-        });
-      }
-    } catch (err) {
-      console.error("Failed to update profile:", err);
+  const setUserInfo = (isNewUser: boolean) => {
+    if (onLoginSuccess) {
+      onLoginSuccess(isNewUser);
+    } else {
+      navigate("/", {
+        state: { messages, requirements, is_new_user: isNewUser },
+      });
     }
+    void userApi
+      .updateProfile({})
+      .then((updatedProfile) => {
+        console.log("Updated profile:", updatedProfile);
+      })
+      .catch((err) => {
+        console.error("Failed to update profile:", err);
+      });
   };
 
   const handleLoginSuccess = () => {

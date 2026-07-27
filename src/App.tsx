@@ -204,6 +204,7 @@ function AppContent() {
           open={showLoginModal}
           onClose={() => setShowLoginModal(false)}
           onLoginSuccess={handleLoginSuccess}
+          dismissible={!location.pathname.startsWith("/project/")}
         />
       )}
     </div>
