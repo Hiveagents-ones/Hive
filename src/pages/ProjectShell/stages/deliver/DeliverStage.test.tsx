@@ -230,6 +230,39 @@ describe("DeliverStage", () => {
     });
   });
 
+  it("已停止的预览明确显示停止状态，不误报部署中", async () => {
+    vi.mocked(getExecutionRound).mockResolvedValue({
+      ...baseRound,
+      acceptance_map: null,
+    } as unknown as import("@/api/execution").ExecutionRound);
+    vi.mocked(getExecutionPreview).mockResolvedValue({
+      status: "stopped",
+      preview_type: "frontend",
+      preview_hash: "stopped-preview",
+      preview_url: null,
+      container_ip: null,
+      port: null,
+      expires_at: "2026-07-29T08:00:00Z",
+      is_expired: false,
+      started_at: "2026-07-27T08:00:00Z",
+      status_message: "Preview stopped",
+      entry_files: [],
+    });
+
+    render(
+      <DeliverStage
+        roundId="r-1"
+        projectId={7}
+        mode="deliver"
+        previewUrl="https://preview.example.com/stale-lifecycle"
+      />,
+    );
+
+    expect(await screen.findByText("成品预览已停止")).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(screen.queryByText("成品部署中…")).not.toBeInTheDocument();
+  });
+
   it("round payload 集合字段形状不符(仅含 id/status)时不崩溃", async () => {
     vi.mocked(getExecutionRound).mockResolvedValue({
       id: "r-2",
