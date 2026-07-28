@@ -11,12 +11,16 @@ async function textLineCount(locator: Locator): Promise<number> {
   });
 }
 
-async function openExpandedExecutePage(page: Page, width: number) {
+async function openExecutePage(page: Page, width: number, expanded = true) {
   await page.setViewportSize({ width, height: 844 });
-  await page.addInitScript(() => {
+  await page.addInitScript((shouldExpand) => {
     localStorage.setItem("auth_token", "responsive-project-execute-test-token");
-    localStorage.setItem("project-shell:execute-expanded", "1");
-  });
+    if (shouldExpand) {
+      localStorage.setItem("project-shell:execute-expanded", "1");
+    } else {
+      localStorage.removeItem("project-shell:execute-expanded");
+    }
+  }, expanded);
 
   await page.route("**/api/v1/projects/800/lifecycle/", async (route) => {
     await route.fulfill({
@@ -141,13 +145,19 @@ async function openExpandedExecutePage(page: Page, width: number) {
   });
 
   await page.goto("/project/800", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("团队动态", { exact: true })).toBeVisible();
+  if (expanded) {
+    await expect(page.getByText("团队动态", { exact: true })).toBeVisible();
+  } else {
+    await expect(page.getByRole("heading", { name: "AI 团队工作中" })).toBeVisible();
+  }
   await expect(page.getByText("允许开始修改吗?", { exact: true })).toBeVisible();
-  await expect(page.getByText("圆桌会议进行中 · 第 5 / 6 轮", { exact: true })).toBeVisible();
+  if (expanded) {
+    await expect(page.getByText("圆桌会议进行中 · 第 5 / 6 轮", { exact: true })).toBeVisible();
+  }
 }
 
 test("expanded project execution stays readable at 390px", async ({ page }) => {
-  await openExpandedExecutePage(page, 390);
+  await openExecutePage(page, 390);
 
   const heading = page.getByRole("heading", { name: "AI 团队工作中" });
   const collapse = page.getByRole("button", { name: "收起 ↑" });
@@ -187,12 +197,67 @@ test("expanded project execution stays readable at 390px", async ({ page }) => {
   const layout = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth,
+    mediaMatches: window.matchMedia("(max-width: 700px)").matches,
+    progressRowStyle: (() => {
+      const element = document.querySelector<HTMLElement>("[class*='progressRow']");
+      if (!element) return null;
+      const style = getComputedStyle(element);
+      return { width: style.width, maxWidth: style.maxWidth, boxSizing: style.boxSizing };
+    })(),
+    overflowElements: Array.from(document.querySelectorAll<HTMLElement>("*"))
+      .map((element) => ({
+        tag: element.tagName,
+        className: element.className,
+        left: element.getBoundingClientRect().left,
+        right: element.getBoundingClientRect().right,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }))
+      .filter(({ left, right }) => left < 0 || right > window.innerWidth + 0.5)
+      .slice(0, 10),
   }));
-  expect(layout.scrollWidth).toBe(layout.clientWidth);
+  expect(
+    layout.scrollWidth,
+    JSON.stringify(layout, null, 2),
+  ).toBe(layout.clientWidth);
+});
+
+test("collapsed project execution stays within a 390px viewport", async ({ page }) => {
+  await openExecutePage(page, 390, false);
+
+  await expect(page.getByRole("heading", { name: "AI 团队工作中" })).toBeVisible();
+  await expect(page.getByText("5%", { exact: true })).toBeVisible();
+
+  const layout = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    mediaMatches: window.matchMedia("(max-width: 700px)").matches,
+    progressRowStyle: (() => {
+      const element = document.querySelector<HTMLElement>("[class*='progressRow']");
+      if (!element) return null;
+      const style = getComputedStyle(element);
+      return { width: style.width, maxWidth: style.maxWidth, boxSizing: style.boxSizing };
+    })(),
+    overflowElements: Array.from(document.querySelectorAll<HTMLElement>("*"))
+      .map((element) => ({
+        tag: element.tagName,
+        className: element.className,
+        left: element.getBoundingClientRect().left,
+        right: element.getBoundingClientRect().right,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }))
+      .filter(({ left, right }) => left < 0 || right > window.innerWidth + 0.5)
+      .slice(0, 10),
+  }));
+  expect(
+    layout.scrollWidth,
+    JSON.stringify(layout, null, 2),
+  ).toBe(layout.clientWidth);
 });
 
 test("expanded project execution keeps its desktop layout", async ({ page }) => {
-  await openExpandedExecutePage(page, 1280);
+  await openExecutePage(page, 1280);
 
   const worktree = await page.getByRole("link", { name: /工作树/ }).boundingBox();
   const logs = await page.getByRole("link", { name: /完整日志/ }).boundingBox();

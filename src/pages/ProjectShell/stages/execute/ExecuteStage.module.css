@@ -41,6 +41,7 @@
 .gateCard {
   width: 100%;
   max-width: 560px;
+  box-sizing: border-box;
   align-self: center;
   border: 1px solid #f0d79a;
   border-left: 3px solid #d4a020;
@@ -81,6 +82,9 @@
 }
 
 @media (max-width: 700px) {
+  .calm { width: 100%; box-sizing: border-box; padding-left: 16px; padding-right: 16px; }
+  .progressRow { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .progressBar { width: auto; min-width: 0; flex: 1; }
   .open { padding: 20px 16px; }
   .summaryBar { align-items: flex-start; gap: 12px; }
   .summaryTitleLeft { min-width: 0; flex-wrap: wrap; }
