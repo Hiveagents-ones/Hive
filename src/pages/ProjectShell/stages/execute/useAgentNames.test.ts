@@ -62,16 +62,11 @@ describe("resolveAgentName", () => {
     expect(resolveAgentName(map, "agent-10-1")).toBe("李四");
   });
 
-  it("resolves a historical runtime suffix to the current slot name", () => {
-    expect(resolveAgentName(map, "agent-10-1-b5b87f")).toBe("李四");
-  });
-
-  it("special-cases manager/aa/orchestrator to AA 主持人", () => {
+  it("special-cases manager/aa (case-insensitive) to AA 主持人", () => {
     expect(resolveAgentName(map, "manager")).toBe("AA 主持人");
     expect(resolveAgentName(map, "Manager")).toBe("AA 主持人");
     expect(resolveAgentName(map, "AA")).toBe("AA 主持人");
     expect(resolveAgentName(map, "aa")).toBe("AA 主持人");
-    expect(resolveAgentName(map, "orchestrator")).toBe("AA 主持人");
   });
 
   it("does not prefix-match across a segment boundary", () => {

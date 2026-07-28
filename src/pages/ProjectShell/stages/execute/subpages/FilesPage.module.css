@@ -106,12 +106,9 @@
 }
 
 .fileName {
-  min-width: 0;
   font-family: "SFMono-Regular", "Menlo", "Consolas", monospace;
   font-size: 13px;
   color: #212536;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -171,77 +168,4 @@
   font-size: 14px;
   padding: 40px 0;
   text-align: center;
-}
-
-@media (max-width: 700px) {
-  .actions {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px 12px;
-    margin-left: 0;
-  }
-
-  .layout {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .sidebar {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .dirItem {
-    min-width: 0;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      "icon meta badge download"
-      ". size time .";
-    gap: 4px 8px;
-  }
-
-  .fileIcon {
-    grid-area: icon;
-  }
-
-  .fileMeta {
-    grid-area: meta;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-  }
-
-  .fileName,
-  .filePath {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .badge {
-    grid-area: badge;
-  }
-
-  .size {
-    grid-area: size;
-    width: auto;
-    text-align: left;
-  }
-
-  .time {
-    grid-area: time;
-    width: auto;
-  }
-
-  .downloadBtn {
-    grid-area: download;
-  }
 }

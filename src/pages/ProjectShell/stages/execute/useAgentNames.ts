@@ -61,30 +61,21 @@ function segmentPrefix(short: string, long: string): boolean {
   );
 }
 
-/** Stable project/slot portion shared by regenerated runtime agent ids. */
-function runtimeAgentSlot(agentNo: string): string | null {
-  const match = agentNo.match(/^agent-(\d+)-(\d+)(?:-[0-9a-f]{4,})?$/);
-  return match ? `agent-${match[1]}-${match[2]}` : null;
-}
-
 /**
  * Resolve a runtime agent number to its human display name.
  *
  * Resolution order:
  *   1. Exact match (case-insensitive) against the map built by
  *      `useAgentNames`.
- *   2. Stable project/slot match — handles historical runtime ids whose
- *      random suffix changed after the project team was regenerated.
- *   3. Segment-boundary prefix match — handles a truncated `agentNo`
+ *   2. Segment-boundary prefix match — handles a truncated `agentNo`
  *      (e.g. caller has "agent-10-1" but the map key is
  *      "agent-10-1-a9f9b6") in either direction, without letting
  *      "agent-10-1" collide with "agent-10-11-…".
- *   4. Special-case orchestration identities ("manager" / "aa" /
- *      "orchestrator", case-insensitive) → "AA 主持人".
- *   5. Fallback for unresolved runtime ids ("agent-10-1-a9f9b6"):
+ *   3. Special-case "manager" / "aa" (case-insensitive) → "AA 主持人".
+ *   4. Fallback for unresolved runtime ids ("agent-10-1-a9f9b6"):
  *      a de-hashed human form ("Agent 10-1") — raw runtime ids must never
  *      be shown as a display name.
- *   6. Anything else (already a role/display string) is returned unchanged.
+ *   5. Anything else (already a role/display string) is returned unchanged.
  */
 export function resolveAgentName(map: Record<string, string>, agentNo: string): string {
   if (!agentNo) return agentNo;
@@ -93,22 +84,13 @@ export function resolveAgentName(map: Record<string, string>, agentNo: string): 
   const exact = map[lower];
   if (exact) return exact;
 
-  const slot = runtimeAgentSlot(lower);
-  if (slot) {
-    for (const key of Object.keys(map)) {
-      if (runtimeAgentSlot(key) === slot) {
-        return map[key];
-      }
-    }
-  }
-
   for (const key of Object.keys(map)) {
     if (segmentPrefix(lower, key) || segmentPrefix(key, lower)) {
       return map[key];
     }
   }
 
-  if (lower === "manager" || lower === "aa" || lower === "orchestrator") {
+  if (lower === "manager" || lower === "aa") {
     return "AA 主持人";
   }
 

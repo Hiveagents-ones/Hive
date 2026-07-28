@@ -40,7 +40,6 @@ import type {
   RequirementChangedEvent,
   FiletreeUpdatedEvent,
   AAProposalEvent,
-  UserGateRequestEvent,
 } from "@/api/execution";
 
 /** Agent status type for UI display */
@@ -48,7 +47,7 @@ export type AgentStatusType = "awaiting" | "working" | "completed" | "error";
 
 export interface ExecutionStreamState {
   /** Current execution status */
-  status: "pending" | "running" | "waiting_user" | "completed" | "failed" | "cancelled" | null;
+  status: "pending" | "running" | "completed" | "failed" | "cancelled" | null;
   /** Current progress details */
   progress: ExecutionProgressEvent | null;
   /** Full execution status data */
@@ -83,8 +82,6 @@ export interface ExecutionStreamState {
   aaProposal: AAProposalEvent | null;
   /** Accumulated AA chat streaming tokens */
   aaChatTokens: string;
-  /** Pending P3 user-gate confirmation request (null when none / resolved) */
-  userGateRequest: UserGateRequestEvent | null;
 }
 
 export interface UseExecutionStreamOptions {
@@ -120,10 +117,6 @@ export interface UseExecutionStreamOptions {
   onAAProposal?: (data: AAProposalEvent) => void;
   /** Callback when AA chat token arrives */
   onAAChatToken?: (data: { token: string }) => void;
-  /** Callback when an agent raises a P3 user-gate confirmation */
-  onUserGateRequest?: (data: UserGateRequestEvent) => void;
-  /** Callback when a P3 user-gate is resolved (reply reached the agent) */
-  onUserGateResolved?: (data: { requestId: string; answer: string }) => void;
   /** Callback when delivery artifacts are ready in DB (safe to navigate) */
   onDeliveryReady?: (data: {
     executionRoundId: string;
@@ -169,8 +162,6 @@ export function useExecutionStream(
     onFiletreeUpdated,
     onAAProposal,
     onAAChatToken,
-    onUserGateRequest,
-    onUserGateResolved,
     onDeliveryReady,
     maxAgentEvents = 50,
     maxArtifacts = 100,
@@ -198,7 +189,6 @@ export function useExecutionStream(
     filetreeUpdates: [],
     aaProposal: null,
     aaChatTokens: "",
-    userGateRequest: null,
   });
 
   // Use refs for callbacks to avoid reconnecting when they change
@@ -219,8 +209,6 @@ export function useExecutionStream(
     onFiletreeUpdated,
     onAAProposal,
     onAAChatToken,
-    onUserGateRequest,
-    onUserGateResolved,
     onDeliveryReady,
   });
 
@@ -243,8 +231,6 @@ export function useExecutionStream(
       onFiletreeUpdated,
       onAAProposal,
       onAAChatToken,
-      onUserGateRequest,
-      onUserGateResolved,
       onDeliveryReady,
     };
   }, [
@@ -264,8 +250,6 @@ export function useExecutionStream(
     onFiletreeUpdated,
     onAAProposal,
     onAAChatToken,
-    onUserGateRequest,
-    onUserGateResolved,
     onDeliveryReady,
   ]);
 
@@ -298,7 +282,6 @@ export function useExecutionStream(
       filetreeUpdates: [],
       aaProposal: null,
       aaChatTokens: "",
-      userGateRequest: null,
     });
 
     const cleanup = subscribeToExecution(executionRoundId, {
@@ -352,9 +335,6 @@ export function useExecutionStream(
             progress: mergedData,
             status: data.status as ExecutionStreamState["status"],
             executionData: updatedExecutionData,
-            // Resuming from waiting_user clears the pending gate card.
-            userGateRequest:
-              data.status === "running" ? null : prev.userGateRequest,
           };
         });
         callbacksRef.current.onProgress?.(data);
@@ -597,32 +577,6 @@ export function useExecutionStream(
         callbacksRef.current.onAAChatToken?.(data);
       },
 
-      onUserGateRequest: (data) => {
-        setState((prev) => ({
-          ...prev,
-          status: "waiting_user",
-          userGateRequest: data,
-        }));
-        callbacksRef.current.onUserGateRequest?.(data);
-      },
-
-      onUserGateResolved: (data) => {
-        setState((prev) => ({
-          ...prev,
-          // Only clear the gate that was actually resolved, so a stale
-          // resolved event can't wipe a newer pending request.
-          userGateRequest:
-            prev.userGateRequest &&
-            prev.userGateRequest.requestId === data.requestId
-              ? null
-              : prev.userGateRequest,
-        }));
-        callbacksRef.current.onUserGateResolved?.({
-          requestId: data.requestId,
-          answer: data.answer,
-        });
-      },
-
       onDeliveryReady: (data) => {
         callbacksRef.current.onDeliveryReady?.(data);
       },
@@ -632,8 +586,6 @@ export function useExecutionStream(
           ...prev,
           status: data.status as ExecutionStreamState["status"],
           executionData: data,
-          userGateRequest:
-            data.status === "running" ? null : prev.userGateRequest,
         }));
       },
 

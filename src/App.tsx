@@ -1,12 +1,5 @@
 import { lazy, Suspense } from "react";
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { App as AntdApp } from "antd";
 import { LoginPage, StartUsingPage, PricingPage } from "./pages";
 import { ThemeInitializer } from "@/components/ThemeInitializer/ThemeInitializer";
@@ -27,7 +20,6 @@ import AppChrome from "./layout/AppChrome";
 import HomePage from "./pages/Home/HomePage";
 import ProjectsPage from "./pages/Projects/ProjectsPage";
 import ExplorePage from "./pages/Explore/ExplorePage";
-import ProjectAuthGuard from "./routes/ProjectAuthGuard";
 
 const WorktreePage = lazy(
   () => import("./pages/ProjectShell/stages/execute/subpages/WorktreePage"),
@@ -44,15 +36,10 @@ const FilesPage = lazy(
  */
 function AppContent() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { showLoginModal, setShowLoginModal } = useAppContext();
 
   // 登录成功后的处理函数
   const handleLoginSuccess = (isNewUser: boolean) => {
-    if (location.pathname.startsWith("/project/")) {
-      setShowLoginModal(false);
-      return;
-    }
     if (isNewUser) {
       navigate("/", { state: { is_new_user: true } });
       setShowLoginModal(false);
@@ -141,42 +128,29 @@ function AppContent() {
               </AppChrome>
             }
           />
-          <Route
-            path="/project/:projectId"
-            element={
-              <ProjectAuthGuard>
-                <ProjectShell />
-              </ProjectAuthGuard>
-            }
-          />
+          <Route path="/project/:projectId" element={<ProjectShell />} />
           <Route
             path="/project/:projectId/worktree"
             element={
-              <ProjectAuthGuard>
-                <Suspense fallback={<div />}>
-                  <WorktreePage />
-                </Suspense>
-              </ProjectAuthGuard>
+              <Suspense fallback={<div />}>
+                <WorktreePage />
+              </Suspense>
             }
           />
           <Route
             path="/project/:projectId/replay"
             element={
-              <ProjectAuthGuard>
-                <Suspense fallback={<div />}>
-                  <ReplayPage />
-                </Suspense>
-              </ProjectAuthGuard>
+              <Suspense fallback={<div />}>
+                <ReplayPage />
+              </Suspense>
             }
           />
           <Route
             path="/project/:projectId/files"
             element={
-              <ProjectAuthGuard>
-                <Suspense fallback={<div />}>
-                  <FilesPage />
-                </Suspense>
-              </ProjectAuthGuard>
+              <Suspense fallback={<div />}>
+                <FilesPage />
+              </Suspense>
             }
           />
           <Route
@@ -204,7 +178,6 @@ function AppContent() {
           open={showLoginModal}
           onClose={() => setShowLoginModal(false)}
           onLoginSuccess={handleLoginSuccess}
-          dismissible={!location.pathname.startsWith("/project/")}
         />
       )}
     </div>

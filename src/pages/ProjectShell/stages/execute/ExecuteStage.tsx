@@ -4,10 +4,8 @@ import { GitBranch, ScrollText, FolderOpen } from "lucide-react";
 import {
   subscribeToExecution,
   getExecutionStatus,
-  getExecutionRound,
   getAgentUsage,
   getExecutionArtifacts,
-  postUserGateReply,
   type AgentEvent,
   type ArtifactEvent,
   type CollaborationEvent,
@@ -15,8 +13,6 @@ import {
   type ExecutionStatus,
   type RequirementChangedEvent,
   type RoundCompletedEvent,
-  type UserGateRequestEvent,
-  type UserGateResolvedEvent,
 } from "@/api/execution";
 import { listCollaborations } from "@/api/collab";
 import { useLifecycleStore } from "../../store/lifecycleStore";
@@ -57,16 +53,10 @@ export default function ExecuteStage({
   roundId,
   projectId,
   etaSeconds,
-  roundNumber = null,
 }: {
   roundId: string;
   projectId: number | string;
   etaSeconds: number | null;
-  /** Optional round-number badge shown in the page header. `null`/omitted
-   * keeps current behavior (no badge). Caller passes `>1` to flag a
-   * continuation ("增量") round; the value is display-only and independent
-   * of the `trust.roundNumber` fetched internally for TrustHeader. */
-  roundNumber?: number | null;
 }) {
   const [expanded, setExpanded] = useState(
     () => localStorage.getItem(EXPANDED_KEY) === "1",
@@ -76,13 +66,6 @@ export default function ExecuteStage({
   const [trust, setTrust] = useState<TrustState | null>(null);
   const [totalCost, setTotalCost] = useState<number | null>(null);
   const [agentCosts, setAgentCosts] = useState<Record<string, number>>({});
-  // P3 user-gate: an agent paused to ask the user a yes/no question. `userGate`
-  // holds the pending request; `gateReplied` flips to the "waiting for resume"
-  // state after the user answers, until the round emits user_gate_resolved.
-  const [userGate, setUserGate] = useState<UserGateRequestEvent | null>(null);
-  const [gateReplied, setGateReplied] = useState(false);
-  const [gateSubmitting, setGateSubmitting] = useState(false);
-  const [gateError, setGateError] = useState<string | null>(null);
   const agentNames = useAgentNames(String(projectId));
 
   // Backfill one "current activity" milestone on mount. The realtime feed only
@@ -229,19 +212,6 @@ export default function ExecuteStage({
       onArtifactCreated: (data: ArtifactEvent) =>
         push("artifact_created", data.generatedBy ?? null, { fileName: data.fileName ?? null }),
       onRequirementChanged: (_data: RequirementChangedEvent) => push("requirement_changed", null),
-      onUserGateRequest: (data: UserGateRequestEvent) => {
-        setUserGate(data);
-        setGateReplied(false);
-        setGateSubmitting(false);
-      },
-      onUserGateResolved: (data: UserGateResolvedEvent) => {
-        // Only clear the gate that was actually resolved.
-        setUserGate((prev) =>
-          prev && prev.requestId === data.requestId ? null : prev,
-        );
-        setGateReplied(false);
-        setGateSubmitting(false);
-      },
       onCollaborationMessage: (data: CollaborationEvent) => setLatestCollab(data),
       onRoundCompleted: (_data: RoundCompletedEvent) => {
         push("round_completed", null);
@@ -257,50 +227,6 @@ export default function ExecuteStage({
     return cleanup;
   }, [roundId, projectId]);
 
-  // P3 user-gate hydration: the SSE request event is ephemeral, so after a
-  // page reload the pending confirmation would vanish while the round stays
-  // waiting_user. Re-hydrate from the persisted gate on the round detail
-  // (backend keeps it in ecs_context until the user replies). The live SSE
-  // event stays authoritative — hydration never overwrites an existing gate.
-  useEffect(() => {
-    let cancelled = false;
-    getExecutionRound(roundId)
-      .then((round) => {
-        if (cancelled) return;
-        const gate = round.user_gate;
-        if (round.status !== "waiting_user" || !gate?.question) return;
-        setUserGate((prev) =>
-          prev ?? {
-            executionRoundId: roundId,
-            question: gate.question,
-            agentId: gate.agent_id || "",
-            agentName: "",
-            taskId: gate.task_id || "",
-            requestId: gate.request_id || "",
-          },
-        );
-      })
-      .catch(() => {
-        // Best-effort: a failed hydration fetch must not break the stream UI.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [roundId]);
-
-  // P3 user-gate: flag the browser tab while a confirmation is pending so the
-  // user notices even when this tab isn't focused. Cleared as soon as they
-  // reply (gateReplied) or the component unmounts, restoring whatever title
-  // was in place before we touched it.
-  useEffect(() => {
-    if (!userGate || gateReplied) return;
-    const original = document.title;
-    document.title = `【等待确认】${original}`;
-    return () => {
-      document.title = original;
-    };
-  }, [userGate, gateReplied]);
-
   const pulse = useMemo(
     () => milestones.find((m) => m.tone === "active") ?? milestones[0] ?? null,
     [milestones],
@@ -312,107 +238,13 @@ export default function ExecuteStage({
     localStorage.setItem(EXPANDED_KEY, next ? "1" : "0");
   };
 
-  const replyGate = async (answer: "yes" | "no") => {
-    if (!userGate || gateSubmitting) return;
-    setGateSubmitting(true);
-    setGateError(null);
-    try {
-      await postUserGateReply(roundId, {
-        answer,
-        requestId: userGate.requestId,
-        agentId: userGate.agentId,
-        taskId: userGate.taskId,
-      });
-      // Switch to the "replied, waiting for resume" state; the card clears
-      // for good once the round emits user_gate_resolved.
-      setGateReplied(true);
-    } catch (err) {
-      console.error("[ExecuteStage] user-gate reply failed:", err);
-      // A reply is rejected (400) when the gate went stale — the round was
-      // cancelled, swept, or resumed elsewhere. Re-check and drop the card
-      // instead of leaving a dead button; otherwise surface a retryable error.
-      try {
-        const round = await getExecutionRound(roundId);
-        if (round.status !== "waiting_user") {
-          setUserGate(null);
-          setGateSubmitting(false);
-          return;
-        }
-      } catch {
-        // Status check failed too (network) — fall through to retry state.
-      }
-      setGateError("提交失败，请重试");
-      setGateSubmitting(false);
-    }
-  };
-
-  const gateAgentName = userGate
-    ? resolveAgentName(
-        agentNames,
-        userGate.agentName || userGate.agentId,
-      ) ||
-      "AI 团队"
-    : "";
-
-  const gateCard = userGate ? (
-    <div className={styles.gateCard} role="alertdialog" aria-live="assertive">
-      <div className={styles.gateHeader}>
-        <span className={styles.gateDot} />
-        <span className={styles.gateTitle}>等待你的确认</span>
-        <span className={styles.gateAgent}>{gateAgentName}</span>
-      </div>
-      <p className={styles.gateQuestion}>{userGate.question}</p>
-      {gateReplied ? (
-        <>
-          <p className={styles.gateReplied}>已回复,等待团队继续…</p>
-          <p className={styles.gateDisclaimer}>
-            执行环境按实际规格与时长计费，等待确认同样计费、不设时限；余额耗尽后本轮自动结束
-          </p>
-        </>
-      ) : (
-        <>
-          <div className={styles.gateActions}>
-            <button
-              type="button"
-              className={styles.gateConfirm}
-              disabled={gateSubmitting}
-              onClick={() => void replyGate("yes")}
-            >
-              确认
-            </button>
-            <button
-              type="button"
-              className={styles.gateReject}
-              disabled={gateSubmitting}
-              onClick={() => void replyGate("no")}
-            >
-              拒绝
-            </button>
-          </div>
-          {gateError && <p className={styles.gateError}>{gateError}</p>}
-          <p className={styles.gateDisclaimer}>
-            执行环境按实际规格与时长计费，等待确认同样计费、不设时限；余额耗尽后本轮自动结束
-          </p>
-        </>
-      )}
-    </div>
-  ) : null;
-
   const eta = formatEta(etaSeconds);
-  // Display-only round badge for the page header; independent of the
-  // internally-fetched `trust.roundNumber` shown inside TrustHeader.
-  const roundBadgeText =
-    roundNumber != null
-      ? `第 ${roundNumber} 轮${roundNumber > 1 ? " · 增量" : ""}`
-      : null;
 
   if (!expanded) {
     const progressPercent = trust?.progressPercent ?? 0;
     return (
       <div className={styles.calm}>
-        {gateCard}
         <span className={styles.phasePill}>{phaseToText(trust?.phase ?? "")}</span>
-        {roundBadgeText && <span className={styles.roundBadge}>{roundBadgeText}</span>}
         <h1 className={styles.title}>AI 团队工作中</h1>
         <div className={styles.progressRow}>
           <div className={styles.progressBar}>
@@ -434,12 +266,10 @@ export default function ExecuteStage({
 
   return (
     <div className={styles.open}>
-      {gateCard}
       <div className={styles.summaryBar}>
         <span className={styles.summaryTitleLeft}>
           <span className={styles.dot} />
           <h2 className={styles.summaryTitle}>{eta ? `AI 团队工作中 · ${eta}` : "AI 团队工作中"}</h2>
-          {roundBadgeText && <span className={styles.roundBadge}>{roundBadgeText}</span>}
         </span>
         <button type="button" className={styles.expandBtn} onClick={toggle}>
           收起 ↑

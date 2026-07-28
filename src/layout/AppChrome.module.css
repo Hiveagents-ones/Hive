@@ -56,19 +56,3 @@
   background: #fff;
   min-height: calc(100vh - 65px);
 }
-
-@media (max-width: 640px) {
-  .header {
-    padding: 14px 20px;
-    gap: 16px;
-  }
-
-  .nav {
-    gap: 14px;
-  }
-
-  .navLink {
-    font-size: 12px;
-    letter-spacing: 0;
-  }
-}

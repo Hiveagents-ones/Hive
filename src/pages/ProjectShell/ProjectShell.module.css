@@ -2,12 +2,6 @@
 .header { display: flex; justify-content: space-between; align-items: center; padding: 16px 40px; border-bottom: 1px solid #f0f0f4; }
 .logo { font-family: "Noto Serif SC", serif; font-size: 20px; font-weight: 500; color: #212536; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; background: #cad3e4; }
-.lifecycleBar { display: flex; gap: 32px; align-items: center; }
-.lifecycleStep {
-  display: inline-flex; gap: 4px; align-items: center; white-space: nowrap;
-  color: #9cacc9; font-size: 13px; font-weight: 400;
-}
-.lifecycleStepActive { color: #0da5aa; font-weight: 600; text-decoration: underline; }
 .loading { padding: 80px; color: #676d8d; }
 .error { padding: 80px; color: #676d8d; }
 .retryBtn {
@@ -18,19 +12,3 @@
 .placeholder { padding: 80px; }
 .placeholder a { color: #0da5aa; font-size: 15px; }
 .suspenseFallback { padding: 80px; }
-.continueBtn {
-  display: inline-block; margin-top: 16px; padding: 8px 20px; border-radius: 6px;
-  border: 1px solid #dae3f4; color: #676d8d; background: #fff;
-  cursor: pointer; font-size: 14px;
-}
-.continueBtn:hover { border-color: #0da5aa; color: #0da5aa; }
-
-@media (max-width: 700px) {
-  .header { gap: 12px; padding: 14px 16px; }
-  .logo { flex: 0 0 auto; font-size: 18px; }
-  .avatar { flex: 0 0 auto; width: 24px; height: 24px; }
-  .lifecycleBar { min-width: 0; justify-content: center; gap: 10px; }
-  .lifecycleStep { gap: 3px; font-size: 12px; }
-  .lifecycleStepLabel { display: none; }
-  .lifecycleStepActive .lifecycleStepLabel { display: inline; }
-}

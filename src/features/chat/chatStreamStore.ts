@@ -26,8 +26,6 @@ interface HydrateConversationInput {
     id: number | string;
     content: string;
     type?: string;
-    status?: 'active' | 'passed' | 'failed' | 'cancelled';
-    role?: string;
     isImplicit?: boolean;
     deliveryStandards?: Array<string | { content?: string }>;
     reason?: string;
@@ -307,22 +305,18 @@ const _actions: ChatStreamActions = {
       content: m.content ?? '',
       createdAt: m.createdAt ? Date.parse(m.createdAt) || Date.now() : Date.now(),
     }));
-    const requirements: Requirement[] = (conv.requirements ?? [])
-      .filter((r) => r.status == null || r.status === 'active')
-      .map((r) => ({
-        id: String(r.id),
-        content: r.content ?? '',
-        type: (r.type as string) ?? 'requirement',
-        status: r.status,
-        role: r.role,
-        isImplicit: r.isImplicit ?? false,
-        deliveryStandards: Array.isArray(r.deliveryStandards)
-          ? r.deliveryStandards.map((d) =>
-              typeof d === 'string' ? d : (d?.content ?? ''),
-            ).filter(Boolean)
-          : [],
-        reason: r.reason ?? '',
-      }));
+    const requirements: Requirement[] = (conv.requirements ?? []).map((r) => ({
+      id: String(r.id),
+      content: r.content ?? '',
+      type: (r.type as string) ?? 'requirement',
+      isImplicit: r.isImplicit ?? false,
+      deliveryStandards: Array.isArray(r.deliveryStandards)
+        ? r.deliveryStandards.map((d) =>
+            typeof d === 'string' ? d : (d?.content ?? ''),
+          ).filter(Boolean)
+        : [],
+      reason: r.reason ?? '',
+    }));
     const ca = conv.completenessAssessment;
     const hasBlueprint = !!(
       ca && (ca.projectName || ca.artifactType || ca.deploymentTopology || (ca.deliverables && ca.deliverables.length > 0))

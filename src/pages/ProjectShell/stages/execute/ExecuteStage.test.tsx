@@ -1,16 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/api/execution", () => ({
   subscribeToExecution: vi.fn(() => () => {}),
   getExecutionStatus: vi.fn(() => Promise.resolve({ roundNumber: 1, progress: null })),
-  getExecutionRound: vi.fn(() =>
-    Promise.resolve({ status: "running", user_gate: null }),
-  ),
   getAgentUsage: vi.fn(() => Promise.reject(new Error("no usage endpoint"))),
   getExecutionArtifacts: vi.fn(() => Promise.resolve([])),
-  postUserGateReply: vi.fn(() => Promise.resolve({})),
 }));
 
 vi.mock("@/api/collab", () => ({
@@ -328,92 +324,6 @@ describe("ExecuteStage", () => {
 
     await screen.findByText(/前端 Agent 开始:构建组件/);
     expect(screen.queryByText("产出了 App.tsx")).not.toBeInTheDocument();
-  });
-
-  it("hydrates a pending user gate from the round detail after reload", async () => {
-    const { getExecutionRound } = await import("@/api/execution");
-    vi.mocked(getExecutionRound).mockResolvedValueOnce({
-      status: "waiting_user",
-      user_gate: {
-        question: "要采用方案 A 吗?",
-        agent_id: "builder-1",
-        task_id: "t-9",
-        request_id: "req-abc",
-        requested_at: "2026-07-26T00:00:00Z",
-      },
-    } as never);
-
-    renderStage();
-    await screen.findByText("要采用方案 A 吗?");
-    expect(
-      screen.getByText(/执行环境按实际规格与时长计费/),
-    ).toBeInTheDocument();
-  });
-
-  it("renders the orchestrator gate owner as a user-facing AA name", () => {
-    renderStage();
-    const handlers = vi.mocked(subscribeToExecution).mock.calls.at(-1)![1] as SubscribeHandlers;
-
-    act(() => {
-      handlers.onUserGateRequest?.({
-        executionRoundId: "r-1",
-        question: "允许开始修改吗?",
-        agentId: "orchestrator",
-        agentName: "orchestrator",
-        taskId: "task-1",
-        requestId: "request-1",
-      });
-    });
-
-    expect(screen.getByText("允许开始修改吗?")).toBeInTheDocument();
-    expect(screen.getByText("AA 主持人")).toBeInTheDocument();
-    expect(screen.queryByText("orchestrator")).not.toBeInTheDocument();
-  });
-
-  it("drops the gate card when the reply fails because the gate went stale", async () => {
-    const { getExecutionRound, postUserGateReply } = await import("@/api/execution");
-    vi.mocked(getExecutionRound).mockResolvedValueOnce({
-      status: "waiting_user",
-      user_gate: {
-        question: "过期的确认?",
-        agent_id: "a", task_id: "t", request_id: "r",
-        requested_at: "2026-07-26T00:00:00Z",
-      },
-    } as never);
-    vi.mocked(postUserGateReply).mockRejectedValueOnce(new Error("400"));
-    // Status re-check after the failed reply: round moved on.
-    vi.mocked(getExecutionRound).mockResolvedValueOnce({
-      status: "cancelled", user_gate: null,
-    } as never);
-
-    renderStage();
-    await screen.findByText("过期的确认?");
-    fireEvent.click(screen.getByText("确认"));
-    await waitFor(() =>
-      expect(screen.queryByText("过期的确认?")).not.toBeInTheDocument(),
-    );
-    expect(screen.queryByText("提交失败，请重试")).not.toBeInTheDocument();
-  });
-
-  it("shows a retryable error when the reply fails but the gate is still live", async () => {
-    const { getExecutionRound, postUserGateReply } = await import("@/api/execution");
-    const gateRound = {
-      status: "waiting_user",
-      user_gate: {
-        question: "还在等的确认?",
-        agent_id: "a", task_id: "t", request_id: "r",
-        requested_at: "2026-07-26T00:00:00Z",
-      },
-    } as never;
-    vi.mocked(getExecutionRound).mockResolvedValue(gateRound);
-    vi.mocked(postUserGateReply).mockRejectedValueOnce(new Error("network"));
-
-    renderStage();
-    await screen.findByText("还在等的确认?");
-    fireEvent.click(screen.getByText("确认"));
-    await screen.findByText("提交失败，请重试");
-    expect(screen.getByText("还在等的确认?")).toBeInTheDocument();
-    expect(screen.getByText("确认")).not.toBeDisabled();
   });
 });
 

@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getConversation } from "@/api/conversation";
 import { uploadFile } from "@/api/file";
 import { useChatStreamStore } from "@/features/chat/chatStreamStore";
-import type { Requirement } from "@/features/chat/chatStreamStore.types";
 import { useChatStream } from "@/features/chat/useChatStream";
 import { useLaunchSequence } from "@/hooks/useLaunchSequence";
 import { DesignStreamViewer } from "@/components/DesignStreamViewer";
@@ -25,23 +23,6 @@ function mapToViewerPhase(phase: string): DesignPhase | undefined {
   }
 }
 
-function buildExecutionRequirementText(items: Requirement[]): string {
-  const lines = ["当前待执行的结构化需求："];
-  items.forEach((item, index) => {
-    lines.push(`${index + 1}. ${item.content}`);
-    if (item.role) {
-      lines.push(`   负责人领域：${item.role}`);
-    }
-    if (item.deliveryStandards.length > 0) {
-      lines.push("   验收标准：");
-      item.deliveryStandards.forEach((standard) => {
-        lines.push(`   - ${standard}`);
-      });
-    }
-  });
-  return lines.join("\n");
-}
-
 export interface ClarifyStageProps {
   projectId: number | string;
   conversationId: number | null;
@@ -58,11 +39,6 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   const { send, isSending } = useChatStream();
   const launch = useLaunchSequence({ navigate });
   const [inputValue, setInputValue] = useState("");
-  const [hydratedConversationId, setHydratedConversationId] = useState<
-    number | null
-  >(null);
-  const isHydrating =
-    conversationId != null && hydratedConversationId !== conversationId;
   // 待发送附件:先经 uploadFile 传到 S3/OSS 拿 file id,发送时随消息带上
   const [pendingFiles, setPendingFiles] = useState<
     { id: number; name: string }[]
@@ -89,50 +65,8 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   };
 
   useEffect(() => {
-    if (conversationId == null) return;
-    setConversationId(conversationId);
-
-    const snapshot = useChatStreamStore.getState();
-    if (
-      snapshot.conversation.status === "sending" ||
-      snapshot.conversation.status === "streaming"
-    ) {
-      return;
-    }
-    const baselineMessages = snapshot.dialog.messages;
-    const baselineRequirements = snapshot.requirements.items;
-
-    let cancelled = false;
-    void getConversation(conversationId)
-      .then((conversation) => {
-        if (cancelled) return;
-        const current = useChatStreamStore.getState();
-        if (
-          current.conversation.id !== conversationId ||
-          current.conversation.status === "sending" ||
-          current.conversation.status === "streaming" ||
-          current.dialog.messages !== baselineMessages ||
-          current.requirements.items !== baselineRequirements
-        ) {
-          return;
-        }
-        current.hydrateFromConversation(conversation);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          console.error("[ClarifyStage] 恢复历史对话失败", err);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setHydratedConversationId(conversationId);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [conversationId, isSending, setConversationId]);
+    if (conversationId != null) setConversationId(conversationId);
+  }, [conversationId, setConversationId]);
 
   const handleSend = () => {
     const content = inputValue.trim();
@@ -144,8 +78,8 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   };
 
   const handleConfirm = async () => {
-    if (isSending || isHydrating) return;
-    const requirementText = buildExecutionRequirementText(items);
+    // requirementText 组装方式来源: src/pages/HomeV2/modules/coupling/CouplingModule.tsx:114
+    const requirementText = messages.map((m) => m.content).join("\n");
     const { executionRoundId } = await launch.run({
       projectId: Number(projectId),
       conversationId,
@@ -266,7 +200,6 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
       <RequirementCard
         items={items}
         onConfirm={handleConfirm}
-        isSending={isSending || isHydrating}
         launching={
           launch.phase === "confirming" ||
           launch.phase === "starting" ||

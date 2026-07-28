@@ -60,19 +60,6 @@
   display: inline-block;
 }
 
-.waitingBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 12px;
-  background: var(--color-status-warning-bg);
-  color: var(--color-status-warning);
-  border: 1px solid var(--color-status-warning-border);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
 .updatedAt {
   font-size: 13px;
   color: #9cacc9;

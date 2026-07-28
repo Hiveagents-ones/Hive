@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleX } from "lucide-react";
 import {
-  extendExecutionPreview,
   getExecutionRound,
   getExecutionPreview,
   type ExecutionRound,
   type PreviewSession,
 } from "@/api/execution";
-import { DocumentDelivery } from "./DocumentDelivery";
-import { ScheduleCard } from "./ScheduleCard";
 import styles from "./DeliverStage.module.css";
 
 // 实际后端 acceptance_map 数据结构(来自 AcceptanceValidator)
@@ -35,8 +32,6 @@ interface RawAcceptanceMap {
   checks: AcceptanceCheck[];
   recommendations: string[];
   user_experience: { score: number };
-  /** 后端确认熔断标记(round 800-3 起):要求先经用户确认却未确认的需求 id */
-  confirmation_blocked?: string[];
 }
 
 export interface DeliverStageProps {
@@ -44,10 +39,6 @@ export interface DeliverStageProps {
   projectId: number | string;
   mode: "accept" | "deliver";
   previewUrl: string | null;
-  /** Deliverable kind from lifecycle; "document" swaps in the file-list view. */
-  artifactType?: string;
-  /** When set, renders a "继续迭代" entry that re-opens clarify on this project. */
-  onContinue?: (() => void) | null;
 }
 
 function isReworking(round: ExecutionRound, acceptance: RawAcceptanceMap | null): boolean {
@@ -55,22 +46,14 @@ function isReworking(round: ExecutionRound, acceptance: RawAcceptanceMap | null)
   return acceptance?.status === "failed";
 }
 
-export function DeliverStage({
-  roundId,
-  projectId,
-  mode,
-  previewUrl,
-  artifactType,
-  onContinue,
-}: DeliverStageProps) {
+export function DeliverStage({ roundId, projectId, mode, previewUrl }: DeliverStageProps) {
+  void projectId;
   const [round, setRound] = useState<ExecutionRound | null>(null);
   const [preview, setPreview] = useState<PreviewSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [checksExpanded, setChecksExpanded] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const [extendingPreview, setExtendingPreview] = useState(false);
-  const [previewActionError, setPreviewActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,54 +99,19 @@ export function DeliverStage({
   const score = acceptance ? Math.round(acceptance.score * 100) : null;
   const scoreOk = score != null && score >= 90;
   const reworking = isReworking(round, acceptance);
-  const previewExpired = preview?.is_expired === true;
-  const previewCanExtend = preview?.status === "running";
-  const previewStopping = preview?.status === "stopping";
-  const previewStopped = preview?.status === "stopped";
-  const previewFailed = preview?.status === "error";
-  const resolvedPreviewUrl = previewExpired || previewStopping || previewStopped || previewFailed
-    ? null
-    : previewUrl ?? preview?.preview_url ?? null;
+  const resolvedPreviewUrl = previewUrl ?? preview?.preview_url ?? null;
   const perReqEntries =
     acceptance && acceptance.per_requirement && typeof acceptance.per_requirement === "object"
       ? Object.entries(acceptance.per_requirement)
       : [];
   const checksList = Array.isArray(acceptance?.checks) ? acceptance.checks : [];
 
-  const confirmationBlocked = Array.isArray(acceptance?.confirmation_blocked)
-    ? acceptance.confirmation_blocked
-    : [];
-  const isPartial = acceptance?.status === "partial";
-
   const statusText =
     mode === "deliver"
-      ? isPartial
-        ? "部分完成 · 存在未达标项"
-        : "交付完成"
+      ? "交付完成"
       : acceptance
         ? "验收完成,等待你确认"
         : "自动验收中";
-
-  const roundNumber = round.round_number;
-  const showRoundBadge = typeof roundNumber === "number" && roundNumber > 0;
-  const roundBadgeText =
-    roundNumber > 1 ? `第 ${roundNumber} 轮 · 增量` : `第 ${roundNumber} 轮`;
-  const isDocument = artifactType === "document";
-
-  const handleExtendPreview = async () => {
-    setExtendingPreview(true);
-    setPreviewActionError(null);
-    try {
-      await extendExecutionPreview(roundId, 24);
-      setReloadToken((token) => token + 1);
-    } catch (err: unknown) {
-      setPreviewActionError(
-        err instanceof Error ? err.message : "延长预览失败，请稍后重试",
-      );
-    } finally {
-      setExtendingPreview(false);
-    }
-  };
 
   return (
     <div className={styles.stage}>
@@ -172,87 +120,35 @@ export function DeliverStage({
           本轮未达标,团队自动返工中——不合格不交付
         </div>
       )}
-      {confirmationBlocked.length > 0 && (
-        <div className={styles.confirmationBlockedBanner}>
-          ⚠️ 有 {confirmationBlocked.length} 项内容按你的要求需要先经你确认，
-          但本轮未完成确认流程——相关内容未通过验收。可点击"继续迭代"
-          重新发起，团队将通过确认卡向你确认后再实施。
-        </div>
-      )}
       <div className={styles.head}>
-        <div className={styles.headLeft}>
-          <div className={styles.statusText}>{statusText}</div>
-          {showRoundBadge && (
-            <span className={styles.roundBadge}>{roundBadgeText}</span>
-          )}
-        </div>
+        <div className={styles.statusText}>{statusText}</div>
         {score != null && (
           <div className={scoreOk ? styles.scoreGood : styles.scoreBad}>{score}</div>
         )}
       </div>
 
-      {onContinue && (
-        <div className={styles.actions}>
-          <button type="button" className={styles.continueBtn} onClick={onContinue}>
-            继续迭代
-          </button>
-        </div>
-      )}
-
-      {isDocument ? (
-        <DocumentDelivery roundId={roundId} />
-      ) : (
-        <div className={styles.previewSection}>
-          {previewCanExtend && (
-            <div className={styles.previewToolbar}>
-              {preview?.expires_at && !previewExpired && (
-                <span className={styles.previewExpiry}>
-                  有效期至 {new Date(preview.expires_at).toLocaleString("zh-CN")}
-                </span>
-              )}
-              <button
-                type="button"
-                className={styles.extendPreviewBtn}
-                disabled={extendingPreview}
-                onClick={handleExtendPreview}
-              >
-                {extendingPreview ? "正在延长…" : "延长 24 小时"}
-              </button>
-            </div>
-          )}
-          {previewActionError && (
-            <div className={styles.previewActionError}>{previewActionError}</div>
-          )}
-          {resolvedPreviewUrl ? (
-            <>
-              <a
-                href={resolvedPreviewUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.previewLink}
-              >
-                访问成品 ↗
-              </a>
-              <iframe
-                src={resolvedPreviewUrl}
-                title="成品预览"
-                className={styles.previewFrame}
-                sandbox="allow-scripts allow-same-origin"
-              />
-            </>
-          ) : previewExpired ? (
-            <div className={styles.previewPlaceholder}>成品预览已过期</div>
-          ) : previewStopping ? (
-            <div className={styles.previewPlaceholder}>成品预览正在停止…</div>
-          ) : previewStopped ? (
-            <div className={styles.previewPlaceholder}>成品预览已停止</div>
-          ) : previewFailed ? (
-            <div className={styles.previewPlaceholder}>成品预览暂不可用</div>
-          ) : (
-            <div className={styles.previewPlaceholder}>成品部署中…</div>
-          )}
-        </div>
-      )}
+      <div className={styles.previewSection}>
+        {resolvedPreviewUrl ? (
+          <>
+            <a
+              href={resolvedPreviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.previewLink}
+            >
+              访问成品 ↗
+            </a>
+            <iframe
+              src={resolvedPreviewUrl}
+              title="成品预览"
+              className={styles.previewFrame}
+              sandbox="allow-scripts allow-same-origin"
+            />
+          </>
+        ) : (
+          <div className={styles.previewPlaceholder}>成品部署中…</div>
+        )}
+      </div>
 
       {acceptance && (
         <div className={styles.acceptanceSection}>
@@ -318,8 +214,6 @@ export function DeliverStage({
           ))}
         </ul>
       )}
-
-      {mode === "deliver" && <ScheduleCard projectId={projectId} />}
     </div>
   );
 }

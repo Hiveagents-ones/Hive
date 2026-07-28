@@ -38,25 +38,6 @@ describe("RequirementCard", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it("disables launch while AA is still updating the requirements", () => {
-    const onConfirm = vi.fn();
-    render(
-      <RequirementCard
-        items={[doneReq]}
-        onConfirm={onConfirm}
-        isSending
-      />,
-    );
-
-    expect(
-      screen.getByText("AA 正在更新需求，完成后即可开工"),
-    ).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "需求更新中…" });
-    expect(button).toBeDisabled();
-    fireEvent.click(button);
-    expect(onConfirm).not.toHaveBeenCalled();
-  });
-
   it("shows AA 梳理中提示 (not 可以开工了) and disables confirm when list is empty", () => {
     render(<RequirementCard items={[]} onConfirm={vi.fn()} />);
     expect(screen.getByText("AA 正在帮你梳理需求…")).toBeInTheDocument();
