@@ -58,6 +58,11 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   const { send, isSending } = useChatStream();
   const launch = useLaunchSequence({ navigate });
   const [inputValue, setInputValue] = useState("");
+  const [hydratedConversationId, setHydratedConversationId] = useState<
+    number | null
+  >(null);
+  const isHydrating =
+    conversationId != null && hydratedConversationId !== conversationId;
   // 待发送附件:先经 uploadFile 传到 S3/OSS 拿 file id,发送时随消息带上
   const [pendingFiles, setPendingFiles] = useState<
     { id: number; name: string }[]
@@ -94,6 +99,8 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
     ) {
       return;
     }
+    const baselineMessages = snapshot.dialog.messages;
+    const baselineRequirements = snapshot.requirements.items;
 
     let cancelled = false;
     void getConversation(conversationId)
@@ -103,7 +110,9 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
         if (
           current.conversation.id !== conversationId ||
           current.conversation.status === "sending" ||
-          current.conversation.status === "streaming"
+          current.conversation.status === "streaming" ||
+          current.dialog.messages !== baselineMessages ||
+          current.requirements.items !== baselineRequirements
         ) {
           return;
         }
@@ -113,12 +122,17 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
         if (!cancelled) {
           console.error("[ClarifyStage] 恢复历史对话失败", err);
         }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setHydratedConversationId(conversationId);
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [conversationId, setConversationId]);
+  }, [conversationId, isSending, setConversationId]);
 
   const handleSend = () => {
     const content = inputValue.trim();
@@ -130,7 +144,7 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
   };
 
   const handleConfirm = async () => {
-    if (isSending) return;
+    if (isSending || isHydrating) return;
     const requirementText = buildExecutionRequirementText(items);
     const { executionRoundId } = await launch.run({
       projectId: Number(projectId),
@@ -252,7 +266,7 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
       <RequirementCard
         items={items}
         onConfirm={handleConfirm}
-        isSending={isSending}
+        isSending={isSending || isHydrating}
         launching={
           launch.phase === "confirming" ||
           launch.phase === "starting" ||

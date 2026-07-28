@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { useChatStreamStore } from "@/features/chat/chatStreamStore";
 import { INITIAL_STATE } from "@/features/chat/chatStreamStore.types";
@@ -56,7 +56,7 @@ describe("ClarifyStage", () => {
     getConversationMock.mockImplementation(() => new Promise(() => {}));
   });
 
-  it("renders the three-column layout with chat, preview placeholder and requirement card", () => {
+  it("renders the three-column layout with chat, preview placeholder and requirement card", async () => {
     useChatStreamStore.setState({
       requirements: { ...INITIAL_STATE.requirements, items: [doneReq, pendingReq] },
       dialog: {
@@ -67,6 +67,17 @@ describe("ClarifyStage", () => {
         ],
       },
     });
+    getConversationMock.mockResolvedValueOnce({
+      id: 42,
+      messages: [
+        { id: 1, type: "user", content: "帮我做个电商网站" },
+        { id: 2, type: "assistant", content: "好的,我先梳理一下需求" },
+      ],
+      requirements: [
+        { ...doneReq, status: "active" },
+        { ...pendingReq, status: "active" },
+      ],
+    });
 
     renderStage();
 
@@ -76,7 +87,7 @@ describe("ClarifyStage", () => {
     expect(screen.getByText("帮我做个电商网站")).toBeInTheDocument();
     expect(screen.getByText("好的,我先梳理一下需求")).toBeInTheDocument();
     expect(screen.getByText("需求卡片")).toBeInTheDocument();
-    expect(screen.getByText("还差 1 项即可开工")).toBeInTheDocument();
+    expect(await screen.findByText("还差 1 项即可开工")).toBeInTheDocument();
     expect(screen.getByText("确认并开工")).toBeDisabled();
   });
 
@@ -88,7 +99,7 @@ describe("ClarifyStage", () => {
     expect(screen.getByTestId("design-stream-viewer")).toBeInTheDocument();
   });
 
-  it("launches from current structured requirements instead of chat history", () => {
+  it("launches from current structured requirements instead of chat history", async () => {
     useChatStreamStore.setState({
       requirements: { ...INITIAL_STATE.requirements, items: [doneReq] },
       dialog: {
@@ -98,10 +109,17 @@ describe("ClarifyStage", () => {
         ],
       },
     });
+    getConversationMock.mockResolvedValueOnce({
+      id: 42,
+      messages: [
+        { id: 1, type: "user", content: "已作废的历史需求" },
+      ],
+      requirements: [{ ...doneReq, status: "active" }],
+    });
 
     renderStage();
 
-    const btn = screen.getByText("确认并开工");
+    const btn = await screen.findByText("确认并开工");
     expect(btn).toBeEnabled();
     fireEvent.click(btn);
 
@@ -232,5 +250,53 @@ describe("ClarifyStage", () => {
     expect(getConversationMock).toHaveBeenCalledWith(42);
     expect(await screen.findByText("本轮待执行需求")).toBeInTheDocument();
     expect(screen.queryByText("上轮已交付需求")).not.toBeInTheDocument();
+  });
+
+  it("blocks launch while persisted requirements are refreshing", () => {
+    useChatStreamStore.setState({
+      conversation: { ...INITIAL_STATE.conversation, id: 42, status: "idle" },
+      requirements: { ...INITIAL_STATE.requirements, items: [doneReq] },
+    });
+
+    renderStage();
+
+    const button = screen.getByRole("button", { name: "需求更新中…" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(runMock).not.toHaveBeenCalled();
+  });
+
+  it("discards a hydration response after local conversation state changes", async () => {
+    let resolveConversation: (value: unknown) => void = () => {};
+    getConversationMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveConversation = resolve;
+      }),
+    );
+    useChatStreamStore.setState({
+      conversation: { ...INITIAL_STATE.conversation, id: 42, status: "idle" },
+      requirements: { ...INITIAL_STATE.requirements, items: [doneReq] },
+      dialog: {
+        ...INITIAL_STATE.dialog,
+        messages: [{ id: "old", role: "user", content: "本地基线", createdAt: 1 }],
+      },
+    });
+    renderStage();
+
+    act(() => {
+      useChatStreamStore.getState().startSend("本地新消息");
+      useChatStreamStore.getState().markDone({});
+    });
+    await act(async () => {
+      resolveConversation({
+        id: 42,
+        messages: [{ id: 99, type: "user", content: "过期服务端消息" }],
+        requirements: [],
+      });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText("本地新消息")).toBeInTheDocument();
+    expect(screen.queryByText("过期服务端消息")).not.toBeInTheDocument();
   });
 });
