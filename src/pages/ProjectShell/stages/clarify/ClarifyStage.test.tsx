@@ -53,6 +53,7 @@ describe("ClarifyStage", () => {
     runMock.mockReset();
     runMock.mockResolvedValue({ executionRoundId: null });
     getConversationMock.mockReset();
+    getConversationMock.mockImplementation(() => new Promise(() => {}));
   });
 
   it("renders the three-column layout with chat, preview placeholder and requirement card", () => {
@@ -87,12 +88,14 @@ describe("ClarifyStage", () => {
     expect(screen.getByTestId("design-stream-viewer")).toBeInTheDocument();
   });
 
-  it("confirms and runs the launch sequence when all requirements are satisfied", () => {
+  it("launches from current structured requirements instead of chat history", () => {
     useChatStreamStore.setState({
       requirements: { ...INITIAL_STATE.requirements, items: [doneReq] },
       dialog: {
         ...INITIAL_STATE.dialog,
-        messages: [{ id: "u-1", role: "user", content: "帮我做个电商网站", createdAt: 1 }],
+        messages: [
+          { id: "u-1", role: "user", content: "已作废的历史需求", createdAt: 1 },
+        ],
       },
     });
 
@@ -106,7 +109,12 @@ describe("ClarifyStage", () => {
     expect(runMock).toHaveBeenCalledWith({
       projectId: 7,
       conversationId: 42,
-      requirementText: "帮我做个电商网站",
+      requirementText: [
+        "当前待执行的结构化需求：",
+        "1. 登录功能",
+        "   验收标准：",
+        "   - 支持手机号登录",
+      ].join("\n"),
       slotCards: [],
     });
   });
@@ -157,8 +165,17 @@ describe("ClarifyStage", () => {
           id: 10,
           content: "展示三张咖啡豆卡片",
           type: "requirement",
+          status: "active",
           deliveryStandards: [{ id: 1, content: "三张卡片可见", order: 1 }],
           createdAt: "2026-07-28T00:00:00Z",
+        },
+        {
+          id: 9,
+          content: "旧公告需求",
+          type: "requirement",
+          status: "passed",
+          deliveryStandards: [{ id: 2, content: "旧公告可见", order: 1 }],
+          createdAt: "2026-07-27T00:00:00Z",
         },
       ],
     });
@@ -171,6 +188,49 @@ describe("ClarifyStage", () => {
       await screen.findByText("P0P4-R15-0728：花香耶加雪菲已上新"),
     ).toBeInTheDocument();
     expect(screen.getByText("展示三张咖啡豆卡片")).toBeInTheDocument();
+    expect(screen.queryByText("旧公告需求")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "确认并开工" })).toBeEnabled();
+  });
+
+  it("refreshes persisted requirement statuses when local history is stale", async () => {
+    useChatStreamStore.setState({
+      conversation: { ...INITIAL_STATE.conversation, id: 42, status: "idle" },
+      requirements: {
+        ...INITIAL_STATE.requirements,
+        items: [{ ...doneReq, content: "上轮已交付需求" }],
+      },
+      dialog: {
+        ...INITIAL_STATE.dialog,
+        messages: [{ id: "old", role: "user", content: "上轮对话", createdAt: 1 }],
+      },
+    });
+    getConversationMock.mockResolvedValueOnce({
+      id: 42,
+      messages: [
+        { id: 2, type: "user", content: "本轮对话", createdAt: "2026-07-28T00:00:00Z" },
+      ],
+      requirements: [
+        {
+          id: 1,
+          content: "上轮已交付需求",
+          type: "requirement",
+          status: "passed",
+          deliveryStandards: [{ content: "旧标准" }],
+        },
+        {
+          id: 2,
+          content: "本轮待执行需求",
+          type: "requirement",
+          status: "active",
+          deliveryStandards: [{ content: "新标准" }],
+        },
+      ],
+    });
+
+    renderStage();
+
+    expect(getConversationMock).toHaveBeenCalledWith(42);
+    expect(await screen.findByText("本轮待执行需求")).toBeInTheDocument();
+    expect(screen.queryByText("上轮已交付需求")).not.toBeInTheDocument();
   });
 });

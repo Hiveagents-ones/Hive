@@ -96,6 +96,36 @@ describe('chatStreamStore', () => {
     expect(te.roles).toHaveLength(1);
     expect(te.roles[0].name).toBe('前端');
   });
+
+  it('hydrates only active persisted requirements', () => {
+    useChatStreamStore.getState().hydrateFromConversation({
+      id: 42,
+      requirements: [
+        {
+          id: 1,
+          content: '历史已通过需求',
+          status: 'passed',
+          deliveryStandards: ['旧标准'],
+        },
+        {
+          id: 2,
+          content: '当前待执行需求',
+          status: 'active',
+          role: '前端开发',
+          deliveryStandards: ['新标准'],
+        },
+      ],
+    });
+
+    expect(useChatStreamStore.getState().requirements.items).toEqual([
+      expect.objectContaining({
+        id: '2',
+        content: '当前待执行需求',
+        status: 'active',
+        role: '前端开发',
+      }),
+    ]);
+  });
 });
 
 describe('teamPlanToRoles', () => {

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getConversation } from "@/api/conversation";
 import { uploadFile } from "@/api/file";
 import { useChatStreamStore } from "@/features/chat/chatStreamStore";
+import type { Requirement } from "@/features/chat/chatStreamStore.types";
 import { useChatStream } from "@/features/chat/useChatStream";
 import { useLaunchSequence } from "@/hooks/useLaunchSequence";
 import { DesignStreamViewer } from "@/components/DesignStreamViewer";
@@ -22,6 +23,23 @@ function mapToViewerPhase(phase: string): DesignPhase | undefined {
     default:
       return undefined;
   }
+}
+
+function buildExecutionRequirementText(items: Requirement[]): string {
+  const lines = ["当前待执行的结构化需求："];
+  items.forEach((item, index) => {
+    lines.push(`${index + 1}. ${item.content}`);
+    if (item.role) {
+      lines.push(`   负责人领域：${item.role}`);
+    }
+    if (item.deliveryStandards.length > 0) {
+      lines.push("   验收标准：");
+      item.deliveryStandards.forEach((standard) => {
+        lines.push(`   - ${standard}`);
+      });
+    }
+  });
+  return lines.join("\n");
 }
 
 export interface ClarifyStageProps {
@@ -70,12 +88,7 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
     setConversationId(conversationId);
 
     const snapshot = useChatStreamStore.getState();
-    const hasLocalConversation =
-      snapshot.dialog.messages.length > 0 ||
-      snapshot.requirements.items.length > 0 ||
-      snapshot.design.sessionId != null;
     if (
-      hasLocalConversation ||
       snapshot.conversation.status === "sending" ||
       snapshot.conversation.status === "streaming"
     ) {
@@ -118,13 +131,7 @@ export function ClarifyStage({ projectId, conversationId }: ClarifyStageProps) {
 
   const handleConfirm = async () => {
     if (isSending) return;
-    // 只拼接用户消息。AA 的回复(尤其是它的开放式追问)混进 requirement_text
-    // 会被原样传给执行容器,诱导任务范围扩散(project 800 round 2 实证:
-    // AA 追问"图片素材/预约功能"导致单点文案改动膨胀出 Tailwind/Header 任务)。
-    const requirementText = messages
-      .filter((m) => m.role === "user")
-      .map((m) => m.content)
-      .join("\n");
+    const requirementText = buildExecutionRequirementText(items);
     const { executionRoundId } = await launch.run({
       projectId: Number(projectId),
       conversationId,

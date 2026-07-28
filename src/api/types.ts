@@ -326,6 +326,8 @@ export interface Requirement {
   id: number;
   content: string;
   type: RequirementType;
+  status: "active" | "passed" | "failed" | "cancelled";
+  role?: string;
   deliveryStandards: DeliveryStandard[];
   createdAt: string;
   isImplicit?: boolean;

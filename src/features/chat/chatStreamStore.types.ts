@@ -16,6 +16,8 @@ export interface Requirement {
   id: string;
   content: string;
   type: 'requirement' | 'constraint' | 'goal' | string;
+  status?: 'active' | 'passed' | 'failed' | 'cancelled';
+  role?: string;
   isImplicit: boolean;
   deliveryStandards: string[];
   reason?: string;
